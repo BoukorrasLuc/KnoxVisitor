@@ -12,6 +12,7 @@
 -- Quand l'option de partie CoreEnabled est désactivée, le coeur est un générateur discret : tout redevient vanilla.
 
 require "KnoxVisitor/KV_VisitorCore"
+require "KnoxVisitor/KV_DebugMenu"
 
 KnoxVisitor = KnoxVisitor or {}
 local KV = KnoxVisitor
@@ -78,21 +79,12 @@ end
 ---------------------------------------------------------------------------------------------------
 -- Debug
 
-local function debugMenuAllowed()
-    return getDebug() or isAdmin()
-end
-
 function Client.sendDebug(player, action)
     sendClientCommand(player, Core.MODULE, "coreDebug", { action = action })
 end
 
-function Client.onFillWorldObjectContextMenu(playerNum, context, worldobjects, test)
-    if test or not debugMenuAllowed() then return end
-    local player = getSpecificPlayer(playerNum)
-    if player == nil then return end
-    local root = context:addOption("[KV debug] Visitor's Core", worldobjects, nil)
-    local sub = ISContextMenu:getNew(context)
-    context:addSubMenu(root, sub)
+-- Sous-menu « Visitor's Core » du menu commun [KV debug] (KV_DebugMenu.lua : -debug ou administrateur).
+function Client.buildDebugMenu(sub, player)
     sub:addOption("Spawn a Visitor's Core in my inventory", player, Client.sendDebug, "spawn")
     sub:addOption("Service loaded cores now", player, Client.sendDebug, "service")
 end
@@ -110,5 +102,5 @@ function Client.onGameStart()
 end
 
 Events.OnGameStart.Add(Client.onGameStart)
-Events.OnFillWorldObjectContextMenu.Add(Client.onFillWorldObjectContextMenu)
+KV.DebugMenu.register("Visitor's Core", 20, function(...) return Client.buildDebugMenu(...) end)
 Events.OnServerCommand.Add(Client.onServerCommand)

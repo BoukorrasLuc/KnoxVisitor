@@ -48,7 +48,7 @@ sources restent dans le repère des rendus.
 | `mod/.../42/media/lua/server/KnoxVisitor/KV_Props.lua` | moteur commun (`KnoxVisitor.PropEngine` : tuiles, marques, envoi aux joueurs, nettoyage) et `KnoxVisitor.Props` |
 | `mod/.../42/media/lua/server/KnoxVisitor/KV_Saucer.lua` | `KnoxVisitor.Saucer`, commande de debug, protection contre la masse (serveur) |
 | `mod/.../42/media/lua/server/KnoxVisitor/KV_SaucerData.lua`, `KV_PropsData.lua` | générés : cases, collision, place des groupes, pare-chocs et sens de marche |
-| `mod/.../42/media/lua/client/KnoxVisitor/KV_SaucerClient.lua` | menu de debug (clic droit), curseur de la masse, réponse du serveur |
+| `mod/.../42/media/lua/client/KnoxVisitor/KV_SaucerClient.lua` | sous-menu « Saucer » du menu commun [KV debug] (`KV_DebugMenu.lua`), curseur de la masse, réponse du serveur |
 | `mod/.../42/media/scripts/KnoxVisitor/KV_Saucer{A,B,D}.txt`, `KV_PropTruckV1.txt` | générés : un `model` et quatre `spriteModel` (0, 90, 180, 270) par morceau |
 | `mod/.../42/media/models_X/KnoxVisitor/Saucer/*.x` | générés : 62 morceaux (A 25, B 24, débris D 13) |
 | `mod/.../42/media/models_X/KnoxVisitor/Props/TruckV1/*.x` | générés : 85 morceaux (camion 58, moitié B 27) sur 62 cases |
@@ -138,7 +138,7 @@ sources restent dans le repère des rendus.
 
 Fait le 30/11 pour la soucoupe (rotation 0, puis 90, 180, 270 ; la coque bloque). À faire (⏳) :
 1. Lancer avec `-debug`, partie solo, sur un terrain plat et dégagé d'au moins 20 x 8 cases (parking, champ).
-2. Clic droit au sol, à 6 ou 7 cases du personnage : **[KV debug] Saucer** > *Place army truck with half B here,
+2. Clic droit au sol, à 6 ou 7 cases du personnage : **[KV debug] > Saucer** > *Place army truck with half B here,
    rotation 0*. Attendu : le camion vert olive et sa remorque comme `rendu_camion_v1.png`, l'avant vers le bas à
    gauche de l'écran (le sud), la moitié B sanglée sur le plateau ; le personnage dit « … (85 pieces) ». On ne
    passe pas à travers le camion.

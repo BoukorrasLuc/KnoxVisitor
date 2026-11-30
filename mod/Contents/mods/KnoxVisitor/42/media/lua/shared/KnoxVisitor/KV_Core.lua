@@ -1,11 +1,15 @@
 -- Knox Visitor : la table commune du mod et quelques outils (fichier partagé : serveur, joueurs, solo).
 --
 -- KnoxVisitor (en local : KV) est la seule table globale du mod. Chaque partie du mod y range la sienne :
---   KV.Ray (le Rayon du Visiteur), KV.Site (le site du crash), KV.Lore (les papiers), KV.Saucer (la soucoupe, autre
---   lot), KV.Blade (la Lame du Visiteur, autre lot).
--- Les fichiers de shared/KnoxVisitor/ se chargent par ordre alphabétique ; chacun commence par
--- « KnoxVisitor = KnoxVisitor or {} » et peut appeler ces outils (KV_Core passe avant KV_Effect, KV_Lore, KV_Ray,
--- KV_Site...). Les fichiers d'autres lots (KV_Blade*, KV_Saucer*) n'en dépendent pas.
+--   KV.Ray (le Rayon du Visiteur), KV.Site (le site du crash), KV.Lore (les papiers), KV.Blade (la Lame du Visiteur,
+--   KV_Blade*.lua), KV.Saucer et KV.Props (la soucoupe et le camion du poste, server/KV_Saucer.lua, KV_Props.lua :
+--   serveur seulement), KV.Core (le Coeur du Visiteur, KV_VisitorCore*.lua ; ce fichier-ci, KV_Core.lua, n'est que la
+--   table commune), KV.DebugMenu (le menu [KV debug], client/KV_DebugMenu.lua).
+-- Ordre de chargement du jeu : shared/ puis client/ puis server/ (serveur dédié : shared/ puis server/ ; en
+-- multijoueur, les fichiers de server/ tournent aussi chez les joueurs et s'y arrêtent tout de suite), et par ordre
+-- alphabétique dans chaque dossier. Un fichier n'appelle la table d'un autre qu'au moment où elle sert (événement,
+-- commande), jamais au chargement, sauf par require (banc : dev/test_site.lua charge aussi dans l'ordre inverse).
+-- Chacun commence par « KnoxVisitor = KnoxVisitor or {} ».
 --
 -- Kahlua (le Lua du jeu) : pas de next(), pas de goto, pas de math.random (ZombRand) ; aucune chaîne non ASCII dans
 -- le code (le jeu l'affiche « ? ») : les textes passent par les traductions (Translate/FR, Translate/EN).

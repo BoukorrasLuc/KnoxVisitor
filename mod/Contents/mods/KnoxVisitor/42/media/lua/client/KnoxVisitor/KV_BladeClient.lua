@@ -94,12 +94,16 @@ end
 
 -- Le menu « Allumer / Éteindre » du jeu appelle cette fonction pour tout objet allumable : pour la lame, nos
 -- vérifications d'abord.
-local vanillaActivate = ISInventoryPaneContextMenu.onActivateItem
-ISInventoryPaneContextMenu.onActivateItem = function(light, player)
-    if B.isBlade(light) then
-        return BC.toggle(getSpecificPlayer(player), light)
+-- Une seule enveloppe, même si le fichier est relu (debug) : drapeau sur la table du jeu.
+if not ISInventoryPaneContextMenu.KV_bladeActivate then
+    ISInventoryPaneContextMenu.KV_bladeActivate = true
+    local previousActivate = ISInventoryPaneContextMenu.onActivateItem
+    ISInventoryPaneContextMenu.onActivateItem = function(light, player, ...)
+        if B.isBlade(light) then
+            return BC.toggle(getSpecificPlayer(player), light)
+        end
+        return previousActivate(light, player, ...)
     end
-    return vanillaActivate(light, player)
 end
 
 -- Options du joueur : touche et volume du bourdonnement (id à part : la page du mod reste libre pour les autres lots).
@@ -335,15 +339,29 @@ function BC.tooltipRelay(item)
     end })
 end
 
-local vanillaRender = ISToolTipInv.render
-function ISToolTipInv:render()
-    local item = self.item
-    if not B.isBlade(item) then return vanillaRender(self) end
-    self.item = BC.tooltipRelay(item)
-    local ok, err = pcall(vanillaRender, self)
-    self.item = item
-    if not ok then error(err) end
+-- Le Rayon du Visiteur (KV_RayTooltip.lua) et d'autres mods enveloppent aussi ISToolTipInv.render : chacun garde la
+-- fonction d'avant et lui passe la main pour un objet qui n'est pas le sien (un seul relais par infobulle). Une seule
+-- enveloppe de la lame, même si le fichier est relu (debug) : drapeau sur la table du jeu, comme le rayon.
+function BC.installTooltip()
+    if not ISToolTipInv or ISToolTipInv.KV_bladeTooltip then return false end
+    ISToolTipInv.KV_bladeTooltip = true
+    local previousRender = ISToolTipInv.render
+    ISToolTipInv.render = function(self, ...)
+        local item = self.item
+        -- le relais du Rayon du Visiteur (KnoxVisitor.tooltipRelay, KV_RayTooltip.lua) n'est jamais une lame
+        if item == nil or item == KV.tooltipRelay or not B.isBlade(item) then return previousRender(self, ...) end
+        local relay, before = BC.tooltipRelay(item), KV.tooltipRelay
+        self.item = relay
+        KV.tooltipRelay = relay
+        local ok, err = pcall(previousRender, self, ...)
+        KV.tooltipRelay = before
+        self.item = item
+        if not ok then error(err) end
+    end
+    return true
 end
+
+BC.installTooltip()
 
 Events.OnKeyPressed.Add(BC.onKeyPressed)
 Events.OnPlayerUpdate.Add(BC.onPlayerUpdate)

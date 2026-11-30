@@ -79,9 +79,14 @@ function RT.install()
     local previous = ISToolTipInv.render
     ISToolTipInv.render = function(self, ...)
         local item = self.item
-        if item == nil or not Ray.isRay(item) then return previous(self, ...) end
-        self.item = RT.relay(item)
+        -- le relais de la Lame du Visiteur (KnoxVisitor.tooltipRelay, KV_BladeClient.lua) n'est jamais un rayon : une
+        -- seule série de lignes par infobulle
+        if item == nil or item == KV.tooltipRelay or not Ray.isRay(item) then return previous(self, ...) end
+        local relay, before = RT.relay(item), KV.tooltipRelay
+        self.item = relay
+        KV.tooltipRelay = relay
         local ok, err = pcall(previous, self, ...)
+        KV.tooltipRelay = before
         self.item = item
         if not ok then error(err) end
     end

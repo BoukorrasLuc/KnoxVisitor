@@ -43,17 +43,22 @@
 -- Forme du plan rendu :
 --   plan.squares[« x,y »] = { x, y, clear = vrai, floor = { base, overlays = {...}, grass = { côtés }, kind },
 --     objs = { { sprite, fill, surface, k7 } }, items = { type complet }, zombies = { { tenue, femmes % } },
---     saucer = { { groupe, x centre, y centre, rotation } }, reserved = "saucer" | "vehicle" | "k7" }
+--     saucer = { { groupe, x centre, y centre, rotation } }, props = { { nom, x centre, y centre, rotation } },
+--     reserved = "saucer" | "vehicle" | "convoy" | "k7" }
 --   plan.blocks[« bx,by »] = { clés des cases } (blocs de 8 x 8 cases du monde, ceux du chargement du jeu)
 --   plan.units = { { id, kind = "k7" | "vehicle" | "convoy", keys = {...}, ... } } : ce qui prend plusieurs cases ;
 --     le serveur le pose quand toutes ses cases sont chargées et construites.
 --   plan.bbox = { x0, y0, x1, y1 } ; plan.x, plan.y (centre), plan.side, plan.size, plan.spot, plan.zombieTotal.
 -- 7. Le poste d'écoute de l'armée (« mini base », variante V1 choisie par le joueur ; KV_SitePost.lua), à côté du
 --    site L, déjà là avant le crash : grillage haut, salle radio en tôle, paraboles, tentes, dortoir brûlé, parc, et
---    le convoi : le camion à remorque qui emportait la moitié B de la soucoupe (unité « convoy » : le serveur le pose
---    avec S.placeConvoy, en véhicules conduisibles si leurs scripts existent, sinon en accessoire 3D du lot
---    « soucoupe », sinon rien ; options.convoy le dit au plan). Sans convoi, la moitié B est posée au sol à sa
---    place (lot « soucoupe »), ou des débris. Seulement en taille L
+--    le convoi : le camion à remorque qui emportait la moitié B de la soucoupe. En accessoire 3D du lot « soucoupe »
+--    (options.props = KnoxVisitor.Props, server/KnoxVisitor/KV_Props.lua) : son pare-chocs avant sur la case du
+--    poste (truck.front, truck.heading de KV_SitePost.lua), rotation donnée par Props.rotFor, case centre = case du
+--    pare-chocs - Props.frontOffset (comme Props.placeFront) ; chaque case de son emprise (Props.footprint) garde ses
+--    morceaux à poser (op.props) et le serveur les pose avec Props.placeOne quand il construit la case, bloc par bloc
+--    comme la soucoupe. Si nos véhicules conduisibles existent un jour (options.convoy = "vehicles"), unité
+--    « convoy » posée par S.placeConvoy. Sans accessoire ni véhicules, la moitié B est posée au sol à sa place
+--    (lot « soucoupe »), ou des débris. Seulement en taille L
 --    (options.post). Mêmes règles que le site : construit case par case, ses zombies (options.postZombies, 60 par
 --    défaut) naissent avec leurs cases, presque tous des soldats en tenue de combat, quelques opérateurs radio et
 --    officiers. Posé en miroir (u -> -u) là où la route existante gêne (P.POST_MIRROR : A, d'après l'étude).
@@ -131,7 +136,7 @@ P.DEFAULT_ZOMBIES = { S = 40, M = 80, L = 120 }
 -- La soucoupe cassée : groupes posés au cratère par défaut (lot « soucoupe » : A, B, D).
 P.SAUCER_GROUPS = { "A", "B", "D" }
 P.CRATER_WITH_POST = { "A", "D" }     -- avec le poste : la moitié B est sur la remorque du camion du poste
-P.HEADING_ANGLE = { W = 0, N = 90, E = 180, S = 270 }   -- accessoire 3D : sans rotation, l'avant regarde l'ouest
+P.HEADING_ANGLE = { W = 0, N = 90, E = 180, S = 270 }   -- véhicules du convoi (S.placeConvoy) : 0 = vers l'ouest
 -- Sans le lot « soucoupe » : les abris en bâche de la 0.3.0 au milieu du cratère (deux abris de 2 x 2 cases).
 P.FALLBACK_SHELTERS = { { -2, -1, "camping_03_14" }, { -1, -1, "camping_03_15" }, { -2, 0, "camping_03_8" },
                         { -1, 0, "camping_03_9" }, { 0, -1, "camping_03_14" }, { 1, -1, "camping_03_15" },
@@ -284,8 +289,13 @@ function P.postLayer(post, mirror)
     local t = post.truck
     local fu = mirror and -t.front[1] or t.front[1]
     local d = DIR[t.heading] or DIR.S
+    -- front = point du milieu du pare-chocs avant ; la case u couvre [u, u + 1[ (bases_def.py : centre de case en
+    -- u + 0,5). La case du pare-chocs est une demi-case en arrière de ce point ; en miroir, la case u devient -u.
+    local frontU = math.floor(t.front[1] - d[1] * 0.5)
+    local frontV = math.floor(t.front[2] - d[2] * 0.5)
     out.truck = { prop = t.prop, u = math.floor(fu - d[1] * t.length / 2), v = math.floor(t.front[2] - d[2] * t.length / 2),
-                  heading = t.heading, length = t.length, width = t.width }
+                  heading = mface(t.heading), frontU = mirror and -frontU or frontU, frontV = frontV,
+                  length = t.length, width = t.width }
     return out
 end
 
@@ -486,35 +496,64 @@ function P.build(spotId, size, zombieTotal, options)
     local allObjects = {}
     for _, o in ipairs(layout.objects) do table.insert(allObjects, o) end
     if post then for _, o in ipairs(post.objects) do table.insert(allObjects, o) end end
-    -- le convoi du poste (camion à remorque et moitié B) : véhicules, accessoire 3D, ou repli
+    -- le convoi du poste (camion à remorque et moitié B) : accessoire 3D case par case, véhicules, ou repli
     if post then
         local t = post.truck
         local tx, ty = world(t.u, t.v)
-        local rot = (P.HEADING_ANGLE[t.heading] + P.SIDE_ANGLE[side]) % 360
+        local heading = P.rotDir(side, t.heading)            -- sens de marche dans le monde
+        local fx, fy = world(t.frontU, t.frontV)              -- case du pare-chocs avant dans le monde
         local mode = options.convoy or "none"
-        local unit = { id = "convoy", kind = "convoy", prop = t.prop, x = tx, y = ty, z = 0, rot = rot, keys = {} }
-        local seen = {}
-        local function convoySquare(x, y)
-            local k = key(x, y)
-            if seen[k] then return end
-            seen[k] = true
-            reserve(x, y, "convoy")
-            table.insert(unit.keys, k)
-        end
-        -- sa place : 4 cases de large sur toute sa longueur, et les cases de l'accessoire 3D s'il est là
-        local dx, dy, w, h = P.rotRect(side, t.u - 1, t.v - math.floor(t.length / 2), t.width, t.length)
-        for ix = 0, w - 1 do for iy = 0, h - 1 do convoySquare(cx + dx + ix, cy + dy + iy) end end
         local props = options.props
-        if mode == "props" and props and type(props.footprint) == "function" then
-            local okF, r = pcall(props.footprint, t.prop, rot)
-            if okF and type(r) == "table" then
-                for _, d in ipairs(r) do convoySquare(tx + (d[1] or d.dx or 0), ty + (d[2] or d.dy or 0)) end
+        -- sa place, réservée dans tous les cas (rien d'autre n'y est posé) : 4 cases de large sur toute sa longueur
+        local laneKeys, seen = {}, {}
+        local ldx, ldy, lw, lh = P.rotRect(side, t.u - 1, t.v - math.floor(t.length / 2), t.width, t.length)
+        for ix = 0, lw - 1 do
+            for iy = 0, lh - 1 do
+                local x, y = cx + ldx + ix, cy + ldy + iy
+                local k = key(x, y)
+                if not seen[k] then
+                    seen[k] = true
+                    reserve(x, y, "convoy")
+                    table.insert(laneKeys, k)
+                end
             end
         end
-        if mode == "vehicles" or mode == "props" then
+        local function propsReady()
+            return props and type(props.footprint) == "function" and type(props.placeOne) == "function"
+                and type(props.rotFor) == "function" and type(props.frontOffset) == "function"
+        end
+        if mode == "props" and propsReady() then
+            local okR, rot = pcall(props.rotFor, t.prop, heading)
+            local okO, fdx, fdy = false, nil, nil
+            if okR and rot then okO, fdx, fdy = pcall(props.frontOffset, t.prop, rot) end
+            local okF, fp = false, nil
+            if okO and fdx then okF, fp = pcall(props.footprint, t.prop, rot) end
+            if okF and type(fp) == "table" and #fp > 0 then
+                local px, py = fx - fdx, fy - fdy             -- case centre, comme Props.placeFront
+                plan.convoy = { prop = t.prop, x = px, y = py, z = 0, rot = rot, front = { fx, fy }, heading = heading,
+                                squares = 0 }
+                for _, d in ipairs(fp) do
+                    local x, y = px + (d[1] or d.dx or 0), py + (d[2] or d.dy or 0)
+                    local op = at(x, y)
+                    if not op.props then                      -- une case peut porter deux morceaux : un seul appel
+                        reserve(x, y, "convoy")
+                        op.props = { { t.prop, px, py, rot } }
+                        plan.convoy.squares = plan.convoy.squares + 1
+                    end
+                end
+                plan.truck = "props"
+            else
+                mode = "none"
+            end
+        elseif mode == "props" then
+            mode = "none"
+        end
+        if mode == "vehicles" then
+            local rot = (P.HEADING_ANGLE[t.heading] + P.SIDE_ANGLE[side]) % 360
+            local unit = { id = "convoy", kind = "convoy", prop = t.prop, x = tx, y = ty, z = 0, rot = rot, keys = laneKeys }
             table.insert(plan.units, unit)
-            plan.truck = mode
-        else
+            plan.truck = "vehicles"
+        elseif mode ~= "props" then
             -- pas de convoi : la moitié B posée au sol à sa place (lot « soucoupe »), ou des débris
             if plan.saucer == "model" then
                 local okF, bfp = pcall(saucer.footprint, "B", P.SIDE_ANGLE[side])

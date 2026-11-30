@@ -31,11 +31,12 @@
 --    contient un à son nom. Le Coeur du Visiteur (lot « coeur ») : UN par monde (et par serveur), noté dans le
 --    ModData du site, préparé par KnoxVisitor.Core.prepareNew(objet) si elle est là.
 -- 4b. Taille L : le poste d'écoute de l'armée à côté du site (KV_SitePost.lua), construit de la même façon. Son convoi
---    (le camion à remorque qui emportait la moitié B) est posé par S.placeConvoy(x, y, z, rot) quand toutes ses cases
---    sont construites : 1) nos véhicules conduisibles si leurs scripts existent (S.CONVOY, noms à confirmer :
---    addVehicleDebug, sans clé grâce à leur script) ; 2) sinon l'accessoire 3D du lot « soucoupe »
---    (KnoxVisitor.Props.place, footprint) ; 3) sinon rien (la moitié B est alors posée au sol à sa place par
---    KnoxVisitor.Saucer.placeOne, ou des débris).
+--    (le camion à remorque qui emportait la moitié B) : 1) nos véhicules conduisibles si leurs scripts existent un
+--    jour (S.CONVOY, noms à confirmer ; unité posée par S.placeConvoy, addVehicleDebug, sans clé grâce à leur
+--    script) ; 2) sinon l'accessoire 3D du lot « soucoupe » (server/KnoxVisitor/KV_Props.lua), case par case comme la
+--    soucoupe : KnoxVisitor.Props.placeOne(nom, x, y, z, rotation, case x, case y) pose les morceaux (0, 1 ou 2) de
+--    la case ; le plan place son pare-chocs avant sur la case du poste (Props.rotFor, frontOffset, footprint) ;
+--    3) sinon rien (la moitié B est alors posée au sol à sa place par KnoxVisitor.Saucer.placeOne, ou des débris).
 -- 6. Chaque minute de jeu : les Rayons du Visiteur des joueurs regagnent leurs charges et leur état.
 --
 -- Appels du jeu utilisés (vérifiés dans le code du jeu 42.22.2) :
@@ -79,6 +80,7 @@ Site.server = S
 
 S.PER_TICK = 64            -- cases construites au plus par tick (OnTick : 10 fois par seconde sur un serveur)
 S.CRATER_GROUPS = nil   -- groupes de la soucoupe au cratère ; nil = A et D avec le poste (B est sur sa remorque), A, B, D sinon
+                        -- (avec le poste, les mêmes que KnoxVisitor.Saucer.placeCrater : Saucer.CRATER_GROUPS)
 S.OLD_RRG_SITE = "RetroRayGun_Site"   -- ModData global du site de Retro Ray Gun 0.3.0 (même liste d'endroits)
 
 local function log(msg)
@@ -369,15 +371,16 @@ S.CRATE_LOOT = {
 }
 
 -- Mods amis : si l'un d'eux est actif (son objet existe dans les scripts), la caisse K-7 donne en plus quelques
--- cellules pour son arme. Retro Ray Gun (le pistolet rouge, la copie humaine) : RetroRayGun.EnergyCell. Ray Saber
--- (ex Plasma Saber, le sabre copié) : sa cellule, sous son nom actuel ou l'ancien (le module change avec le nom).
--- Ray Generator (mod à part, id RayGenerator, la copie humaine du Coeur) : sa cellule, si son objet existe (nom à
--- confirmer quand le mod sera écrit : les noms possibles sont essayés dans l'ordre).
+-- cellules pour son arme (noms vérifiés dans les mods eux-mêmes) :
+--   - Retro Ray Gun (le pistolet rouge, la copie humaine) : RetroRayGun.EnergyCell ;
+--   - Ray Saber (ex Plasma Saber, le sabre copié ; le mod change de nom mais garde son module) : PlasmaSaber.SaberCell ;
+--   - Ray Generator (id RayGenerator, la copie humaine du Coeur) : RayGenerator.RayCell.
+-- Contrôle doux : rien n'est donné si l'objet n'existe pas (mod absent) ; si le mod est actif sans l'objet, une ligne
+-- dans le journal.
 S.FRIEND_CELLS = {
-    { types = { "RetroRayGun.EnergyCell" }, min = 3, extra = 3 },
-    { types = { "RaySaber.SaberCell", "PlasmaSaber.SaberCell" }, min = 1, extra = 2 },
-    { types = { "RayGenerator.RayCell", "RayGenerator.GeneratorCell", "RayGenerator.EnergyCell" }, min = 1, extra = 2,
-      mod = "RayGenerator" },
+    { types = { "RetroRayGun.EnergyCell" }, min = 3, extra = 3, mod = "RetroRayGun" },
+    { types = { "PlasmaSaber.SaberCell" }, min = 1, extra = 2, mod = "PlasmaSaber" },
+    { types = { "RayGenerator.RayCell" }, min = 1, extra = 2, mod = "RayGenerator" },
 }
 
 -- Le mod est-il actif (getActivatedMods, liste des identifiants : ISPauseModListUI.lua) ?
@@ -502,6 +505,13 @@ function S.processSquare(sq, op)
             local ok, n = pcall(KV.Saucer.placeOne, g[1], g[2], g[3], sq:getZ(), g[4], sq:getX(), sq:getY())
             if ok and n then S.stats.saucer = (S.stats.saucer or 0) + n
             elseif not ok then log("saucer piece error: " .. tostring(n)) end
+        end
+    end
+    if op.props and KV.Props and type(KV.Props.placeOne) == "function" then
+        for _, g in ipairs(op.props) do
+            local ok, n = pcall(KV.Props.placeOne, g[1], g[2], g[3], sq:getZ(), g[4], sq:getX(), sq:getY())
+            if ok and n then S.stats.props = (S.stats.props or 0) + n
+            elseif not ok then log("prop piece error: " .. tostring(n)) end
         end
     end
     if op.items then
@@ -713,16 +723,15 @@ function S.processUnits()
     return n
 end
 
--- Le convoi du poste : le camion à remorque qui emportait la moitié B de la soucoupe. x, y = case du milieu du convoi,
--- rot = sens des aiguilles depuis « l'avant regarde l'ouest » (0 ouest, 90 nord, 180 est, 270 sud), comme les
--- accessoires 3D du lot « soucoupe ». Essaie, dans l'ordre :
---   1. nos véhicules conduisibles (scripts à venir, noms à confirmer) : le tracteur à l'avant, la remorque derrière,
---      posés par addVehicleDebug (serveur), sans clé (neverSpawnKey dans leurs scripts). Pas attelés : l'attelage du
---      jeu demande un joueur (BaseVehicle.addPointConstraint(joueur, ...) lit sa position ; VehicleCommands.lua
---      attachTrailer) ;
---   2. l'accessoire 3D du lot « soucoupe » : KnoxVisitor.Props.place(nom, x, y, z, rot) ;
---   3. rien.
--- Retourne "vehicles", "props" ou "none".
+-- Le convoi du poste : le camion à remorque qui emportait la moitié B de la soucoupe. Mode, dans l'ordre :
+--   1. "vehicles" : nos véhicules conduisibles (scripts à venir, noms à confirmer) : le tracteur à l'avant, la
+--      remorque derrière, posés par addVehicleDebug (serveur), sans clé (neverSpawnKey dans leurs scripts). Pas
+--      attelés : l'attelage du jeu demande un joueur (BaseVehicle.addPointConstraint(joueur, ...) lit sa position ;
+--      VehicleCommands.lua attachTrailer). Unité « convoy » : S.placeConvoy(x, y, z, rot), x, y = case du milieu,
+--      rot = 0 ouest, 90 nord, 180 est, 270 sud ;
+--   2. "props" : l'accessoire 3D du lot « soucoupe » (KnoxVisitor.Props, KV_Props.lua : rot 0 = l'avant regarde le
+--      sud), posé case par case par S.processSquare (op.props, Props.placeOne) ; pas d'unité ;
+--   3. "none".
 S.CONVOY = { tractor = "KnoxVisitor.ArmyTractor", trailer = "KnoxVisitor.ArmyLowboy", prop = "truckV1",
              tractorAhead = 5, trailerBehind = 3 }
 local HEADING = { [0] = { -1, 0, "W" }, [90] = { 0, -1, "N" }, [180] = { 1, 0, "E" }, [270] = { 0, 1, "S" } }
@@ -730,34 +739,31 @@ local HEADING = { [0] = { -1, 0, "W" }, [90] = { 0, -1, "N" }, [180] = { 1, 0, "
 function S.convoyMode()
     local ok, v = pcall(function() return getScriptManager():getVehicle(S.CONVOY.tractor) end)
     if ok and v then return "vehicles" end
-    if KV.Props and type(KV.Props.place) == "function" then return "props" end
+    local P = KV.Props
+    if P and type(P.placeOne) == "function" and type(P.footprint) == "function" and type(P.rotFor) == "function"
+        and type(P.frontOffset) == "function" and (type(P.exists) ~= "function" or P.exists(S.CONVOY.prop)) then
+        return "props"
+    end
     return "none"
 end
 
 function S.placeConvoy(x, y, z, rot)
-    local mode = S.convoyMode()
+    if S.convoyMode() ~= "vehicles" then return "none" end   -- l'accessoire 3D se pose case par case (op.props)
     local h = HEADING[rot] or HEADING[270]
-    if mode == "vehicles" then
-        local cell = getCell()
-        local dir = IsoDirections[h[3]]
-        local function spawn(script, dist)
-            local sq = cell:getGridSquare(x + h[1] * dist, y + h[2] * dist, z)
-            if not sq then return nil end
-            local v = addVehicleDebug(script, dir, nil, sq)
-            if v then v:getModData().KV_site = true end
-            return v
-        end
-        local tractor = spawn(S.CONVOY.tractor, S.CONVOY.tractorAhead)
-        local trailer = nil
-        if getScriptManager():getVehicle(S.CONVOY.trailer) then trailer = spawn(S.CONVOY.trailer, -S.CONVOY.trailerBehind) end
-        log("convoy: vehicles (tractor " .. tostring(tractor ~= nil) .. ", trailer " .. tostring(trailer ~= nil) .. ", not hitched)")
-        return "vehicles"
-    elseif mode == "props" then
-        local n = KV.Props.place(S.CONVOY.prop, x, y, z, rot)
-        log("convoy: prop " .. S.CONVOY.prop .. ", " .. tostring(n) .. " pieces")
-        return "props"
+    local cell = getCell()
+    local dir = IsoDirections[h[3]]
+    local function spawn(script, dist)
+        local sq = cell:getGridSquare(x + h[1] * dist, y + h[2] * dist, z)
+        if not sq then return nil end
+        local v = addVehicleDebug(script, dir, nil, sq)
+        if v then v:getModData().KV_site = true end
+        return v
     end
-    return "none"
+    local tractor = spawn(S.CONVOY.tractor, S.CONVOY.tractorAhead)
+    local trailer = nil
+    if getScriptManager():getVehicle(S.CONVOY.trailer) then trailer = spawn(S.CONVOY.trailer, -S.CONVOY.trailerBehind) end
+    log("convoy: vehicles (tractor " .. tostring(tractor ~= nil) .. ", trailer " .. tostring(trailer ~= nil) .. ", not hitched)")
+    return "vehicles"
 end
 
 ---------------------------------------------------------------------------------------------------

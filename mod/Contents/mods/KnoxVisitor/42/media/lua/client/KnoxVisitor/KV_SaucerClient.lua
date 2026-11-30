@@ -1,6 +1,7 @@
 -- Knox Visitor 0.1 : la soucoupe, côté joueur.
 --
--- 1. Menu de debug (clic droit sur le sol), seulement en mode -debug ou pour un administrateur : poser la scène
+-- 1. Menu de debug (clic droit sur le sol, [KV debug] > Saucer : menu commun de KV_DebugMenu.lua), seulement en
+--    mode -debug ou pour un administrateur : poser la scène
 --    entière (rotation 0, 90, 180 ou 270), le cratère (moitié A + débris), une seule moitié, le camion remorque
 --    avec la moitié B (prop « truckV1 », quatre rotations), ou enlever les morceaux autour. Le menu envoie une
 --    demande au serveur (sendClientCommand, aussi en solo : SinglePlayerClient -> SinglePlayerServer ->
@@ -9,6 +10,8 @@
 -- 2. La masse ne casse pas les morceaux de soucoupe ni de props : ISDestroyCursor.canDestroy refuse les objets
 --    marqués KV_saucer ou KV_prop (le serveur refuse aussi l'action, voir KV_Saucer.lua).
 -- 3. Réponse du serveur à la commande de debug (multijoueur) : le personnage la dit.
+
+require "KnoxVisitor/KV_DebugMenu"
 
 KnoxVisitor = KnoxVisitor or {}
 local KV = KnoxVisitor
@@ -21,36 +24,15 @@ local COMMAND = "saucerDebug"
 local REPLY = "saucerDebugDone"
 
 function Client.canDebug()
-    return getDebug() or isAdmin()
+    return KV.DebugMenu.canDebug()
 end
 
 function Client.send(player, args)
     sendClientCommand(player, MODULE, COMMAND, args)
 end
 
-local function squareOf(worldobjects)
-    if type(worldobjects) ~= "table" then return nil end
-    for i = 1, #worldobjects do
-        local obj = worldobjects[i]
-        if obj ~= nil then
-            local sq = obj:getSquare()
-            if sq ~= nil then return sq end
-        end
-    end
-    return nil
-end
-
-function Client.onFillWorldObjectContextMenu(playerNum, context, worldobjects, test)
-    if test then return end
-    if not Client.canDebug() then return end
-    local player = getSpecificPlayer(playerNum)
-    if player == nil then return end
-    local sq = squareOf(worldobjects)
-    local x = sq ~= nil and sq:getX() or math.floor(player:getX())
-    local y = sq ~= nil and sq:getY() or math.floor(player:getY())
-    local parent = context:addOption("[KV debug] Saucer")
-    local sub = ISContextMenu:getNew(context)
-    context:addSubMenu(parent, sub)
+-- Sous-menu « Saucer » du menu commun [KV debug] (KV_DebugMenu.lua) : x, y = case visée.
+function Client.buildDebugMenu(sub, player, x, y)
     for _, rot in ipairs({ 0, 90, 180, 270 }) do
         sub:addOption("Place saucer here, rotation " .. rot, player, Client.send,
             { action = "place", x = x, y = y, rot = rot })
@@ -88,6 +70,6 @@ function Client.onServerCommand(module, command, args)
     if player ~= nil and type(args) == "table" and type(args.text) == "string" then player:Say(args.text) end
 end
 
-Events.OnFillWorldObjectContextMenu.Add(Client.onFillWorldObjectContextMenu)
+KV.DebugMenu.register("Saucer", 10, function(...) return Client.buildDebugMenu(...) end)
 Events.OnGameStart.Add(Client.protectFromSledgehammer)
 Events.OnServerCommand.Add(Client.onServerCommand)
