@@ -633,7 +633,11 @@ do
     for _, dir in ipairs({ "shared", "client", "server" }) do
         for _, path in ipairs(listFiles(MEDIA .. "/lua/" .. dir)) do
             local rel = path:sub(#(MEDIA .. "/lua/" .. dir .. "/") + 1)
-            if not rel:find("^Translate/") then
+            -- Les fichiers des autres lots (KV_Blade*, KV_Saucer*) ont leurs propres bancs (dev/test_blade.lua,
+            -- dev/test_saucer.lua) ; ici, la Lame et la soucoupe sont remplacées par des faux qui suivent leur
+            -- interface (KnoxVisitor.Blade.prepareNew ; KnoxVisitor.Saucer.footprint, pairOffset, placeOne).
+            local otherLot = rel:find("^KnoxVisitor/KV_Blade") or rel:find("^KnoxVisitor/KV_Saucer")
+            if not rel:find("^Translate/") and not otherLot then
                 SOURCES[dir .. "/" .. rel] = readFile(path)
                 table.insert(FILE_ORDER, { dir = dir, rel = rel, key = dir .. "/" .. rel })
             end
