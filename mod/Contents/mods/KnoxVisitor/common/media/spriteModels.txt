@@ -1,0 +1,18 @@
+spriteModel
+{
+    VERSION = 1,
+
+    tileset
+    {
+        name = knoxvisitor_core_01,
+
+        tile
+        {
+            xy = 0 0,
+            modelScript = KnoxVisitor.KV_Core,
+            translate = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+}

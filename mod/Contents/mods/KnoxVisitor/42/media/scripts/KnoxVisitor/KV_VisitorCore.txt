@@ -1,0 +1,52 @@
+/*
+    Knox Visitor : le Coeur du Visiteur (KnoxVisitor.VisitorCore), source d'énergie sans fin, et son modèle 3D.
+
+    C'est un vrai générateur du jeu : posé au sol, il devient un IsoGenerator (tag base:generator + WorldObjectSprite,
+    IsoGridSquare.AddWorldInventoryItem). Brancher, allumer, éteindre, ramasser et la zone alimentée sont ceux du jeu.
+    Le serveur le garde plein et neuf, sans fumées (lua/server/KnoxVisitor/KV_VisitorCoreServer.lua). Détails et
+    preuves : docs/coeur.md.
+
+    - Le nom de type ne contient pas « .Generator » (sinon le jeu en ferait un générateur même sans tag).
+    - WorldObjectSprite = la tuile du mod, créée en Lua au chargement des tuiles (lua/shared/KnoxVisitor/
+      KV_VisitorCore.lua). Le jeu retrouve le type de l'objet par le nom de cette tuile : ramasser le coeur rend un
+      coeur, et le bruit pour les zombies (SoundRadius) et l'usure (ConditionLowerChanceOneIn) sont lus ici.
+    - SoundRadius = 1 : 0 voudrait dire 20 (IsoGenerator.update) ; dans une pièce, 1 / 2 = 0.
+    - ConditionLowerChanceOneIn énorme : pas d'usure (le serveur remet 100 de toute façon).
+    - Pas de recette, pas de butin : un seul coeur par monde, dans la caisse K-7 du crash (lot « port »).
+    - Pas de showcondition : son état reste à 100.
+
+    Modèle : V1 « L'Orbe » choisie par le joueur (dev/coeur/fabrique_coeur.py, constructeur make_energie.py coeur 1),
+    repère des .x du jeu (+X ouest, +Y haut, +Z sud, 1 unité = 1 case = 1 m, origine au sol au centre de la case).
+    Il est lié à la tuile par common/media/spriteModels.txt (comme les radios et les rampes du jeu).
+*/
+module KnoxVisitor
+{
+    imports
+    {
+        Base
+    }
+
+    item VisitorCore
+    {
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 15.0,
+        Icon = KV_VisitorCore,
+        Tooltip = Tooltip_KV_VisitorCore,
+        ConditionMax = 100,
+        ConditionLowerChanceOneIn = 1000000,
+        RequiresEquippedBothHands = true,
+        Tags = base:heavyitem;base:generator;base:ignorezombiedensity,
+        WorldObjectSprite = knoxvisitor_core_01_0,
+        SoundRadius = 1,
+        SoundVolume = 1,
+    }
+
+    model KV_Core
+    {
+        mesh = KnoxVisitor/KV_Core,
+        texture = KnoxVisitor/KV_Core,
+        static = true,
+        undoCoreScale = true,
+    }
+}
