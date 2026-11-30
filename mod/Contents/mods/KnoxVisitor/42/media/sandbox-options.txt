@@ -1,0 +1,47 @@
+VERSION = 1,
+/* Knox Visitor : options de partie (page « Knox Visitor » dans les réglages de la sauvegarde).
+   Lues en Lua par KnoxVisitor.sandbox("Nom", défaut) (lua/shared/KnoxVisitor/KV_Core.lua). */
+
+/* Le site du crash (lua/server/KnoxVisitor/KV_SiteServer.lua). Désactivé avant la construction : pas de site, ni
+   Rayon ni Lame du Visiteur (le rapport de la Zone Juliette ne mène nulle part). Un site déjà commencé reste en place
+   et marche comme avant (caisse K-7, marque sur la carte). */
+option KnoxVisitor.SiteEnabled {
+    page = KnoxVisitor, translation = KnoxVisitor_SiteEnabled,
+    type = boolean, default = true,
+}
+/* Taille du site : 1 = S « le cordon » (27 x 27 cases), 2 = M « le camp de crise » (37 x 37), 3 = L « le camp de
+   campagne » (51 x 51, par défaut). Lue tant que rien n'est construit ; un site commencé garde sa taille. */
+option KnoxVisitor.SiteSize {
+    page = KnoxVisitor, translation = KnoxVisitor_SiteSize, valueTranslation = KnoxVisitor_SiteSize,
+    type = enum, numValues = 3, default = 3,
+}
+/* Nombre de zombies du site (surtout des soldats en casque et gilet pare-balles) : -1 = selon la taille (S 40, M 80,
+   L 120) ; sinon 0 à 300. Lu tant que rien n'est construit. */
+option KnoxVisitor.SiteZombies {
+    page = KnoxVisitor, translation = KnoxVisitor_SiteZombies,
+    type = integer, min = -1, max = 300, default = -1,
+}
+/* Zombies du poste d'écoute de l'armée, à côté du site L (presque tous des soldats en casque et gilet pare-balles,
+   quelques opérateurs radio et officiers) : 0 à 100, 60 par défaut. Lu tant que rien n'est construit. */
+option KnoxVisitor.PostZombies {
+    page = KnoxVisitor, translation = KnoxVisitor_PostZombies,
+    type = integer, min = 0, max = 100, default = 60,
+}
+/* Minutes de jeu pour qu'une charge revienne dans le Rayon du Visiteur (6 charges au plus). */
+option KnoxVisitor.VisitorRayRechargeMinutes {
+    page = KnoxVisitor, translation = KnoxVisitor_VisitorRayRechargeMinutes,
+    type = integer, min = 5, max = 240, default = 20,
+}
+/* Chance (en %) qu'un zombie tué par le Rayon du Visiteur tombe avec l'effet de désintégration (éclair et
+   crépitement plus longs). Un tir qui porte tue toujours ; les zombies tués par le rayon deviennent squelettes. */
+option KnoxVisitor.RayDisintegrateChance {
+    page = KnoxVisitor, translation = KnoxVisitor_RayDisintegrateChance,
+    type = integer, min = 0, max = 100, default = 10,
+}
+/* Multiplie la fréquence des papiers de l'histoire dans le butin (programme télé de 1954, reçu du prêteur, note et
+   rapport de l'armée, journal du visiteur ; lua/server/KnoxVisitor/KV_LoreLoot.lua) (0 = jamais). Ne change pas la
+   caisse du site. */
+option KnoxVisitor.LoreLoot {
+    page = KnoxVisitor, translation = KnoxVisitor_LoreLoot,
+    type = double, min = 0.0, max = 5.0, default = 1.0,
+}

@@ -1,0 +1,95 @@
+-- Knox Visitor : le poste d'écoute de l'armée (« mini base », variante V1 choisie par le joueur), à côté du site L.
+-- DONNÉES SEULEMENT. Généré depuis l'étude du poste (scratchpad crash_v2/base/bases.lua, bases_def.py, rapport
+-- B_base.md) par gen_post.lua. Repère du plan L (u vers l'est, v vers le sud, entrée du site au sud), rangées
+-- v = 26 à 47, côté piste ; le plan tourne avec le site (KV_SitePlan.lua) et se pose en miroir (u -> -u) là où la
+-- route existante gêne (étude : seulement à A).
+--   clear = { u0, v0, u1, v1 } : rectangles nettoyés ; floors.<sorte> = { u1, v1, ... } ;
+--   objects = { kind, u, v, w, h, facing } ; fences = { sorte, u, v, côté } (N = bord nord, W = bord ouest) ;
+--   truck = le camion à remorque (accessoire 3D du lot « soucoupe », avec la moitié B sur le plateau) : front = milieu
+--   du pare-chocs avant, heading = sens de la marche, length = longueur en cases ;
+--   zones = { tenue, u0, v0, u1, v1, n, rôle } (n = part de la zone pour 60 zombies).
+
+KnoxVisitor = KnoxVisitor or {}
+KnoxVisitor.Site = KnoxVisitor.Site or {}
+
+KnoxVisitor.Site.POST = {
+    name = "listening_post", zombies = 60,
+    clear = { { 4, 26, 29, 47 }, { -6, 26, 3, 47 } },
+    floors = {
+        ruts = { 8,36,8,37,9,36,9,37,10,36,10,37,11,36,11,37,12,36,12,37,13,36,13,37,14,36,14,37,15,36,15,37,16,36,16,37,17,36,17,37 },
+        road = { -5,38,-5,39,-5,40,-5,41,-5,42,-5,43,-5,44,-4,38,-4,39,-4,40,-4,41,-4,42,-4,43,-4,44,-3,38,-3,39,-3,40,-3,41,-3,42,-3,43,-3,44,-2,38,-2,39,-2,40,-2,41,-2,42,-2,43,-2,44 },
+        skid = { 14,27,14,28,15,28,15,29,15,30,16,30,16,31,16,32,17,32,17,33,17,34,18,35,18,36 },
+        skid_edge = { 13,27,13,28,14,29,14,30,15,26,15,27,15,31,16,28,16,29,16,33,17,30,17,31,17,35,18,33,18,34,19,35 },
+    },
+    objects = {
+        { kind = "hut", u = 9, v = 29, w = 5, h = 5, facing = "S" },
+        { kind = "table", u = 10, v = 30, w = 1, h = 3, facing = "E" },
+        { kind = "radio", u = 11, v = 31, w = 1, h = 1, facing = "" },
+        { kind = "locker", u = 13, v = 30, w = 1, h = 1, facing = "W" },
+        { kind = "loot", u = 12, v = 32, w = 1, h = 1, facing = "", role = "J07" },
+        { kind = "dish", u = 22, v = 28, w = 1, h = 1, facing = "S" },
+        { kind = "dish", u = 24, v = 28, w = 1, h = 1, facing = "S" },
+        { kind = "generator", u = 14, v = 31, w = 1, h = 1, facing = "E" },
+        { kind = "fuel", u = 15, v = 43, w = 1, h = 1, facing = "" },
+        { kind = "fuel", u = 16, v = 43, w = 1, h = 1, facing = "" },
+        { kind = "fuel", u = 15, v = 44, w = 1, h = 1, facing = "" },
+        { kind = "fuel", u = 16, v = 44, w = 1, h = 1, facing = "", propane = true },
+        { kind = "tent_green", u = 21, v = 30, w = 2, h = 4, facing = "" },
+        { kind = "tent_green", u = 24, v = 30, w = 2, h = 4, facing = "" },
+        { kind = "tent_crushed", u = 18, v = 36, w = 2, h = 4, facing = "" },
+        { kind = "hut_burnt", u = 9, v = 40, w = 5, h = 5, facing = "" },
+        { kind = "ashpile", u = 10, v = 41, w = 1, h = 1, facing = "" },
+        { kind = "ashpile", u = 12, v = 43, w = 1, h = 1, facing = "" },
+        { kind = "van_camo", u = 24, v = 38, w = 2, h = 5, facing = "N", script = "Base.KV_PickUpVanCamo" },
+        { kind = "pickup_burnt", u = 21, v = 41, w = 2, h = 5, facing = "N", script = "Base.PickupBurnt" },
+        { kind = "crate", u = 26, v = 44, w = 1, h = 1, facing = "" },
+        { kind = "crate", u = 27, v = 44, w = 1, h = 1, facing = "" },
+        { kind = "crate", u = 26, v = 45, w = 1, h = 1, facing = "" },
+        { kind = "crate", u = 27, v = 45, w = 1, h = 1, facing = "" },
+        { kind = "locker", u = 27, v = 41, w = 1, h = 1, facing = "W" },
+        { kind = "sandbag", u = 8, v = 35, w = 1, h = 1, facing = "N" },
+        { kind = "sandbag", u = 8, v = 38, w = 1, h = 1, facing = "S" },
+        { kind = "flood", u = 8, v = 28, w = 1, h = 1, facing = "E" },
+        { kind = "flood", u = 27, v = 28, w = 1, h = 1, facing = "W" },
+        { kind = "flood", u = 8, v = 45, w = 1, h = 1, facing = "N" },
+        { kind = "flood", u = 27, v = 46, w = 1, h = 1, facing = "N" },
+        { kind = "truck_camo", u = -4, v = 39, w = 2, h = 5, facing = "S", script = "Base.KV_PickUpTruckCamo" },
+        { kind = "barrier", u = -4, v = 46, w = 2, h = 1, facing = "" },
+        { kind = "barrier", u = 3, v = 46, w = 2, h = 1, facing = "" },
+        { kind = "sign", u = -5, v = 46, w = 1, h = 1, facing = "" },
+        { kind = "sign", u = 5, v = 46, w = 1, h = 1, facing = "" },
+        { kind = "cone", u = 2, v = 45, w = 1, h = 1, facing = "" },
+        { kind = "cone", u = -2, v = 45, w = 1, h = 1, facing = "" },
+        { kind = "crate", u = 3, v = 39, w = 1, h = 1, facing = "", role = "fallen" },
+        { kind = "crate", u = 3, v = 40, w = 1, h = 1, facing = "" },
+    },
+    fences = {
+        {"fence_cl",7,27,"N"}, {"fence_cl",7,47,"N"}, {"fence_cl",8,27,"N"}, {"fence_cl",8,47,"N"}, {"fence_cl",9,27,"N"}, {"fence_cl",9,47,"N"}, {"fence_cl",10,27,"N"}, {"fence_cl",10,47,"N"},
+        {"fence_cl",11,27,"N"}, {"fence_cl",11,47,"N"}, {"fence_cl_burnt",12,27,"N"}, {"fence_cl",12,47,"N"}, {"fence_cl_burnt",13,27,"N"}, {"fence_cl",13,47,"N"}, {"fence_cl_burnt",14,27,"N"}, {"fence_cl",14,47,"N"},
+        {"fence_cl_burnt",15,27,"N"}, {"fence_cl",15,47,"N"}, {"fence_cl_burnt",16,27,"N"}, {"fence_cl",16,47,"N"}, {"fence_cl",17,27,"N"}, {"fence_cl",17,47,"N"}, {"fence_cl",18,27,"N"}, {"fence_cl",18,47,"N"},
+        {"fence_cl",19,27,"N"}, {"fence_cl",19,47,"N"}, {"fence_cl",20,27,"N"}, {"fence_cl",20,47,"N"}, {"fence_cl",21,27,"N"}, {"fence_cl",21,47,"N"}, {"fence_cl",22,27,"N"}, {"fence_cl",22,47,"N"},
+        {"fence_cl",23,27,"N"}, {"fence_cl",23,47,"N"}, {"fence_cl",24,27,"N"}, {"fence_cl",24,47,"N"}, {"fence_cl",25,27,"N"}, {"fence_cl",25,47,"N"}, {"fence_cl",26,27,"N"}, {"fence_cl",26,47,"N"},
+        {"fence_cl",27,27,"N"}, {"fence_cl",27,47,"N"}, {"fence_cl",28,27,"N"}, {"fence_cl",28,47,"N"}, {"fence_cl",7,27,"W"}, {"fence_cl",29,27,"W"}, {"fence_cl",7,28,"W"}, {"fence_cl",29,28,"W"},
+        {"fence_cl",7,29,"W"}, {"fence_cl",29,29,"W"}, {"fence_cl",7,30,"W"}, {"fence_cl",29,30,"W"}, {"fence_cl",7,31,"W"}, {"fence_cl",29,31,"W"}, {"fence_cl",7,32,"W"}, {"fence_cl",29,32,"W"},
+        {"fence_cl",7,33,"W"}, {"fence_cl",29,33,"W"}, {"fence_cl",7,34,"W"}, {"fence_cl",29,34,"W"}, {"fence_cl",7,35,"W"}, {"fence_cl",29,35,"W"}, {"gate_cl",7,36,"W"}, {"fence_cl",29,36,"W"},
+        {"gate_cl",7,37,"W"}, {"fence_cl",29,37,"W"}, {"fence_cl",7,38,"W"}, {"fence_cl",29,38,"W"}, {"fence_cl",7,39,"W"}, {"fence_cl",29,39,"W"}, {"fence_cl",7,40,"W"}, {"fence_cl",29,40,"W"},
+        {"fence_cl",7,41,"W"}, {"fence_cl",29,41,"W"}, {"fence_cl",7,42,"W"}, {"fence_cl",29,42,"W"}, {"fence_cl",7,43,"W"}, {"fence_cl",29,43,"W"}, {"fence_cl",7,44,"W"}, {"fence_cl",29,44,"W"},
+        {"fence_cl",7,45,"W"}, {"fence_cl",29,45,"W"}, {"fence_cl",7,46,"W"}, {"fence_cl",29,46,"W"}
+    },
+    truck = { prop = "truckV1", front = { 0.50, 45.00 }, heading = "S", length = 18, width = 4 },
+    zones = {
+        { "ArmyCamoGreen", -5, 28, 4, 45, 10, "CONVOI" },
+        { "HazardSuit", -3, 30, 3, 38, 3, "LA CHARGE" },
+        { "ArmyServiceUniform", -3, 30, 3, 38, 1, "LA CHARGE" },
+        { "ArmyCamoGreen", -6, 45, 6, 47, 5, "BARRAGE" },
+        { "ArmyCamoGreen", 5, 33, 9, 41, 6, "PORTAIL DU POSTE" },
+        { "ArmyServiceUniform", 9, 28, 14, 34, 3, "SALLE RADIO" },
+        { "ArmyCamoGreen", 9, 28, 14, 34, 2, "SALLE RADIO" },
+        { "ArmyCamoGreen", 20, 28, 28, 35, 8, "TENTES" },
+        { "ArmyCamoGreen", 14, 34, 22, 40, 7, "IMPACT" },
+        { "ArmyCamoGreen", 8, 39, 15, 46, 6, "DORTOIR BRULE" },
+        { "ArmyCamoGreen", 19, 37, 28, 46, 5, "PARC" },
+        { "Ghillie", 4, 26, 29, 47, 2, "TOUT LE POSTE" },
+        { "ArmyCamoGreen", 4, 26, 29, 47, 2, "TOUT LE POSTE" },
+    },
+}

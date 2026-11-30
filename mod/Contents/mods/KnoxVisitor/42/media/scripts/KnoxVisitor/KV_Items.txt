@@ -1,0 +1,109 @@
+/*
+    Knox Visitor : le Rayon du Visiteur (EN « Visitor's Ray »), l'arme des visiteurs, saisie par l'armée et
+    étiquetée « pièce à conviction K-7 ». C'est l'ancien « pistolet de politesse » de Retro Ray Gun 0.3.0, modèle
+    « Goutte » (V1 de la direction « Nacre et verre », choisi par le joueur).
+
+    Trouvé seulement dans la caisse K-7 du site du crash (lua/server/KnoxVisitor/KV_SiteServer.lua) : un par compte
+    en multijoueur, un par monde en solo.
+    - Un tir qui porte tue le zombie, son cadavre devient squelette ; certains se désintègrent (effet visuel, option
+      RayDisintegrateChance) : lua/shared/KnoxVisitor/KV_Effect.lua.
+    - Pas de cellule : 6 charges internes (munition VisitorRayCharge ci-dessous, jamais dans le butin) qui reviennent
+      seules, une toutes les VisitorRayRechargeMinutes minutes de jeu (option, 20 par défaut) : KV_Ray.lua.
+    - Ne s'use pas : ConditionLowerChanceOneIn énorme (le jeu tire 1 chance sur ce nombre à chaque tir,
+      InventoryItem.damageCheck) et le serveur remet l'état au maximum. Pas de recette, pas de réparation.
+    - L'infobulle montre les charges et les minutes avant la prochaine charge (client/KnoxVisitor/KV_RayTooltip.lua).
+
+    Réglages de tir repris du pistolet à rayons de Retro Ray Gun (dégâts proches du revolver M625, portée 16, discret,
+    jamais d'enrayage). HitChance 90 (les pistolets du jeu : 50) : un tir qui rate son jet de précision ne fait aucun
+    dégât avec l'option du jeu « Chances d'infliger des dégâts » (CombatManager.getHitData) ; 90 reste sous le plafond
+    de départ du jeu (95, CombatConfigKey MAXIMUM_START_TO_HIT_CHANCE).
+    Pas de MuzzleFlashModelKey : la flamme orange des armes à poudre est remplacée par un éclair de lumière verte
+    (lua/client/KnoxVisitor/KV_ClientFX.lua). Modèle 3D : KV_Models.txt (WeaponSprite).
+*/
+module KnoxVisitor
+{
+    imports { Base }
+
+    item VisitorRay
+    {
+        DisplayCategory = Weapon,
+        ItemType = base:weapon,
+        Weight = 1.2,
+        Icon = KV_VisitorRay,
+        Tooltip = Tooltip_KV_VisitorRay,
+        AimingPerkCritModifier = 6,
+        AimingPerkHitChanceModifier = 4,
+        AimingPerkMinAngleModifier = 0.05,
+        AimingPerkRangeModifier = 0,
+        AimReleaseSound = KV_RayAimRelease,
+        Aimingtime = 25,
+        AmmoType = knoxvisitor:visitor_ray_charge,
+        AttachmentType = Holster,
+        BreakSound = M9Break,
+        BringToBearSound = KV_RayBringToBear,
+        ClickSound = KV_RayEmptyFizzle,
+        ConditionLowerChanceOneIn = 1000000,
+        ConditionMax = 10,
+        CritDmgMultiplier = 4.0,
+        CriticalChance = 20.0,
+        DoorDamage = 5,
+        DropSound = M9Drop,
+        EquipSound = KV_RayPowerUp,
+        HaveChamber = false,
+        HitChance = 90,
+        HitSound = BulletImpact,
+        ImpactSound = null,
+        IsAimedFirearm = true,
+        JamGunChance = 0,
+        KnockBackOnNoDeath = true,
+        MaxAmmo = 6,
+        MaxDamage = 1.4,
+        MaxHitcount = 1,
+        MaxRange = 16.0,
+        MinSightRange = 2,
+        MaxSightRange = 6.0,
+        MetalValue = 15.0,
+        MinAngle = 0.95,
+        MinDamage = 0.9,
+        MinRange = 0.61,
+        MinimumSwingtime = 0.5,
+        NPCSoundBoost = 1.0,
+        Projectilecount = 1,
+        PushBackMod = 0.3,
+        Ranged = true,
+        RecoilDelay = 12,
+        Reloadtime = 30,
+        RunAnim = Run_Weapon2,
+        ShellFallSound = KV_RayCoolDown,
+        SoundGain = 1.0,
+        SoundRadius = 50,
+        SoundVolume = 40,
+        SplatBloodOnNoDeath = false,
+        SplatNumber = 1,
+        SplatSize = 1,
+        StopPower = 8.0,
+        SubCategory = Firearm,
+        SwingAmountBeforeImpact = 0.0,
+        SwingAnim = Handgun,
+        SwingSound = KV_RayShoot,
+        Swingtime = 0.5,
+        UnequipSound = KV_RayPowerDown,
+        UseEndurance = false,
+        WeaponReloadType = revolver,
+        WeaponSprite = KnoxVisitor.VisitorRay,
+        Tags = base:hasmetal;base:firearm,
+    }
+
+    /* La « munition » du Rayon du Visiteur : une charge interne. Elle n'existe jamais comme objet dans le jeu
+       normal : décharger le rayon est refusé (KV_Ray.lua), et une charge trouvée dans un inventaire est remise dans
+       le rayon par le serveur. */
+    item VisitorRayCharge
+    {
+        DisplayCategory = Ammo,
+        ItemType = base:normal,
+        Weight = 0.0,
+        Icon = KV_VisitorRayCharge,
+        Tooltip = Tooltip_KV_VisitorRayCharge,
+        WorldStaticModel = KnoxVisitor.VisitorRayCharge,
+    }
+}

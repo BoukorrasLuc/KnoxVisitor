@@ -1,0 +1,124 @@
+/*
+    Knox Visitor : les papiers de l'histoire (repris de Retro Ray Gun 0.3.0, « Quarante ans de retard »).
+
+    En 1954, une revue pulp de Louisville publie le plan d'un pistolet à rayons, et l'Oncle Fusée le montre à la
+    télé ; l'armée connaît ce pistolet depuis 1957 (objet 57-E, copies XM-58) et l'a classé en 1962. Le 4 juillet 1993
+    au soir, le jour où l'épidémie commence, une soucoupe de petits visiteurs habillés comme dans nos séries des années
+    50 tombe en plein feu d'artifice sur un poste de l'armée déjà installé dans les bois du comté de Knox, et se casse
+    en deux (version publique : « pluie de météores »). Le poste devient la Zone Juliette.
+
+    Six objets à lire. Ils s'ouvrent dans la fenêtre des imprimés du jeu (clic droit > « Inspecter »), comme les
+    prospectus : OnCreate = KnoxVisitor.Lore.onCreate (lua/shared/KnoxVisitor/KV_Lore.lua) leur pose la donnée
+    « printMedia » que le jeu lit (shared/TimedActions/ISReadABook.lua, displayPrintMedia). Textes :
+    Translate/<langue>/Print_Media.json (titre, mise en page) et Print_Text.json (texte).
+      - TVListing1954    Programme télé du 14 mars 1954 (l'Oncle Fusée)   butin : vieilles affaires, BD, cinémas
+      - PawnTicket       Reçu du prêteur sur gages, 1984                   butin : prêteurs sur gages
+      - ArmyMemo         Note de l'armée du 6 juillet 1993 (XM-58)         butin : armée
+      - JulietReport     Rapport de la Zone Juliette : marque le site sur la carte du lecteur
+                         (KnoxVisitor.Site.revealOnMap)                    butin : armée, police
+      - VisitorJournal   Journal de bord d'un des visiteurs               caisse du site, laboratoires (rare)
+      - NameBadge        Badge « Bonjour, je m'appelle : Junior »          caisse du site seulement
+    Où les trouver : lua/server/KnoxVisitor/KV_LoreLoot.lua ; objets de la caisse du site :
+    KnoxVisitor.SITE_LORE_ITEMS (lua/shared/KnoxVisitor/KV_Lore.lua).
+
+    Icônes : style « le fil vert » (dessins à la manière des papiers du jeu, avec une touche du vert du rayon) ;
+    Icon = KV_X affiche media/textures/Item_KV_X.png (32 x 32), dessinée par docs/outils/visuels/papiers_style_c.py.
+    Les modèles 3D (StaticModel, WorldStaticModel) restent ceux du jeu.
+    Aucun nom de type ne contient « Book » : le jeu jouerait le son d'un livre (ISReadABook:isBook).
+*/
+module KnoxVisitor
+{
+    imports
+    {
+        Base
+    }
+
+    /* Programme télé de 1954 : une page jaunie arrachée à un journal. */
+    item TVListing1954
+    {
+        DisplayCategory = Literature,
+        ItemType = base:literature,
+        Weight = 0.1,
+        Icon = KV_TVListing1954,
+        ReadType = newspaper,
+        StaticModel = RecipeClipping,
+        WorldStaticModel = RecipeClipping,
+        Tags = base:fastread,
+        Tooltip = Tooltip_KV_TVListing1954,
+        OnCreate = KnoxVisitor.Lore.onCreate,
+    }
+
+    /* Reçu du prêteur sur gages : le « jouet de l'armée » d'un sergent de Fort Knox, mis en gage par sa veuve. */
+    item PawnTicket
+    {
+        DisplayCategory = Literature,
+        ItemType = base:literature,
+        Weight = 0.05,
+        Icon = KV_PawnTicket,
+        ReadType = photo,
+        StaticModel = Receipt,
+        WorldStaticModel = Receipt,
+        Tags = base:fastread,
+        Tooltip = Tooltip_KV_PawnTicket,
+        OnCreate = KnoxVisitor.Lore.onCreate,
+    }
+
+    /* Note de l'armée du 6 juillet 1993 : « ressortez les XM-58 ». */
+    item ArmyMemo
+    {
+        DisplayCategory = Literature,
+        ItemType = base:literature,
+        Weight = 0.1,
+        Icon = KV_ArmyMemo,
+        ReadType = newspaper,
+        StaticModel = Paperwork1,
+        WorldStaticModel = Paperwork1,
+        Tags = base:fastread,
+        Tooltip = Tooltip_KV_ArmyMemo,
+        OnCreate = KnoxVisitor.Lore.onCreate,
+    }
+
+    /* Rapport du cordon de la Zone Juliette : le lire marque le site du crash sur la carte du lecteur. */
+    item JulietReport
+    {
+        DisplayCategory = Literature,
+        ItemType = base:literature,
+        Weight = 0.1,
+        Icon = KV_JulietReport,
+        ReadType = newspaper,
+        StaticModel = SheetOfPaper,
+        WorldStaticModel = SheetOfPaper,
+        Tags = base:fastread,
+        Tooltip = Tooltip_KV_JulietReport,
+        OnCreate = KnoxVisitor.Lore.onCreate,
+    }
+
+    /* Journal de bord miniature : la nuit du crash, heure par heure, écrit par un des visiteurs. */
+    item VisitorJournal
+    {
+        DisplayCategory = Literature,
+        ItemType = base:literature,
+        Weight = 0.1,
+        Icon = KV_VisitorJournal,
+        ReadType = book,
+        StaticModel = Diary1_Open,
+        WorldStaticModel = Diary2,
+        Tooltip = Tooltip_KV_VisitorJournal,
+        OnCreate = KnoxVisitor.Lore.onCreate,
+    }
+
+    /* Badge « Bonjour, je m'appelle : Junior » : retrouvé dans l'herbe par le cordon ; Junior, lui, manque. */
+    item NameBadge
+    {
+        DisplayCategory = Memento,
+        ItemType = base:literature,
+        Weight = 0.01,
+        Icon = KV_NameBadge,
+        ReadType = photo,
+        StaticModel = BusinessCard,
+        WorldStaticModel = BusinessCard,
+        Tags = base:fastread,
+        Tooltip = Tooltip_KV_NameBadge,
+        OnCreate = KnoxVisitor.Lore.onCreate,
+    }
+}
