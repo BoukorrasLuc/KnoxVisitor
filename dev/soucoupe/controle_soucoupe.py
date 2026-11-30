@@ -17,7 +17,7 @@ Image : en haut, le modèle d'origine vu comme dans les rendus choisis (caméra 
 vus par la caméra du jeu, avec leur différence ; puis la scène sur le quadrillage des cases ; les cases (bloquantes
 ou non) vues de dessus ; les moitiés A et B dans les quatre rotations.
 """
-import math, os, subprocess, sys, tempfile, importlib.util
+import json, math, os, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -27,6 +27,7 @@ from rendu3d import Mesh, render, iso_view, parse_x, read_png, write_png, apply,
 from scene import render_scene, figure, top_view, world_light, bounds2d, FILE_TO_WORLD
 from toile import Toile
 
+SOURCES = os.path.join(HERE, "sources")
 GAME_VIEW = iso_view(315.0, 30.0)      # caméra du jeu : au sud-est, regarde le nord-ouest
 CHOICE_VIEW = iso_view(225.0, 30.0)    # caméra des rendus choisis par le joueur (rendu_v2.png)
 FLOOR_H = 2.44949                      # hauteur d'un étage (IsoObjectModelDrawer, FBORenderChunkCamera)
@@ -37,7 +38,7 @@ def read_scripts():
     sdir = os.path.join(MEDIA, "scripts", "KnoxVisitor")
     import re
     for fn in sorted(os.listdir(sdir)):
-        if not fn.startswith("KV_Saucer"):
+        if not (fn.startswith("KV_Saucer") or fn.startswith("KV_Prop")):
             continue
         s = open(os.path.join(sdir, fn), encoding="utf-8").read()
         s = re.sub(r"/\*.*?\*/", "", s, flags=re.S)
@@ -63,7 +64,12 @@ class Engine:
     def __init__(self):
         self.models, self.sprites = read_scripts()
         self.cache = {}
-        self.tex = read_png(os.path.join(MEDIA, "textures", "KnoxVisitor", "Saucer.png"))
+        self.textures = {}
+
+    def texture(self, name):
+        if name not in self.textures:
+            self.textures[name] = read_png(os.path.join(MEDIA, "textures", *name.split("/")) + ".png")
+        return self.textures[name]
 
     def mesh(self, mesh_name):
         if mesh_name not in self.cache:
@@ -82,7 +88,6 @@ class Engine:
         R = joml_rotate_xyz(math.radians(r[0]), -math.radians(r[1]), math.radians(r[2]))
         T = (-t[0] / 1.5, t[1] / 1.5, t[2] / 1.5)
         v, f, n, nf, uv = self.mesh(ms["mesh"])
-        assert ms["texture"] == "KnoxVisitor/Saucer"
         cx, cy = sx + 0.5, sy + 0.5
 
         def world(p):
@@ -106,7 +111,12 @@ class Engine:
             # pas : les positions et les normales sont justes, l'ordre des sommets est retourné pour que ce moteur
             # (qui cache les faces arrière d'après cet ordre) voie l'extérieur comme le jeu.
             T3.append((base, base + 2, base + 1))
-        return Mesh(P, N, T3, UV, self.tex)
+        return Mesh(P, N, T3, UV, self.texture(ms["texture"]))
+
+
+def source_manifest():
+    with open(os.path.join(SOURCES, "sources.json"), encoding="utf-8") as f:
+        return json.load(f)
 
 
 def placements():
@@ -121,6 +131,23 @@ def placements():
 
 def scene_meshes(engine, objs):
     return [engine.place(x, y, z, smn) for x, y, z, _, smn in objs]
+
+
+def cull(meshes, view):
+    """Faces tournées vers la caméra seulement (comme le jeu) : sans cela, les faces doubles (sangles, éclats) se
+    disputent le même pixel et le gagnant dépend de l'ordre de dessin, pas de la géométrie."""
+    eye = view[2]
+    out = []
+    for m in meshes:
+        T = []
+        for t in m.T:
+            a, b, c = m.P[t[0]], m.P[t[1]], m.P[t[2]]
+            u = [b[i] - a[i] for i in range(3)]; w = [c[i] - a[i] for i in range(3)]
+            n = (u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0])
+            if n[0] * eye[0] + n[1] * eye[1] + n[2] * eye[2] > 0:
+                T.append(t)
+        out.append(Mesh(m.P, m.N, T, m.UV, m.tex, m.color))
+    return out
 
 
 def diff(a, b):
@@ -150,20 +177,20 @@ def main():
     engine = Engine()
     groups = placements()
 
-    # 1. modèle d'origine (make_saucer.py 2 --sans-sol) vu comme les rendus choisis / morceaux recollés vus du jeu
-    spec = importlib.util.spec_from_file_location("make_saucer", os.path.join(HERE, "make_saucer.py"))
-    MS = importlib.util.module_from_spec(spec); spec.loader.exec_module(MS)
-    with tempfile.TemporaryDirectory() as td:
-        _, V, N, UVo, F, grect, _ = MS.build("2", sol=False)
-        MS.write_x(os.path.join(td, "v2.x"), V, F, N, UVo, "soucoupe_v2")
-        orig = Mesh.from_x(os.path.join(td, "v2.x"), os.path.join(MEDIA, "textures", "KnoxVisitor", "Saucer.png")).transformed(FILE_TO_WORLD)
+    # 1. sources (sources.json : A + B + D, la scène entière) vues comme les rendus choisis / morceaux recollés vus du jeu
+    man = source_manifest()
+    tex = os.path.join(SOURCES, man["soucoupe"]["texture"])
+    origs = [Mesh.from_x(os.path.join(SOURCES, man["soucoupe"]["groupes"][g]), tex).transformed(FILE_TO_WORLD) for g in ("A", "B", "D")]
+    orig = Mesh([p for m in origs for p in m.P], [n for m in origs for n in m.N],
+                [tuple(i + sum(len(mm.P) for mm in origs[:k]) for i in t) for k, m in enumerate(origs) for t in m.T],
+                [u for m in origs for u in m.UV], origs[0].tex)
     pair0 = scene_meshes(engine, groups[("pair", 0)])
     W1, H1, SC1 = 520, 330, 44.0
     def centred(meshes, view):
         x0, x1, y0, y1 = bounds2d(meshes, view)
         return ((x0 + x1) / 2, (y0 + y1) / 2, 0.0)
-    img_o = render([orig], CHOICE_VIEW, W1, H1, SC1, centred([orig], CHOICE_VIEW), ss=ss)
-    img_p = render(pair0, GAME_VIEW, W1, H1, SC1, centred(pair0, GAME_VIEW), ss=ss)
+    img_o = render(cull([orig], CHOICE_VIEW), CHOICE_VIEW, W1, H1, SC1, centred([orig], CHOICE_VIEW), ss=ss)
+    img_p = render(cull(pair0, GAME_VIEW), GAME_VIEW, W1, H1, SC1, centred(pair0, GAME_VIEW), ss=ss)
     img_d, bad, cov = diff(img_o, img_p)
     print("différence modèle d'origine / morceaux recollés : %d pixels sur %d (%.2f %%)" % (bad, cov, 100.0 * bad / max(1, cov)))
 

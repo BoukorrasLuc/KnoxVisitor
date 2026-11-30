@@ -1,0 +1,33 @@
+{
+  "soucoupe": {
+    "texture": "soucoupe.png",
+    "groupes": {
+      "A": "soucoupe_A.x",
+      "B": "soucoupe_B.x",
+      "D": "soucoupe_D.x"
+    }
+  },
+  "props": {
+    "truckV1": {
+      "titre": "camion remorque du poste V1 et moitie B de la soucoupe",
+      "parts": [
+        {
+          "prefixe": "TruckV1",
+          "x": "camion_v1.x",
+          "texture": "camion_v1.png",
+          "texture_mod": "TruckV1"
+        },
+        {
+          "prefixe": "TruckV1B",
+          "x": "demi_b_v1.x",
+          "texture": "soucoupe.png",
+          "texture_mod": "Saucer"
+        }
+      ],
+      "avant": [
+        -8.7575,
+        -0.2404
+      ]
+    }
+  }
+}

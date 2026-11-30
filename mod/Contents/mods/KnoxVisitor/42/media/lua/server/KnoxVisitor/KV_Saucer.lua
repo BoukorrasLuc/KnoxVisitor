@@ -12,11 +12,18 @@
 --     getModData().KV_site = true (et KV_saucer = groupe), il est envoyé aux joueurs. Retourne le nombre d'objets posés.
 --   KnoxVisitor.Saucer.footprint(half, rot) : liste des cases occupées, { {dx, dy}, ... } (chaque entrée a aussi
 --     .dx, .dy et .solid = la case bloque le passage).
---   KnoxVisitor.Saucer.placePair(x, y, z, rot) : A + B + D à leur place de la scène (centre de la scène en x, y) ;
---     KnoxVisitor.Saucer.pairOffset(half, rot) : case centre de chaque groupe dans la scène.
+--   KnoxVisitor.Saucer.placePair(x, y, z, rot [, groupes]) : A + B + D (ou seulement les groupes donnés, par
+--     exemple { "A", "D" }) à leur place de la scène du rendu (centre de la scène en x, y) ;
+--     KnoxVisitor.Saucer.pairOffset(half, rot) : case centre de chaque groupe dans la scène ;
+--     KnoxVisitor.Saucer.footprintPair(rot [, groupes]) : cases de la scène (depuis son centre).
+--   KnoxVisitor.Saucer.placeCrater(x, y, z, rot) : le cratère du site = moitié A + débris D, SANS la moitié B
+--     (elle est sur la remorque du camion : KnoxVisitor.Props.place("truckV1", ...), KV_Props.lua). Mêmes places
+--     que dans placePair : les débris restent entre A et l'endroit vide où était B.
 --   KnoxVisitor.Saucer.placeOne(half, x, y, z, rot, sx, sy) : seulement le morceau de la case (sx, sy), pour
 --     construire au fil du chargement des cases ; retourne 1 ou 0.
 --   KnoxVisitor.Saucer.clear(x, y, z, radius) : enlève les morceaux de soucoupe autour (outil de debug).
+-- Le moteur de pose (tuiles, marques, envoi aux joueurs) est commun avec les props : KnoxVisitor.PropEngine
+-- (KV_Props.lua).
 --
 -- En multijoueur, les fichiers de server/ tournent aussi chez les joueurs : ce fichier s'arrête tout de suite chez
 -- eux. Seul le serveur pose (un objet posé par un joueur n'existerait que chez lui).
@@ -40,19 +47,22 @@
 if isClient() then return end
 
 require "KnoxVisitor/KV_SaucerData"
+require "KnoxVisitor/KV_Props"
 
 KnoxVisitor = KnoxVisitor or {}
 local KV = KnoxVisitor
 local Data = KV.SaucerData
+local E = KV.PropEngine
 
 local Saucer = KV.Saucer or {}
 KV.Saucer = Saucer
 
-Saucer.MODULE = "KnoxVisitor"              -- module des scripts et des commandes réseau
-Saucer.SPRITE_SOLID = "boulders_0"
-Saucer.SPRITE_FREE = "street_decoration_01_48"
+Saucer.MODULE = E.MODULE                   -- module des scripts et des commandes réseau
+Saucer.SPRITE_SOLID = E.SPRITE_SOLID
+Saucer.SPRITE_FREE = E.SPRITE_FREE
 Saucer.OBJECT_NAME = "KnoxVisitorSaucer"
 Saucer.GROUPS = { "A", "B", "D" }
+Saucer.CRATER_GROUPS = { "A", "D" }        -- le cratère du site : la moitié B est sur la remorque
 Saucer.DEBUG_COMMAND = "saucerDebug"
 Saucer.DEBUG_REPLY = "saucerDebugDone"
 Saucer.DEBUG_RANGE = 40                    -- cases : une demande de debug doit viser près du joueur
@@ -62,80 +72,18 @@ local function log(msg)
     print("[KnoxVisitor] saucer: " .. msg)
 end
 
--- 0, 90, 180, 270 (ou -90, 360...) ; nil pour un autre angle.
-local function normRot(rot)
-    rot = tonumber(rot)
-    if rot == nil then return nil end
-    rot = math.floor(rot + 0.5) % 360
-    if rot == 0 or rot == 90 or rot == 180 or rot == 270 then return rot end
-    return nil
-end
+local normRot = E.normRot
 Saucer.normRot = normRot
-
--- Tourne une case (dx vers l'est, dy vers le sud) de rot degrés dans le sens des aiguilles (vu de dessus) :
--- 90 envoie le nord vers l'est et l'est vers le sud.
-function Saucer.rotate(dx, dy, rot)
-    if rot == 90 then return -dy, dx end
-    if rot == 180 then return -dx, -dy end
-    if rot == 270 then return dy, -dx end
-    return dx, dy
-end
+Saucer.rotate = E.rotate
+Saucer.spriteModelName = E.spriteModelName
 
 local function group(half)
     if half == "A" or half == "B" or half == "D" then return Data.groups[half] end
     return nil
 end
 
--- Nom complet du bloc spriteModel d'un morceau tourné (KV_Saucer<groupe>.txt).
-function Saucer.spriteModelName(model, rot)
-    return Saucer.MODULE .. "." .. model .. "_r" .. string.format("%d", rot)
-end
-
 function Saucer.footprint(half, rot)
-    local list = group(half)
-    local r = normRot(rot)
-    local out = {}
-    if list == nil or r == nil then return out end
-    for i = 1, #list do
-        local p = list[i]
-        local dx, dy = Saucer.rotate(p.dx, p.dy, r)
-        out[#out + 1] = { dx, dy, dx = dx, dy = dy, solid = p.solid }
-    end
-    return out
-end
-
--- Les objets de soucoupe d'une case (tous, ou ceux d'un groupe).
-local function piecesOn(sq, half)
-    local found = {}
-    local objects = sq:getObjects()
-    for i = objects:size() - 1, 0, -1 do
-        local obj = objects:get(i)
-        if obj:hasModData() then
-            local tag = obj:getModData().KV_saucer
-            if tag ~= nil and (half == nil or tag == half) then found[#found + 1] = obj end
-        end
-    end
-    return found
-end
-
-local function removePieces(sq, half)
-    local list = piecesOn(sq, half)
-    for i = 1, #list do sq:transmitRemoveItemFromSquare(list[i]) end
-    return #list
-end
-
--- Pose un morceau p (entrée des données) tourné de r sur la case sq ; faux si la case manque ou n'a pas de sol.
-local function placePiece(sq, half, p, r)
-    if sq == nil or sq:getFloor() == nil then return false end
-    removePieces(sq, half)   -- poser deux fois au même endroit ne double rien
-    local obj = IsoObject.new(sq, p.solid and Saucer.SPRITE_SOLID or Saucer.SPRITE_FREE, Saucer.OBJECT_NAME)
-    obj:setSpriteModelName(Saucer.spriteModelName(p.model, r))
-    local md = obj:getModData()
-    md.KV_site = true
-    md.KV_saucer = half
-    sq:AddTileObject(obj)
-    obj:transmitCompleteItemToClients()
-    return true
+    return E.footprint(group(half), rot)
 end
 
 -- Pour construire au fil du chargement des cases (LoadGridsquare) : pose seulement le morceau du groupe (case
@@ -145,16 +93,7 @@ function Saucer.placeOne(half, x, y, z, rot, sx, sy)
     local list = group(half)
     local r = normRot(rot)
     if list == nil or r == nil then return 0 end
-    x, y, z, sx, sy = math.floor(x), math.floor(y), math.floor(z or 0), math.floor(sx), math.floor(sy)
-    for i = 1, #list do
-        local p = list[i]
-        local dx, dy = Saucer.rotate(p.dx, p.dy, r)
-        if x + dx == sx and y + dy == sy then
-            if placePiece(getCell():getGridSquare(sx, sy, z), half, p, r) then return 1 end
-            return 0
-        end
-    end
-    return 0
+    return E.placeOneFromList(list, "KV_saucer", half, x, y, z, r, sx, sy, Saucer.OBJECT_NAME)
 end
 
 function Saucer.place(half, x, y, z, rot)
@@ -168,21 +107,7 @@ function Saucer.place(half, x, y, z, rot)
         log("place: bad rotation " .. tostring(rot))
         return 0
     end
-    x, y, z = math.floor(x), math.floor(y), math.floor(z or 0)
-    local cell = getCell()
-    local placed, missing = 0, 0
-    for i = 1, #list do
-        local p = list[i]
-        local dx, dy = Saucer.rotate(p.dx, p.dy, r)
-        if placePiece(cell:getGridSquare(x + dx, y + dy, z), half, p, r) then
-            placed = placed + 1
-        else
-            missing = missing + 1
-        end
-    end
-    if missing > 0 then
-        log(string.format("place %s at %d,%d,%d rot %d: %d squares not loaded or without floor", half, x, y, z, r, missing))
-    end
+    local placed = E.placeList(list, "KV_saucer", half, x, y, z, r, Saucer.OBJECT_NAME)
     return placed
 end
 
@@ -191,41 +116,56 @@ function Saucer.pairOffset(half, rot)
     local o = Data.pair[half]
     local r = normRot(rot)
     if o == nil or r == nil then return nil, nil end
-    return Saucer.rotate(o.dx, o.dy, r)
+    return E.rotate(o.dx, o.dy, r)
 end
 
-function Saucer.placePair(x, y, z, rot)
+function Saucer.placePair(x, y, z, rot, groups)
     local r = normRot(rot)
     if r == nil then
         log("placePair: bad rotation " .. tostring(rot))
         return 0
     end
     local total = 0
-    for _, half in ipairs(Saucer.GROUPS) do
+    for _, half in ipairs(groups or Saucer.GROUPS) do
         local ox, oy = Saucer.pairOffset(half, r)
-        total = total + Saucer.place(half, math.floor(x) + ox, math.floor(y) + oy, z, r)
+        if ox ~= nil then
+            total = total + Saucer.place(half, math.floor(x) + ox, math.floor(y) + oy, z, r)
+        end
     end
     return total
 end
 
-function Saucer.clear(x, y, z, radius)
-    x, y, z = math.floor(x), math.floor(y), math.floor(z or 0)
-    radius = math.floor(radius or Saucer.DEBUG_CLEAR_RADIUS)
-    local cell = getCell()
-    local removed = 0
-    for yy = y - radius, y + radius do
-        for xx = x - radius, x + radius do
-            local sq = cell:getGridSquare(xx, yy, z)
-            if sq ~= nil then removed = removed + removePieces(sq, nil) end
+function Saucer.footprintPair(rot, groups)
+    local r = normRot(rot)
+    local out = {}
+    if r == nil then return out end
+    for _, half in ipairs(groups or Saucer.GROUPS) do
+        local ox, oy = Saucer.pairOffset(half, r)
+        if ox ~= nil then
+            local fp = Saucer.footprint(half, r)
+            for i = 1, #fp do
+                local c = fp[i]
+                out[#out + 1] = { ox + c[1], oy + c[2], dx = ox + c[1], dy = oy + c[2], solid = c.solid, half = half }
+            end
         end
     end
-    return removed
+    return out
+end
+
+function Saucer.placeCrater(x, y, z, rot)
+    return Saucer.placePair(x, y, z, rot, Saucer.CRATER_GROUPS)
+end
+
+function Saucer.clear(x, y, z, radius)
+    return E.clear(x, y, z, radius or Saucer.DEBUG_CLEAR_RADIUS, "KV_saucer")
 end
 
 ---------------------------------------------------------------------------------------------------
 -- Commande de debug (premier essai en jeu) : le menu du clic droit (client/KnoxVisitor/KV_SaucerClient.lua)
 -- l'envoie ; elle n'est exécutée que si le jeu (ou le serveur) tourne en mode -debug, ou, sur un serveur, si le
 -- joueur a le droit de poser des tuiles (administrateur). La case visée doit être près du joueur.
+-- Actions : place (A + B + D), crater (A + D), half (A ou B seule), prop (name = un prop de KV_Props.lua),
+-- clear (tous les morceaux de soucoupe et de props autour).
 
 local function debugAllowed(player)
     if getDebug() then return true end
@@ -264,8 +204,8 @@ function Saucer.onClientCommand(module, command, player, args)
     end
     local action = args.action
     if action == "clear" then
-        local n = Saucer.clear(x, y, pz, Saucer.DEBUG_CLEAR_RADIUS)
-        reply(player, string.format("KV debug: %d saucer pieces removed", n))
+        local n = E.clear(x, y, pz, Saucer.DEBUG_CLEAR_RADIUS, nil)
+        reply(player, string.format("KV debug: %d saucer and prop pieces removed", n))
         return
     end
     local r = normRot(args.rot or 0)
@@ -274,25 +214,32 @@ function Saucer.onClientCommand(module, command, player, args)
         return
     end
     if action == "place" then
-        Saucer.clear(x, y, pz, Saucer.DEBUG_CLEAR_RADIUS)
+        E.clear(x, y, pz, Saucer.DEBUG_CLEAR_RADIUS, nil)
         local n = Saucer.placePair(x, y, pz, r)
         reply(player, string.format("KV debug: saucer placed at %d,%d rot %d (%d pieces)", x, y, r, n))
+    elseif action == "crater" then
+        E.clear(x, y, pz, Saucer.DEBUG_CLEAR_RADIUS, nil)
+        local n = Saucer.placeCrater(x, y, pz, r)
+        reply(player, string.format("KV debug: crater (half A + debris) placed at %d,%d rot %d (%d pieces)", x, y, r, n))
     elseif action == "half" and (args.half == "A" or args.half == "B") then
         local n = Saucer.place(args.half, x, y, pz, r)
         reply(player, string.format("KV debug: half %s placed at %d,%d rot %d (%d pieces)", args.half, x, y, r, n))
+    elseif action == "prop" and KV.Props.exists(args.name) then
+        E.clear(x, y, pz, Saucer.DEBUG_CLEAR_RADIUS, nil)
+        local n = KV.Props.place(args.name, x, y, pz, r)
+        reply(player, string.format("KV debug: prop %s placed at %d,%d rot %d (%d pieces)", args.name, x, y, r, n))
     else
         log("debug command refused for " .. who .. ": unknown action " .. tostring(action))
     end
 end
 
--- La masse ne casse pas un morceau : l'action (ISDestroyStuffAction, dans shared/, déjà chargée ici) est refusée
--- par le serveur ; le curseur des joueurs ne la propose pas (client/KnoxVisitor/KV_SaucerClient.lua).
+-- La masse ne casse pas un morceau (soucoupe ou prop) : l'action (ISDestroyStuffAction, dans shared/, déjà chargée
+-- ici) est refusée par le serveur ; le curseur des joueurs ne la propose pas (client/KnoxVisitor/KV_SaucerClient.lua).
 function Saucer.protectFromSledgehammer()
     if ISDestroyStuffAction == nil or Saucer.wrappedDestroy then return end
     local original = ISDestroyStuffAction.isValid
     ISDestroyStuffAction.isValid = function(self)
-        local obj = self.item
-        if obj ~= nil and obj:hasModData() and obj:getModData().KV_saucer ~= nil then return false end
+        if E.isPiece(self.item) then return false end
         return original(self)
     end
     Saucer.wrappedDestroy = true

@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Knox Visitor 0.1 : la soucoupe V2 « La Brisée » découpée en un morceau par case du jeu (Python standard).
 
-    python3 -I -B dev/soucoupe/decoupe_soucoupe.py [--seuil=0.40] [--miroir] [--verifier=<dossier ref>]
+    python3 -I -B dev/soucoupe/refaire.py                  (tout : soucoupe, props, banc, images de contrôle)
+    python3 -I -B dev/soucoupe/decoupe_soucoupe.py [--seuil=0.40] [--sources=<dossier>]   (la soucoupe seule)
 
 Étapes :
-1. Construit la V2 sans les taches au sol avec make_saucer.py (copie du constructeur choisi par le joueur), en
-   gardant de quel groupe vient chaque triangle : moitié A (grande moitié, dôme fendu), moitié B (relevée sur sa
-   tranche), D (débris au sol : halo, cristal, éclats). Le modèle entier recollé est identique, octet pour octet, à
-   « make_saucer.py 2 <dossier> --sans-sol » (contrôlé ici).
+1. Lit les sources (dev/soucoupe/sources/sources.json) : un .x par groupe, moitié A (grande moitié, dôme fendu),
+   moitié B (relevée sur sa tranche), D (débris au sol : halo, cristal, éclats), et la texture. Ces fichiers sont
+   écrits par sources_depuis_constructeurs.py (make_saucer.py 2 --sans-sol, séparé en groupes : build_groups) ou
+   remplacés à la main par une nouvelle version (même repère, même dépliage de texture).
 2. Tourne la scène de 90 degrés (sens inverse des aiguilles, vue de dessus) : les rendus choisis par le joueur sont
    vus du sud-ouest, la caméra du jeu regarde du sud-est vers le nord-ouest (IsoUtils : écran x = (x - y) * 32,
    écran y = (x + y) * 16 ; capture du site 0.3.0 : le sillon nord-ouest monte tout droit à l'écran). Après ce quart
@@ -350,32 +351,36 @@ def ascii_map(groups, pair):
 
 
 # ---------------------------------------------------------------------------------------------- principal
-def main():
-    opts = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1:] if a.startswith("--"))
-    seuil = float(opts.get("seuil", "0.40"))
-    mirror = "miroir" not in opts
+SOURCES = os.path.join(HERE, "sources")
+
+
+def read_part(path):
+    """Un .x source (repère des constructeurs : mètres, +X est, +Y haut, +Z sud, vu du sud-ouest) -> triangles monde
+    (pos, nrm, uv) après le quart de tour."""
+    sys.path.insert(0, HERE)
+    from rendu3d import parse_x
+    v, faces, n, nf, uv = parse_x(path)
+    tris = []
+    for fi, face in enumerate(faces):
+        nface = nf[fi] if nf else face
+        for k in range(1, len(face) - 1):
+            ids = (face[0], face[k], face[k + 1]); nids = (nface[0], nface[k], nface[k + 1])
+            tris.append(tuple((to_world(v[i]), to_world(n[j]), uv[i]) for i, j in zip(ids, nids)))
+    return tris
+
+
+def manifest(src=SOURCES):
+    import json
+    with open(os.path.join(src, "sources.json"), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def cut_saucer(src=SOURCES, seuil=0.40, mirror=True):
+    """Découpe la soucoupe depuis les sources (sources.json : un .x par groupe A, B, D + la texture) et écrit le mod."""
     MS = load_make_saucer()
-    V, N, UV, F, tgroup, grect = build_groups(MS)
-
-    if "verifier" in opts:
-        # le modèle entier recollé doit être celui de « make_saucer.py 2 <dossier> --sans-sol »
-        import tempfile
-        ref = os.path.join(opts["verifier"], "soucoupe_v2.x")
-        with tempfile.TemporaryDirectory() as td:
-            tmp = os.path.join(td, "soucoupe_v2.x")
-            MS.write_x(tmp, V, F, N, UV, "soucoupe_v2")
-            same = open(tmp, "rb").read() == open(ref, "rb").read()
-        print("modèle entier identique à %s : %s" % (ref, "oui" if same else "NON"))
-        if not same:
-            sys.exit(1)
-
-    tris = {g: [] for g in GROUPS}
-    area0 = {g: 0.0 for g in GROUPS}
-    for t, (a, b, c) in enumerate(F):
-        vs = tuple((to_world(V[i]), to_world(N[i]), UV[i]) for i in (a, b, c))
-        tris[tgroup[t]].append(vs)
-        area0[tgroup[t]] += tri_area(vs[0][0], vs[1][0], vs[2][0])
-
+    spec = manifest(src)["soucoupe"]
+    tris = {g: read_part(os.path.join(src, spec["groupes"][g])) for g in GROUPS}
+    area0 = {g: sum(tri_area(t[0][0], t[1][0], t[2][0]) for t in tris[g]) for g in GROUPS}
     pe, ps = choose_phase(tris)
     allv = [v[0] for g in GROUPS for t in tris[g] for v in t]
     oc = (tile_of((min(p[0] for p in allv) + max(p[0] for p in allv)) / 2, pe),
@@ -420,7 +425,8 @@ def main():
             write_x(MS, os.path.join(mdir, pc["model"] + ".x"), Vp, Fp, Np, UVp, pc["model"], "Saucer.png")
     tdir = os.path.join(MEDIA, "textures", "KnoxVisitor")
     os.makedirs(tdir, exist_ok=True)
-    MS.write_png(os.path.join(tdir, "Saucer.png"), MS.texture("2", grect))
+    import shutil
+    shutil.copyfile(os.path.join(src, spec["texture"]), os.path.join(tdir, "Saucer.png"))
     sdir = os.path.join(MEDIA, "scripts", "KnoxVisitor")
     os.makedirs(sdir, exist_ok=True)
     for g in GROUPS:
@@ -440,6 +446,11 @@ def main():
     print(ascii_map(groups, pair))
     for g in ("A", "B"):
         print("couverture %s :" % g, " ".join("%s=%.2f" % (p["model"][8:], p["cov"]) for p in groups[g]))
+
+
+def main():
+    opts = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1:] if a.startswith("--"))
+    cut_saucer(opts.get("sources", SOURCES), float(opts.get("seuil", "0.40")), "miroir" not in opts)
 
 
 if __name__ == "__main__":
