@@ -21,6 +21,12 @@ option KnoxVisitor.SiteZombies {
     page = KnoxVisitor, translation = KnoxVisitor_SiteZombies,
     type = integer, min = -1, max = 300, default = -1,
 }
+/* Zombies du poste d'écoute de l'armée, à côté du site L (presque tous des soldats en casque et gilet pare-balles,
+   quelques opérateurs radio et officiers) : 0 à 100, 60 par défaut. Lu tant que rien n'est construit. */
+option KnoxVisitor.PostZombies {
+    page = KnoxVisitor, translation = KnoxVisitor_PostZombies,
+    type = integer, min = 0, max = 100, default = 60,
+}
 /* Minutes de jeu pour qu'une charge revienne dans le Rayon du Visiteur (6 charges au plus). */
 option KnoxVisitor.VisitorRayRechargeMinutes {
     page = KnoxVisitor, translation = KnoxVisitor_VisitorRayRechargeMinutes,

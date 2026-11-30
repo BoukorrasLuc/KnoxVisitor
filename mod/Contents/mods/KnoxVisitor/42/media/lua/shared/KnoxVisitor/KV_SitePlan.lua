@@ -45,11 +45,21 @@
 --     objs = { { sprite, fill, surface, k7 } }, items = { type complet }, zombies = { { tenue, femmes % } },
 --     saucer = { { groupe, x centre, y centre, rotation } }, reserved = "saucer" | "vehicle" | "k7" }
 --   plan.blocks[« bx,by »] = { clés des cases } (blocs de 8 x 8 cases du monde, ceux du chargement du jeu)
---   plan.units = { { id, kind = "k7" | "vehicle", keys = {...}, ... } } : ce qui prend plusieurs cases ;
+--   plan.units = { { id, kind = "k7" | "vehicle" | "convoy", keys = {...}, ... } } : ce qui prend plusieurs cases ;
 --     le serveur le pose quand toutes ses cases sont chargées et construites.
 --   plan.bbox = { x0, y0, x1, y1 } ; plan.x, plan.y (centre), plan.side, plan.size, plan.spot, plan.zombieTotal.
--- Crochet pour la « mini base » de l'armée (lot à venir) : options.annex(plan, outils) est appelé avant l'index des
--- blocs ; il peut ajouter des cases (outils.at(x, y)) et des unités (table.insert(plan.units, ...)).
+-- 7. Le poste d'écoute de l'armée (« mini base », variante V1 choisie par le joueur ; KV_SitePost.lua), à côté du
+--    site L, déjà là avant le crash : grillage haut, salle radio en tôle, paraboles, tentes, dortoir brûlé, parc, et
+--    le convoi : le camion à remorque qui emportait la moitié B de la soucoupe (unité « convoy » : le serveur le pose
+--    avec S.placeConvoy, en véhicules conduisibles si leurs scripts existent, sinon en accessoire 3D du lot
+--    « soucoupe », sinon rien ; options.convoy le dit au plan). Sans convoi, la moitié B est posée au sol à sa
+--    place (lot « soucoupe »), ou des débris. Seulement en taille L
+--    (options.post). Mêmes règles que le site : construit case par case, ses zombies (options.postZombies, 60 par
+--    défaut) naissent avec leurs cases, presque tous des soldats en tenue de combat, quelques opérateurs radio et
+--    officiers. Posé en miroir (u -> -u) là où la route existante gêne (P.POST_MIRROR : A, d'après l'étude).
+--    Les murs (baraque) et grillages sont des tuiles posées sur un bord de case, comme les barbelés.
+-- Crochet en plus : options.annex(plan, outils) est appelé avant l'index des blocs ; il peut ajouter des cases
+-- (outils.at(x, y)) et des unités (table.insert(plan.units, ...)).
 
 KnoxVisitor = KnoxVisitor or {}
 local KV = KnoxVisitor
@@ -78,6 +88,27 @@ P.GRIME = { "overlay_grime_floor_01_12", "overlay_grime_floor_01_13", "overlay_g
             "overlay_grime_floor_01_22", "overlay_grime_floor_01_23" }
 P.GRASS_BAND = { N = 8, W = 9, E = 10, S = 11 }   -- + début du bloc d'herbe (16, 32 ou 48) : bande d'herbe de ce côté
 P.WIRE = { N = "fencing_01_21", W = "fencing_01_20" }
+P.BURNT_SOLID = { "floors_burnt_01_8", "floors_burnt_01_13", "floors_burnt_01_14", "floors_burnt_01_15" }
+P.INTERIOR = "floors_interior_tilesandwood_01_41"
+-- Tuiles posées sur un bord de case (N ou W), par famille ; corner = une tuile qui fait les deux bords d'une case
+-- (media/tile_definitions 42.22.2 ; étude du poste B_base.md § 3).
+P.EDGES = {
+    wire = { N = { "fencing_01_21" }, W = { "fencing_01_20" } },                       -- barbelés du cordon
+    fence_cl = { N = { "fencing_01_56", "fencing_01_57" }, W = { "fencing_01_58", "fencing_01_59" }, corner = "fencing_01_60" },
+    fence_cl_burnt = { N = { "fencing_burnt_01_48", "fencing_burnt_01_49" }, W = { "fencing_burnt_01_50", "fencing_burnt_01_51" },
+                       corner = "fencing_burnt_01_52" },
+    gate_cl = { N = { "fixtures_doors_fences_01_131" }, W = { "fixtures_doors_fences_01_130" } },   -- portail ouvert
+    wall_tin = { N = { "industry_trucks_01_5" }, W = { "industry_trucks_01_4" }, corner = "industry_trucks_01_6" },
+    window_tin = { N = { "industry_trucks_01_13" }, W = { "industry_trucks_01_12" } },
+    door_tin = { N = { "industry_trucks_01_15" }, W = { "industry_trucks_01_14" } },             -- encadrement ouvert
+    wall_burnt = { N = { "walls_burnt_01_1" }, W = { "walls_burnt_01_0" }, corner = "walls_burnt_01_2" },
+    door_burnt = { N = { "walls_burnt_01_11" }, W = { "walls_burnt_01_10" } },
+}
+P.POST_MIRROR = { A = true }   -- étude du poste (place_bases.json) : à A, la route goudronnée gêne à droite
+P.POST_OUTFIT = {               -- tenues du poste : soldats en tenue de combat ; la salle radio : opérateurs sans casque
+    ArmyCamoGreen = "KV_ArmyCombat", ArmyServiceUniform = "ArmyServiceUniform", HazardSuit = "HazardSuit", Ghillie = "Ghillie",
+}
+P.POST_FEMALE = { KV_ArmyCombat = 15, ArmyCamoGreen = 15, ArmyServiceUniform = 20, HazardSuit = 40, Ghillie = 10 }
 P.SIDES = { "N", "W", "E", "S" }
 local DIR = { N = { 0, -1 }, S = { 0, 1 }, E = { 1, 0 }, W = { -1, 0 } }
 P.SIDE_ANGLE = { S = 0, W = 90, N = 180, E = 270 }
@@ -99,6 +130,8 @@ P.DEFAULT_ZOMBIES = { S = 40, M = 80, L = 120 }
 
 -- La soucoupe cassée : groupes posés au cratère par défaut (lot « soucoupe » : A, B, D).
 P.SAUCER_GROUPS = { "A", "B", "D" }
+P.CRATER_WITH_POST = { "A", "D" }     -- avec le poste : la moitié B est sur la remorque du camion du poste
+P.HEADING_ANGLE = { W = 0, N = 90, E = 180, S = 270 }   -- accessoire 3D : sans rotation, l'avant regarde l'ouest
 -- Sans le lot « soucoupe » : les abris en bâche de la 0.3.0 au milieu du cratère (deux abris de 2 x 2 cases).
 P.FALLBACK_SHELTERS = { { -2, -1, "camping_03_14" }, { -1, -1, "camping_03_15" }, { -2, 0, "camping_03_8" },
                         { -1, 0, "camping_03_9" }, { 0, -1, "camping_03_14" }, { 1, -1, "camping_03_15" },
@@ -165,7 +198,9 @@ P.FACED = {
     generator = FACING4("appliances_misc_01_", 4, 5, 6, 7),
     sink = FACING4("fixtures_sinks_01_", 4, 5, 6, 7),
     sandbag = FACING4("carpentry_02_", 14, 15, 12, 13),       -- 12 W, 13 N, 14 E, 15 S
+    locker = FACING4("location_military_generic_01_", 23, 22, 31, 30),   -- casier (militarylocker) : 22 S, 23 E, 30 N, 31 W
 }
+P.FACED_FILL = { locker = "locker" }
 P.CRATES = { "location_military_generic_01_0", "location_military_generic_01_1" }
 P.K7_SPRITE = "location_military_generic_01_0"
 
@@ -191,6 +226,68 @@ local function apportion(n, weights)
     return out
 end
 P.apportion = apportion
+
+---------------------------------------------------------------------------------------------------
+-- Le poste en coordonnées du plan (miroir u -> -u si besoin) : rectangles nettoyés, sols, objets, bords (grillage,
+-- murs de la baraque), zones, camion.
+function P.postLayer(post, mirror)
+    local function mu(u) if mirror then return -u end return u end
+    local function mrect(u, w) if mirror then return -(u + w - 1) end return u end
+    local function mface(f) if not mirror then return f end if f == "E" then return "W" elseif f == "W" then return "E" end return f end
+    local function medge(u, side) if mirror and side == "W" then return -u + 1 end return mu(u) end
+    local out = { clear = {}, floor = { road = {}, berm = {}, skid = {}, interior = {} }, objects = {}, edges = {}, zones = {} }
+    for _, r in ipairs(post.clear) do
+        local a, b = mu(r[1]), mu(r[3])
+        table.insert(out.clear, { math.min(a, b), r[2], math.max(a, b), r[4] })
+    end
+    local FLOORS = { road = "road", ruts = "berm", skid_edge = "berm", skid = "skid" }
+    for kind, list in pairs(post.floors) do
+        local into = out.floor[FLOORS[kind] or "berm"]
+        for i = 1, #list - 1, 2 do table.insert(into, mu(list[i])); table.insert(into, list[i + 1]) end
+    end
+    for _, o in ipairs(post.objects) do
+        local c = {}
+        for k, v in pairs(o) do c[k] = v end
+        c.u = mrect(o.u, o.w)
+        c.facing = mface(o.facing)
+        c.post = true
+        if o.kind == "hut" or o.kind == "hut_burnt" then
+            -- murs sur les bords : nord et sud (bord nord de la rangée v + h), ouest et est (bord ouest de la colonne u + w)
+            local burnt = o.kind == "hut_burnt"
+            local wall = burnt and "wall_burnt" or "wall_tin"
+            local mid = c.u + math.floor(c.w / 2)
+            for u = c.u, c.u + c.w - 1 do
+                table.insert(out.edges, { u, c.v, "N", (u == mid and not burnt) and "window_tin" or wall })
+                table.insert(out.edges, { u, c.v + c.h, "N", (u == mid) and (burnt and "door_burnt" or "door_tin") or wall })
+            end
+            for v = c.v, c.v + c.h - 1 do
+                table.insert(out.edges, { c.u, v, "W", wall })
+                table.insert(out.edges, { c.u + c.w, v, "W", wall })
+            end
+            for u = c.u, c.u + c.w - 1 do
+                for v = c.v, c.v + c.h - 1 do
+                    local into = burnt and out.floor.skid or out.floor.interior
+                    table.insert(into, u); table.insert(into, v)
+                end
+            end
+        else
+            table.insert(out.objects, c)
+        end
+    end
+    for _, f in ipairs(post.fences) do
+        table.insert(out.edges, { medge(f[2], f[4]), f[3], f[4], f[1] })
+    end
+    for _, z in ipairs(post.zones) do
+        local a, b = mu(z[2]), mu(z[4])
+        table.insert(out.zones, { z[1], math.min(a, b), z[3], math.max(a, b), z[5], z[6], z[7] })
+    end
+    local t = post.truck
+    local fu = mirror and -t.front[1] or t.front[1]
+    local d = DIR[t.heading] or DIR.S
+    out.truck = { prop = t.prop, u = math.floor(fu - d[1] * t.length / 2), v = math.floor(t.front[2] - d[2] * t.length / 2),
+                  heading = t.heading, length = t.length, width = t.width }
+    return out
+end
 
 ---------------------------------------------------------------------------------------------------
 -- Le plan.
@@ -230,18 +327,37 @@ function P.build(spotId, size, zombieTotal, options)
         end
     end
 
+    -- 2b. le poste (taille L)
+    local post = nil
+    if options.post and Site.POST then
+        post = P.postLayer(Site.POST, P.POST_MIRROR[spotId] == true)
+        plan.post = { mirror = P.POST_MIRROR[spotId] == true }
+        for _, r in ipairs(post.clear) do
+            for u = r[1], r[3] do
+                for v = r[2], r[4] do
+                    local x, y = world(u, v)
+                    at(x, y).clear = true
+                end
+            end
+        end
+    end
+
     -- 3. les sols du plan (classe par case, coordonnées du monde)
-    local RANK = { ash = 7, scorch = 6, berm = 5, road = 4, helipad = 3, fringe = 2, roadedge = 1 }
+    local RANK = { interior = 10, skid = 9, ash = 7, scorch = 6, berm = 5, road = 4, helipad = 3, fringe = 2, roadedge = 1 }
     local class = {}
     local function setClass(x, y, kind)
         local k = key(x, y)
         if class[k] == nil or RANK[kind] > RANK[class[k]] then class[k] = kind end
         at(x, y).clear = true
     end
-    for kind, list in pairs(layout.floor) do
-        for i = 1, #list - 1, 2 do
-            local x, y = world(list[i], list[i + 1])
-            setClass(x, y, kind)
+    local floorLists = { layout.floor }
+    if post then table.insert(floorLists, post.floor) end
+    for _, fl in ipairs(floorLists) do
+        for kind, list in pairs(fl) do
+            for i = 1, #list - 1, 2 do
+                local x, y = world(list[i], list[i + 1])
+                setClass(x, y, kind)
+            end
         end
     end
     -- la piste jusqu'à la route existante : 3 cases de large, bas-côtés nettoyés sur 5
@@ -272,7 +388,7 @@ function P.build(spotId, size, zombieTotal, options)
     end
 
     -- 4. les sols : sprite et fondus de chaque case
-    local DIRTLIKE = { ash = true, scorch = true, berm = true, road = true, helipad = true }
+    local DIRTLIKE = { ash = true, scorch = true, berm = true, road = true, helipad = true, skid = true, interior = true }
     local function nclass(x, y, s)
         local d = DIR[s]
         return class[key(x + d[1], y + d[2])]
@@ -315,8 +431,12 @@ function P.build(spotId, size, zombieTotal, options)
             f.base = P.DIRT[h % 4 + 1]
         elseif kind == "helipad" then
             f.base = P.GRAVEL[h % 4 + 1]
+        elseif kind == "skid" then
+            f.base = P.BURNT_SOLID[h % 4 + 1]     -- glissade de la moitié B, dortoir brûlé : sol brûlé plein
+        elseif kind == "interior" then
+            f.base = P.INTERIOR                   -- plancher de la baraque radio
         end
-        if f.base and kind ~= "helipad" then
+        if f.base and kind ~= "helipad" and kind ~= "interior" then
             for _, s in ipairs(P.SIDES) do
                 if grassSides[s] then table.insert(f.grass, s) end
             end
@@ -338,7 +458,7 @@ function P.build(spotId, size, zombieTotal, options)
         plan.saucer = "model"
         local rot = P.SIDE_ANGLE[side]
         plan.saucerRot = rot
-        for _, g in ipairs(options.saucerGroups or P.SAUCER_GROUPS) do
+        for _, g in ipairs(options.saucerGroups or (post and P.CRATER_WITH_POST) or P.SAUCER_GROUPS) do
             local okO, ox, oy = pcall(saucer.pairOffset, g, rot)
             local okF, fp = pcall(saucer.footprint, g, rot)
             if okO and okF and ox and oy and type(fp) == "table" then
@@ -362,9 +482,65 @@ function P.build(spotId, size, zombieTotal, options)
             table.insert(op.objs, { sprite = s[3] })
         end
     end
+    -- tous les objets : le plan de la taille, puis le poste
+    local allObjects = {}
+    for _, o in ipairs(layout.objects) do table.insert(allObjects, o) end
+    if post then for _, o in ipairs(post.objects) do table.insert(allObjects, o) end end
+    -- le convoi du poste (camion à remorque et moitié B) : véhicules, accessoire 3D, ou repli
+    if post then
+        local t = post.truck
+        local tx, ty = world(t.u, t.v)
+        local rot = (P.HEADING_ANGLE[t.heading] + P.SIDE_ANGLE[side]) % 360
+        local mode = options.convoy or "none"
+        local unit = { id = "convoy", kind = "convoy", prop = t.prop, x = tx, y = ty, z = 0, rot = rot, keys = {} }
+        local seen = {}
+        local function convoySquare(x, y)
+            local k = key(x, y)
+            if seen[k] then return end
+            seen[k] = true
+            reserve(x, y, "convoy")
+            table.insert(unit.keys, k)
+        end
+        -- sa place : 4 cases de large sur toute sa longueur, et les cases de l'accessoire 3D s'il est là
+        local dx, dy, w, h = P.rotRect(side, t.u - 1, t.v - math.floor(t.length / 2), t.width, t.length)
+        for ix = 0, w - 1 do for iy = 0, h - 1 do convoySquare(cx + dx + ix, cy + dy + iy) end end
+        local props = options.props
+        if mode == "props" and props and type(props.footprint) == "function" then
+            local okF, r = pcall(props.footprint, t.prop, rot)
+            if okF and type(r) == "table" then
+                for _, d in ipairs(r) do convoySquare(tx + (d[1] or d.dx or 0), ty + (d[2] or d.dy or 0)) end
+            end
+        end
+        if mode == "vehicles" or mode == "props" then
+            table.insert(plan.units, unit)
+            plan.truck = mode
+        else
+            -- pas de convoi : la moitié B posée au sol à sa place (lot « soucoupe »), ou des débris
+            if plan.saucer == "model" then
+                local okF, bfp = pcall(saucer.footprint, "B", P.SIDE_ANGLE[side])
+                if okF and type(bfp) == "table" then
+                    for _, d in ipairs(bfp) do
+                        local x, y = tx + (d[1] or d.dx or 0), ty + (d[2] or d.dy or 0)
+                        reserve(x, y, "saucer")
+                        local op = at(x, y)
+                        op.saucer = op.saucer or {}
+                        table.insert(op.saucer, { "B", tx, ty, P.SIDE_ANGLE[side] })
+                    end
+                end
+                plan.truck = "saucerB"
+            else
+                local op = at(tx, ty)
+                op.items = op.items or {}
+                for _, it in ipairs({ "Base.SheetMetal", "Base.SheetMetal", "Base.Tarp", "Base.ScrapMetal", "Base.Rope" }) do
+                    table.insert(op.items, it)
+                end
+                plan.truck = "debris"
+            end
+        end
+    end
     local vehicleN = 0
-    for _, o in ipairs(layout.objects) do
-        if o.kind == "truck" or o.kind == "truck_burnt" then
+    for _, o in ipairs(allObjects) do
+        if o.script then
             vehicleN = vehicleN + 1
             local dx, dy, w, h = P.rotRect(side, o.u, o.v, o.w, o.h)
             local unit = { id = "vehicle" .. vehicleN, kind = "vehicle", script = o.script, dir = P.rotDir(side, o.facing),
@@ -380,8 +556,8 @@ function P.build(spotId, size, zombieTotal, options)
     end
     -- cases que les objets du plan vont prendre (pour placer les cases possibles de la K-7 à côté)
     local planned = {}
-    for _, o in ipairs(layout.objects) do
-        if o.kind ~= "truck" and o.kind ~= "truck_burnt" and o.kind ~= "saucer" and o.kind ~= "k7" then
+    for _, o in ipairs(allObjects) do
+        if not o.script and o.kind ~= "saucer" and o.kind ~= "k7" then
             local dx, dy, w, h = P.rotRect(side, o.u, o.v, o.w, o.h)
             for ix = 0, w - 1 do for iy = 0, h - 1 do planned[key(cx + dx + ix, cy + dy + iy)] = true end end
         end
@@ -411,7 +587,7 @@ function P.build(spotId, size, zombieTotal, options)
         table.insert(op.objs, obj)
     end
     local function free(x, y) return not occupied[key(x, y)] end
-    for oi, o in ipairs(layout.objects) do
+    for oi, o in ipairs(allObjects) do
         local dx, dy, w, h = P.rotRect(side, o.u, o.v, o.w, o.h)
         local x0, y0 = cx + dx, cy + dy
         local tiles = {}   -- { x, y, obj }
@@ -458,7 +634,21 @@ function P.build(spotId, size, zombieTotal, options)
             for ix = 0, w - 1 do for iy = 0, h - 1 do table.insert(tiles, { x0 + ix, y0 + iy, { sprite = spr } }) end end
         elseif P.FACED[kind] then
             local f = P.rotDir(side, (o.facing ~= "" and o.facing) or "S")
-            table.insert(tiles, { x0, y0, { sprite = P.FACED[kind][f] } })
+            table.insert(tiles, { x0, y0, { sprite = P.FACED[kind][f], fill = P.FACED_FILL[kind] } })
+        elseif kind == "dish" then
+            local f = P.rotDir(side, (o.facing ~= "" and o.facing) or "S")
+            table.insert(tiles, { x0, y0, { sprite = (f == "E" or f == "W") and "appliances_com_01_21" or "appliances_com_01_20" } })
+        elseif kind == "loot" then
+            table.insert(tiles, { x0, y0, { sprite = P.CRATES[1], fill = "J07" } })   -- caisse J-07 de la salle radio
+        elseif kind == "tent_crushed" then
+            -- tente écrasée par la moitié B : rien de debout, la toile au sol
+            local list = { "Base.TentGreen", "Base.Sheet", "Base.Tarp" }
+            for i, it in ipairs(list) do
+                local ix, iy = (i - 1) % w, math.floor((i - 1) / w) % h
+                local op = at(x0 + ix, y0 + iy)
+                op.items = op.items or {}
+                table.insert(op.items, it)
+            end
         elseif kind == "toilet" then
             local f = P.rotDir(side, (o.facing ~= "" and o.facing) or "S")
             table.insert(tiles, { x0, y0, { sprite = (f == "E" or f == "W") and "fixtures_bathroom_02_5" or "fixtures_bathroom_02_4" } })
@@ -491,12 +681,30 @@ function P.build(spotId, size, zombieTotal, options)
         end
     end
 
-    -- 7. les barbelés (sur un bord de case : ils ne gênent pas les objets de la case)
-    for _, wdef in ipairs(layout.wires) do
-        local wx, wy, e = P.rotEdge(side, wdef[1], wdef[2], wdef[3])
+    -- 7. les bords : barbelés du cordon, grillage et portail du poste, murs de la baraque (sur un bord de case : ils ne
+    -- gênent pas les objets de la case). Une case qui porte les deux bords d'une famille à coin prend la tuile du coin.
+    local edges = {}
+    for _, wdef in ipairs(layout.wires) do table.insert(edges, { wdef[1], wdef[2], wdef[3], "wire" }) end
+    if post then for _, e in ipairs(post.edges) do table.insert(edges, e) end end
+    local onSquare, order = {}, {}
+    for _, e in ipairs(edges) do
+        local wx, wy, side2 = P.rotEdge(side, e[1], e[2], e[3])
         local x, y = cx + wx, cy + wy
-        if not (squares[key(x, y)] and squares[key(x, y)].reserved == "vehicle") then
-            put(x, y, { sprite = P.WIRE[e] })
+        local k = key(x, y)
+        local res = squares[k] and squares[k].reserved
+        if res ~= "vehicle" and res ~= "convoy" then    -- rien sur la place d'un véhicule ou du convoi du poste
+            if not onSquare[k] then onSquare[k] = { x = x, y = y }; table.insert(order, k) end
+            onSquare[k][side2] = e[4]
+        end
+    end
+    for _, k in ipairs(order) do
+        local e = onSquare[k]
+        local fN, fW = e.N and P.EDGES[e.N], e.W and P.EDGES[e.W]
+        if fN and fW and e.N == e.W and fN.corner then
+            put(e.x, e.y, { sprite = fN.corner })
+        else
+            if fN then put(e.x, e.y, { sprite = fN.N[(e.x + e.y) % #fN.N + 1] }) end
+            if fW then put(e.x, e.y, { sprite = fW.W[(e.x + e.y) % #fW.W + 1] }) end
         end
     end
 
@@ -557,6 +765,37 @@ function P.build(spotId, size, zombieTotal, options)
         end
     end
     plan.zombiePlaced = spawned
+
+    -- 9b. les zombies du poste : presque tous des soldats en tenue de combat ; la salle radio : opérateurs et officiers
+    plan.postZombieTotal, plan.postZombiePlaced = 0, 0
+    if post then
+        local total = options.postZombies or Site.POST.zombies or 60
+        plan.postZombieTotal = total
+        local zw = {}
+        for _, z in ipairs(post.zones) do table.insert(zw, z[6]) end
+        local perZone = apportion(total, zw)
+        for zi, z in ipairs(post.zones) do
+            local outfit = P.POST_OUTFIT[z[1]] or z[1]
+            if z[1] == "ArmyCamoGreen" and z[7] == "SALLE RADIO" then outfit = "ArmyCamoGreen" end   -- opérateurs radio
+            local female = P.POST_FEMALE[outfit] or 20
+            local dx, dy, w, h = P.rotRect(side, z[2], z[3], z[4] - z[2] + 1, z[5] - z[3] + 1)
+            local cand = {}
+            for iy = 0, h - 1 do
+                for ix = 0, w - 1 do
+                    local op = squares[key(cx + dx + ix, cy + dy + iy)]
+                    if op and op.clear and not op.reserved and not op.objs then table.insert(cand, op) end
+                end
+            end
+            if #cand > 0 then
+                for i = 1, perZone[zi] do
+                    local op = cand[hash(i, 100 + zi, 17) % #cand + 1]
+                    op.zombies = op.zombies or {}
+                    table.insert(op.zombies, { outfit, female })
+                    plan.postZombiePlaced = plan.postZombiePlaced + 1
+                end
+            end
+        end
+    end
 
     -- 10. crochet de la mini base (lot à venir)
     if type(options.annex) == "function" then

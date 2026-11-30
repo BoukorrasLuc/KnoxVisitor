@@ -94,13 +94,23 @@ function Site.zombieCount(size)
     return n
 end
 
+-- Zombies du poste d'écoute de l'armée, à côté du site L (option PostZombies : 0 à 100, 60 par défaut).
+Site.DEFAULT_POST_ZOMBIES = 60
+Site.MAX_POST_ZOMBIES = 100
+function Site.postZombieCount()
+    local n = math.floor(tonumber(sandbox("PostZombies", Site.DEFAULT_POST_ZOMBIES)) or Site.DEFAULT_POST_ZOMBIES)
+    if n < 0 then n = 0 end
+    if n > Site.MAX_POST_ZOMBIES then n = Site.MAX_POST_ZOMBIES end
+    return n
+end
+
 ---------------------------------------------------------------------------------------------------
 -- Butin en plus de la caisse K-7. Un autre fichier (de ce mod ou d'un autre mod, côté serveur) peut ajouter ce qu'il
 -- veut dans la caisse au moment où elle est posée :
 --   KnoxVisitor.Site.addExtraLoot(function(container, info) container:AddItem("Module.Objet") end)
 -- info = { spot, size, x, y, z } ; la fonction tourne sur le serveur (et en solo), avant que la caisse soit envoyée
--- aux joueurs ; une erreur dedans est notée dans le journal sans gêner la caisse. Prévu pour le « coeur du Visiteur »
--- (source d'énergie sans fin, étape suivante).
+-- aux joueurs ; une erreur dedans est notée dans le journal sans gêner la caisse. (Le Coeur du Visiteur, lui, est donné
+-- par le site lui-même, un par monde : KV_SiteServer.lua, S.RELICS.)
 Site.EXTRA_LOOT = Site.EXTRA_LOOT or {}
 function Site.addExtraLoot(fn)
     if type(fn) ~= "function" then return false end

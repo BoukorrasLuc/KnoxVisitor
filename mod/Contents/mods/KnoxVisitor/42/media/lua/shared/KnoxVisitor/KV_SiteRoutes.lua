@@ -4,6 +4,8 @@
 --   center = centre du site (D est déplacé en M et L : un étang à l'est-sud-est) ; side = côté de l'entrée (N, E, S, W) ;
 --   road = points de la piste, du raccord sur la route existante (premier point, déjà sur la chaussée) à l'entrée
 --   (dernier point), coordonnées du monde, segments à 0, 45 ou 90 degrés ; free = demi-côté du plus grand carré libre.
+-- I en L : piste redressée par l'étude du poste (crash_v2/base/B_base.md § 4, verifie_piste_I.py) : droite jusqu'à
+--   v = 48 puis diagonale, pour ne pas traverser le poste d'écoute (77 cases au lieu de 67, aucune case gênante).
 
 KnoxVisitor = KnoxVisitor or {}
 KnoxVisitor.Site = KnoxVisitor.Site or {}
@@ -52,6 +54,6 @@ KnoxVisitor.Site.ROUTES = {
     I = { free = 55, street = "",
         S = { x = 7648, y = 10864, side = "N", road = { { 7698, 10803 }, { 7691, 10803 }, { 7648, 10846 }, { 7648, 10850 } } },
         M = { x = 7648, y = 10864, side = "N", road = { { 7698, 10803 }, { 7686, 10803 }, { 7648, 10841 }, { 7648, 10845 } } },
-        L = { x = 7648, y = 10864, side = "N", road = { { 7698, 10803 }, { 7679, 10803 }, { 7648, 10834 }, { 7648, 10838 } } },
+        L = { x = 7648, y = 10864, side = "N", road = { { 7698, 10803 }, { 7661, 10803 }, { 7648, 10816 }, { 7648, 10838 } } },
     },
 }

@@ -235,6 +235,8 @@ local function newId() NEXT_ID = NEXT_ID + 1; return NEXT_ID end
 local SPRITE_CONTAINER = {
     location_military_generic_01_0 = "militarycrate", location_military_generic_01_1 = "militarycrate",
     camping_04_100 = "tent", camping_04_119 = "tent", camping_04_4 = "tent", camping_04_23 = "tent",
+    location_military_generic_01_22 = "militarylocker", location_military_generic_01_23 = "militarylocker",
+    location_military_generic_01_30 = "militarylocker", location_military_generic_01_31 = "militarylocker",
     location_restaurant_generic_01_16 = "restaurantdisplay", location_restaurant_generic_01_17 = "restaurantdisplay",
     location_restaurant_generic_01_18 = "restaurantdisplay", location_restaurant_generic_01_19 = "restaurantdisplay",
     camping_03_8 = "shelter", camping_03_9 = "shelter", camping_03_14 = "shelter", camping_03_15 = "shelter",
@@ -699,7 +701,7 @@ function Process:makeEnv()
         return { FindItem = function(_, t) return (MOD_ITEMS[t] or GAME_ITEMS == nil or GAME_ITEMS[t]) and {} or nil end,
                  getVehicle = function(_, n)
                      local full = n:find("%.") and n or ("Base." .. n)
-                     return (MOD_VEHICLES[full] or GAME_VEHICLES == nil or GAME_VEHICLES[full]) and {} or nil
+                     return (MOD_VEHICLES[full] or (GAME_VEHICLES == nil and full:find("^Base%.")) or (GAME_VEHICLES and GAME_VEHICLES[full])) and {} or nil
                  end }
     end
     env.getSprite = function(name)
@@ -1226,6 +1228,35 @@ scenario("plan : 9 endroits x 3 tailles, rotation, sols sans damier, piste, rés
             parts[size] = plan.count
         end
     end
+    -- le poste d'écoute (taille L) aux 9 endroits : miroir à A, 60 zombies (presque tous des soldats en tenue de combat),
+    -- 3 véhicules en plus, baraque fermée par ses murs, grillage, place du camion réservée
+    for _, spot in ipairs(Site.SPOTS) do
+        local pl = P.build(spot.id, "L", 120, { post = true, postZombies = 60 })
+        local tag = spot.id .. " poste"
+        check(pl.post and pl.post.mirror == (spot.id == "A"), tag .. " : miroir seulement à A")
+        check(pl.zombiePlaced == 120 and pl.postZombiePlaced == 60, tag .. " : 120 + 60 zombies")
+        local zo, vehicles, walls, fence, propSq = {}, 0, 0, 0, 0
+        for _, op in pairs(pl.squares) do
+            for _, z in ipairs(op.zombies or {}) do zo[z[1]] = (zo[z[1]] or 0) + 1 end
+            for _, o in ipairs(op.objs or {}) do
+                check(GAME_TILES == nil or GAME_TILES[o.sprite], tag .. " : tuile inconnue " .. o.sprite)
+                if o.sprite:find("^industry_trucks_01_") then walls = walls + 1 end
+                if o.sprite:find("^fencing_01_5") or o.sprite:find("^fencing_01_6") then fence = fence + 1 end
+            end
+            if op.reserved == "convoy" then propSq = propSq + 1; check(not op.objs and not op.zombies, tag .. " : place du convoi occupée") end
+            if op.floor then check(op.floor.base == nil or GAME_TILES == nil or GAME_TILES[op.floor.base], tag .. " : sol inconnu") end
+        end
+        for _, u in ipairs(pl.units) do if u.kind == "vehicle" then vehicles = vehicles + 1 end end
+        check(vehicles == 7, tag .. " : 4 + 3 véhicules (" .. vehicles .. ")")
+        check(walls == 19 and fence >= 70 and propSq >= 60, tag .. " : baraque (19 murs), grillage, place du camion (" .. walls .. "/" .. fence .. "/" .. propSq .. ")")
+        check((zo.KV_ArmyCombat or 0) >= 100 and (zo.ArmyCamoGreen or 0) >= 1 and (zo.ArmyServiceUniform or 0) >= 4 and zo.Ghillie,
+            tag .. " : soldats en tenue de combat, opérateurs radio, officiers")
+        check(pl.truck == "debris", tag .. " : sans convoi ni soucoupe, des débris à la place du camion")
+    end
+    check(P.build("B", "M", 80, { post = false }).postZombiePlaced == 0, "pas de poste hors de la taille L")
+    -- I en L : piste redressée par l'étude du poste (elle ne traverse plus le poste)
+    local rI = Site.ROUTES.I.L.road
+    check(#rI == 4 and rI[2][1] == 7661 and rI[3][2] == 10816, "I : piste redressée")
     -- entrée à l'est (A) : les tentes sont couchées (4 x 2 : camping_04_112 à _119, conteneur sur _119)
     local pa, we, ns = P.build("A", "L", 0, {}), 0, 0
     for _, op in pairs(pa.squares) do
@@ -1265,11 +1296,11 @@ scenario("solo L : construit au fil du chargement, case par case, jamais deux fo
     -- le centre seulement
     loadArea(solo, plan.x, plan.y, 6)
     solo:advance(3)
-    check(d.started and d.size == "L" and d.zombies == 120, "commencé à la première case : taille et zombies figés")
+    check(d.started and d.size == "L" and d.zombies == 120 and d.postZombies == 60, "commencé à la première case : taille et zombies figés")
     local m1 = marked(solo, plan)
     check(m1 > 100 and m1 < 200, "seules les cases chargées sont construites (" .. m1 .. ")")
     local z1 = #solo.zombies
-    check(z1 > 0 and z1 < 120, "les zombies des cases chargées seulement (" .. z1 .. ")")
+    check(z1 > 0 and z1 < 180, "les zombies des cases chargées seulement (" .. z1 .. ")")
     check(not solo.vehicles, "pas de camion tant que ses cases ne sont pas chargées")
     -- un objet construit par un joueur et une culture dans l'emprise : laissés (cases chargées, pas encore construites)
     local px, py = plan.world(-21, -12)
@@ -1287,17 +1318,26 @@ scenario("solo L : construit au fil du chargement, case par case, jamais deux fo
     loadPlan(solo, plan, 3)
     solo:advance(12)
     check(marked(solo, plan) == plan.count, "toutes les cases du plan construites (" .. marked(solo, plan) .. "/" .. plan.count .. ")")
-    check(#solo.zombies == 120, "120 zombies (" .. #solo.zombies .. ")")
+    check(#solo.zombies == 180, "120 zombies au site et 60 au poste (" .. #solo.zombies .. ")")
     local outfits = {}
     for _, z in ipairs(solo.zombies) do outfits[z._outfit] = (outfits[z._outfit] or 0) + 1 end
-    check((outfits.KV_ArmyCombat or 0) + (outfits.ArmyServiceUniform or 0) >= 66 and (outfits.HazardSuit or 0) >= 24
+    check((outfits.KV_ArmyCombat or 0) + (outfits.ArmyServiceUniform or 0) >= 120 and (outfits.HazardSuit or 0) >= 24
         and outfits.MadScientist and outfits.Doctor, "surtout des soldats en tenue de combat, des combinaisons, des scientifiques, des médecins")
-    -- camions : 4, sans clé (scripts), bien tournés
-    check(solo.vehicles and #solo.vehicles == 4, "4 camions")
+    -- véhicules : 4 au site, 3 au poste, sans clé (scripts)
+    check(solo.vehicles and #solo.vehicles == 7, "7 véhicules")
     local scripts = {}
     for _, v in ipairs(solo.vehicles) do scripts[v._script] = (scripts[v._script] or 0) + 1; check(v._md.KV_site, "camion marqué") end
-    check(scripts["Base.KV_PickUpVanCamo"] == 1 and scripts["Base.KV_PickUpTruckCamo"] == 2 and scripts["Base.PickUpVanBurnt"] == 1,
-        "fourgon et pick-ups camouflés sans clé, fourgon brûlé")
+    check(scripts["Base.KV_PickUpVanCamo"] == 2 and scripts["Base.KV_PickUpTruckCamo"] == 3 and scripts["Base.PickUpVanBurnt"] == 1
+        and scripts["Base.PickupBurnt"] == 1, "fourgons et pick-ups camouflés sans clé, épaves brûlées")
+    -- le poste : caisse J-07 de la salle radio (note de l'armée), casiers fouillés
+    local j07, lockers = nil, 0
+    for _, o in ipairs(siteObjects(solo, plan)) do
+        for _, c in ipairs(o._containers) do
+            if c._type == "militarylocker" then lockers = lockers + 1; check(c._explored, "casier fouillé") end
+            if countType(c, "KnoxVisitor.ArmyMemo") == 1 then j07 = c end
+        end
+    end
+    check(j07 and j07._explored and lockers == 2, "caisse J-07 avec la note de l'armée, 2 casiers")
     -- caisse K-7
     check(d.k7 and k7Container(solo) and k7Container(solo)._explored, "caisse K-7 posée et fouillée")
     -- plus d'arbre dans l'emprise ; dehors, la forêt reste
@@ -1344,7 +1384,7 @@ scenario("solo L : construit au fil du chargement, case par case, jamais deux fo
             end
         end
     end
-    check(ashOk >= 100 and roadOk >= 60 and tasCendre <= 3, "cendre " .. ashOk .. ", piste " .. roadOk .. ", tas de cendres " .. tasCendre)
+    check(ashOk >= 100 and roadOk >= 60 and tasCendre <= 5, "cendre " .. ashOk .. ", piste " .. roadOk .. ", tas de cendres " .. tasCendre)
     check(sqAt(solo, rx, ry)._objects[1]._sprite._name == "blends_street_01_80", "la chaussée de la route existante reste")
     -- bandes d'herbe au bord de la piste (bloc d'herbe du sol d'origine)
     local edges = 0
@@ -1361,8 +1401,8 @@ scenario("solo L : construit au fil du chargement, case par case, jamais deux fo
     solo:advance(40)
     check(#siteObjects(solo, plan) == nObj and #solo.zombies == nZ and #solo.vehicles == nV, "rien de reposé")
     ok("solo L : construit au fil du chargement (centre, puis tout) : " .. plan.count .. " cases, " .. nObj ..
-        " objets, 120 zombies, 4 camions ; forêt rasée dans l'emprise ; objet et culture du joueur laissés ; cendre, piste, " ..
-        "route existante intacte ; rien de reposé")
+        " objets, 120 + 60 zombies, 7 véhicules, poste d'écoute ; forêt rasée dans l'emprise ; objet et culture du joueur " ..
+        "laissés ; cendre, piste, route existante intacte ; rien de reposé")
 
     -- rechargement : même ModData, même carte (et ses véhicules), tout a été pris ou cassé
     local saved = deepcopy(solo.moddata)
@@ -1376,7 +1416,7 @@ scenario("solo L : construit au fil du chargement, case par case, jamais deux fo
     for _, sq in pairs(world.squares) do sq._proc = again end
     again:boot()
     again:advance(30)
-    check(#siteObjects(again, planOf(again)) == 0 and #again.zombies == 0 and #again.vehicles == 4,
+    check(#siteObjects(again, planOf(again)) == 0 and #again.zombies == 0 and #again.vehicles == 7,
         "rien ne se recrée après rechargement")
     -- une case déchargée puis rechargée (LoadGridsquare à nouveau) : pas reconstruite
     for _, sq in pairs(world.squares) do again:fire("LoadGridsquare", sq) end
@@ -1452,7 +1492,15 @@ scenario("options : taille, zombies, site coupé ; figées une fois le site comm
     SANDBOX.SiteSize = 3
     SANDBOX.SiteZombies = 200
     check(planOf(m).size == "M" and planOf(m).zombieTotal == 0, "site commencé : taille et zombies figés")
-    ok("options : taille M (80), 300 puis 0 zombies avant la construction ; figées ensuite")
+    resetWorld()
+    SANDBOX.PostZombies = 20
+    local l2 = newProcess("solo", "L, poste 20"); forceSpot(l2, "C"); l2:boot()
+    check(planOf(l2).postZombieTotal == 20 and planOf(l2).postZombiePlaced == 20, "option PostZombies (20)")
+    SANDBOX.PostZombies = 500
+    check(planOf(l2).postZombieTotal == 100, "poste : 100 zombies au plus")
+    SANDBOX.PostZombies = nil
+    check(planOf(l2).postZombieTotal == 60, "poste : 60 par défaut")
+    ok("options : taille M (80), 300 puis 0 zombies avant la construction ; figées ensuite ; poste 60 (0 à 100)")
 
     resetWorld()
     SANDBOX.SiteEnabled = false
@@ -1515,6 +1563,82 @@ scenario("soucoupe : lot « soucoupe » case par case, groupes au choix ; repli 
         check(op and op.reserved == "saucer" and not op.objs and not op.zombies, "case de soucoupe réservée")
     end
     check(#fake.calls == 10, "chaque morceau demandé une fois (" .. #fake.calls .. ")")
+    -- taille L : la moitié B est au poste (sur la remorque : accessoire du lot « soucoupe », ou au sol à sa place)
+    resetWorld()
+    local sl = newProcess("solo", "L : B au poste")
+    forceSpot(sl, "G")
+    local fakeL = fakeSaucer(sl)
+    sl:boot(function(env) env.KnoxVisitor = env.KnoxVisitor or {}; env.KnoxVisitor.Saucer = fakeL end)
+    local pl = planOf(sl)
+    check(pl.truck == "saucerB", "sans accessoire : la moitié B posée au sol à la place du camion")
+    loadPlan(sl, pl)
+    sl:advance(12)
+    local bPost, bCrater = 0, 0
+    for _, c in ipairs(fakeL.calls) do
+        if c[1] == "B" then
+            local op = pl.squares[c[6] .. "," .. c[7]]
+            if op.y > pl.y + 25 then bPost = bPost + 1 else bCrater = bCrater + 1 end
+        end
+    end
+    check(bPost == 3 and bCrater == 0, "la moitié B est au poste, pas au cratère (" .. bPost .. "/" .. bCrater .. ")")
+    -- avec l'accessoire (lot « soucoupe » : KnoxVisitor.Props.place, footprint)
+    resetWorld()
+    local sp = newProcess("solo", "L : camion")
+    forceSpot(sp, "A")
+    local propCalls = {}
+    local props = {
+        footprint = function(name, rot)   -- comme Saucer.footprint : sans rotation, l'avant à l'ouest ; sens des aiguilles
+            local out = {}
+            for dx = -8, 9 do
+                for dy = -1, 2 do
+                    local x, y = dx, dy
+                    if rot == 90 then x, y = -dy, dx elseif rot == 180 then x, y = -dx, -dy elseif rot == 270 then x, y = dy, -dx end
+                    table.insert(out, { x, y })
+                end
+            end
+            return out
+        end,
+        place = function(name, x, y, z, rot)
+            table.insert(propCalls, { name, x, y, z, rot })
+            local sq = sp.world.squares[key(x, y, z)]
+            local o = newObject(sp, sq, "boulders_0"); o._md.KV_site = true
+            sq:AddTileObject(o)
+            return 1
+        end,
+    }
+    sp:boot(function(env) env.KnoxVisitor = env.KnoxVisitor or {}; env.KnoxVisitor.Props = props end)
+    local pp = planOf(sp)
+    check(pp.truck == "props", "convoi : l'accessoire du camion (pas de véhicules du mod)")
+    loadPlan(sp, pp)
+    sp:advance(12)
+    check(#propCalls == 1 and propCalls[1][1] == "truckV1" and propCalls[1][5] == (270 + 270) % 360,
+        "Props.place(truckV1, x, y, 0, rotation du site + 270) une fois")
+    -- arrêt brutal : l'accessoire n'est pas reposé (objet marqué sur ses cases)
+    local again2 = newProcess("solo", "L : camion, rechargé")
+    again2.moddata, again2.world, again2.vehicles = deepcopy(sp.moddata), sp.world, sp.vehicles
+    again2.moddata.KnoxVisitor_Site.units = {}
+    for _, sq in pairs(sp.world.squares) do sq._proc = again2 end
+    again2:boot(function(env) env.KnoxVisitor = env.KnoxVisitor or {}; env.KnoxVisitor.Props = props end)
+    again2:advance(12)
+    check(#propCalls == 1, "accessoire déjà là : pas reposé")
+    -- avec nos véhicules (scripts à venir) : tracteur et remorque conduisibles, sans accessoire
+    resetWorld()
+    MOD_VEHICLES["KnoxVisitor.ArmyTractor"] = "{ neverSpawnKey = true, }"
+    MOD_VEHICLES["KnoxVisitor.ArmyLowboy"] = "{ neverSpawnKey = true, }"
+    local sv = newProcess("solo", "L : convoi conduisible")
+    forceSpot(sv, "G")
+    propCalls = {}
+    sv:boot(function(env) env.KnoxVisitor = env.KnoxVisitor or {}; env.KnoxVisitor.Props = props end)
+    local pv = planOf(sv)
+    loadPlan(sv, pv)
+    sv:advance(12)
+    MOD_VEHICLES["KnoxVisitor.ArmyTractor"] = nil
+    MOD_VEHICLES["KnoxVisitor.ArmyLowboy"] = nil
+    local conv = {}
+    for _, v in ipairs(sv.vehicles or {}) do if v._script:find("^KnoxVisitor%.") then conv[v._script] = v end end
+    check(pv.truck == "vehicles" and #propCalls == 0, "véhicules du mod : pas d'accessoire")
+    check(conv["KnoxVisitor.ArmyTractor"] and conv["KnoxVisitor.ArmyLowboy"] and conv["KnoxVisitor.ArmyTractor"]._dir == "S"
+        and conv["KnoxVisitor.ArmyTractor"]._y0 > conv["KnoxVisitor.ArmyLowboy"]._y0, "tracteur devant (vers la route), remorque derrière")
     -- la moitié B ailleurs (mini base) : seulement A et D au cratère
     resetWorld()
     SANDBOX.SiteSize = 1
@@ -1522,6 +1646,7 @@ scenario("soucoupe : lot « soucoupe » case par case, groupes au choix ; repli 
     forceSpot(s2, "G")
     local fake2 = fakeSaucer(s2)
     s2:boot(function(env) env.KnoxVisitor = env.KnoxVisitor or {}; env.KnoxVisitor.Saucer = fake2 end)
+    SANDBOX.SiteSize = 1
     srvOf(s2).CRATER_GROUPS = { "A", "D" }
     local p2 = planOf(s2)
     loadPlan(s2, p2)
@@ -1544,20 +1669,23 @@ scenario("soucoupe : lot « soucoupe » case par case, groupes au choix ; repli 
         end
     end
     check(shelters == 8, "8 cases d'abris en bâche (" .. shelters .. ")")
-    ok("soucoupe : posée morceau par morceau avec le site (placeOne), tournée avec lui ; B peut partir ailleurs ; " ..
-        "sans le lot, les abris en bâche")
+    ok("soucoupe : posée morceau par morceau avec le site (placeOne), tournée avec lui ; en L, le convoi du poste " ..
+        "(véhicules du mod, sinon accessoire du camion, sinon la moitié B au sol) ; sans le lot, les abris en bâche")
 end)
 
 scenario("caisse K-7 : Rayon et Lame du Visiteur par compte, histoire, mods amis, butin en plus", function()
     resetWorld()
     SANDBOX.SiteSize = 1
     MOD_ITEMS["KnoxVisitor.VisitorBlade"] = { ItemType = "base:weapon" }
+    MOD_ITEMS["KnoxVisitor.VisitorCore"] = {}
     MOD_ITEMS["RetroRayGun.EnergyCell"] = {}
-    local prepared = {}
+    MOD_ITEMS["RayGenerator.RayCell"] = {}
+    local prepared, cores = {}, {}
     local solo = newProcess("solo", "K-7"); forceSpot(solo, "C")
     solo:boot(function(env)
         env.KnoxVisitor = env.KnoxVisitor or {}
         env.KnoxVisitor.Blade = { prepareNew = function(item, now) table.insert(prepared, { item, now }) end }
+        env.KnoxVisitor.Core = { prepareNew = function(item) table.insert(cores, item) end }
     end)
     local env = solo.env
     local extra = {}
@@ -1574,12 +1702,15 @@ scenario("caisse K-7 : Rayon et Lame du Visiteur par compte, histoire, mods amis
     solo.players = { p1, p2 }
     solo:advance(10)
     MOD_ITEMS["RetroRayGun.EnergyCell"] = nil
+    MOD_ITEMS["RayGenerator.RayCell"] = nil
     local d = siteOf(solo)
     check(d.k7 and not (d.k7.x == first.x and d.k7.y == first.y), "1re case occupée : caisse K-7 sur une autre case possible")
     local k7 = k7Container(solo)
     check(countType(k7, "KnoxVisitor.VisitorJournal") == 1 and countType(k7, "KnoxVisitor.NameBadge") == 1, "papiers dans la K-7")
     local cells = countType(k7, "RetroRayGun.EnergyCell")
     check(cells >= 3 and cells <= 5, "Retro Ray Gun actif : 3 à 5 cellules (" .. cells .. ")")
+    local gcells = countType(k7, "RayGenerator.RayCell")
+    check(gcells >= 1 and gcells <= 2, "Ray Generator actif : 1 ou 2 cellules (" .. gcells .. ")")
     check(#extra == 1 and extra[1].spot == "C" and extra[1].size == "S" and countType(k7, "Base.Battery") == 1
         and logged(solo, "extra loot error"), "butin en plus : appelé une fois, une panne est notée sans gêner")
     check(countType(k7, "KnoxVisitor.VisitorRay") == 0 and countType(k7, "KnoxVisitor.VisitorBlade") == 0, "rien tant que personne n'est venu")
@@ -1587,6 +1718,8 @@ scenario("caisse K-7 : Rayon et Lame du Visiteur par compte, histoire, mods amis
     solo:advance(1)
     check(countType(k7, "KnoxVisitor.VisitorRay") == 1 and countType(k7, "KnoxVisitor.VisitorBlade") == 1, "le rayon et la lame arrivent")
     check(#prepared == 1 and prepared[1][1]._md.KV_owner == "world", "KnoxVisitor.Blade.prepareNew appelée pour la lame")
+    check(countType(k7, "KnoxVisitor.VisitorCore") == 1 and #cores == 1 and siteOf(solo).givenCore.world,
+        "le Coeur du Visiteur : un, préparé par KnoxVisitor.Core.prepareNew, noté dans le ModData du site")
     local taken = {}
     for _, it in ipairs(k7._items) do
         if it._fullType == "KnoxVisitor.VisitorRay" or it._fullType == "KnoxVisitor.VisitorBlade" then table.insert(taken, it) end
@@ -1595,11 +1728,14 @@ scenario("caisse K-7 : Rayon et Lame du Visiteur par compte, histoire, mods amis
     p2._x, p2._y = p1._x, p1._y
     solo:advance(5)
     check(countType(k7, "KnoxVisitor.VisitorRay") == 0 and countType(k7, "KnoxVisitor.VisitorBlade") == 0, "un seul de chaque par monde en solo")
+    check(countType(k7, "KnoxVisitor.VisitorCore") == 1 and #cores == 1, "un seul Coeur")
     -- tente médicale : objets « tent » de l'histoire (forme { type, where = "tent" })
-    ok("caisse K-7 : papiers, cellules d'un mod ami, butin en plus (crochet) ; rayon et lame, un de chaque par monde")
+    ok("caisse K-7 : papiers, cellules des mods amis (Retro Ray Gun, Ray Generator), butin en plus (crochet) ; rayon et " ..
+        "lame, un de chaque par monde ; un seul Coeur du Visiteur")
 
-    -- sans le lot « lame » : pas de lame, pas d'erreur
+    -- sans le lot « lame » ni le lot « coeur » : ni lame ni coeur, pas d'erreur
     MOD_ITEMS["KnoxVisitor.VisitorBlade"] = nil
+    MOD_ITEMS["KnoxVisitor.VisitorCore"] = nil
     resetWorld()
     SANDBOX.SiteSize = 1
     local s2 = newProcess("solo", "sans lame"); forceSpot(s2, "C"); s2:boot()
@@ -1739,6 +1875,7 @@ end)
 
 scenario("multijoueur : le serveur seul construit, les joueurs voient tout, chaque compte a son rayon", function()
     resetWorld()
+    MOD_ITEMS["KnoxVisitor.VisitorCore"] = {}
     SANDBOX.SiteSize = 1
     local server = newProcess("server", "serveur")
     SERVER = server
@@ -1797,6 +1934,8 @@ scenario("multijoueur : le serveur seul construit, les joueurs voient tout, chaq
     sb._x, sb._y = d.k7.x - 1.5, d.k7.y + 0.5
     server:advance(1); flush()
     check(countType(sk7, "KnoxVisitor.VisitorRay") == 1, "B reçoit le sien")
+    check(countType(sk7, "KnoxVisitor.VisitorCore") == 1 and siteOf(server).givenCore.world and not siteOf(server).givenCore["user:bob"],
+        "un seul Coeur pour tout le serveur")
     check(siteOf(server).given["user:alice"] and siteOf(server).given["user:bob"], "liste par compte sur le serveur")
     local gunB
     for _, it in ipairs(sk7._items) do if it._fullType == "KnoxVisitor.VisitorRay" then gunB = it end end
@@ -1818,7 +1957,8 @@ scenario("multijoueur : le serveur seul construit, les joueurs voient tout, chaq
     server2.players = { s2a }
     server2:advance(5); flush()
     check(countType(k7Container(server2), "KnoxVisitor.VisitorRay") == 1, "après redémarrage, A n'en a pas d'autre")
-    ok("multijoueur : un rayon par compte (A, B, carol), même après un redémarrage du serveur")
+    MOD_ITEMS["KnoxVisitor.VisitorCore"] = nil
+    ok("multijoueur : un rayon par compte (A, B, carol), un Coeur pour le serveur, même après un redémarrage du serveur")
 
     local aGun = findItemById(a, gunA._id)
     for _ = 1, 3 do shoot(server2, gunA); shoot(a, aGun) end
@@ -2046,6 +2186,7 @@ scenario("fichiers : options, traductions FR/EN, chaînes ASCII, syntaxe Kahlua,
     opt("SiteSize", "enum", "3")
     check(opts.SiteSize.numValues == "3" and opts.SiteSize.valueTranslation == "KnoxVisitor_SiteSize", "option SiteSize : 3 choix traduits")
     opt("SiteZombies", "integer", "-1", "-1", "300")
+    opt("PostZombies", "integer", "60", "0", "100")
     opt("RayDisintegrateChance", "integer", "10", "0", "100")
     opt("LoreLoot", "double", "1.0", "0.0", "5.0")
     opt("VisitorRayRechargeMinutes", "integer", "20", "5", "240")
@@ -2287,7 +2428,7 @@ local MUTATIONS = {
     { "chargement des cases ignoré (balayage seulement)", "server/KnoxVisitor/KV_SiteServer.lua", "Events.LoadGridsquare.Add(S.onLoadGridsquare)", "" },
     { "site déjà construit pas reconnu après un arrêt brutal", "server/KnoxVisitor/KV_SiteServer.lua", "        if not d.started then S.markStarted(d, true) end\n        return false", "        return false" },
     { "emprise nettoyée en partie seulement (l'arbre de la 0.3.0)", "shared/KnoxVisitor/KV_SitePlan.lua", "    for u = -half, half do", "    for u = -10, 10 do" },
-    { "sol brûlé une case sur deux (damier)", "shared/KnoxVisitor/KV_SitePlan.lua", "    for kind, list in pairs(layout.floor) do\n        for i = 1, #list - 1, 2 do", "    for kind, list in pairs(layout.floor) do\n        for i = 1, #list - 1, 4 do" },
+    { "sol brûlé une case sur deux (damier)", "shared/KnoxVisitor/KV_SitePlan.lua", "            for i = 1, #list - 1, 2 do\n                local x, y = world(list[i], list[i + 1])", "            for i = 1, #list - 1, 4 do\n                local x, y = world(list[i], list[i + 1])" },
     { "piste trouée", "shared/KnoxVisitor/KV_SitePlan.lua", "        for s = 0, steps do", "        for s = 0, steps, 2 do" },
     { "la route existante change de sol", "server/KnoxVisitor/KV_SiteServer.lua", "if not name or string.sub(name, 1, 18) ~= \"blends_natural_01_\" then return false end", "if not name then return false end" },
     { "sol jamais changé (brûlé posé par-dessus)", "server/KnoxVisitor/KV_SiteServer.lua", "        floor:setSprite(s)\n", "" },
@@ -2296,18 +2437,18 @@ local MUTATIONS = {
     { "érosion pas coupée chez les joueurs (serveur)", "server/KnoxVisitor/KV_SiteServer.lua", "sendServerCommand(Site.MODULE, \"erosionOff\", { z = 0, list = S.erosionBatch })", "" },
     { "érosion pas coupée chez les joueurs (joueur)", "client/KnoxVisitor/KV_SiteClient.lua", "            sq:disableErosion()\n", "" },
     { "sol changé sans prévenir les joueurs", "server/KnoxVisitor/KV_SiteServer.lua", "    floor:transmitUpdatedSpriteToClients()\n", "" },
-    { "camion reposé après un arrêt brutal", "server/KnoxVisitor/KV_SiteServer.lua", "            if sq:getVehicleContainer() then", "            if false then" },
+    { "camion reposé après un arrêt brutal", "server/KnoxVisitor/KV_SiteServer.lua", "            if sq:getVehicleContainer() then\n                log(\"vehicle \"", "            if false then\n                log(\"vehicle \"" },
     { "unité posée avant que ses cases soient chargées", "server/KnoxVisitor/KV_SiteServer.lua", "if not d.units[unit.id] and S.unitReady(p, unit) then", "if not d.units[unit.id] then" },
     { "peu de soldats", "shared/KnoxVisitor/KV_SitePlan.lua", "P.SHARES = { army = 0.60,", "P.SHARES = { army = 0.10," },
     { "soldats sans casque ni gilet", "shared/KnoxVisitor/KV_SitePlan.lua", "ArmyCamoGreen = { cat = \"army\", outfit = \"KV_ArmyCombat\"", "ArmyCamoGreen = { cat = \"army\", outfit = \"ArmyCamoGreen\"" },
     { "zombies : la taille ignorée", "shared/KnoxVisitor/KV_Site.lua", "if n < 0 then return Site.DEFAULT_ZOMBIES[size or Site.size()] or 120 end", "if n < 0 then return 120 end" },
     { "zombies : plus de 300", "shared/KnoxVisitor/KV_Site.lua", "if n > Site.MAX_ZOMBIES then n = Site.MAX_ZOMBIES end", "" },
     { "option de taille ignorée", "shared/KnoxVisitor/KV_Site.lua", "return Site.SIZES[i] or \"L\"", "return \"L\"" },
-    { "options pas figées une fois le site commencé", "server/KnoxVisitor/KV_SiteServer.lua", "    if d.started and d.size then return d.size, tonumber(d.zombies) or 0 end\n", "" },
+    { "options pas figées une fois le site commencé", "server/KnoxVisitor/KV_SiteServer.lua", "    if d.started and d.size then return d.size, tonumber(d.zombies) or 0, tonumber(d.postZombies) or 0 end\n", "" },
     { "le site de Retro Ray Gun 0.3.0 recouvert", "server/KnoxVisitor/KV_SiteServer.lua", "if s.id ~= avoid then table.insert(list, s) end", "table.insert(list, s)" },
     { "soucoupe jamais posée", "server/KnoxVisitor/KV_SiteServer.lua", "if op.saucer and KV.Saucer and type(KV.Saucer.placeOne) == \"function\" then", "if false then" },
     { "soucoupe pas tournée avec le site", "shared/KnoxVisitor/KV_SitePlan.lua", "        local rot = P.SIDE_ANGLE[side]", "        local rot = 0" },
-    { "groupes de la soucoupe imposés", "shared/KnoxVisitor/KV_SitePlan.lua", "for _, g in ipairs(options.saucerGroups or P.SAUCER_GROUPS) do", "for _, g in ipairs(P.SAUCER_GROUPS) do" },
+    { "groupes de la soucoupe imposés", "shared/KnoxVisitor/KV_SitePlan.lua", "for _, g in ipairs(options.saucerGroups or (post and P.CRATER_WITH_POST) or P.SAUCER_GROUPS) do", "for _, g in ipairs(P.SAUCER_GROUPS) do" },
     { "lame jamais donnée", "server/KnoxVisitor/KV_SiteServer.lua", "{ type = \"KnoxVisitor.VisitorBlade\"", "{ type = \"KnoxVisitor.VisitorBladeX\"" },
     { "lame pas préparée", "server/KnoxVisitor/KV_SiteServer.lua", "if blade and type(blade.prepareNew) == \"function\" then blade.prepareNew(item, now) end", "" },
     { "butin en plus jamais appelé", "server/KnoxVisitor/KV_SiteServer.lua", "            S.extraLoot(c, def.info or {})\n", "" },
@@ -2315,6 +2456,22 @@ local MUTATIONS = {
     { "barbelés : bord mal tourné", "shared/KnoxVisitor/KV_SitePlan.lua", "return math.floor((RX + 1) / 2), math.floor(RY / 2), \"W\"", "return math.floor((RX + 1) / 2), math.floor(RY / 2), \"N\"" },
     { "tentes jamais couchées", "shared/KnoxVisitor/KV_SitePlan.lua", "            local we = w > h", "            local we = false" },
     { "camions pas tournés", "shared/KnoxVisitor/KV_SitePlan.lua", "dir = P.rotDir(side, o.facing)", "dir = o.facing" },
+    { "pas de poste en L", "server/KnoxVisitor/KV_SiteServer.lua", "post = size == \"L\", postZombies", "post = false, postZombies" },
+    { "poste jamais en miroir", "shared/KnoxVisitor/KV_SitePlan.lua", "P.POST_MIRROR = { A = true }", "P.POST_MIRROR = {}" },
+    { "zombies du poste : option ignorée", "shared/KnoxVisitor/KV_Site.lua", "local n = math.floor(tonumber(sandbox(\"PostZombies\", Site.DEFAULT_POST_ZOMBIES)) or Site.DEFAULT_POST_ZOMBIES)", "local n = 60" },
+    { "zombies du poste : plus de 100", "shared/KnoxVisitor/KV_Site.lua", "if n > Site.MAX_POST_ZOMBIES then n = Site.MAX_POST_ZOMBIES end", "" },
+    { "opérateurs radio en tenue de combat", "shared/KnoxVisitor/KV_SitePlan.lua", "if z[1] == \"ArmyCamoGreen\" and z[7] == \"SALLE RADIO\" then outfit = \"ArmyCamoGreen\" end", "" },
+    { "soldats du poste sans casque ni gilet", "shared/KnoxVisitor/KV_SitePlan.lua", "ArmyCamoGreen = \"KV_ArmyCombat\", ArmyServiceUniform", "ArmyCamoGreen = \"ArmyCamoGreen\", ArmyServiceUniform" },
+    { "moitié B au cratère malgré le poste", "shared/KnoxVisitor/KV_SitePlan.lua", "(post and P.CRATER_WITH_POST)", "(false and P.CRATER_WITH_POST)" },
+    { "convoi : véhicules du mod ignorés", "server/KnoxVisitor/KV_SiteServer.lua", "    if ok and v then return \"vehicles\" end\n", "" },
+    { "convoi : accessoire ignoré", "server/KnoxVisitor/KV_SiteServer.lua", "    if KV.Props and type(KV.Props.place) == \"function\" then return \"props\" end\n", "" },
+    { "convoi reposé après un arrêt brutal", "server/KnoxVisitor/KV_SiteServer.lua", "        if hasMarked(squares, \"KV_site\") then\n            log(\"convoy already there\")", "        if false then\n            log(\"convoy already there\")" },
+    { "un Coeur par compte", "server/KnoxVisitor/KV_SiteServer.lua", "local key = relic.perWorld and \"world\" or accountKey(player)", "local key = accountKey(player)" },
+    { "Coeur pas préparé", "server/KnoxVisitor/KV_SiteServer.lua", "if core and type(core.prepareNew) == \"function\" then core.prepareNew(item) end", "" },
+    { "cellules de Ray Generator oubliées", "server/KnoxVisitor/KV_SiteServer.lua", "\"RayGenerator.RayCell\", ", "" },
+    { "caisse J-07 sans la note", "server/KnoxVisitor/KV_SiteServer.lua", "J07 = { { \"KnoxVisitor.ArmyMemo\", 1 }", "J07 = { { \"KnoxVisitor.ArmyMemoX\", 1 }" },
+    { "baraque sans murs", "shared/KnoxVisitor/KV_SitePlan.lua", "if o.kind == \"hut\" or o.kind == \"hut_burnt\" then", "if false then" },
+    { "I : piste d'origine (traverse le poste)", "shared/KnoxVisitor/KV_SiteRoutes.lua", "{ 7661, 10803 }, { 7648, 10816 }", "{ 7679, 10803 }, { 7648, 10834 }" },
 }
 
 print("== mutations : chaque version cassée doit faire échouer le banc")
