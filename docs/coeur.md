@@ -1,0 +1,243 @@
+# Le Cœur du Visiteur (lot « cœur », 0.1.0)
+
+Le Cœur du Visiteur (EN « Visitor's Core », `KnoxVisitor.VisitorCore`) est une source d'énergie extraterrestre sans
+fin : le joueur le pose dans sa maison, le branche et l'allume comme un générateur. Modèle choisi : **V1 « L'Orbe »**.
+
+Recherche de départ : `scratchpad/crash_v2/energie/E_energie.md` (fonctionnement des générateurs, preuves).
+Les offsets `@N` renvoient au bytecode du jeu 42.22.2 lu avec `KnoxVisitor-RayGun/dev/jdis.py`.
+
+## La décision : (a) notre propre tuile, créée en Lua
+
+Deux voies étaient possibles pour avoir un vrai `IsoGenerator` avec le modèle de l'Orbe :
+
+- **(a)** une tuile à nous ;
+- **(b)** une tuile vanilla de générateur, le modèle donné par objet (`setSpriteModelName`), et des crochets pour que
+  le ramassage rende notre objet.
+
+**Choix : (a), sans TileZed, sans `.pack` ni `.tiles`.** La tuile `knoxvisitor_core_01_0` est créée en Lua quand le
+jeu charge les tuiles.
+
+### Pourquoi pas (b)
+
+Avec une tuile vanilla de générateur, le jeu prend un cœur pour un générateur ordinaire partout où il lit la tuile :
+
+- **Le type de l'objet vient du nom de la tuile.** `IsoGenerator.getGeneratorItemType` (@0-42) cherche ce nom dans une
+  table faite une fois, à partir des objets tagués `base:generator` qui ont un `WorldObjectSprite`
+  (`getGeneratorSpriteToType` @0-80) ; sinon `"Base.Generator"`. Conséquences :
+  - le ramassage (`ISTakeGenerator.complete`) rendrait un générateur rouge ;
+  - le bruit pour les zombies serait de 20 cases (`update` @59-149 lit `SoundRadius` de cet objet) ;
+  - l'usure serait d'une chance sur 30 par heure.
+
+  Mettre la tuile vanilla dans notre objet serait pire : la table changerait, et les générateurs vanilla posés par
+  la carte (`MOGenerator.lua`) deviendraient des cœurs une fois ramassés.
+- **Le son vient de la tuile** : propriété `GeneratorSound` (`getSoundPrefix` @0-40). Avec une tuile vanilla, on
+  entendrait le moteur à essence du jeu.
+- **Le modèle par objet** (`setSpriteModelName`) n'est utilisé par aucun fichier du jeu, et il faudrait un crochet
+  après chaque pose. Or le jeu pose le générateur lui-même, en Java, sans événement Lua :
+  `IsoGridSquare.AddSpecialObject` n'en lance pas, et `OnObjectAdded` n'est lancé que par certains paquets du
+  multijoueur.
+
+### Pourquoi (a) est simple et sûr
+
+Le jeu sait déjà tout faire si la tuile est à nous. Il suffit de créer la tuile au bon moment.
+
+| Étape du jeu (`IsoWorld.init`) | Ce que fait le mod (`lua/shared/KnoxVisitor/KV_VisitorCore.lua`) |
+|---|---|
+| @2130 `OnInitWorld` | ajoute `KV_Core` aux valeurs connues de `GeneratorSound` (`IsoWorld.PropertyValueMap`) |
+| @2443-2550 valeurs des tuiles, puis `GenerateTilePropertyLookupTables` | — (notre valeur est donc dans la table) |
+| @2557-2663 tuiles du jeu et des mods | — |
+| @2704 `OnLoadedTileDefinitions(IsoSpriteManager.instance)` (@2707 `aload_3` = `IsoSpriteManager.instance`, @2414) | crée la tuile (`AddSprite(nom, numéro)`), lui donne son nom, son image 2D et ses propriétés `GeneratorSound = KV_Core`, `BlocksPlacement` |
+| @2712 `loadedTileDefinitions` → `SpriteModelManager.initSprites` | — : le jeu relie la tuile au modèle 3D **par son nom** (`SpriteModelsFile$Tileset.initSprites` : `namedMap.get("%s_%d")`), d'après `common/media/spriteModels.txt` |
+
+Preuves de chaque appel :
+
+- **`IsoSpriteManager.AddSprite(String, int)`** (exposé à Lua, Umbrella) :
+  - crée la tuile, la met dans `namedMap` et dans `intMap` sous ce numéro ;
+  - si une tuile du même nom existe déjà, il reprend son numéro. Le mod remet alors le sien avec
+    `IsoSprite.setSpriteID`, qui marche dans ce cas parce que l'ancien numéro est enregistré.
+- **`IsoSprite.setName`** : `AddSprite` ne donne pas de nom, et `getGeneratorItemType` lit `getName()`.
+- **`LoadSingleTexture("media/textures/KnoxVisitor/KV_CoreTile.png")`** → `Texture.getSharedTexture`. Un chemin avec
+  extension est cherché dans les fichiers des mods (`getSharedTextureInternal` @414-506), comme les icônes. Sur un
+  serveur sans écran, cela donne `null`, ce qui ne pose pas de problème.
+- **`PropertyContainer.set(nom, valeur, false)`**, avec `has` et `get` :
+  - le nom et la valeur passent par `TilePropertyAliasMap`. Un nom inconnu ne fait rien. Une valeur inconnue devient
+    la première valeur connue (`getIDFromPropertyValue` : `getOrDefault(…, 0)`) ;
+  - d'où l'ajout de `KV_Core` à `OnInitWorld`. L'ordre est prouvé : `OnInitWorld` vient avant
+    `LoadTileDefinitionsPropertyStrings`, qui fait « get-or-create » et garde nos valeurs (@518-582) ;
+  - c'est la même méthode que le mod Workshop FunctionalAppliances2 pour 42.20 (`FATiles.lua` : `PropertyValueMap`
+    dans `OnInitWorld`, `set(…, false)` + `CreateKeySet()` dans `OnLoadedTileDefinitions`).
+- **Le numéro de la tuile** :
+  - un objet est sauvé par le numéro de sa tuile (`IsoObject.save` ; `load` @0-26 : `IsoSprite.getSprite(manager, id)`) ;
+  - ce numéro doit donc être fixe et unique. Il vaut `IsoWorld.getSpriteID(7919, 512, 0)` =
+    1048576 + 7917 × 262144 + 511 × 512 = **2076704256** (calcul de `getSpriteID` @15-36 pour un fichier de mod) ;
+  - le jeu de tuiles 512 est le dernier permis (`LoadTileDefinitions` : 512 jeux au plus par fichier de mod). Pour
+    tomber sur notre numéro, un autre mod devrait avoir le fichier 7919 et 512 jeux de tuiles ;
+  - **ne jamais changer ce numéro** ;
+  - `IsoChunk.Fix2x` ne touche que d'anciens numéros vanilla.
+- **Les serveurs et les joueurs créent la même tuile.** Le fichier est dans `shared/` et `IsoWorld.init` tourne
+  partout. Un générateur envoyé par le serveur (`transmitCompleteItemToClients` → `IsoObject.load`) est retrouvé par
+  son numéro.
+
+Ce que le jeu fait ensuite tout seul, une fois la tuile prête :
+
+- **Poser** : `IsoGridSquare.AddWorldInventoryItem` transforme l'objet tagué `base:generator` qui a un
+  `WorldObjectSprite` en `IsoGenerator` (@23-80). Le constructeur prend la tuile par son nom, recopie l'état et
+  `modData.fuel`, et prévient les joueurs. Tous les chemins y passent : lâcher, glisser au sol, chute forcée d'un
+  objet lourd.
+- **Ramasser** : `ISTakeGenerator` rend `instanceItem(getGeneratorItemType())`, donc un Cœur.
+- **Brancher, allumer, éteindre, zone alimentée, sauvegarde, réseau** : rien à ajouter.
+- **Sons** : `KV_CoreLoop`, `KV_CoreStarting`, `KV_CoreStopping`, `KV_CoreFailedToStart`, `KV_CoreBackfire`
+  (préfixe de la tuile + suffixe, `update` / `setActivated` / `failToStart`).
+- **Bruit pour les zombies** : `SoundRadius = 1` du Cœur, donc 0 dans une pièce. Une valeur de 0 voudrait dire 20.
+- **Modèle 3D** :
+  - `common/media/spriteModels.txt` est lu pour chaque mod (`SpriteModelManager.init`, `mediaFile.common`).
+    Exemple réel : CommunityTilePack ;
+  - le dessin est celui des radios et des rampes du jeu ;
+  - si le modèle manque, ou si le rendu FBO est coupé (`renderModel` @0-7), l'image 2D de la tuile s'affiche.
+
+Le nom de l'objet ne contient pas `.Generator` : sinon il deviendrait un générateur même sans tag.
+
+## Fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `media/scripts/KnoxVisitor/KV_VisitorCore.txt` | objet `VisitorCore` (15 kg, deux mains, tag générateur, tuile du Cœur, `SoundRadius 1`, sans usure) et modèle `KV_Core` (`static`, `undoCoreScale`) |
+| `media/scripts/KnoxVisitor/KV_VisitorCoreSounds.txt` | les 5 sons `KV_Core*` (module Base) : boucle à 0,12 sur 8 cases |
+| `common/media/spriteModels.txt` | tuile `knoxvisitor_core_01` case 0 → `KnoxVisitor.KV_Core` |
+| `media/models_X/KnoxVisitor/KV_Core.x`, `media/textures/KnoxVisitor/KV_Core.png` | l'Orbe (1 404 triangles, 0,48 × 0,48 × 0,90 m) |
+| `media/textures/KnoxVisitor/KV_CoreTile.png` | image 2D de secours (128 × 256, cadre d'une tuile 2x) |
+| `media/textures/Item_KV_VisitorCore.png` | icône 32 × 32 |
+| `media/sound/KV_Core*.wav` | bourdonnement doux (synthèse) |
+| `lua/shared/KnoxVisitor/KV_VisitorCore.lua` | tuile, `KnoxVisitor.Core.prepareNew(item)`, `isCore`, option |
+| `lua/server/KnoxVisitor/KV_VisitorCoreServer.lua` | garde-plein, chien de garde, fumées, feu, masse, ramassage, debug |
+| `lua/client/KnoxVisitor/KV_VisitorCoreClient.lua` | fenêtre d'infos, pas d'option de carburant, curseur de la masse, menu de debug |
+| `dev/coeur/fabrique_coeur.py` | refait le modèle, la texture, l'icône, l'image 2D et les sons (avec ses copies : `make_energie.py`, `rendus_energie.py`, `rendu3d.py`, `scene.py`, `toile.py`, `mannequin.py`, `font5x7.py`) |
+| `dev/test_core.lua` | banc hors jeu (16 cas, 67 mutations) |
+
+Refaire : `python3 -I -B dev/coeur/fabrique_coeur.py`, puis `lua dev/test_core.lua` et
+`lua dev/test_core.lua --mutations`.
+
+Avec `--verifier=<dossier>`, l'outil contrôle que l'Orbe est identique, octet pour octet, à `coeur_v1.x` et
+`tex_coeur_v1.png` de la page de choix. C'est fait : identiques.
+
+Repère du `.x` : le même que la soucoupe (`docs/soucoupe.md` sur `v0.1/soucoupe`).
+
+- +X ouest, +Y haut, +Z sud, 1 unité = 1 case = 1 m, origine au sol au centre de la case.
+- Comme les rendus choisis sont vus du sud-ouest, l'objet est tourné d'un quart de tour, puis passé en miroir
+  (ordre des sommets inversé) : fichier (x, y, z) → jeu (−z, y, −x).
+
+## Ce que fait le serveur (serveur et solo ; rien chez les joueurs)
+
+**Toutes les 10 minutes de jeu**, pour chaque Cœur chargé (`getCell():getProcessIsoObjects()`, où
+`IsoGenerator.addToWorld` l'inscrit) :
+
+1. **Chien de garde.**
+   - Le Cœur est noté `KV_on` quand il est allumé.
+   - Si le jeu l'a éteint vide ou cassé (rattrapage d'une longue absence, `update` @331-358) et qu'il est
+     branché, il est rallumé.
+   - S'il est éteint avec de l'énergie, c'est le joueur qui l'a éteint : `KV_on` est effacé.
+2. **Charge à 0** : `setTotalPowerUsing(0)`. C'est un simple champ (@1758), sans paquet. Le calcul par heure ne
+   brûle donc plus rien, et la charge sauvée (`modData.totalPowerDraw`) vaut 0, ce qui évite aussi le rattrapage.
+3. **Plein (10 L) et état 100**, seulement si la valeur a changé : `setFuel` et `setCondition` envoient chacun un
+   paquet (@0-35).
+
+**Chaque minute de jeu** : si un bâtiment est toxique et qu'un Cœur y est allumé, `setToxic(false)`.
+
+- On ne le fait pas si un vrai générateur à essence tourne aussi dans ce bâtiment.
+- Le jeu remet le drapeau à l'allumage et à chaque heure (`setActivated` @9-43, `update` @164-201).
+- `setToxic` envoie un paquet à chaque appel. Il n'est donc appelé que si le bâtiment est toxique.
+
+**Option de carburant** : le jeu appelle `ISWorldObjectContextMenu.onAddFuelGenerator`, qui crée elle-même l'option
+(`ISWorldObjectContextMenu.lua:565-646`). Pour un Cœur, elle ne fait rien.
+
+**Fenêtre d'infos** : `ISGeneratorInfoWindow.getRichText` et `:setObject` sont enveloppées.
+
+- Elles affichent le titre « Cœur du Visiteur », « Énergie : sans fin », « Aucune fumée » et les appareils alimentés.
+- Il n'y a ni essence ni avertissement de fumées.
+- Le titre de l'infobulle du menu (`IGUI_Generator_TypeGas`) reste commun à tous les générateurs, car c'est du Java.
+
+## Feu et explosion : le Cœur ne se perd pas
+
+- **Explosion du Cœur lui-même : impossible.** Le jeu ne fait prendre feu ou exploser un générateur qu'à un état
+  ≤ 20 (`update` @548-616). Le Cœur reste à 100 : l'usure est d'une chance sur un million par heure, et le serveur
+  remet 100.
+- **Un feu, ou une explosion qui met le feu, enlève le générateur de la carte** (`IsoGridSquare.BurnWalls` @751-845).
+  - Le jeu lance alors `OnObjectAboutToBeRemoved` : en solo par `RemoveTileObject` @191-195, sur un serveur par
+    `RemoveItemFromSquarePacket.removeItemFromMap` @344-349.
+  - Le serveur note la case dans le ModData global `KnoxVisitor_Core`.
+  - Il **repose le Cœur sur sa case** quand elle est chargée et sans `IsoFire` : neuf, éteint et débranché (les
+    câbles ont brûlé).
+- **Raison** : il n'y a qu'un Cœur par monde, et c'est la récompense du crash. Le perdre dans un feu de cuisine
+  serait trop dur. « Il survit au feu » va bien avec un objet extraterrestre.
+  - Le reposer tout de suite serait dangereux : la case brûle encore, et la liste des objets est en cours de
+    parcours.
+  - On ne pose pas d'objet au sol : avec son tag, il redeviendrait tout de suite un générateur.
+- Le **ramassage** n'est pas une destruction : `ISTakeGenerator.complete`, exécuté par le serveur, est enveloppé et
+  marque le Cœur `KV_taking` avant l'appel.
+- **La masse ne casse pas le Cœur** : `ISDestroyStuffAction.isValid` côté serveur, `ISDestroyCursor.canDestroy` côté
+  joueur, comme la soucoupe. Toute autre disparition est aussi réparée par le retour.
+
+## Rareté
+
+`KnoxVisitor.Core.prepareNew(item)` prépare un Cœur neuf : état au maximum, et `modData.fuel = 10`, que
+`setInfoFromItem` lit une fois le Cœur posé. Il retourne `false` pour tout autre objet.
+
+Le lot « port » (`KV_SiteServer.lua`, `S.RELICS`) met **un seul Cœur par monde**, même sur un serveur, dans la caisse
+K-7 la première fois qu'un joueur l'atteint. Il n'y a ni recette ni butin au hasard.
+
+## Multijoueur
+
+| Quoi | Qui |
+|---|---|
+| Tuile (numéro, nom, son, modèle) | chaque processus, à `IsoWorld.init` (fichier `shared/`) |
+| Poser, ramasser, brancher, allumer | actions vanilla : `complete()` tourne sur le serveur (`LuaTimedActionNew.complete` @31-61) |
+| Plein, état, rallumage, fumées, retour après le feu | serveur seulement (`server/` s'arrête chez les joueurs). Paquets du jeu (`sync`, `sendToxicBuilding`), seulement si une valeur change |
+| Fenêtre d'infos, option de carburant, curseur de la masse | chaque joueur, affichage seulement |
+| Commande de debug | le joueur demande (`sendClientCommand`, aussi en solo). Le serveur accepte si `getDebug()` ou `Capability.AddItem` (droit vanilla d'ajouter des objets, `ClientCommands.lua:354`) et répond à ce joueur seul |
+
+## Option de partie et traductions (blocs à la fin des fichiers communs)
+
+**Option `KnoxVisitor.CoreEnabled`** (booléen, vrai par défaut) :
+
+- vrai : énergie sans fin ;
+- faux : le Cœur est un générateur discret, sans usure, qui brûle de l'essence et fume comme les autres ; le
+  carburant et la fenêtre vanilla reviennent.
+
+**Clés de traduction** :
+
+- `ItemName` : `KnoxVisitor.VisitorCore` ;
+- `Tooltip` : `Tooltip_KV_VisitorCore` (« Endless power… » / « Énergie sans fin… ») ;
+- `IG_UI` : `IGUI_KV_CoreName`, `IGUI_KV_CoreEndless`, `IGUI_KV_CoreNoFumes` ;
+- `Sandbox` : `Sandbox_KnoxVisitor_CoreEnabled` et `_tooltip`.
+
+## Plan B (non codé)
+
+Si la tuile créée en Lua ne marchait pas en jeu (journal `[KnoxVisitor] core: tile …`) :
+
+- prendre une tuile vanilla qui n'est **pas** une tuile de générateur, ni ramassable, ni conteneur, comme
+  `WorldObjectSprite` du Cœur. La table tuile → objet resterait unique ;
+- donner le modèle par objet (`setSpriteModelName`, le chemin de la soucoupe), posé par un passage du serveur.
+
+## Essai en jeu (⏳)
+
+1. Lancer avec `-debug`, partie solo. Dans `console.txt`, chercher `[KnoxVisitor] core: tile knoxvisitor_core_01_0 id
+   2076704256`.
+2. Clic droit sur le sol : **[KV debug] Visitor's Core** > *Spawn a Visitor's Core in my inventory*. Le personnage dit
+   « KV debug: Visitor's Core added… ». Vérifier l'icône, le poids de 15 et l'infobulle « Endless power ».
+3. Le poser dans une maison :
+   - on doit voir l'Orbe en 3D, à la taille d'un objet de 90 cm ;
+   - si c'est une image 2D (Orbe plate), le modèle n'est pas relié ;
+   - s'il n'y a rien, ou un carré rose, la tuile n'a pas d'image.
+4. Brancher (Électricité 3 ou revue), puis allumer. Attendu :
+   - bourdonnement doux, entendu de près seulement ;
+   - lumière et frigo alimentés ;
+   - fenêtre d'infos « Énergie : sans fin / Aucune fumée » ;
+   - pas d'option « Ajouter du carburant » ;
+   - après une minute de jeu, pas de fatigue due aux fumées.
+5. Attendre quelques heures (ou *Service loaded cores now*) : toujours plein, état 100.
+6. Éteindre, débrancher, ramasser : on doit récupérer un **Cœur du Visiteur**, pas un générateur rouge.
+7. Feu (debug) sur sa case : le Cœur disparaît, puis revient une fois le feu éteint (dans les 10 minutes de jeu).
+8. Multijoueur (serveur `-debug`, ou administrateur) : refaire les étapes 2 à 6 ; un second joueur voit l'Orbe et
+   entend le son.
+9. À signaler : le texte de la fenêtre, le volume du son, un Orbe tourné ou en miroir (relancer l'outil avec un autre
+   repère), les lignes `[KnoxVisitor] core:` de `console.txt`.

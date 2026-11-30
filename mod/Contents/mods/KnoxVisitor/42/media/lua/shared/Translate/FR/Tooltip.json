@@ -15,5 +15,6 @@
     "Tooltip_KV_BladeCharge": "Charge :",
     "Tooltip_KV_BladeFullIn": "Pleine dans :",
     "Tooltip_KV_BladeLitLeft": "Allumée, encore :",
-    "Tooltip_KV_BladeFull": "Pleine"
+    "Tooltip_KV_BladeFull": "Pleine",
+    "Tooltip_KV_VisitorCore": "Énergie sans fin. Le cœur du moteur de la soucoupe, saisi par l'armée.<br>Pose-le, branche-le et allume-le comme un générateur : il ne se vide jamais, ne s'use pas, ne dégage aucune fumée et ronronne à peine."
 }

@@ -21,5 +21,8 @@
     "IGUI_KV_BladeDepleted": "Lame épuisée",
     "IGUI_KV_BladeNotInHand": "Prends la lame en main",
     "IGUI_KV_BladeMinutes": "%1 min",
-    "IGUI_KV_BladeHoursMinutes": "%1 h %2 min"
+    "IGUI_KV_BladeHoursMinutes": "%1 h %2 min",
+    "IGUI_KV_CoreName": "Cœur du Visiteur",
+    "IGUI_KV_CoreEndless": "Énergie : sans fin",
+    "IGUI_KV_CoreNoFumes": "Aucune fumée"
 }

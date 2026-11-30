@@ -68,3 +68,16 @@ option KnoxVisitor.BladeRechargeMinutes {
     page = KnoxVisitor, translation = KnoxVisitor_BladeRechargeMinutes,
     type = integer, min = 10, max = 2880, default = 120,
 }
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Lot « coeur » : le Coeur du Visiteur (lua/shared/KnoxVisitor/KV_VisitorCore.lua, lue par KnoxVisitor.Core.sandbox).
+   Une partie créée avant cette option prend la valeur par défaut.
+   --------------------------------------------------------------------------------------------------------------- */
+
+/* Énergie sans fin : le serveur garde le Coeur du Visiteur plein et neuf, le rallume après une longue absence et
+   efface ses fumées. Désactivé : le coeur est un générateur discret (peu de bruit, pas d'usure) qui brûle de
+   l'essence et fume comme les autres. */
+option KnoxVisitor.CoreEnabled {
+    page = KnoxVisitor, translation = KnoxVisitor_CoreEnabled,
+    type = boolean, default = true,
+}

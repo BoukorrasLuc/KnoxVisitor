@@ -1,0 +1,71 @@
+/*
+    Knox Visitor : les sons du Coeur du Visiteur (media/sound/KV_Core*.wav, synthèse de dev/coeur/fabrique_coeur.py).
+
+    Le jeu les choisit lui-même : préfixe = propriété GeneratorSound de la tuile du coeur (« KV_Core »,
+    IsoGenerator.getSoundPrefix), suivi de Loop, Starting, Stopping, FailedToStart ou Backfire
+    (IsoGenerator.update / setActivated / failToStart). Bourdonnement doux et très bas, entendu de près seulement.
+    Module Base, comme les autres sons du mod (vérifiés en jeu avec le Ray Saber et le Retro Ray Gun).
+*/
+module Base
+{
+    sound KV_CoreLoop
+    {
+        category = Object,
+        is3D = true,
+        loop = true,
+        clip
+        {
+            file = media/sound/KV_CoreLoop.wav,
+            distanceMax = 8,
+            volume = 0.12,
+        }
+    }
+
+    sound KV_CoreStarting
+    {
+        category = Object,
+        is3D = true,
+        clip
+        {
+            file = media/sound/KV_CoreStarting.wav,
+            distanceMax = 10,
+            volume = 0.25,
+        }
+    }
+
+    sound KV_CoreStopping
+    {
+        category = Object,
+        is3D = true,
+        clip
+        {
+            file = media/sound/KV_CoreStopping.wav,
+            distanceMax = 10,
+            volume = 0.25,
+        }
+    }
+
+    sound KV_CoreFailedToStart
+    {
+        category = Object,
+        is3D = true,
+        clip
+        {
+            file = media/sound/KV_CoreFailedToStart.wav,
+            distanceMax = 10,
+            volume = 0.25,
+        }
+    }
+
+    sound KV_CoreBackfire
+    {
+        category = Object,
+        is3D = true,
+        clip
+        {
+            file = media/sound/KV_CoreBackfire.wav,
+            distanceMax = 10,
+            volume = 0.25,
+        }
+    }
+}
