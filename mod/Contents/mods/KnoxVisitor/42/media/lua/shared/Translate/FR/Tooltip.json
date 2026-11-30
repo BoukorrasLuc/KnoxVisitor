@@ -1,0 +1,10 @@
+{
+    "Tooltip_KV_VisitorRay": "L'arme des visiteurs, saisie par l'armée : étiquette « pièce à conviction K-7 ».<br>Un tir qui porte tue un zombie ; il en reste un squelette.<br>Pas de cellules : 6 charges qui reviennent seules. Ne s'use pas.",
+    "Tooltip_KV_VisitorRayCharge": "Une charge du Rayon du Visiteur. Elle retourne d'elle-même dans le rayon.",
+    "Tooltip_KV_TVListing1954": "Une page jaunie arrachée à un journal de 1954. Quelqu'un a écrit dans la marge, au crayon.",
+    "Tooltip_KV_PawnTicket": "Un reçu de prêteur sur gages, plié en quatre.",
+    "Tooltip_KV_ArmyMemo": "Une note de l'armée, tapée à la machine. Tamponnée DIFFUSION RESTREINTE.",
+    "Tooltip_KV_JulietReport": "Un rapport de l'armée, avec le croquis d'une clairière. Le lire note l'endroit sur votre carte.",
+    "Tooltip_KV_VisitorJournal": "Un carnet minuscule, écrit avec un soin extrême.",
+    "Tooltip_KV_NameBadge": "Un badge autocollant, trop petit pour un adulte."
+}

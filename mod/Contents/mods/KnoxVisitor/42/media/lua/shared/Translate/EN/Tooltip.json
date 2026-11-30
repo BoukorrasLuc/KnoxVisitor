@@ -1,0 +1,10 @@
+{
+    "Tooltip_KV_VisitorRay": "The visitors' sidearm, seized by the Army: tagged 'Evidence K-7'.<br>A shot that lands kills a zombie; only the skeleton is left.<br>No cells: 6 charges that come back on their own. Never wears out.",
+    "Tooltip_KV_VisitorRayCharge": "A Visitor's Ray charge. It finds its own way back into the ray.",
+    "Tooltip_KV_TVListing1954": "A yellowed page torn from a 1954 newspaper. Someone wrote in the margin, in pencil.",
+    "Tooltip_KV_PawnTicket": "A pawn ticket, folded in four.",
+    "Tooltip_KV_ArmyMemo": "A typed Army memo. Stamped RESTRICTED.",
+    "Tooltip_KV_JulietReport": "An Army report with a sketch of a clearing. Reading it marks the spot on your map.",
+    "Tooltip_KV_VisitorJournal": "A tiny notebook, written with extreme care.",
+    "Tooltip_KV_NameBadge": "A sticker name tag, too small for a grown-up."
+}

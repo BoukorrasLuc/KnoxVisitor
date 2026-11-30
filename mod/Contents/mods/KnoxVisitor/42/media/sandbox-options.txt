@@ -1,0 +1,35 @@
+VERSION = 1,
+/* Knox Visitor : options de partie (page « Knox Visitor » dans les réglages de la sauvegarde).
+   Lues en Lua par KnoxVisitor.sandbox("Nom", défaut) (lua/shared/KnoxVisitor/KV_Core.lua). */
+
+/* Le site du crash (lua/server/KnoxVisitor/KV_SiteServer.lua). Désactivé avant la construction : pas de site, ni
+   Rayon ni Lame du Visiteur (le rapport de la Zone Juliette ne mène nulle part). Un site déjà commencé reste en place
+   et marche comme avant (caisse K-7, marque sur la carte). */
+option KnoxVisitor.SiteEnabled {
+    page = KnoxVisitor, translation = KnoxVisitor_SiteEnabled,
+    type = boolean, default = true,
+}
+/* Nombre de zombies en tenue (soldats, combinaisons de protection, scientifiques, médecins) créés autour du site
+   quand il est construit. */
+option KnoxVisitor.SiteZombies {
+    page = KnoxVisitor, translation = KnoxVisitor_SiteZombies,
+    type = integer, min = 0, max = 60, default = 18,
+}
+/* Minutes de jeu pour qu'une charge revienne dans le Rayon du Visiteur (6 charges au plus). */
+option KnoxVisitor.VisitorRayRechargeMinutes {
+    page = KnoxVisitor, translation = KnoxVisitor_VisitorRayRechargeMinutes,
+    type = integer, min = 5, max = 240, default = 20,
+}
+/* Chance (en %) qu'un zombie tué par le Rayon du Visiteur tombe avec l'effet de désintégration (éclair et
+   crépitement plus longs). Un tir qui porte tue toujours ; les zombies tués par le rayon deviennent squelettes. */
+option KnoxVisitor.RayDisintegrateChance {
+    page = KnoxVisitor, translation = KnoxVisitor_RayDisintegrateChance,
+    type = integer, min = 0, max = 100, default = 10,
+}
+/* Multiplie la fréquence des papiers de l'histoire dans le butin (programme télé de 1954, reçu du prêteur, note et
+   rapport de l'armée, journal du visiteur ; lua/server/KnoxVisitor/KV_LoreLoot.lua) (0 = jamais). Ne change pas la
+   caisse du site. */
+option KnoxVisitor.LoreLoot {
+    page = KnoxVisitor, translation = KnoxVisitor_LoreLoot,
+    type = double, min = 0.0, max = 5.0, default = 1.0,
+}

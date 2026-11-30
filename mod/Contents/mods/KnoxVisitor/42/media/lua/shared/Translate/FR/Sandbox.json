@@ -1,0 +1,13 @@
+{
+    "Sandbox_KnoxVisitor": "Knox Visitor",
+    "Sandbox_KnoxVisitor_SiteEnabled": "Site du crash (Zone Juliette)",
+    "Sandbox_KnoxVisitor_SiteEnabled_tooltip": "Un seul site par monde, tiré parmi 9 endroits en forêt ou en champ, à l'écart des villes, et construit quand on s'en approche : cordon de l'armée abandonné, épave, zombies en tenue, et la caisse « pièce à conviction K-7 » avec le Rayon du Visiteur (un par joueur). Désactivé : pas de nouveau site ; un site déjà commencé reste en place, avec sa caisse et sa marque sur la carte.",
+    "Sandbox_KnoxVisitor_SiteZombies": "Zombies du site du crash",
+    "Sandbox_KnoxVisitor_SiteZombies_tooltip": "Nombre de zombies en tenue (soldats, combinaisons de protection, scientifiques) créés autour du site quand il est construit.",
+    "Sandbox_KnoxVisitor_VisitorRayRechargeMinutes": "Recharge du Rayon du Visiteur (minutes)",
+    "Sandbox_KnoxVisitor_VisitorRayRechargeMinutes_tooltip": "Minutes de jeu pour qu'une charge revienne dans le Rayon du Visiteur (6 charges au plus). Une heure réelle fait une journée de jeu par défaut : 20 minutes de jeu, c'est moins d'une minute réelle.",
+    "Sandbox_KnoxVisitor_RayDisintegrateChance": "Chance de désintégration du rayon (%%)",
+    "Sandbox_KnoxVisitor_RayDisintegrateChance_tooltip": "Chance qu'un zombie tué par le Rayon du Visiteur tombe avec l'effet de désintégration (éclair et crépitement plus longs). Un tir qui porte tue toujours, et le zombie se change en squelette.",
+    "Sandbox_KnoxVisitor_LoreLoot": "Papiers de l'histoire dans le butin",
+    "Sandbox_KnoxVisitor_LoreLoot_tooltip": "Multiplie la fréquence des papiers de l'histoire dans le butin : programme télé de 1954, reçu du prêteur sur gages, note et rapport de l'armée, journal de bord miniature. Ne change pas la caisse du site du crash. 0 = jamais, 1 = normal."
+}

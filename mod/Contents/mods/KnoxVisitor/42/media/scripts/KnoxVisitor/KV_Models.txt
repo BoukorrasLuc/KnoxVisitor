@@ -1,0 +1,52 @@
+/*
+    Knox Visitor : les modèles 3D du Rayon du Visiteur.
+
+    Le rayon, version « Goutte » (V1 de la direction « Nacre et verre », choisie par le joueur pour Retro Ray Gun
+    0.3.0) : goutte nacrée, fenêtre de verre verte de chaque côté, crosse fine trop longue, halo de cuivre devant le
+    canon. Fichiers générés par docs/outils/visuels/make_origin_model.py (octet pour octet) :
+      media/models_X/KnoxVisitor/VisitorRay.x      (le maillage, nommé sans extension ci-dessous)
+      media/textures/KnoxVisitor/VisitorRay.png    (la texture 128 x 128, nommée sans extension)
+    Construit dans le repère du pistolet 9 mm du jeu (Base.Handgun03, fichier M9_Pistol.x), crosse au même endroit :
+    ses points d'attache sont repris tels quels.
+      Bip01_Prop2 : position dans la main du personnage.
+      world       : position quand l'arme est posée au sol.
+      muzzle      : pointe du cristal vert.
+
+    La charge (objet qui n'existe jamais dans le jeu normal) réutilise le maillage de la pile du jeu avec une texture
+    du mod.
+*/
+module KnoxVisitor
+{
+    imports { Base }
+
+    model VisitorRay
+    {
+        mesh = KnoxVisitor/VisitorRay,
+        texture = KnoxVisitor/VisitorRay,
+
+        attachment muzzle
+        {
+            offset = 0.0 0.147 -0.026,
+            rotate = -90.0 0.0 0.0,
+        }
+
+        attachment world
+        {
+            offset = -0.009 0.062 0.0,
+            rotate = 0.0 0.0 0.0,
+        }
+
+        attachment Bip01_Prop2
+        {
+            offset = -0.0338 0.0424 0.0,
+            rotate = 90.0008 1.1964 -90.0396,
+        }
+    }
+
+    model VisitorRayCharge
+    {
+        mesh = WorldItems/Battery,
+        texture = KnoxVisitor/VisitorRayCharge,
+        scale = 0.5,
+    }
+}

@@ -1,0 +1,16 @@
+{
+    "IGUI_ContainerTitle_KV_K7": "Evidence K-7",
+    "IGUI_KV_MapNote": "Zone Juliet",
+    "IGUI_KV_SiteMarked": "Zone Juliet marked on the map",
+    "IGUI_KV_SiteNoMap": "The report puts Zone Juliet %1.",
+    "IGUI_KV_SiteNone": "The coordinates in this report lead nowhere.",
+    "IGUI_KV_SiteDesc_A": "in the woods a little over a kilometer south-west of Muldraugh, right by Inferno Road",
+    "IGUI_KV_SiteDesc_B": "deep in the forest, 1.5 km south of West Point, south of Riverside Road",
+    "IGUI_KV_SiteDesc_C": "at the edge of a field, 1.5 km south-east of Fallas Lake, near Pony Trot Road",
+    "IGUI_KV_SiteDesc_D": "in the woods by a pond, a kilometer north-west of Fallas Lake, not far from KY-163",
+    "IGUI_KV_SiteDesc_E": "deep in the forest, 2 km west of Rosewood, near Deer Trail Road",
+    "IGUI_KV_SiteDesc_F": "at the edge of a large field, 1.5 km west of Riverside, near KY-163",
+    "IGUI_KV_SiteDesc_G": "in the woods, a kilometer south-west of Echo Creek, near Echo Creek Road",
+    "IGUI_KV_SiteDesc_H": "deep in the forest, a little over a kilometer south of March Ridge, north of KY-79",
+    "IGUI_KV_SiteDesc_I": "in the middle of a field, a kilometer north-west of Rosewood, near Pigeon Road"
+}
