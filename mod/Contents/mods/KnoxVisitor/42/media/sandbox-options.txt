@@ -1,0 +1,24 @@
+VERSION = 1,
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Lot « lame » : la Lame du Visiteur (lua/shared/KnoxVisitor/KV_Blade.lua, lue par KnoxVisitor.Blade.sandbox).
+   Une partie créée avant ces options prend les valeurs par défaut.
+   --------------------------------------------------------------------------------------------------------------- */
+
+/* Un coup porté avec la lame allumée (et chargée) tue le zombie touché, quelle que soit sa santé. Éteinte, la lame
+   reste faible. */
+option KnoxVisitor.BladeOneHitKill {
+    page = KnoxVisitor, translation = KnoxVisitor_BladeOneHitKill,
+    type = boolean, default = true,
+}
+/* Minutes de jeu lame allumée, de pleine à vide. 60 = 1 heure de jeu (3 min 45 s réelles avec la journée par
+   défaut d'1 h 30). */
+option KnoxVisitor.BladeLitMinutes {
+    page = KnoxVisitor, translation = KnoxVisitor_BladeLitMinutes,
+    type = integer, min = 5, max = 1440, default = 60,
+}
+/* Minutes de jeu lame éteinte pour passer de vide à pleine (même dans un sac). */
+option KnoxVisitor.BladeRechargeMinutes {
+    page = KnoxVisitor, translation = KnoxVisitor_BladeRechargeMinutes,
+    type = integer, min = 10, max = 2880, default = 120,
+}

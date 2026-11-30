@@ -1,0 +1,7 @@
+{
+    "Tooltip_KV_VisitorBlade": "The visitor's weapon, seized by the Army from the saucer wreck.<br>Lit, one hit kills a zombie (sandbox option). Off, it is only a pearl hilt.<br>No cell: the charge comes back by itself while the blade is off, even in a bag. Never wears out.<br>To ignite it: right-click it while holding it, or press the key set in Options > Mods.",
+    "Tooltip_KV_BladeCharge": "Charge:",
+    "Tooltip_KV_BladeFullIn": "Full in:",
+    "Tooltip_KV_BladeLitLeft": "Lit, time left:",
+    "Tooltip_KV_BladeFull": "Full"
+}

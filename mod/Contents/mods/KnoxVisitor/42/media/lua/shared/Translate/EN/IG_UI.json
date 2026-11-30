@@ -1,0 +1,9 @@
+{
+    "IGUI_KV_BladeCharge": "Charge:",
+    "IGUI_KV_BladeEmpty": "Blade empty, full in",
+    "IGUI_KV_BladeLow": "Blade low",
+    "IGUI_KV_BladeDepleted": "Blade depleted",
+    "IGUI_KV_BladeNotInHand": "Hold the blade first",
+    "IGUI_KV_BladeMinutes": "%1 min",
+    "IGUI_KV_BladeHoursMinutes": "%1 h %2 min"
+}

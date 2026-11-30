@@ -1,0 +1,7 @@
+{
+    "UI_KV_BladeModOptions": "Visitor's Blade",
+    "UI_KV_BladeKey": "Ignite / retract the blade",
+    "UI_KV_BladeKey_tooltip": "Turns the Visitor's Blade you are holding on or off.",
+    "UI_KV_BladeHumVolume": "Blade hum volume",
+    "UI_KV_BladeHumVolume_tooltip": "Background hum of the lit blade. 100 = normal, 0 = off. Only changes what you hear, not other players."
+}

@@ -1,0 +1,9 @@
+{
+    "IGUI_KV_BladeCharge": "Charge :",
+    "IGUI_KV_BladeEmpty": "Lame vide, pleine dans",
+    "IGUI_KV_BladeLow": "Lame faible",
+    "IGUI_KV_BladeDepleted": "Lame épuisée",
+    "IGUI_KV_BladeNotInHand": "Prends la lame en main",
+    "IGUI_KV_BladeMinutes": "%1 min",
+    "IGUI_KV_BladeHoursMinutes": "%1 h %2 min"
+}

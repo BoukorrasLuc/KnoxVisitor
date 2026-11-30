@@ -1,0 +1,7 @@
+{
+    "Tooltip_KV_VisitorBlade": "L'arme du visiteur, saisie par l'armée dans l'épave de la soucoupe.<br>Allumée, un coup tue un zombie (option de partie). Éteinte, ce n'est qu'une poignée de nacre.<br>Pas de cellule : la charge revient seule quand la lame est éteinte, même dans un sac. Ne s'use pas.<br>Pour l'allumer : clic droit quand elle est en main, ou la touche choisie dans Options > Mods.",
+    "Tooltip_KV_BladeCharge": "Charge :",
+    "Tooltip_KV_BladeFullIn": "Pleine dans :",
+    "Tooltip_KV_BladeLitLeft": "Allumée, encore :",
+    "Tooltip_KV_BladeFull": "Pleine"
+}
