@@ -17,7 +17,8 @@
 --    monde en solo. Pas de 2e rayon non plus si le joueur en porte déjà un, ou si la caisse en contient déjà un à son
 --    nom (après un arrêt brutal). Un site déjà construit continue de donner, même si l'option « site » est
 --    coupée ensuite (l'option empêche seulement de construire).
--- 4. Toutes les 10 minutes de jeu : les Rayons du Visiteur des joueurs regagnent leurs charges et leur état.
+-- 4. Chaque minute de jeu : les Rayons du Visiteur des joueurs regagnent leurs charges et leur état (chaque minute, et
+--    non toutes les 10 : l'infobulle annonce la prochaine charge à la minute près).
 --
 -- Appels du jeu utilisés (vérifiés dans le code du jeu 42.22.2) :
 --   IsoObject.new(case, sprite, nom) + case:AddTileObject + objet:transmitCompleteItemToClients (MOCampfire.lua) ;
@@ -677,7 +678,7 @@ function S.serviceRay(player, now)
     end
 end
 
-function S.everyTenMinutes()
+function S.serviceAll()
     local now = nowHours()
     for _, p in ipairs(players()) do
         S.serviceRay(p, now)
@@ -687,11 +688,12 @@ end
 function S.everyMinute()
     S.tryBuild()
     S.checkK7()
+    S.serviceAll()
 end
 
 ---------------------------------------------------------------------------------------------------
 -- Commandes des joueurs (multijoueur).
--- « siteReveal » : le joueur vient de lire le rapport du Zone Juliette (KV_LoreClient.lua) ; il le tient encore dans
+-- « siteReveal » : le joueur vient de lire le rapport de la Zone Juliette (KV_LoreClient.lua) ; il le tient encore dans
 -- son inventaire. Sans le rapport, pas de réponse (un client modifié ne peut pas demander l'endroit).
 S.REPORT = "KnoxVisitor.JulietReport"
 
@@ -709,5 +711,4 @@ end
 
 Events.OnInitGlobalModData.Add(function() S.choose() end)
 Events.EveryOneMinute.Add(S.everyMinute)
-Events.EveryTenMinutes.Add(S.everyTenMinutes)
 Events.OnClientCommand.Add(S.onClientCommand)

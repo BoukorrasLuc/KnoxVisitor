@@ -474,6 +474,45 @@ function SymbolsV2.methods:getSymbolCount() return #self._list end
 function SymbolsV2.methods:getSymbolByIndex(i) return self._list[i + 1] end
 
 ---------------------------------------------------------------------------------------------------
+-- Infobulles du jeu (ObjectTooltip, sa mise en page) : ISToolTipInv:render appelle deux fois
+-- self.item:DoTooltip(self.tooltip) (mesure puis dessin) ; InventoryItem.DoTooltip pose ses lignes puis
+-- tooltip:setHeight(y + 5). Les lignes ajoutées par le mod passent par beginLayout / addItem / setLabel / setValue /
+-- render / endLayout (CFarmingSystem.lua).
+local TooltipC = Class("ObjectTooltip")
+local LayoutC = Class("ObjectTooltip.Layout")
+local LayoutItemC = Class("ObjectTooltip.LayoutItem")
+function TooltipC.methods:getHeight() return self._h end
+function TooltipC.methods:setHeight(h) self._h = h end
+function TooltipC.methods:beginLayout()
+    check(self._open == nil, "beginLayout deux fois sans endLayout")
+    self._open = LayoutC.make({ _items = {} })
+    return self._open
+end
+function TooltipC.methods:endLayout(l)
+    check(self._open == l, "endLayout d'une autre mise en page")
+    self._open = nil
+end
+function LayoutC.methods:addItem() local it = LayoutItemC.make({}); table.insert(self._items, it); return it end
+function LayoutC.methods:render(left, top, ui)
+    check(type(left) == "number" and type(top) == "number" and ui.__class == TooltipC, "Layout:render(gauche, haut, tooltip)")
+    for _, it in ipairs(self._items) do table.insert(ui._rows, { label = it._label, value = it._value, y = top }) end
+    return top + 14 * #self._items
+end
+function LayoutItemC.methods:setLabel(t, r, g, b, a)
+    check(type(t) == "string" and type(a) == "number", "setLabel(texte, r, g, b, a)")
+    self._label = t
+end
+function LayoutItemC.methods:setValue(t, r, g, b, a)
+    check(type(t) == "string" and type(a) == "number", "setValue(texte, r, g, b, a)")
+    self._value = t
+end
+function Item.methods:DoTooltip(tooltip)
+    tooltip._rows = {}
+    tooltip._gameLines = (tooltip._gameLines or 0) + 1
+    tooltip:setHeight(100)
+end
+
+---------------------------------------------------------------------------------------------------
 -- Processus
 local Process = {}
 Process.__index = Process
@@ -687,6 +726,13 @@ function Process:makeEnv()
             -- lecture des papiers de l'histoire (KV_LoreClient.lua, testée par dev/test_lore.lua) : la fenêtre des
             -- imprimés du jeu, comme ISReadABook.lua (start au début, displayPrintMedia à la fin)
             env.ISReadABook = env.ISReadABook or { start = function() end, displayPrintMedia = function() end }
+            return
+        elseif name == "ISUI/ISToolTipInv" then
+            -- media/lua/client/ISUI/ISToolTipInv.lua : render dessine l'infobulle de self.item (mesure puis dessin)
+            env.ISToolTipInv = env.ISToolTipInv or { render = function(self)
+                if self.item then self.item:DoTooltip(self.tooltip) end
+                if self.item then self.item:DoTooltip(self.tooltip) end
+            end }
             return
         elseif name == "Definitions/ContainerButtonIcons" then
             env.ContainerButtonIcons = env.ContainerButtonIcons or { militarycrate = "crate", floor = "floor" }
@@ -1478,6 +1524,75 @@ scenario("arrêt brutal, caisse K-7 déplacée, option coupée après la constru
     ok("option coupée après la construction : caisse et carte marchent ; pas de site : le personnage le dit (solo, multijoueur)")
 end)
 
+scenario("infobulle du Rayon du Visiteur : charges et minutes avant la prochaine charge (solo, joueur MP)", function()
+    resetWorld()
+    local solo = newProcess("solo", "solo"):boot()
+    local env = solo.env
+    local p1 = newPlayer(solo, "solo", 0, 0, 0, 0)
+    solo.players = { p1 }
+    local gun = makeItem(solo, "KnoxVisitor.VisitorRay")
+    env.KnoxVisitor.Ray.prepareNew(gun, solo.hours)
+    p1._inv:AddItem(gun)
+    local function show(proc, item)
+        local tip = TooltipC.make({ _h = 0, _rows = {} })
+        local ui = { item = item, tooltip = tip }
+        proc.env.ISToolTipInv.render(ui)
+        check(ui.item == item, "l'objet de l'infobulle est remis après le dessin")
+        return tip
+    end
+    local t = show(solo, gun)
+    check(t._gameLines == 2, "les lignes du jeu sont dessinées (mesure et dessin)")
+    check(#t._rows == 2 and t._rows[1].label == "Tooltip_KV_RayCharges" and t._rows[1].value == "6 / 6"
+        and t._rows[2].label == "Tooltip_KV_RayFull", "plein : « Charges 6 / 6 » et « Charges au maximum »")
+    check(t._rows[1].y == 95 and t:getHeight() == 100 + 2 * 14, "nos lignes sous celles du jeu, hauteur agrandie")
+    solo:advance(3) -- tir hors des multiples de 10 minutes : la charge revient à la minute près
+    for _ = 1, 2 do shoot(solo, gun) end
+    solo:advance(5)
+    t = show(solo, gun)
+    check(t._rows[1].value == "4 / 6" and t._rows[2].label == "Tooltip_KV_RayNextCharge"
+        and t._rows[2].value == "Tooltip_KV_RayMinutes(15)", "4 charges, prochaine dans 15 min (" .. tostring(t._rows[2].value) .. ")")
+    solo:advance(15)
+    t = show(solo, gun)
+    check(t._rows[1].value == "5 / 6" and t._rows[2].value == "Tooltip_KV_RayMinutes(20)", "une charge revenue à la minute près")
+    -- une autre arme : rien d'ajouté ; un autre mod qui enveloppe aussi render (la Lame) : les deux marchent
+    local other = makeItem(solo, "Base.Pistol") or makeItem(solo, "KnoxVisitor.VisitorRayCharge")
+    check(#show(solo, other)._rows == 0, "autre objet : infobulle du jeu seulement")
+    local inner = env.ISToolTipInv.render
+    local seen = nil
+    env.ISToolTipInv.render = function(self, ...)
+        seen = self.item:getFullType()
+        return inner(self, ...)
+    end
+    t = show(solo, gun)
+    check(seen == "KnoxVisitor.VisitorRay" and #t._rows == 2, "un autre mod qui enveloppe render : les deux marchent")
+    env.ISToolTipInv.render = inner
+    ok("infobulle (solo) : « Charges 6 / 6 », puis « 4 / 6, prochaine dans 15 min de jeu » ; autres objets intacts ; " ..
+        "chaînage avec un autre mod")
+
+    -- multijoueur : le joueur voit les charges et l'horloge envoyées par le serveur (syncHandWeaponFields + ModData)
+    resetWorld()
+    local server = newProcess("server", "serveur")
+    SERVER = server
+    server:boot()
+    local a = newProcess("client", "joueur A"); a.user = "alice"
+    CLIENTS = { a }
+    a:boot()
+    local sa = newPlayer(server, "alice", 0, 0, 11)
+    server.players = { sa }
+    a.players = { newPlayer(a, "alice", 0, 0, 11) }
+    local sg = makeItem(server, "KnoxVisitor.VisitorRay")
+    server.env.KnoxVisitor.Ray.prepareNew(sg, server.hours)
+    sa._inv:AddItem(sg)
+    local cg = makeItem(a, "KnoxVisitor.VisitorRay"); cg._id = sg._id; cg._ammo = 6; cg._md = deepcopy(sg._md)
+    a.players[1]._inv:AddItem(cg)
+    for _ = 1, 3 do shoot(server, sg) end
+    server:advance(25); a:advance(25); flush()
+    local tc = show(a, cg)
+    check(cg._ammo == sg._ammo and tc._rows[1].value == "4 / 6", "joueur : charges du serveur (" .. tostring(tc._rows[1].value) .. ")")
+    check(tc._rows[2].label == "Tooltip_KV_RayNextCharge", "joueur : prochaine charge annoncée")
+    ok("infobulle (multijoueur) : le joueur voit les charges et l'attente tenues par le serveur")
+end)
+
 ---------------------------------------------------------------------------------------------------
 -- Contrôles des fichiers : options, traductions, chaînes ASCII, syntaxe Kahlua.
 local function parseJson(path)
@@ -1759,6 +1874,10 @@ local MUTATIONS = {
         'sendClientCommand(player, Site.MODULE, "siteReveal", {})', "" },
     { "marque en double", "client/KnoxVisitor/KV_SiteClient.lua", "if api and not hasMarker(api, x, y) then", "if api then" },
     { "cellules des mods amis oubliées", "server/KnoxVisitor/KV_SiteServer.lua", "S.addFriendCells(c)", "" },
+    { "recharge toutes les 10 minutes seulement", "server/KnoxVisitor/KV_SiteServer.lua", "    S.serviceAll()\nend", "end\nEvents.EveryTenMinutes.Add(S.serviceAll)" },
+    { "infobulle : prochaine charge fausse", "shared/KnoxVisitor/KV_Ray.lua", "local left = math.ceil(interval - (nowHours - last) * 60 - 0.000001)", "local left = interval" },
+    { "infobulle : l'objet d'origine pas remis", "client/KnoxVisitor/KV_RayTooltip.lua", "        self.item = item\n", "" },
+    { "infobulle : un autre objet reçoit nos lignes", "client/KnoxVisitor/KV_RayTooltip.lua", "if item == nil or not Ray.isRay(item) then", "if item == nil then" },
     { "chaîne non ASCII", "server/KnoxVisitor/KV_SiteServer.lua", 'log("visitor ray for "', 'log("pistolet donn\195\169 : "' },
     { "endroit retiré à chaque démarrage", "server/KnoxVisitor/KV_SiteServer.lua", "if d.spot ~= nil then return d end", "" },
     { "option « site » ignorée", "server/KnoxVisitor/KV_SiteServer.lua", "    if not Site.enabled() then return d end\n", "" },

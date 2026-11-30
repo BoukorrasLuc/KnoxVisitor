@@ -88,6 +88,24 @@ function Ray.recharge(gun, nowHours)
     return true
 end
 
+-- Ce que montre l'infobulle (client/KnoxVisitor/KV_RayTooltip.lua) : charges, maximum, et minutes de jeu avant la
+-- prochaine charge (nil quand le rayon est plein). Ne change rien au rayon. Chez un joueur en multijoueur, les
+-- charges et KV_chargeT viennent du serveur (syncHandWeaponFields envoie aussi le ModData) ; le serveur recharge
+-- chaque minute de jeu, donc l'attente affichée est au plus d'une minute en avance : on montre au moins 1 minute.
+function Ray.status(gun, nowHours)
+    local max = maxCharges(gun)
+    local ammo = gun:getCurrentAmmoCount()
+    if ammo >= max then return ammo, max, nil end
+    local interval = Ray.intervalMinutes()
+    local last = nil
+    if gun:hasModData() then last = tonumber(gun:getModData().KV_chargeT) end
+    if last == nil or last > nowHours then return ammo, max, interval end
+    local left = math.ceil(interval - (nowHours - last) * 60 - 0.000001)
+    if left < 1 then left = 1 end
+    if left > interval then left = interval end
+    return ammo, max, left
+end
+
 -- Ne s'use pas : état remis au maximum. Retourne vrai s'il a changé.
 function Ray.repair(gun)
     local max = gun:getConditionMax()
