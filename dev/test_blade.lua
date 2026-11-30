@@ -1304,7 +1304,7 @@ local MUTATIONS = {
     { "allumer à vide permis", C, "if not BC.canIgnite(blade) then", "if false then" },
     { "seuil d'allumage à zéro", C, "return B.chargeAt(blade, now()) * B.litMinutes() >= 1 - 0.000001", "return B.chargeAt(blade, now()) > 0" },
     { "lame rangée allumée", C, 'B.setLit(player, blade, false, true, "left hands")', "" },
-    { "infobulle : objet pas remis", C, "    self.item = item\n    if not ok", "    if not ok" },
+    { "infobulle : objet pas remis", C, "        self.item = item\n        if not ok", "        if not ok" },
     { "infobulle : lignes absentes", C, "        BC.addTooltipRows(tooltip, item)\n", "" },
     { "infobulle : pas de projection", S, "    c = c + (upTo - t) * 60 / B.rechargeMinutes()\n", "" },
     { "infobulle : erreur avalée", C, "if not ok then error(err) end", "" },

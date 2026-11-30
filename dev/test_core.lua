@@ -87,8 +87,10 @@ local SOUNDS = "scripts/KnoxVisitor/KV_VisitorCoreSounds.txt"
 local SPRITEMODELS = "common:spriteModels.txt"
 local MODEL_X = "models_X/KnoxVisitor/KV_Core.x"
 local SANDBOX = "sandbox-options.txt"
+local DEBUGMENU = "lua/client/KnoxVisitor/KV_DebugMenu.lua"   -- menu de debug commun du mod (intégration 0.1.0)
 local FILES = {
     { dir = "shared", rel = SHARED, name = "KnoxVisitor/KV_VisitorCore" },
+    { dir = "client", rel = DEBUGMENU, name = "KnoxVisitor/KV_DebugMenu" },
     { dir = "client", rel = CLIENT, name = "KnoxVisitor/KV_VisitorCoreClient" },
     { dir = "server", rel = SERVER, name = "KnoxVisitor/KV_VisitorCoreServer" },
 }
@@ -424,6 +426,8 @@ function Role.methods:hasCapability(cap) check(cap ~= nil, "hasCapability(nil)")
 
 local Player = Class("IsoPlayer")
 function Player.methods:getUsername() return self._user end
+function Player.methods:getX() return self._x or 0 end     -- menu de debug commun (KV_DebugMenu.lua) : case visée
+function Player.methods:getY() return self._y or 0 end
 function Player.methods:getRole() return self._role end
 function Player.methods:getInventory() return self._inv end
 function Player.methods:Say(t) check(type(t) == "string", "Say(chaîne) attendu"); table.insert(self._said, t) end
@@ -1155,8 +1159,15 @@ case("debug : menu réservé, le serveur vérifie et donne un coeur neuf", funct
     local menu = newMenu()
     p:fire("OnFillWorldObjectContextMenu", 0, menu, {}, false)
     local opt = nil
+    -- menu de debug commun du mod (KV_DebugMenu.lua, intégration 0.1.0) : [KV debug] > Visitor's Core > options
     for _, o in ipairs(menu._options) do
-        if o.subMenu then for _, so in ipairs(o.subMenu._options) do if so.name:find("Spawn") then opt = so end end end
+        if o.name == "[KV debug]" and o.subMenu then
+            for _, so in ipairs(o.subMenu._options) do
+                if so.name == "Visitor's Core" and so.subMenu then
+                    for _, it in ipairs(so.subMenu._options) do if it.name:find("Spawn") then opt = it end end
+                end
+            end
+        end
     end
     check(opt ~= nil, "solo -debug : option de debug absente")
     opt.onSelect(opt.target, table.unpack(opt.params))
@@ -1302,7 +1313,7 @@ local MUTATIONS = {
     { "option de carburant gardée", CLIENT, "        if endless(generator) then return end\n", "" },
     { "carburant refusé à tous les générateurs", CLIENT, "        if endless(generator) then return end\n", "        if true then return end\n" },
     { "curseur de la masse non protégé", CLIENT, "    Client.protectFromSledgehammer()\nend", "end" },
-    { "menu de debug pour tous", CLIENT, "return getDebug() or isAdmin()", "return true" },
+    { "menu de debug pour tous", DEBUGMENU, "return getDebug() or isAdmin()", "return true" },
     { "menu : le joueur se donne le coeur", CLIENT, 'sendClientCommand(player, Core.MODULE, "coreDebug", { action = action })',
         'player:getInventory():AddItem(instanceItem(Core.ITEM))' },
     { "réponse du serveur non dite", CLIENT, "player:Say(args.text)", "local _ = args.text" },

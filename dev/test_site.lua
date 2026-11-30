@@ -3,6 +3,10 @@
 -- jamais deux fois), la piste, le sol brûlé sans damier, les camions, les zombies par zone, la caisse K-7, le Rayon et
 -- la Lame du Visiteur, la soucoupe (lot « soucoupe ») ou son repli, la marque sur la carte, l'infobulle, les options,
 -- les traductions, la tenue des soldats.
+-- Intégration 0.1.0 : le banc charge les vrais fichiers des quatre lots (port, lame, soucoupe et props, coeur) ; deux
+-- cas d'intégration (site L entier en solo et sur un serveur avec 2 joueurs ; infobulles, menu [KV debug],
+-- rechargement) ; un processus peut sauter des fichiers (Process.without) ou les charger dans l'ordre inverse
+-- (Process.reverse).
 --
 -- Le jeu est remplacé par un jeu simulé qui suit ce qui a été vérifié dans le code du jeu 42.22.2 (classes du jar
 -- lues avec jd.py, fichiers media/, références pz-mod-docs/references/multijoueur.md) :
@@ -157,9 +161,27 @@ local function parseItems(src)
     end
     return items
 end
-local MOD_ITEMS = parseItems(readFile(MEDIA .. "/scripts/KnoxVisitor/KV_Items.txt") or "")
--- les papiers de l'histoire (KV_Lore.txt) : objets du mod eux aussi (le rapport de la Zone Juliette sert au serveur)
-for k, v in pairs(parseItems(readFile(MEDIA .. "/scripts/KnoxVisitor/KV_Lore.txt") or "")) do MOD_ITEMS[k] = v end
+-- tous les objets du mod (KV_Items.txt, les papiers de KV_Lore.txt, la Lame de KV_Blade.txt, le Coeur de
+-- KV_VisitorCore.txt...)
+local MOD_ITEMS = {}
+do
+    local p = io.popen('find "' .. MEDIA .. '/scripts" -type f -name "*.txt" 2>/dev/null | sort')
+    for path in p:lines() do
+        for k, v in pairs(parseItems(readFile(path) or "")) do MOD_ITEMS[k] = v end
+    end
+    p:close()
+end
+-- modèles de sprite du mod (blocs « spriteModel Nom » : soucoupe et props), pour IsoObject:setSpriteModelName
+local MOD_SPRITE_MODELS = {}
+do
+    local p = io.popen('find "' .. MEDIA .. '/scripts" -type f -name "*.txt" 2>/dev/null | sort')
+    for path in p:lines() do
+        local t = readFile(path) or ""
+        local module = t:match("module%s+([%w_]+)") or "Base"
+        for name in t:gmatch("\n%s*spriteModel%s+([%w_]+)") do MOD_SPRITE_MODELS[module .. "." .. name] = true end
+    end
+    p:close()
+end
 -- véhicules du mod (KV_Vehicles.txt, module Base) et tenues du mod (media/clothing/clothing.xml)
 local MOD_VEHICLES = {}
 do
@@ -227,6 +249,7 @@ local NET = { toServer = {}, toClient = {} }
 local SERVER = nil      -- processus serveur courant (multijoueur)
 local CLIENTS = {}      -- processus joueurs connectés
 local NEXT_ID = 0
+local newMenu   -- menus du clic droit (plus bas)
 local function newId() NEXT_ID = NEXT_ID + 1; return NEXT_ID end
 
 -- Conteneurs des tuiles (propriété « container » des fichiers de tuiles du jeu, vérifiée avec
@@ -322,6 +345,17 @@ function Item.methods:getMaxAmmo() return self._maxAmmo end
 function Item.methods:getCondition() return self._cond end
 function Item.methods:setCondition(n) self._cond = n end
 function Item.methods:getConditionMax() return self._condMax end
+function Item.methods:isActivated() return self._act == true end
+function Item.methods:setActivated(b) self._act = b == true end
+-- HandWeapon : modèle en main, dégâts, sons (stubs Umbrella HandWeapon, lus par test_blade.lua)
+function HandWeapon.methods:getWeaponSprite() return self._wsprite end
+function HandWeapon.methods:setWeaponSprite(v) check(type(v) == "string", "setWeaponSprite(nom)"); self._wsprite = v end
+for _, m in ipairs({ "setMinDamage", "setMaxDamage", "setCriticalChance", "setDoorDamage", "setTreeDamage" }) do
+    HandWeapon.methods[m] = function(self, v) check(type(v) == "number", m .. "(nombre)"); self["_" .. m] = v end
+end
+for _, m in ipairs({ "setSwingSound", "setZombieHitSound", "setImpactSound", "setDoorHitSound", "setHitFloorSound" }) do
+    HandWeapon.methods[m] = function(self, v) check(type(v) == "string", m .. "(nom)"); self["_" .. m] = v end
+end
 
 -- Objets de la carte
 local function newObject(proc, sq, sprite, cls)
@@ -351,6 +385,12 @@ function IsoObject.methods:transmitUpdatedSpriteToClients()
     end
 end
 function IsoObject.methods:getModData() return self._md end
+-- IsoObject.setSpriteModelName (soucoupe et props, lot « soucoupe ») : un bloc « spriteModel » des scripts du mod
+function IsoObject.methods:setSpriteModelName(name)
+    check(type(name) == "string" and MOD_SPRITE_MODELS[name], "setSpriteModelName : modèle de sprite inconnu " .. tostring(name))
+    self._spriteModel = name
+end
+function IsoObject.methods:getSpriteModelName() return self._spriteModel end
 function IsoObject.methods:hasModData() return next(self._md) ~= nil end -- IsoObject.hasModData : table non vide
 function IsoObject.methods:getSquare() return self._sq end
 function IsoObject.methods:getContainer() return self._containers[1] end
@@ -366,7 +406,7 @@ function IsoObject.methods:transmitCompleteItemToClients()
     if proc.kind ~= "server" then return end -- ne fait rien en solo ni chez un joueur
     proc.transmitted = (proc.transmitted or 0) + 1
     local sq = self._sq
-    local data = { sprite = self._sprite._name, containers = {} }
+    local data = { sprite = self._sprite._name, containers = {}, spriteModel = self._spriteModel, md = deepcopy(self._md) }
     for _, c in ipairs(self._containers) do
         local items = {}
         for _, it in ipairs(c._items) do table.insert(items, { t = it._fullType, id = it._id, ammo = it._ammo }) end
@@ -382,6 +422,22 @@ function IsoObject.methods:addItemToObjectSurface(fullType)
     if not item then return nil end
     self._sq:AddWorldInventoryItem(item, 0.5, 0.5, 0.3)
     return item
+end
+
+-- Menus du clic droit
+newMenu = function()
+    local m = { __menu = true, _options = {} }
+    function m:addOption(name, target, fn, ...)
+        check(type(name) == "string", "addOption : nom attendu")
+        local o = { name = name, target = target, onSelect = fn, params = { ... } }
+        table.insert(self._options, o)
+        return o
+    end
+    function m:addSubMenu(option, sub)
+        check(type(option) == "table" and sub and sub.__menu, "addSubMenu(option, menu) attendu")
+        option.subMenu = sub
+    end
+    return m
 end
 
 -- Cases
@@ -503,6 +559,13 @@ function Player.methods:getUsername() return self._user end
 function Player.methods:getOnlineID() return self._onlineID end
 function Player.methods:getPlayerNum() return self._num end
 function Player.methods:Say(text) table.insert(self._said, text) end
+-- Lame du Visiteur (KV_Blade*.lua) : objets en main, état du joueur
+function Player.methods:isDead() return false end
+function Player.methods:getPrimaryHandItem() return self._primary end
+function Player.methods:getSecondaryHandItem() return self._secondary end
+function Player.methods:isHandItem(it) return it ~= nil and (it == self._primary or it == self._secondary) end
+function Player.methods:isLocalPlayer() return self._proc.kind ~= "server" end
+function Player.methods:resetEquippedHandsModels() end
 
 local TRANSLATIONS_USED = {} -- clés de traduction demandées par le mod (getText, notes de carte)
 local SPRITES_ASKED = {}     -- tuiles demandées par le mod (getSprite)
@@ -626,6 +689,9 @@ local KNOWN_EVENTS = {
     OnWeaponHitCharacter = true, OnTick = true, OnZombieDead = true, OnInitGlobalModData = true, OnGameStart = true,
     OnEquipPrimary = true, OnWeaponSwingHitPoint = true, OnPreDistributionMerge = true, EveryOneMinute = true,
     EveryTenMinutes = true, OnClientCommand = true, OnServerCommand = true, LoadGridsquare = true,
+    -- autres lots (noms vérifiés par leurs bancs : test_blade.lua, test_core.lua, test_saucer.lua ; LuaEventManager)
+    OnInitWorld = true, OnLoadedTileDefinitions = true, OnKeyPressed = true, OnPlayerUpdate = true,
+    OnEquipSecondary = true, OnObjectAboutToBeRemoved = true, OnFillWorldObjectContextMenu = true,
 }
 
 -- Sources du mod (une copie modifiée pour les mutations).
@@ -635,11 +701,10 @@ do
     for _, dir in ipairs({ "shared", "client", "server" }) do
         for _, path in ipairs(listFiles(MEDIA .. "/lua/" .. dir)) do
             local rel = path:sub(#(MEDIA .. "/lua/" .. dir .. "/") + 1)
-            -- Les fichiers des autres lots (KV_Blade*, KV_Saucer*) ont leurs propres bancs (dev/test_blade.lua,
-            -- dev/test_saucer.lua) ; ici, la Lame et la soucoupe sont remplacées par des faux qui suivent leur
-            -- interface (KnoxVisitor.Blade.prepareNew ; KnoxVisitor.Saucer.footprint, pairOffset, placeOne).
-            local otherLot = rel:find("^KnoxVisitor/KV_Blade") or rel:find("^KnoxVisitor/KV_Saucer")
-            if not rel:find("^Translate/") and not otherLot then
+            -- Tous les fichiers du mod, ceux des autres lots compris (Lame, soucoupe et props, Coeur) : intégration
+            -- 0.1.0. Leurs détails ont leurs propres bancs (dev/test_blade.lua, test_saucer.lua, test_core.lua) ; un
+            -- scénario peut démarrer un processus sans certains fichiers (Process.without) pour essayer les replis.
+            if not rel:find("^Translate/") then
                 SOURCES[dir .. "/" .. rel] = readFile(path)
                 table.insert(FILE_ORDER, { dir = dir, rel = rel, key = dir .. "/" .. rel })
             end
@@ -670,7 +735,7 @@ function Process:makeEnv()
     end
     env.isClient = function() return p.kind == "client" end
     env.isServer = function() return p.kind == "server" end
-    env.getDebug = function() return false end
+    env.getDebug = function() return p.debug == true end
     env.ZombRand = function(a, b) return p:rand(a, b) end
     env.instanceof = function(o, name) return instanceOf(o, name) end
     env.SandboxVars = { KnoxVisitor = SANDBOX, Map = { AllowWorldMap = MAP_ALLOWED } }
@@ -693,6 +758,8 @@ function Process:makeEnv()
     env.getCell = function()
         return {
             getGridSquare = function(_, x, y, z) return p.world.squares[key(x, y, z)] end,
+            -- IsoCell.getProcessIsoObjects (Coeur du Visiteur : générateurs chargés) ; aucun générateur ici
+            getProcessIsoObjects = function() return list(p.processObjects or {}) end,
             addLamppost = function() end, removeLamppost = function() end,
         }
     end
@@ -802,8 +869,15 @@ function Process:makeEnv()
         end
     end
     env.getOnlinePlayers = function()
-        check(p.kind == "server", "getOnlinePlayers hors du serveur")
-        return list(p.players)
+        check(p.kind ~= "solo", "getOnlinePlayers en solo")
+        return list(p.players)   -- chez un joueur : les joueurs connectés qu'il voit (ici, les siens)
+    end
+    env.isAdmin = function() return p.admin == true end
+    env.syncItemModData = function(player, item)
+        if p.kind ~= "server" then return end
+        for _, cl in ipairs(CLIENTS) do
+            table.insert(cl.inbox, { kind = "syncWeapon", id = item._id, ammo = item._ammo, md = deepcopy(item._md) })
+        end
     end
     env.getNumActivePlayers = function()
         check(p.kind ~= "server", "getNumActivePlayers sur le serveur")
@@ -832,6 +906,11 @@ function Process:makeEnv()
             return UIWorldMapC.make({})
         end }
         env.IsoLightSource = { new = function() return {} end }
+        -- menus du clic droit (ISContextMenu : addOption(nom, cible, fonction, ...), addSubMenu, getNew)
+        env.ISContextMenu = { getNew = function(_, parent)
+            check(parent ~= nil and parent.__menu, "ISContextMenu:getNew(menu parent) attendu")
+            return newMenu()
+        end }
         env.getTimestampMs = function() return 0 end
     end
     -- modules du jeu demandés par require
@@ -853,6 +932,22 @@ function Process:makeEnv()
                 if self.item then self.item:DoTooltip(self.tooltip) end
                 if self.item then self.item:DoTooltip(self.tooltip) end
             end }
+            return
+        elseif name == "ISUI/ISInventoryPaneContextMenu" then
+            -- menu « Allumer / Éteindre » du jeu (KV_BladeClient.lua l'enveloppe)
+            env.ISInventoryPaneContextMenu = env.ISInventoryPaneContextMenu or { onActivateItem = function(item, player)
+                item:setActivated(not item:isActivated())
+            end }
+            return
+        elseif name == "PZAPI/ModOptions" then
+            -- options du joueur (PZAPI.ModOptions, media/lua/shared/PZAPI/ModOptions.lua) : touche et curseur
+            env.Keyboard = env.Keyboard or { KEY_APOSTROPHE = 40 }
+            env.PZAPI = env.PZAPI or { ModOptions = { create = function(_, id, name)
+                local o = { id = id }
+                function o:addKeyBind(k, n, def) return { getValue = function() return def end } end
+                function o:addSlider(k, n, a, b, step, def) return { getValue = function() return def end } end
+                return o
+            end } }
             return
         elseif name == "Definitions/ContainerButtonIcons" then
             env.ContainerButtonIcons = env.ContainerButtonIcons or { militarycrate = "crate", floor = "floor" }
@@ -888,13 +983,26 @@ function Process:loadFile(k)
     chunk()
 end
 
+-- Fichier sauté par ce processus (self.without = { "KV_Saucer", ... } : préfixes de noms de fichiers) ?
+function Process:skips(k)
+    for _, prefix in ipairs(self.without or {}) do
+        if k:find("/KnoxVisitor/" .. prefix, 1, true) then return true end
+    end
+    return false
+end
+
 function Process:boot(pre)
     self:makeEnv()
     if pre then pre(self.env) end
     local dirs = (self.kind == "server") and { "shared", "server" } or { "shared", "client", "server" }
     for _, dir in ipairs(dirs) do
-        for _, f in ipairs(FILE_ORDER) do
-            if f.dir == dir then self:loadFile(f.key) end
+        -- self.reverse : fichiers de chaque dossier dans l'ordre inverse (aucun appel d'un fichier à l'autre au chargement,
+        -- hors require)
+        local a, b, step = 1, #FILE_ORDER, 1
+        if self.reverse then a, b, step = #FILE_ORDER, 1, -1 end
+        for i = a, b, step do
+            local f = FILE_ORDER[i]
+            if f.dir == dir and not self:skips(f.key) then self:loadFile(f.key) end
         end
     end
     self:fire("OnInitGlobalModData", true)
@@ -942,6 +1050,8 @@ local function applyToClient(cl, m)
         if not sq then return end
         local o = newObject(cl, sq, m.data.sprite)
         o._id = m.id
+        o._spriteModel = m.data.spriteModel   -- IsoObject.save/load : nom du modèle (drapeau 8192) et ModData
+        o._md = deepcopy(m.data.md or {})
         for _, cd in ipairs(m.data.containers) do
             local c = newContainer(cl, cd.type, o)
             c._id = cd.id
@@ -1541,123 +1651,177 @@ scenario("options : taille, zombies, site coupé ; figées une fois le site comm
     ok("le site de Retro Ray Gun 0.3.0 (même endroit possible) n'est jamais recouvert")
 end)
 
+-- Morceaux de soucoupe (KV_saucer) ou de props (KV_prop) posés sur la carte d'un processus : liste et compte par
+-- (case, modèle) ; un même modèle deux fois sur une case = une case construite deux fois.
+local function pieces(proc, mark)
+    local out, seen, twice = {}, {}, 0
+    for k, sq in pairs(proc.world.squares) do
+        for _, o in ipairs(sq._objects) do
+            if o._md and o._md[mark] ~= nil then
+                table.insert(out, o)
+                local id = k .. "|" .. tostring(o._spriteModel)
+                if seen[id] then twice = twice + 1 end
+                seen[id] = true
+            end
+        end
+    end
+    return out, twice
+end
+-- Morceaux attendus d'un groupe de soucoupe ou d'un prop (données du lot « soucoupe ») : { « x,y » = { modèles } }.
+local function expectedPieces(list, x, y, r, prefix)
+    local out, n = {}, 0
+    local function rotate(dx, dy)
+        if r == 90 then return -dy, dx elseif r == 180 then return -dx, -dy elseif r == 270 then return dy, -dx end
+        return dx, dy
+    end
+    for _, pc in ipairs(list) do
+        local dx, dy = rotate(pc.dx, pc.dy)
+        local k = (x + dx) .. "," .. (y + dy)
+        out[k] = out[k] or {}
+        out[k][prefix .. pc.model .. "_r" .. r] = true
+        n = n + 1
+    end
+    return out, n
+end
+
 scenario("soucoupe : lot « soucoupe » case par case, groupes au choix ; repli en bâches", function()
     resetWorld()
     SANDBOX.SiteSize = 1
     local solo = newProcess("solo", "soucoupe")
     forceSpot(solo, "A") -- entrée à l'est : la scène tourne de 270 degrés
-    local fake = fakeSaucer(solo)
-    solo:boot(function(env) env.KnoxVisitor = env.KnoxVisitor or {}; env.KnoxVisitor.Saucer = fake end)
+    solo:boot()
+    local KVs = solo.env.KnoxVisitor
     local plan = planOf(solo)
     check(plan.saucer == "model" and plan.saucerRot == 270, "soucoupe du lot : rotation du site (270 pour une entrée à l'est)")
     loadPlan(solo, plan)
     solo:advance(10)
-    local pieces, groups = 0, {}
-    for _, o in ipairs(siteObjects(solo, plan)) do
-        if o._md.KV_saucer then pieces = pieces + 1; groups[o._md.KV_saucer] = true end
+    -- les vrais morceaux (KV_SaucerData.lua) : A + B + D en S, chacun sur sa case, avec son modèle tourné de 270
+    local want, wantN = {}, 0
+    for _, g in ipairs({ "A", "B", "D" }) do
+        local ox, oy = KVs.Saucer.pairOffset(g, 270)
+        local e, n2 = expectedPieces(KVs.SaucerData.groups[g], plan.x + ox, plan.y + oy, 270, "KnoxVisitor.")
+        for k, models in pairs(e) do want[k] = want[k] or {}; for m in pairs(models) do want[k][m] = true end end
+        wantN = wantN + n2
     end
-    check(pieces == 10 and groups.A and groups.B and groups.D, "A, B et D posés, un morceau par case (" .. pieces .. ")")
-    for _, c in ipairs(fake.calls) do
-        check(c[5] == 270 and c[4] == 0, "placeOne(groupe, x, y, 0, 270, case)")
-        local op = plan.squares[c[6] .. "," .. c[7]]
+    local got, twice = pieces(solo, "KV_saucer")
+    check(#got == wantN and twice == 0, "A, B et D posés, chaque morceau une fois (" .. #got .. "/" .. wantN .. ")")
+    for _, o in ipairs(got) do
+        local k = o._sq._x .. "," .. o._sq._y
+        check(want[k] and want[k][o._spriteModel], "morceau à sa place : " .. tostring(o._spriteModel) .. " en " .. k)
+        local op = plan.squares[k]
         check(op and op.reserved == "saucer" and not op.objs and not op.zombies, "case de soucoupe réservée")
+        check(o._name == "KnoxVisitorSaucer" and o._md.KV_site, "objet de la soucoupe marqué KV_site")
     end
-    check(#fake.calls == 10, "chaque morceau demandé une fois (" .. #fake.calls .. ")")
-    -- taille L : la moitié B est au poste (sur la remorque : accessoire du lot « soucoupe », ou au sol à sa place)
+    -- taille L, sans l'accessoire du camion : la moitié B est posée au sol au poste, pas au cratère
     resetWorld()
     local sl = newProcess("solo", "L : B au poste")
     forceSpot(sl, "G")
-    local fakeL = fakeSaucer(sl)
-    sl:boot(function(env) env.KnoxVisitor = env.KnoxVisitor or {}; env.KnoxVisitor.Saucer = fakeL end)
+    sl:boot()
+    sl.env.KnoxVisitor.Props = nil      -- comme si KV_Props.lua manquait : repli
     local pl = planOf(sl)
     check(pl.truck == "saucerB", "sans accessoire : la moitié B posée au sol à la place du camion")
     loadPlan(sl, pl)
     sl:advance(12)
     local bPost, bCrater = 0, 0
-    for _, c in ipairs(fakeL.calls) do
-        if c[1] == "B" then
-            local op = pl.squares[c[6] .. "," .. c[7]]
-            if op.y > pl.y + 25 then bPost = bPost + 1 else bCrater = bCrater + 1 end
+    for _, o in ipairs((pieces(sl, "KV_saucer"))) do
+        if o._md.KV_saucer == "B" then
+            if o._sq._y > pl.y + 25 then bPost = bPost + 1 else bCrater = bCrater + 1 end
         end
     end
-    check(bPost == 3 and bCrater == 0, "la moitié B est au poste, pas au cratère (" .. bPost .. "/" .. bCrater .. ")")
-    -- avec l'accessoire (lot « soucoupe » : KnoxVisitor.Props.place, footprint)
-    resetWorld()
-    local sp = newProcess("solo", "L : camion")
-    forceSpot(sp, "A")
-    local propCalls = {}
-    local props = {
-        footprint = function(name, rot)   -- comme Saucer.footprint : sans rotation, l'avant à l'ouest ; sens des aiguilles
-            local out = {}
-            for dx = -8, 9 do
-                for dy = -1, 2 do
-                    local x, y = dx, dy
-                    if rot == 90 then x, y = -dy, dx elseif rot == 180 then x, y = -dx, -dy elseif rot == 270 then x, y = dy, -dx end
-                    table.insert(out, { x, y })
-                end
-            end
-            return out
-        end,
-        place = function(name, x, y, z, rot)
-            table.insert(propCalls, { name, x, y, z, rot })
-            local sq = sp.world.squares[key(x, y, z)]
-            local o = newObject(sp, sq, "boulders_0"); o._md.KV_site = true
-            sq:AddTileObject(o)
-            return 1
-        end,
-    }
-    sp:boot(function(env) env.KnoxVisitor = env.KnoxVisitor or {}; env.KnoxVisitor.Props = props end)
-    local pp = planOf(sp)
-    check(pp.truck == "props", "convoi : l'accessoire du camion (pas de véhicules du mod)")
-    loadPlan(sp, pp)
-    sp:advance(12)
-    check(#propCalls == 1 and propCalls[1][1] == "truckV1" and propCalls[1][5] == (270 + 270) % 360,
-        "Props.place(truckV1, x, y, 0, rotation du site + 270) une fois")
-    -- arrêt brutal : l'accessoire n'est pas reposé (objet marqué sur ses cases)
-    local again2 = newProcess("solo", "L : camion, rechargé")
-    again2.moddata, again2.world, again2.vehicles = deepcopy(sp.moddata), sp.world, sp.vehicles
-    again2.moddata.KnoxVisitor_Site.units = {}
-    for _, sq in pairs(sp.world.squares) do sq._proc = again2 end
-    again2:boot(function(env) env.KnoxVisitor = env.KnoxVisitor or {}; env.KnoxVisitor.Props = props end)
-    again2:advance(12)
-    check(#propCalls == 1, "accessoire déjà là : pas reposé")
+    check(bPost == #sl.env.KnoxVisitor.SaucerData.groups.B and bCrater == 0,
+        "la moitié B est au poste, pas au cratère (" .. bPost .. "/" .. bCrater .. ")")
+    -- taille L avec l'accessoire (KV_Props.lua) : le camion du poste, son pare-chocs sur la case du poste, case par case
+    for _, spot in ipairs({ "A", "G" }) do
+        resetWorld()
+        local sp = newProcess("solo", "L : camion " .. spot)
+        forceSpot(sp, spot)
+        sp:boot()
+        local KVp = sp.env.KnoxVisitor
+        local pp = planOf(sp)
+        check(pp.truck == "props" and pp.convoy, spot .. " : convoi = l'accessoire du camion (pas de véhicules du mod)")
+        -- pare-chocs : case (0, 44) du poste (front 0,50 / 45,00, vers le sud ; miroir à A), tournée avec le site
+        local P = KVp.Site.Plan
+        local fx, fy = pp.world(0, 44)      -- la case 0 reste 0 en miroir (u -> -u)
+        check(pp.convoy.front[1] == fx and pp.convoy.front[2] == fy, spot .. " : pare-chocs sur la case du poste")
+        check(pp.convoy.heading == P.rotDir(pp.side, "S"), spot .. " : le camion regarde la route (sud du poste)")
+        check(KVp.Props.heading("truckV1", pp.convoy.rot) == pp.convoy.heading, spot .. " : rotation = sens de marche (Props.rotFor)")
+        loadPlan(sp, pp)
+        sp:advance(12)
+        local e, n2 = expectedPieces(KVp.PropsData.truckV1.pieces, pp.convoy.x, pp.convoy.y, pp.convoy.rot, "KnoxVisitor.")
+        local got2, twice2 = pieces(sp, "KV_prop")
+        check(#got2 == n2 and twice2 == 0, spot .. " : camion et moitié B posés, chaque morceau une fois (" .. #got2 .. "/" .. n2 .. ")")
+        local bumper = false
+        for _, o in ipairs(got2) do
+            local k = o._sq._x .. "," .. o._sq._y
+            check(e[k] and e[k][o._spriteModel], spot .. " : morceau du camion à sa place : " .. tostring(o._spriteModel))
+            check(pp.squares[k].reserved == "convoy", spot .. " : case du camion réservée")
+            if k == fx .. "," .. fy and o._spriteModel:find("TruckV1_E0S9_r", 1, true) then bumper = true end
+        end
+        check(bumper, spot .. " : le morceau du pare-chocs avant (E0S9) est sur la case du poste")
+        -- au cratère : A et D seulement (la moitié B est sur la remorque)
+        local gs = {}
+        for _, o in ipairs((pieces(sp, "KV_saucer"))) do gs[o._md.KV_saucer] = (gs[o._md.KV_saucer] or 0) + 1 end
+        check(gs.A == #KVp.SaucerData.groups.A and gs.D == #KVp.SaucerData.groups.D and not gs.B,
+            spot .. " : cratère = moitié A + débris, sans B")
+        if spot == "G" then
+            -- arrêt brutal : rien n'est reposé (cases marquées, construites une seule fois)
+            local again2 = newProcess("solo", "L : camion, rechargé")
+            again2.moddata, again2.world, again2.vehicles = deepcopy(sp.moddata), sp.world, sp.vehicles
+            again2.moddata.KnoxVisitor_Site.units = {}
+            for _, sq in pairs(sp.world.squares) do sq._proc = again2 end
+            again2:boot()
+            again2:advance(12)
+            local got3, twice3 = pieces(again2, "KV_prop")
+            check(#got3 == n2 and twice3 == 0, "accessoire déjà là : pas reposé")
+        end
+    end
     -- avec nos véhicules (scripts à venir) : tracteur et remorque conduisibles, sans accessoire
     resetWorld()
     MOD_VEHICLES["KnoxVisitor.ArmyTractor"] = "{ neverSpawnKey = true, }"
     MOD_VEHICLES["KnoxVisitor.ArmyLowboy"] = "{ neverSpawnKey = true, }"
     local sv = newProcess("solo", "L : convoi conduisible")
     forceSpot(sv, "G")
-    propCalls = {}
-    sv:boot(function(env) env.KnoxVisitor = env.KnoxVisitor or {}; env.KnoxVisitor.Props = props end)
+    sv:boot()
     local pv = planOf(sv)
     loadPlan(sv, pv)
     sv:advance(12)
+    -- arrêt brutal (liste des unités perdue) : le convoi n'est pas reposé (véhicules vus sur place)
+    local sv2 = newProcess("solo", "L : convoi conduisible, rechargé")
+    sv2.moddata, sv2.world, sv2.vehicles = deepcopy(sv.moddata), sv.world, sv.vehicles
+    sv2.moddata.KnoxVisitor_Site.units = {}
+    for _, sq in pairs(sv.world.squares) do sq._proc = sv2 end
+    sv2:boot()
+    sv2:advance(12)
+    local nConv = 0
+    for _, v in ipairs(sv2.vehicles or {}) do if v._script:find("^KnoxVisitor%.") then nConv = nConv + 1 end end
+    check(nConv == 2, "convoi conduisible pas reposé après un arrêt brutal (" .. nConv .. ")")
+    for _, sq in pairs(sv.world.squares) do sq._proc = sv end
     MOD_VEHICLES["KnoxVisitor.ArmyTractor"] = nil
     MOD_VEHICLES["KnoxVisitor.ArmyLowboy"] = nil
     local conv = {}
     for _, v in ipairs(sv.vehicles or {}) do if v._script:find("^KnoxVisitor%.") then conv[v._script] = v end end
-    check(pv.truck == "vehicles" and #propCalls == 0, "véhicules du mod : pas d'accessoire")
+    check(pv.truck == "vehicles" and #(pieces(sv, "KV_prop")) == 0, "véhicules du mod : pas d'accessoire")
     check(conv["KnoxVisitor.ArmyTractor"] and conv["KnoxVisitor.ArmyLowboy"] and conv["KnoxVisitor.ArmyTractor"]._dir == "S"
         and conv["KnoxVisitor.ArmyTractor"]._y0 > conv["KnoxVisitor.ArmyLowboy"]._y0, "tracteur devant (vers la route), remorque derrière")
-    -- la moitié B ailleurs (mini base) : seulement A et D au cratère
+    -- la moitié B ailleurs : seulement A et D au cratère (CRATER_GROUPS)
     resetWorld()
     SANDBOX.SiteSize = 1
     local s2 = newProcess("solo", "A et D")
     forceSpot(s2, "G")
-    local fake2 = fakeSaucer(s2)
-    s2:boot(function(env) env.KnoxVisitor = env.KnoxVisitor or {}; env.KnoxVisitor.Saucer = fake2 end)
-    SANDBOX.SiteSize = 1
+    s2:boot()
     srvOf(s2).CRATER_GROUPS = { "A", "D" }
     local p2 = planOf(s2)
     loadPlan(s2, p2)
     s2:advance(10)
     local g2 = {}
-    for _, o in ipairs(siteObjects(s2, p2)) do if o._md.KV_saucer then g2[o._md.KV_saucer] = true end end
+    for _, o in ipairs((pieces(s2, "KV_saucer"))) do g2[o._md.KV_saucer] = true end
     check(g2.A and g2.D and not g2.B, "CRATER_GROUPS = A, D : la moitié B n'est pas au cratère")
-    -- sans le lot : abris en bâche (vides, fouillés)
+    -- sans le lot « soucoupe » : abris en bâche (vides, fouillés)
     resetWorld()
     SANDBOX.SiteSize = 1
-    local s3 = newProcess("solo", "repli"); forceSpot(s3, "G"); s3:boot()
+    local s3 = newProcess("solo", "repli"); forceSpot(s3, "G")
+    s3.without = { "KV_Saucer", "KV_Props" }
+    s3:boot()
     local p3 = planOf(s3)
     check(p3.saucer == "fallback", "sans le lot : repli")
     loadPlan(s3, p3)
@@ -1669,25 +1833,28 @@ scenario("soucoupe : lot « soucoupe » case par case, groupes au choix ; repli 
         end
     end
     check(shelters == 8, "8 cases d'abris en bâche (" .. shelters .. ")")
-    ok("soucoupe : posée morceau par morceau avec le site (placeOne), tournée avec lui ; en L, le convoi du poste " ..
-        "(véhicules du mod, sinon accessoire du camion, sinon la moitié B au sol) ; sans le lot, les abris en bâche")
+    ok("soucoupe : les vrais morceaux posés un par un avec le site (Saucer.placeOne), tournés avec lui ; en L, le camion " ..
+        "du poste (Props.placeOne, pare-chocs sur la case du poste) et le cratère A + D ; sinon véhicules du mod, ou la " ..
+        "moitié B au sol ; sans le lot, les abris en bâche")
 end)
 
 scenario("caisse K-7 : Rayon et Lame du Visiteur par compte, histoire, mods amis, butin en plus", function()
     resetWorld()
     SANDBOX.SiteSize = 1
-    MOD_ITEMS["KnoxVisitor.VisitorBlade"] = { ItemType = "base:weapon" }
-    MOD_ITEMS["KnoxVisitor.VisitorCore"] = {}
+    check(MOD_ITEMS["KnoxVisitor.VisitorBlade"] and MOD_ITEMS["KnoxVisitor.VisitorCore"], "la Lame et le Coeur sont dans les scripts du mod")
+    -- mods amis actifs : leurs cellules existent (noms vérifiés dans leurs scripts)
     MOD_ITEMS["RetroRayGun.EnergyCell"] = {}
+    MOD_ITEMS["PlasmaSaber.SaberCell"] = {}
     MOD_ITEMS["RayGenerator.RayCell"] = {}
+    MOD_ITEMS["RaySaber.SaberCell"] = {}          -- ancien nom supposé : ne doit plus servir
     local prepared, cores = {}, {}
     local solo = newProcess("solo", "K-7"); forceSpot(solo, "C")
-    solo:boot(function(env)
-        env.KnoxVisitor = env.KnoxVisitor or {}
-        env.KnoxVisitor.Blade = { prepareNew = function(item, now) table.insert(prepared, { item, now }) end }
-        env.KnoxVisitor.Core = { prepareNew = function(item) table.insert(cores, item) end }
-    end)
+    solo:boot()
     local env = solo.env
+    -- les vraies fonctions des lots « lame » et « coeur », espionnées
+    local realBlade, realCore = env.KnoxVisitor.Blade.prepareNew, env.KnoxVisitor.Core.prepareNew
+    env.KnoxVisitor.Blade.prepareNew = function(item, now) table.insert(prepared, { item, now }); return realBlade(item, now) end
+    env.KnoxVisitor.Core.prepareNew = function(item) table.insert(cores, item); return realCore(item) end
     local extra = {}
     env.KnoxVisitor.Site.addExtraLoot(function(c, info) table.insert(extra, info); c:AddItem("Base.Battery") end)
     env.KnoxVisitor.Site.addExtraLoot(function() error("panne volontaire") end)
@@ -1702,7 +1869,9 @@ scenario("caisse K-7 : Rayon et Lame du Visiteur par compte, histoire, mods amis
     solo.players = { p1, p2 }
     solo:advance(10)
     MOD_ITEMS["RetroRayGun.EnergyCell"] = nil
+    MOD_ITEMS["PlasmaSaber.SaberCell"] = nil
     MOD_ITEMS["RayGenerator.RayCell"] = nil
+    MOD_ITEMS["RaySaber.SaberCell"] = nil
     local d = siteOf(solo)
     check(d.k7 and not (d.k7.x == first.x and d.k7.y == first.y), "1re case occupée : caisse K-7 sur une autre case possible")
     local k7 = k7Container(solo)
@@ -1711,15 +1880,24 @@ scenario("caisse K-7 : Rayon et Lame du Visiteur par compte, histoire, mods amis
     check(cells >= 3 and cells <= 5, "Retro Ray Gun actif : 3 à 5 cellules (" .. cells .. ")")
     local gcells = countType(k7, "RayGenerator.RayCell")
     check(gcells >= 1 and gcells <= 2, "Ray Generator actif : 1 ou 2 cellules (" .. gcells .. ")")
+    local scells = countType(k7, "PlasmaSaber.SaberCell")
+    check(scells >= 1 and scells <= 2 and countType(k7, "RaySaber.SaberCell") == 0,
+        "Ray Saber actif : 1 ou 2 cellules PlasmaSaber.SaberCell (" .. scells .. ")")
     check(#extra == 1 and extra[1].spot == "C" and extra[1].size == "S" and countType(k7, "Base.Battery") == 1
         and logged(solo, "extra loot error"), "butin en plus : appelé une fois, une panne est notée sans gêner")
     check(countType(k7, "KnoxVisitor.VisitorRay") == 0 and countType(k7, "KnoxVisitor.VisitorBlade") == 0, "rien tant que personne n'est venu")
     p1._x, p1._y = d.k7.x + 2.5, d.k7.y + 0.5
     solo:advance(1)
     check(countType(k7, "KnoxVisitor.VisitorRay") == 1 and countType(k7, "KnoxVisitor.VisitorBlade") == 1, "le rayon et la lame arrivent")
-    check(#prepared == 1 and prepared[1][1]._md.KV_owner == "world", "KnoxVisitor.Blade.prepareNew appelée pour la lame")
+    check(#prepared == 1 and prepared[1][1]._md.KV_owner == "world" and prepared[1][2] == solo.hours,
+        "KnoxVisitor.Blade.prepareNew(objet, heures) appelée pour la lame")
+    local blade = prepared[1][1]
+    check(blade._md.KV_bladeCharge == 1 and blade._md.KV_bladeT == solo.hours and not blade:isActivated()
+        and blade._wsprite == "KnoxVisitor.KV_Blade", "la vraie Lame : pleine, éteinte, horloge, modèle éteint")
     check(countType(k7, "KnoxVisitor.VisitorCore") == 1 and #cores == 1 and siteOf(solo).givenCore.world,
         "le Coeur du Visiteur : un, préparé par KnoxVisitor.Core.prepareNew, noté dans le ModData du site")
+    check(cores[1]._md.fuel == 10 and cores[1]._md.KV_core == true and cores[1]._cond == cores[1]._condMax,
+        "le vrai Coeur : plein (10), état au maximum")
     local taken = {}
     for _, it in ipairs(k7._items) do
         if it._fullType == "KnoxVisitor.VisitorRay" or it._fullType == "KnoxVisitor.VisitorBlade" then table.insert(taken, it) end
@@ -1730,10 +1908,11 @@ scenario("caisse K-7 : Rayon et Lame du Visiteur par compte, histoire, mods amis
     check(countType(k7, "KnoxVisitor.VisitorRay") == 0 and countType(k7, "KnoxVisitor.VisitorBlade") == 0, "un seul de chaque par monde en solo")
     check(countType(k7, "KnoxVisitor.VisitorCore") == 1 and #cores == 1, "un seul Coeur")
     -- tente médicale : objets « tent » de l'histoire (forme { type, where = "tent" })
-    ok("caisse K-7 : papiers, cellules des mods amis (Retro Ray Gun, Ray Generator), butin en plus (crochet) ; rayon et " ..
-        "lame, un de chaque par monde ; un seul Coeur du Visiteur")
+    ok("caisse K-7 : papiers, cellules des mods amis (Retro Ray Gun, Ray Saber, Ray Generator), butin en plus (crochet) ; " ..
+        "rayon et vraie lame, un de chaque par monde ; un seul vrai Coeur du Visiteur")
 
-    -- sans le lot « lame » ni le lot « coeur » : ni lame ni coeur, pas d'erreur
+    -- sans l'objet de la lame ni celui du coeur (contrôle doux : script absent) : ni lame ni coeur, pas d'erreur
+    local savedBlade, savedCore = MOD_ITEMS["KnoxVisitor.VisitorBlade"], MOD_ITEMS["KnoxVisitor.VisitorCore"]
     MOD_ITEMS["KnoxVisitor.VisitorBlade"] = nil
     MOD_ITEMS["KnoxVisitor.VisitorCore"] = nil
     resetWorld()
@@ -1745,8 +1924,9 @@ scenario("caisse K-7 : Rayon et Lame du Visiteur par compte, histoire, mods amis
     local pl = newPlayer(s2, "solo", siteOf(s2).k7.x + 0.5, siteOf(s2).k7.y + 2.5, 0, 0)
     s2.players = { pl }
     s2:advance(1)
-    check(countType(k7Container(s2), "KnoxVisitor.VisitorRay") == 1 and countType(k7Container(s2), "KnoxVisitor.VisitorBlade") == 0,
-        "sans le lot « lame » : le rayon seul")
+    MOD_ITEMS["KnoxVisitor.VisitorBlade"], MOD_ITEMS["KnoxVisitor.VisitorCore"] = savedBlade, savedCore
+    check(countType(k7Container(s2), "KnoxVisitor.VisitorRay") == 1 and countType(k7Container(s2), "KnoxVisitor.VisitorBlade") == 0
+        and countType(k7Container(s2), "KnoxVisitor.VisitorCore") == 0, "sans l'objet de la lame ni du coeur : le rayon seul")
     -- objets de l'histoire posés dans la tente médicale
     resetWorld()
     SANDBOX.SiteSize = 1
@@ -1792,7 +1972,7 @@ scenario("solo : le Rayon du Visiteur (charges, recharge, pas d'usure)", functio
     function zb:getModData() return self.md end
     function zb:hasModData() return true end
     function zb:getOnlineID() return 1 end
-    solo.handlers.OnWeaponHitCharacter[1](p1, zb, gun, 0.9)
+    solo:fire("OnWeaponHitCharacter", p1, zb, gun, 0.9)   -- tous les crochets (Lame et Rayon), comme le jeu
     check(zb.h < 0.001, "un tir du rayon tue (santé descendue)")
     for _ = 1, 6 do shoot(solo, gun) end
     check(gun._ammo == 0, "6 tirs, plus de charge")
@@ -1875,7 +2055,6 @@ end)
 
 scenario("multijoueur : le serveur seul construit, les joueurs voient tout, chaque compte a son rayon", function()
     resetWorld()
-    MOD_ITEMS["KnoxVisitor.VisitorCore"] = {}
     SANDBOX.SiteSize = 1
     local server = newProcess("server", "serveur")
     SERVER = server
@@ -1957,7 +2136,6 @@ scenario("multijoueur : le serveur seul construit, les joueurs voient tout, chaq
     server2.players = { s2a }
     server2:advance(5); flush()
     check(countType(k7Container(server2), "KnoxVisitor.VisitorRay") == 1, "après redémarrage, A n'en a pas d'autre")
-    MOD_ITEMS["KnoxVisitor.VisitorCore"] = nil
     ok("multijoueur : un rayon par compte (A, B, carol), un Coeur pour le serveur, même après un redémarrage du serveur")
 
     local aGun = findItemById(a, gunA._id)
@@ -2166,6 +2344,270 @@ local function luaCode(src) -- le code sans chaînes ni commentaires
     return s
 end
 
+---------------------------------------------------------------------------------------------------
+-- Intégration 0.1.0 : les quatre lots ensemble (port, lame, soucoupe, coeur), avec leurs vrais fichiers.
+local function noErrorLogged(proc, tag)
+    for _, l in ipairs(proc.logs) do
+        local low = l:lower()
+        check(not low:find("error", 1, true) and not low:find("unknown prop", 1, true) and not low:find("bad rotation", 1, true),
+            tag .. " : erreur dans le journal : " .. l)
+    end
+end
+
+-- Un site L entier : chaque case une fois, le cratère A + D, le camion du poste avec la moitié B, le poste.
+local function checkFullL(proc, plan, tag)
+    local KVp = proc.env.KnoxVisitor
+    local S = srvOf(proc)
+    check(plan.size == "L" and plan.saucer == "model" and plan.truck == "props" and plan.post, tag .. " : plan L avec la soucoupe, le camion et le poste")
+    check(marked(proc, plan) == plan.count and S.stats.squares == plan.count,
+        tag .. " : chaque case construite une seule fois (" .. S.stats.squares .. "/" .. plan.count .. ")")
+    -- cratère : A + D, chaque morceau à sa place, une fois ; pas de B au cratère
+    local want, wantN = {}, 0
+    for _, g in ipairs({ "A", "D" }) do
+        local ox, oy = KVp.Saucer.pairOffset(g, plan.saucerRot)
+        local e, n2 = expectedPieces(KVp.SaucerData.groups[g], plan.x + ox, plan.y + oy, plan.saucerRot, "KnoxVisitor.")
+        for k, models in pairs(e) do want[k] = want[k] or {}; for m in pairs(models) do want[k][m] = true end end
+        wantN = wantN + n2
+    end
+    local sp, twice = pieces(proc, "KV_saucer")
+    check(#sp == wantN and twice == 0, tag .. " : cratère A + D, chaque morceau une fois (" .. #sp .. "/" .. wantN .. ")")
+    for _, o in ipairs(sp) do
+        check(o._md.KV_saucer ~= "B", tag .. " : pas de moitié B au cratère")
+        check(want[o._sq._x .. "," .. o._sq._y][o._spriteModel], tag .. " : morceau de soucoupe à sa place")
+    end
+    -- camion du poste : tous ses morceaux (camion et moitié B sanglée), une fois chacun
+    local c = plan.convoy
+    local e, n2 = expectedPieces(KVp.PropsData.truckV1.pieces, c.x, c.y, c.rot, "KnoxVisitor.")
+    local pp, twice2 = pieces(proc, "KV_prop")
+    local halfB = 0
+    for _, o in ipairs(pp) do
+        check(e[o._sq._x .. "," .. o._sq._y][o._spriteModel], tag .. " : morceau du camion à sa place")
+        if o._spriteModel:find("TruckV1B_", 1, true) then halfB = halfB + 1 end
+    end
+    check(#pp == n2 and twice2 == 0 and halfB > 0, tag .. " : camion et moitié B (" .. #pp .. "/" .. n2 .. ", B " .. halfB .. ")")
+    check(S.stats.props == n2 and S.stats.saucer == wantN, tag .. " : chaque morceau posé par un seul appel (" ..
+        tostring(S.stats.props) .. "/" .. n2 .. ", " .. tostring(S.stats.saucer) .. "/" .. wantN .. ")")
+    -- la tuile appliances_misc_01_1 est réservée au générateur de Ray Generator : jamais posée par Knox Visitor
+    for _, sq in pairs(proc.world.squares) do
+        for _, o in ipairs(sq._objects) do
+            check(o._sprite._name ~= "appliances_misc_01_1", tag .. " : tuile réservée à Ray Generator posée")
+        end
+    end
+    -- le poste : baraque, grillage, véhicules (4 du site + 3 du poste), zombies (120 + 60)
+    local walls, fence = 0, 0
+    for _, o in ipairs(siteObjects(proc, plan)) do
+        local nm = o._sprite._name
+        if nm:find("^industry_trucks_01_") then walls = walls + 1 end
+        if nm:find("^fencing_01_5") or nm:find("^fencing_01_6") then fence = fence + 1 end
+    end
+    check(walls == 19 and fence >= 70, tag .. " : le poste (baraque " .. walls .. ", grillage " .. fence .. ")")
+    local vehicles = 0
+    for _, v in ipairs(proc.vehicles or {}) do if v._md.KV_site then vehicles = vehicles + 1 end end
+    check(vehicles == 7, tag .. " : 7 véhicules (" .. vehicles .. ")")
+    check(#proc.zombies == 180, tag .. " : 120 + 60 zombies (" .. #proc.zombies .. ")")
+end
+
+-- La caisse K-7 : contenu par type.
+local function k7Has(c, ray, blade, core)
+    return countType(c, "KnoxVisitor.VisitorRay") == ray and countType(c, "KnoxVisitor.VisitorBlade") == blade
+        and countType(c, "KnoxVisitor.VisitorCore") == core
+end
+
+scenario("intégration 0.1.0 : site L entier, soucoupe A + D, camion avec la moitié B, poste, caisse K-7 (solo, serveur + 2 joueurs)", function()
+    -- solo
+    resetWorld()
+    local solo = newProcess("solo", "solo L")
+    forceSpot(solo, "D")
+    solo:boot()
+    local plan = planOf(solo)
+    local p1 = newPlayer(solo, "solo", plan.x + 200, plan.y, 0, 0)
+    solo.players = { p1 }
+    loadPlan(solo, plan, 3)
+    solo:advance(12)
+    loadPlan(solo, plan, 3)                 -- recharger les mêmes cases ne reconstruit rien
+    solo:advance(12)
+    checkFullL(solo, plan, "solo")
+    local d = siteOf(solo)
+    p1._x, p1._y = d.k7.x + 0.5, d.k7.y + 2.5
+    solo:advance(1)
+    local k7 = k7Container(solo)
+    check(k7Has(k7, 1, 1, 1), "solo : la caisse K-7 donne le Rayon, la Lame et le Coeur")
+    local blade, core
+    for _, it in ipairs(k7._items) do
+        if it._fullType == "KnoxVisitor.VisitorBlade" then blade = it elseif it._fullType == "KnoxVisitor.VisitorCore" then core = it end
+    end
+    check(blade._md.KV_bladeCharge == 1 and not blade:isActivated() and core._md.fuel == 10, "solo : Lame pleine et éteinte, Coeur plein")
+    solo:advance(30)
+    check(k7Has(k7, 1, 1, 1), "solo : un de chaque, pas de second")
+    noErrorLogged(solo, "solo")
+    -- ordre de chargement inverse dans chaque dossier : même résultat (pas d'appel d'un fichier à l'autre au chargement)
+    resetWorld()
+    local rev = newProcess("solo", "solo L, ordre inverse")
+    rev.reverse = true
+    forceSpot(rev, "D")
+    rev:boot()
+    local prev = planOf(rev)
+    loadPlan(rev, prev, 3)
+    rev:advance(12)
+    checkFullL(rev, prev, "ordre inverse")
+    noErrorLogged(rev, "ordre inverse")
+    -- aux 9 endroits et dans les 3 tailles (poste compris) : jamais la tuile du générateur de Ray Generator
+    local P = solo.env.KnoxVisitor.Site.Plan
+    for _, spot in ipairs(solo.env.KnoxVisitor.Site.SPOTS) do
+        for _, size in ipairs({ "S", "M", "L" }) do
+            local pl = P.build(spot.id, size, 0, { post = size == "L", postZombies = 0 })
+            for _, op in pairs(pl.squares) do
+                for _, o in ipairs(op.objs or {}) do
+                    check(o.sprite ~= "appliances_misc_01_1", spot.id .. " " .. size .. " : tuile réservée à Ray Generator dans le plan")
+                end
+            end
+        end
+    end
+    ok("intégration (solo) : site L entier, chaque case une fois ; cratère A + D ; camion du poste avec la moitié B ; " ..
+        "poste ; K-7 = Rayon + Lame + Coeur ; même chose avec les fichiers chargés dans l'ordre inverse")
+
+    -- serveur dédié + 2 joueurs
+    resetWorld()
+    local server = newProcess("server", "serveur L")
+    SERVER = server
+    forceSpot(server, "D")
+    server:boot()
+    local splan = planOf(server)
+    local a = newProcess("client", "joueur A"); a.user = "alice"
+    local b = newProcess("client", "joueur B"); b.user = "bob"
+    CLIENTS = { a, b }
+    a:boot(); b:boot()
+    check(a.env.KnoxVisitor.Saucer == nil and a.env.KnoxVisitor.Props == nil and a.env.KnoxVisitor.Site.server == nil,
+        "joueur : les fichiers de server/ s'arrêtent (soucoupe, props, site)")
+    local sa = newPlayer(server, "alice", splan.x + 200, splan.y, 11)
+    local sb = newPlayer(server, "bob", splan.x + 210, splan.y, 12)
+    server.players = { sa, sb }
+    a.players = { newPlayer(a, "alice", splan.x + 200, splan.y, 11) }
+    b.players = { newPlayer(b, "bob", splan.x + 210, splan.y, 12) }
+    loadPlan(a, splan, 3); loadPlan(b, splan, 3)
+    a:advance(12); b:advance(12)
+    loadPlan(server, splan, 3)
+    server:advance(12)
+    flush()
+    checkFullL(server, splan, "serveur")
+    for _, cl in ipairs({ a, b }) do
+        local sSa, sPr = pieces(server, "KV_saucer"), pieces(server, "KV_prop")
+        local cSa, tw1 = pieces(cl, "KV_saucer")
+        local cPr, tw2 = pieces(cl, "KV_prop")
+        check(#cSa == #sSa and #cPr == #sPr and tw1 == 0 and tw2 == 0,
+            cl.name .. " : voit la soucoupe et le camion du serveur (" .. #cSa .. "/" .. #sSa .. ", " .. #cPr .. "/" .. #sPr .. ")")
+        for _, o in ipairs(cPr) do check(o._spriteModel and o._spriteModel:find("^KnoxVisitor%.TruckV1"), cl.name .. " : modèle du camion reçu") end
+        for _, o in ipairs(cSa) do check(o._spriteModel and o._spriteModel:find("^KnoxVisitor%.Saucer[AD]_"), cl.name .. " : modèle de la soucoupe reçu") end
+        check(#cl.zombies == 180, cl.name .. " : les zombies du serveur (" .. #cl.zombies .. ")")
+        for _, op in pairs(splan.squares) do
+            local sq = sqAt(cl, op.x, op.y)
+            check(sq and not sq._md.KV_sq, cl.name .. " : le joueur ne construit rien lui-même")
+        end
+    end
+    local sd = siteOf(server)
+    sa._x, sa._y = sd.k7.x + 0.5, sd.k7.y + 2.5
+    server:advance(1); flush()
+    local sk7, ak7, bk7 = k7Container(server), k7Container(a), k7Container(b)
+    check(k7Has(sk7, 1, 1, 1) and k7Has(ak7, 1, 1, 1) and k7Has(bk7, 1, 1, 1), "serveur : alice arrive, Rayon + Lame + Coeur, vus par les deux joueurs")
+    -- alice prend les siens ; bob arrive : un Rayon et une Lame pour lui, pas de second Coeur
+    local taken = {}
+    for _, it in ipairs(sk7._items) do if it._fullType ~= "KnoxVisitor.VisitorCore" and it._md.KV_owner == "user:alice" then table.insert(taken, it) end end
+    for _, it in ipairs(taken) do sa._inv:AddItem(it) end
+    sb._x, sb._y = sd.k7.x - 1.5, sd.k7.y + 0.5
+    server:advance(2); flush()
+    check(k7Has(sk7, 1, 1, 1), "serveur : bob reçoit son Rayon et sa Lame, le Coeur reste unique")
+    check(sd.given["user:alice"] and sd.given["user:bob"] and sd.givenBlade["user:alice"] and sd.givenBlade["user:bob"]
+        and sd.givenCore.world and not sd.givenCore["user:bob"], "listes par compte (Rayon, Lame), Coeur par monde")
+    noErrorLogged(server, "serveur")
+    noErrorLogged(a, "joueur A")
+    ok("intégration (serveur + 2 joueurs) : le serveur seul construit ; les joueurs reçoivent soucoupe A + D, camion et " ..
+        "moitié B avec leurs modèles ; un Rayon et une Lame par compte, un seul Coeur")
+end)
+
+scenario("intégration 0.1.0 : infobulles Rayon + Lame enchaînées une fois, menu [KV debug] unique, rechargement", function()
+    resetWorld()
+    local solo = newProcess("solo", "solo")
+    solo:boot()
+    local env = solo.env
+    local p1 = newPlayer(solo, "solo", 0, 0, 0, 0)
+    solo.players = { p1 }
+    local gun = makeItem(solo, "KnoxVisitor.VisitorRay")
+    env.KnoxVisitor.Ray.prepareNew(gun, solo.hours)
+    local blade = makeItem(solo, "KnoxVisitor.VisitorBlade")
+    env.KnoxVisitor.Blade.prepareNew(blade, solo.hours)
+    local plain = makeItem(solo, "KnoxVisitor.VisitorRayCharge")
+    local function show(item)
+        local tip = TooltipC.make({ _h = 0, _rows = {} })
+        local ui = { item = item, tooltip = tip }
+        env.ISToolTipInv.render(ui)
+        check(ui.item == item and env.KnoxVisitor.tooltipRelay == nil, "objet remis, relais effacé après le dessin")
+        return tip
+    end
+    local function labels(t)
+        local out = {}
+        for _, r in ipairs(t._rows) do table.insert(out, r.label) end
+        return table.concat(out, ",")
+    end
+    local function checkAll(tag)
+        local tr, tb, tp = show(gun), show(blade), show(plain)
+        check(labels(tr) == "Tooltip_KV_RayCharges,Tooltip_KV_RayFull" and tr._gameLines == 2, tag .. " : rayon, ses 2 lignes une fois (" .. labels(tr) .. ")")
+        check(labels(tb) == "Tooltip_KV_BladeCharge,Tooltip_KV_BladeFull" and tb._gameLines == 2, tag .. " : lame, ses 2 lignes une fois (" .. labels(tb) .. ")")
+        check(#tp._rows == 0 and tp._gameLines == 2, tag .. " : autre objet, infobulle du jeu seulement")
+    end
+    checkAll("chargement")
+    check(env.ISToolTipInv.KV_rayTooltip and env.ISToolTipInv.KV_bladeTooltip, "les deux enveloppes posées")
+    local render = env.ISToolTipInv.render
+    local activate = env.ISInventoryPaneContextMenu.onActivateItem
+    -- rechargement des fichiers (debug) : pas de seconde enveloppe
+    for _, k in ipairs({ "client/KnoxVisitor/KV_RayTooltip.lua", "client/KnoxVisitor/KV_BladeClient.lua", "client/KnoxVisitor/KV_DebugMenu.lua",
+                         "client/KnoxVisitor/KV_SaucerClient.lua" }) do
+        solo.loaded[k] = nil
+        solo:loadFile(k)
+    end
+    check(env.ISToolTipInv.render == render and env.ISInventoryPaneContextMenu.onActivateItem == activate,
+        "rechargement : ISToolTipInv.render et onActivateItem pas enveloppés deux fois")
+    checkAll("rechargé")
+    -- menu de debug : un seul « [KV debug] » (sous-menus Saucer et Visitor's Core), -debug ou administrateur
+    local function fill(proc)
+        local menu = newMenu()
+        proc:fire("OnFillWorldObjectContextMenu", 0, menu, {}, false)
+        return menu
+    end
+    check(#fill(solo)._options == 0, "sans -debug ni administrateur : pas de menu de debug")
+    solo.debug = true
+    local m = fill(solo)
+    check(#m._options == 1 and m._options[1].name == "[KV debug]" and m._options[1].subMenu, "-debug : un seul menu [KV debug]")
+    local sub = m._options[1].subMenu._options
+    check(#sub == 2 and sub[1].name == "Saucer" and sub[2].name == "Visitor's Core" and sub[1].subMenu and sub[2].subMenu,
+        "[KV debug] > Saucer, Visitor's Core")
+    check(#sub[1].subMenu._options == 12 and #sub[2].subMenu._options == 2, "options de la soucoupe (12) et du Coeur (2)")
+    -- multijoueur : un administrateur (sans -debug) demande, le serveur vérifie et agit
+    resetWorld()
+    local server = newProcess("server", "serveur")
+    SERVER = server
+    server:boot()
+    server.debug = true
+    local c = newProcess("client", "admin"); c.user = "root"; c.admin = true
+    CLIENTS = { c }
+    c:boot()
+    loadArea(server, 100, 100, 20); loadArea(c, 100, 100, 20)
+    server.players = { newPlayer(server, "root", 100, 100, 7) }
+    c.players = { newPlayer(c, "root", 100, 100, 7) }
+    local cm = fill(c)
+    check(#cm._options == 1, "administrateur : le menu [KV debug]")
+    local crater
+    for _, o in ipairs(cm._options[1].subMenu._options[1].subMenu._options) do if o.name:find("crater") then crater = o end end
+    crater.onSelect(crater.target, table.unpack(crater.params))
+    flush()
+    local sp = pieces(server, "KV_saucer")
+    local cp = pieces(c, "KV_saucer")
+    local KVs = server.env.KnoxVisitor
+    check(#sp == #KVs.SaucerData.groups.A + #KVs.SaucerData.groups.D and #cp == #sp, "cratère de debug posé par le serveur, vu par le joueur (" .. #sp .. ")")
+    check(#c.players[1]._said == 1, "réponse du serveur dite par le personnage")
+    ok("intégration : infobulles du Rayon et de la Lame enchaînées, une série de lignes chacune, rien en double après " ..
+        "un rechargement ; un seul menu [KV debug] (Saucer, Visitor's Core) pour -debug ou administrateur")
+end)
+
 scenario("fichiers : options, traductions FR/EN, chaînes ASCII, syntaxe Kahlua, objets", function()
     -- options
     local so = readFile(MEDIA .. "/sandbox-options.txt")
@@ -2201,15 +2643,29 @@ scenario("fichiers : options, traductions FR/EN, chaînes ASCII, syntaxe Kahlua,
     SANDBOX.SiteZombies = nil
     ok("options de partie : site activé, nombre de zombies, recharge (défauts identiques dans le Lua)")
     -- traductions
-    local T = {}
+    -- tous les fichiers de traduction du mod (ceux des autres lots compris), mêmes clés en FR et en EN ; les clés du
+    -- jeu (IG_UI.json du jeu installé : IGUI_PowerConsumption pour la fenêtre du Coeur) comptent aussi
+    local T, mine = {}, {}
     for _, lang in ipairs({ "EN", "FR" }) do
-        T[lang] = {}
-        for _, f in ipairs({ "ItemName", "Tooltip", "Sandbox", "IG_UI" }) do
-            for k, v in pairs(parseJson(MEDIA .. "/lua/shared/Translate/" .. lang .. "/" .. f .. ".json")) do
+        T[lang], mine[lang] = {}, {}
+        local pj = io.popen('find "' .. MEDIA .. '/lua/shared/Translate/' .. lang .. '" -name "*.json" | sort')
+        for path in pj:lines() do
+            for k, v in pairs(parseJson(path)) do
+                check(mine[lang][k] == nil, lang .. " : clé de traduction en double " .. k)
                 T[lang][k] = v
+                mine[lang][k] = true
             end
         end
+        pj:close()
+        local game = readFile(GAME .. "/lua/shared/Translate/" .. lang .. "/IG_UI.json")
+        if game then
+            for k in game:gmatch('"(IGUI_[%w_]+)"%s*:') do T[lang][k] = T[lang][k] or true end
+        else
+            T[lang].IGUI_PowerConsumption = true   -- sans le jeu installé : clé vanilla connue
+        end
     end
+    for k in pairs(mine.EN) do check(mine.FR[k], "clé EN sans FR : " .. k) end
+    for k in pairs(mine.FR) do check(mine.EN[k], "clé FR sans EN : " .. k) end
     local needed = {}
     for name in pairs(opts) do
         needed["Sandbox_KnoxVisitor_" .. name] = true
@@ -2238,6 +2694,10 @@ scenario("fichiers : options, traductions FR/EN, chaînes ASCII, syntaxe Kahlua,
     check(#missing == 0, "traductions manquantes : " .. table.concat(missing, ", "))
     ok("traductions FR/EN : JSON valides ; options, objets, infobulles, caisse K-7, carte, " ..
         #q.env.KnoxVisitor.Site.SPOTS .. " descriptions")
+    -- la tuile du générateur de Ray Generator (appliances_misc_01_1) n'apparaît dans aucun fichier du mod
+    local pr = io.popen('grep -rlE "appliances_misc_01_1([^0-9]|$)" "' .. MEDIA .. '" "' .. MEDIA .. '/../../common" 2>/dev/null')
+    local hits = pr:read("a"); pr:close()
+    check(hits == "", "tuile réservée à Ray Generator citée : " .. hits)
     -- chaînes ASCII et syntaxe Kahlua
     local nonAscii = {}
     for _, f in ipairs(FILE_ORDER) do
@@ -2403,7 +2863,7 @@ local MUTATIONS = {
     { "recharge toutes les 10 minutes seulement", "server/KnoxVisitor/KV_SiteServer.lua", "    S.serviceAll()\nend", "end\nEvents.EveryTenMinutes.Add(S.serviceAll)" },
     { "infobulle : prochaine charge fausse", "shared/KnoxVisitor/KV_Ray.lua", "local left = math.ceil(interval - (nowHours - last) * 60 - 0.000001)", "local left = interval" },
     { "infobulle : l'objet d'origine pas remis", "client/KnoxVisitor/KV_RayTooltip.lua", "        self.item = item\n", "" },
-    { "infobulle : un autre objet reçoit nos lignes", "client/KnoxVisitor/KV_RayTooltip.lua", "if item == nil or not Ray.isRay(item) then", "if item == nil then" },
+    { "infobulle : un autre objet reçoit nos lignes", "client/KnoxVisitor/KV_RayTooltip.lua", "if item == nil or item == KV.tooltipRelay or not Ray.isRay(item) then", "if item == nil or item == KV.tooltipRelay then" },
     { "chaîne non ASCII", "server/KnoxVisitor/KV_SiteServer.lua", "log(\"chosen spot \"", "log(\"endroit tir\195\169 \"" },
     { "endroit retiré à chaque démarrage", "server/KnoxVisitor/KV_SiteServer.lua", "if d.spot ~= nil then return d end", "" },
     { "option « site » ignorée", "server/KnoxVisitor/KV_SiteServer.lua", "    if not Site.enabled() then return d end\n", "" },
@@ -2464,11 +2924,36 @@ local MUTATIONS = {
     { "soldats du poste sans casque ni gilet", "shared/KnoxVisitor/KV_SitePlan.lua", "ArmyCamoGreen = \"KV_ArmyCombat\", ArmyServiceUniform", "ArmyCamoGreen = \"ArmyCamoGreen\", ArmyServiceUniform" },
     { "moitié B au cratère malgré le poste", "shared/KnoxVisitor/KV_SitePlan.lua", "(post and P.CRATER_WITH_POST)", "(false and P.CRATER_WITH_POST)" },
     { "convoi : véhicules du mod ignorés", "server/KnoxVisitor/KV_SiteServer.lua", "    if ok and v then return \"vehicles\" end\n", "" },
-    { "convoi : accessoire ignoré", "server/KnoxVisitor/KV_SiteServer.lua", "    if KV.Props and type(KV.Props.place) == \"function\" then return \"props\" end\n", "" },
-    { "convoi reposé après un arrêt brutal", "server/KnoxVisitor/KV_SiteServer.lua", "        if hasMarked(squares, \"KV_site\") then\n            log(\"convoy already there\")", "        if false then\n            log(\"convoy already there\")" },
+    { "convoi : accessoire ignoré", "server/KnoxVisitor/KV_SiteServer.lua", "        return \"props\"\n", "        return \"none\"\n" },
+    { "convoi reposé après un arrêt brutal", "server/KnoxVisitor/KV_SiteServer.lua", "        if hasMarked(squares, \"KV_site\") then\n            log(\"convoy already there\")\n            return false\n        end\n        for _, sq in ipairs(squares) do\n            if sq:getVehicleContainer() then\n                log(\"convoy: a vehicle is already there\")\n                return false\n            end\n        end\n", "" },
     { "un Coeur par compte", "server/KnoxVisitor/KV_SiteServer.lua", "local key = relic.perWorld and \"world\" or accountKey(player)", "local key = accountKey(player)" },
     { "Coeur pas préparé", "server/KnoxVisitor/KV_SiteServer.lua", "if core and type(core.prepareNew) == \"function\" then core.prepareNew(item) end", "" },
-    { "cellules de Ray Generator oubliées", "server/KnoxVisitor/KV_SiteServer.lua", "\"RayGenerator.RayCell\", ", "" },
+    { "cellules de Ray Generator sous un autre nom", "server/KnoxVisitor/KV_SiteServer.lua", "{ types = { \"RayGenerator.RayCell\" }", "{ types = { \"RayGenerator.GeneratorCell\" }" },
+    -- intégration 0.1.0
+    { "cellules de Ray Saber sous le nom supposé", "server/KnoxVisitor/KV_SiteServer.lua", "{ types = { \"PlasmaSaber.SaberCell\" }", "{ types = { \"RaySaber.SaberCell\" }" },
+    { "cellules de Retro Ray Gun sous un autre nom", "server/KnoxVisitor/KV_SiteServer.lua", "{ types = { \"RetroRayGun.EnergyCell\" }", "{ types = { \"RetroRayGun.RayCell\" }" },
+    { "camion jamais posé", "server/KnoxVisitor/KV_SiteServer.lua", "if op.props and KV.Props and type(KV.Props.placeOne) == \"function\" then", "if false then" },
+    { "camion : rotation oubliée à la pose", "server/KnoxVisitor/KV_SiteServer.lua", "pcall(KV.Props.placeOne, g[1], g[2], g[3], sq:getZ(), g[4],", "pcall(KV.Props.placeOne, g[1], g[2], g[3], sq:getZ(), 0," },
+    { "camion : case centre = case du pare-chocs", "shared/KnoxVisitor/KV_SitePlan.lua", "local px, py = fx - fdx, fy - fdy", "local px, py = fx, fy" },
+    { "camion : demi-case du pare-chocs oubliée", "shared/KnoxVisitor/KV_SitePlan.lua", "local frontV = math.floor(t.front[2] - d[2] * 0.5)", "local frontV = math.floor(t.front[2])" },
+    { "camion : sens de marche pas tourné avec le site", "shared/KnoxVisitor/KV_SitePlan.lua", "local heading = P.rotDir(side, t.heading)", "local heading = t.heading" },
+    { "camion : rotation par l'ancienne règle (avant à l'ouest)", "shared/KnoxVisitor/KV_SitePlan.lua", "local okR, rot = pcall(props.rotFor, t.prop, heading)", "local okR, rot = true, (P.HEADING_ANGLE[t.heading] + P.SIDE_ANGLE[side]) % 360" },
+    { "camion : une case à deux morceaux appelée deux fois", "shared/KnoxVisitor/KV_SitePlan.lua", "                    if not op.props then                      -- une case peut porter deux morceaux : un seul appel\n                        reserve(x, y, \"convoy\")\n                        op.props = { { t.prop, px, py, rot } }", "                    if true then\n                        reserve(x, y, \"convoy\")\n                        op.props = op.props or {}\n                        table.insert(op.props, { t.prop, px, py, rot })" },
+    { "cratère avec la moitié B", "shared/KnoxVisitor/KV_SitePlan.lua", "P.CRATER_WITH_POST = { \"A\", \"D\" }", "P.CRATER_WITH_POST = { \"A\", \"B\", \"D\" }" },
+    { "générateur du poste sur la tuile de Ray Generator", "shared/KnoxVisitor/KV_SitePlan.lua", "generator = FACING4(\"appliances_misc_01_\", 4, 5, 6, 7)", "generator = FACING4(\"appliances_misc_01_\", 1, 1, 1, 1)" },
+    { "props : morceaux pas envoyés aux joueurs", "server/KnoxVisitor/KV_Props.lua", "    obj:transmitCompleteItemToClients()\n", "" },
+    { "props : modèle de sprite oublié", "server/KnoxVisitor/KV_Props.lua", "    obj:setSpriteModelName(E.spriteModelName(p.model, r))\n", "" },
+    { "props : toute la liste posée sur une case", "server/KnoxVisitor/KV_Props.lua", "        if x + dx == sx and y + dy == sy then", "        if true then" },
+    { "lame : vraie préparation sans charge", "shared/KnoxVisitor/KV_Blade.lua", "    md[B.KEY_CHARGE] = 1\n", "    md[B.KEY_CHARGE] = 0\n" },
+    { "coeur : vraie préparation sans plein", "shared/KnoxVisitor/KV_VisitorCore.lua", "    md.fuel = Core.MAX_FUEL\n", "" },
+    { "infobulle de la lame enveloppée à chaque chargement", "client/KnoxVisitor/KV_BladeClient.lua", "if not ISToolTipInv or ISToolTipInv.KV_bladeTooltip then return false end", "if not ISToolTipInv then return false end" },
+    { "infobulle du rayon enveloppée à chaque chargement", "client/KnoxVisitor/KV_RayTooltip.lua", "if not ISToolTipInv or ISToolTipInv.KV_rayTooltip then return false end", "if not ISToolTipInv then return false end" },
+    { "relais du rayon jamais effacé", "client/KnoxVisitor/KV_RayTooltip.lua", "        KV.tooltipRelay = before\n", "" },
+    { "allumer / éteindre enveloppé à chaque chargement", "client/KnoxVisitor/KV_BladeClient.lua", "if not ISInventoryPaneContextMenu.KV_bladeActivate then", "if true then" },
+    { "menu de debug sans -debug ni administrateur", "client/KnoxVisitor/KV_DebugMenu.lua", "if test or #DM.entries == 0 or not DM.canDebug() then return end", "if test or #DM.entries == 0 then return end" },
+    { "menu de debug inscrit à chaque chargement", "client/KnoxVisitor/KV_DebugMenu.lua", "if not DM.installed then", "if true then" },
+    { "sous-menu de debug en double au rechargement", "client/KnoxVisitor/KV_DebugMenu.lua", "        if DM.entries[i].name == name then table.remove(DM.entries, i) end\n", "" },
+    { "le Coeur garde son propre menu de debug", "client/KnoxVisitor/KV_VisitorCoreClient.lua", "KV.DebugMenu.register(\"Visitor's Core\", 20,", "Events.OnFillWorldObjectContextMenu.Add(function(n, ctx, w, t) if not t then ctx:addOption(\"[KV debug] Visitor's Core\") end end); KV.DebugMenu.register(\"Visitor's Core\", 20," },
     { "caisse J-07 sans la note", "server/KnoxVisitor/KV_SiteServer.lua", "J07 = { { \"KnoxVisitor.ArmyMemo\", 1 }", "J07 = { { \"KnoxVisitor.ArmyMemoX\", 1 }" },
     { "baraque sans murs", "shared/KnoxVisitor/KV_SitePlan.lua", "if o.kind == \"hut\" or o.kind == \"hut_burnt\" then", "if false then" },
     { "I : piste d'origine (traverse le poste)", "shared/KnoxVisitor/KV_SiteRoutes.lua", "{ 7661, 10803 }, { 7648, 10816 }", "{ 7679, 10803 }, { 7648, 10834 }" },

@@ -291,9 +291,14 @@ end
 for _, lang in ipairs({ "FR", "EN" }) do
     local n = 0
     for k, v in pairs(TR[lang]["UI.json"] or {}) do
-        check(k:match("^UI_quick_tip"), lang .. "/UI.json : clé inattendue " .. k)
-        if k:match("^UI_quick_tip.*KV") then n = n + 1 end
-        check(not v:find("%", 1, true) and #v < 160, lang .. " " .. k .. " : conseil court, sans %")
+        if k:match("^UI_quick_tip") then
+            if k:match("^UI_quick_tip.*KV") then n = n + 1 end
+            check(not v:find("%", 1, true) and #v < 160, lang .. " " .. k .. " : conseil court, sans %")
+        else
+            -- intégration 0.1.0 : les options du joueur de la Lame du Visiteur (lot « lame », UI_KV_Blade*) sont aussi
+            -- dans UI.json ; toute autre clé est inattendue
+            check(k:match("^UI_KV_Blade"), lang .. "/UI.json : clé inattendue " .. k)
+        end
     end
     check(n >= 2 and n <= 3, lang .. " : 2 ou 3 conseils d'écran de chargement attendus, " .. n)
 end

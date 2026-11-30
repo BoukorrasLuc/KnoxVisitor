@@ -87,12 +87,12 @@ local function modFile(rel)
     return FILECACHE[rel] or nil
 end
 
--- Sources Lua du lot (seulement KV_Saucer*.lua et KV_Prop*.lua : les autres lots ont leurs bancs), dans l'ordre
--- alphabétique de chaque dossier.
+-- Sources Lua du lot (seulement KV_Saucer*.lua et KV_Prop*.lua : les autres lots ont leurs bancs), plus le menu de
+-- debug commun du mod (KV_DebugMenu.lua, intégration 0.1.0), dans l'ordre alphabétique de chaque dossier.
 local SOURCES, FILE_ORDER = {}, {}
 for _, dir in ipairs({ "shared", "client", "server" }) do
     local rels = {}
-    for _, pat in ipairs({ "KV_Saucer*.lua", "KV_Prop*.lua" }) do
+    for _, pat in ipairs({ "KV_Saucer*.lua", "KV_Prop*.lua", "KV_DebugMenu.lua" }) do
         for _, path in ipairs(listFiles(MEDIA .. "/lua/" .. dir, pat)) do
             rels[#rels + 1] = "lua/" .. dir .. "/" .. path:sub(#(MEDIA .. "/lua/" .. dir .. "/") + 1)
         end
@@ -615,9 +615,14 @@ local function clickMenu(proc, playerNum, sq, label)
     local worldobjects = sq and { sq._objects[1] } or {}
     proc:fire("OnFillWorldObjectContextMenu", playerNum, menu, worldobjects, false)
     local found = nil
+    -- menu de debug commun du mod (KV_DebugMenu.lua, intégration 0.1.0) : [KV debug] > Saucer > options
     for _, o in ipairs(menu._options) do
-        if o.subMenu then
-            for _, so in ipairs(o.subMenu._options) do if so.name == label then found = so end end
+        if o.name == "[KV debug]" and o.subMenu then
+            for _, so in ipairs(o.subMenu._options) do
+                if so.name == "Saucer" and so.subMenu then
+                    for _, it in ipairs(so.subMenu._options) do if it.name == label then found = it end end
+                end
+            end
         end
     end
     if found then found.onSelect(found.target, table.unpack(found.params)) end
@@ -1509,7 +1514,7 @@ local MUTATIONS = {
     { "action de la masse non protégée", SRV, "Saucer.protectFromSledgehammer()\nEvents", "Events" },
     { "chaîne non ASCII", SRV, '"KV debug: %d saucer and prop pieces removed"', '"KV debug : morceaux enlev\195\169s %d"' },
     -- joueur (KV_SaucerClient.lua)
-    { "menu de debug pour tout le monde", CLI, "return getDebug() or isAdmin()", "return true" },
+    { "menu de debug pour tout le monde", "lua/client/KnoxVisitor/KV_DebugMenu.lua", "return getDebug() or isAdmin()", "return true" },
     { "menu : le joueur pose lui-même", CLI, "sendClientCommand(player, MODULE, COMMAND, args)",
         "KnoxVisitor.Saucer.placePair(args.x, args.y, 0, args.rot or 0)" },
     { "menu : mauvais nom de prop", CLI, 'action = "prop", name = "truckV1"', 'action = "prop", name = "truckV2"' },
