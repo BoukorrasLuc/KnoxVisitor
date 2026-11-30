@@ -30,7 +30,6 @@ import math, os, struct, sys, tempfile, wave
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 MEDIA = os.path.join(ROOT, "mod", "Contents", "mods", "KnoxVisitor", "42", "media")
-sys.path.insert(0, os.path.join(HERE, "tools"))
 sys.path.insert(0, HERE)
 
 import make_energie as ME  # noqa: E402

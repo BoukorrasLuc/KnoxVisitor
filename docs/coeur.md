@@ -111,7 +111,7 @@ Le nom de l'objet ne contient pas `.Generator` : sinon il deviendrait un génér
 | `lua/shared/KnoxVisitor/KV_VisitorCore.lua` | tuile, `KnoxVisitor.Core.prepareNew(item)`, `isCore`, option |
 | `lua/server/KnoxVisitor/KV_VisitorCoreServer.lua` | garde-plein, chien de garde, fumées, feu, masse, ramassage, debug |
 | `lua/client/KnoxVisitor/KV_VisitorCoreClient.lua` | fenêtre d'infos, pas d'option de carburant, curseur de la masse, menu de debug |
-| `dev/coeur/fabrique_coeur.py` | refait le modèle, la texture, l'icône, l'image 2D et les sons (copies de `make_energie.py`, `rendus_energie.py` et `tools/`) |
+| `dev/coeur/fabrique_coeur.py` | refait le modèle, la texture, l'icône, l'image 2D et les sons (avec ses copies : `make_energie.py`, `rendus_energie.py`, `rendu3d.py`, `scene.py`, `toile.py`, `mannequin.py`, `font5x7.py`) |
 | `dev/test_core.lua` | banc hors jeu (16 cas, 67 mutations) |
 
 Refaire : `python3 -I -B dev/coeur/fabrique_coeur.py`, puis `lua dev/test_core.lua` et

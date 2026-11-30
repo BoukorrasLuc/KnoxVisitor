@@ -15,7 +15,6 @@ Moteur : tools/ (copie de RetroRayGun/docs/outils/visuels et de crash_v2/soucoup
 import math, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "tools"))
 sys.path.insert(0, HERE)
 from rendu3d import Mesh, apply, unit, iso_view, read_png, write_png  # noqa: E402
 from scene import figure, ground_color, FILE_TO_WORLD, DAY  # noqa: E402
