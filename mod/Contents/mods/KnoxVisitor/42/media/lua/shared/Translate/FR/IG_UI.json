@@ -14,5 +14,12 @@
     "IGUI_KV_SiteDesc_F": "à la lisière d'un grand champ, à 1,5 km à l'ouest de Riverside, près de la KY-163",
     "IGUI_KV_SiteDesc_G": "dans les bois, à un kilomètre au sud-ouest d'Echo Creek, près d'Echo Creek Road",
     "IGUI_KV_SiteDesc_H": "en pleine forêt, à un peu plus d'un kilomètre au sud de March Ridge, au nord de la KY-79",
-    "IGUI_KV_SiteDesc_I": "au milieu d'un champ, à un kilomètre au nord-ouest de Rosewood, près de Pigeon Road"
+    "IGUI_KV_SiteDesc_I": "au milieu d'un champ, à un kilomètre au nord-ouest de Rosewood, près de Pigeon Road",
+    "IGUI_KV_BladeCharge": "Charge :",
+    "IGUI_KV_BladeEmpty": "Lame vide, pleine dans",
+    "IGUI_KV_BladeLow": "Lame faible",
+    "IGUI_KV_BladeDepleted": "Lame épuisée",
+    "IGUI_KV_BladeNotInHand": "Prends la lame en main",
+    "IGUI_KV_BladeMinutes": "%1 min",
+    "IGUI_KV_BladeHoursMinutes": "%1 h %2 min"
 }
