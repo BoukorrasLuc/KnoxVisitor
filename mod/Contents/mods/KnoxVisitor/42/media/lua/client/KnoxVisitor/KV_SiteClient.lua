@@ -14,6 +14,10 @@
 -- 2. La réponse du serveur en multijoueur (commande « siteReveal ») : l'endroit, pour ce joueur seul ; « siteNone »
 --    s'il n'y a pas de site dans ce monde (option coupée avant la construction).
 -- 3. Le titre et l'icône de la caisse « pièce à conviction K-7 » dans la fenêtre de butin.
+-- 4. Multijoueur : la commande « erosionOff » du serveur (une liste de cases du site qu'il vient de construire) coupe
+--    l'érosion de ces cases chez ce joueur, s'il les a déjà, comme la commande vanilla « erosion disableForSquare »
+--    (media/lua/client/ServerCommands.lua, l. 63-67 ; envoyée par buildRecipeCode.lua, l. 428-431). Un morceau de carte
+--    reçu plus tard arrive déjà avec les données du serveur.
 
 require "Definitions/ContainerButtonIcons"
 
@@ -108,8 +112,28 @@ function Site.sayNoSite(player)
     if player then player:Say(getText("IGUI_KV_SiteNone")) end
 end
 
+-- Coupe l'érosion des cases listées (x1, y1, x2, y2, ...) qui sont chargées chez ce joueur.
+function Site.erosionOff(args)
+    local list = args and args.list
+    if type(list) ~= "table" then return 0 end
+    local cell = getCell()
+    local n = 0
+    for i = 1, #list - 1, 2 do
+        local sq = cell:getGridSquare(list[i], list[i + 1], args.z or 0)
+        if sq then
+            sq:disableErosion()
+            n = n + 1
+        end
+    end
+    return n
+end
+
 local function onServerCommand(module, command, args)
     if module ~= Site.MODULE or type(args) ~= "table" then return end
+    if command == "erosionOff" then
+        Site.erosionOff(args)
+        return
+    end
     if command == "siteNone" then
         Site.sayNoSite(localPlayer(args.onlineID))
         return

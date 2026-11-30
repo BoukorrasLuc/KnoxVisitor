@@ -9,11 +9,17 @@ option KnoxVisitor.SiteEnabled {
     page = KnoxVisitor, translation = KnoxVisitor_SiteEnabled,
     type = boolean, default = true,
 }
-/* Nombre de zombies en tenue (soldats, combinaisons de protection, scientifiques, médecins) créés autour du site
-   quand il est construit. */
+/* Taille du site : 1 = S « le cordon » (27 x 27 cases), 2 = M « le camp de crise » (37 x 37), 3 = L « le camp de
+   campagne » (51 x 51, par défaut). Lue tant que rien n'est construit ; un site commencé garde sa taille. */
+option KnoxVisitor.SiteSize {
+    page = KnoxVisitor, translation = KnoxVisitor_SiteSize, valueTranslation = KnoxVisitor_SiteSize,
+    type = enum, numValues = 3, default = 3,
+}
+/* Nombre de zombies du site (surtout des soldats en casque et gilet pare-balles) : -1 = selon la taille (S 40, M 80,
+   L 120) ; sinon 0 à 300. Lu tant que rien n'est construit. */
 option KnoxVisitor.SiteZombies {
     page = KnoxVisitor, translation = KnoxVisitor_SiteZombies,
-    type = integer, min = 0, max = 60, default = 18,
+    type = integer, min = -1, max = 300, default = -1,
 }
 /* Minutes de jeu pour qu'une charge revienne dans le Rayon du Visiteur (6 charges au plus). */
 option KnoxVisitor.VisitorRayRechargeMinutes {

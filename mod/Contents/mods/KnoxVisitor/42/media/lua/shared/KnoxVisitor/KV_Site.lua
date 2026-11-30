@@ -7,7 +7,8 @@
 --
 -- Ce fichier contient :
 --   - la liste des endroits (vérifiés dans les fichiers de carte du jeu 42.22.2, voir plus bas) ;
---   - la lecture des options de partie du site ;
+--   - la lecture des options de partie du site (taille S / M / L, zombies) ;
+--   - le crochet du butin en plus de la caisse K-7 (KnoxVisitor.Site.addExtraLoot) ;
 --   - KnoxVisitor.Site.revealOnMap(joueur) : marque le site sur la carte du monde du joueur (appelée quand on lit le
 --     rapport « Zone Juliette ») ; le dessin sur la carte est fait côté joueur (client/KnoxVisitor/KV_SiteClient.lua).
 --
@@ -21,7 +22,6 @@ local Site = KV.Site
 
 Site.MODULE = KV.MODULE or "KnoxVisitor" -- module des commandes réseau (sendClientCommand / sendServerCommand)
 Site.MODDATA = "KnoxVisitor_Site"    -- ModData global du serveur : l'endroit tiré, « construit », rayons donnés
-Site.R = 14                          -- demi-côté de la zone de la scène (29 x 29 cases autour du centre)
 Site.K7_TYPE = "KV_K7"               -- type du conteneur de la caisse K-7 (titre : IGUI_ContainerTitle_KV_K7)
 Site.MAP_SYMBOL = "Exclamation"      -- symbole de la carte du jeu (media/lua/shared/Definitions/MapSymbolDefinitions.lua)
 Site.MAP_NOTE = "IGUI_KV_MapNote"    -- texte traduit posé sous le symbole (« Zone Juliette »)
@@ -35,6 +35,9 @@ Site.MAP_NOTE = "IGUI_KV_MapNote"    -- texte traduit posé sous le symbole (« 
 --   - zone du jeu au centre : Forest, DeepForest (forêt) ou FarmLand (champ) ; ni ville, ni route, ni ferme, ni
 --     camping, ni histoire du jeu sur la zone ; une route à moins de 110 cases (on vient en voiture, puis à pied).
 -- desc : clé de traduction de la description (IGUI_KV_SiteDesc_<id>), pour un joueur qui n'a pas de carte.
+-- Étude du site v2 (scratchpad crash_v2/site/SI_site.md, analyse_sites.py) : les 9 endroits acceptent les trois tailles
+-- (place libre de 33 x 33 à 205 x 205 cases sans bâtiment, eau, route, clôture ni zone du jeu) ; seul D (un étang)
+-- déplace son centre en M et L. Centre, entrée et piste de chaque taille : KV_SiteRoutes.lua.
 Site.SPOTS = {
     { id = "A", x = 9904,  y = 10672, z = 0 }, -- forêt, sud-ouest de Muldraugh, près d'Inferno Road
     { id = "B", x = 11440, y = 8416,  z = 0 }, -- forêt profonde, sud de West Point, sous Riverside Road
@@ -73,12 +76,36 @@ function Site.enabled()
     return sandbox("SiteEnabled", true) == true
 end
 
--- Nombre de zombies en tenue créés à la construction (0 à 60, par défaut 18).
-function Site.zombieCount()
-    local n = math.floor(tonumber(sandbox("SiteZombies", 18)) or 18)
-    if n < 0 then n = 0 end
-    if n > 60 then n = 60 end
+-- Taille du site (option à choix : 1 = S « le cordon » 27 x 27, 2 = M « le camp de crise » 37 x 37,
+-- 3 = L « le camp de campagne » 51 x 51 ; L par défaut).
+Site.SIZES = { "S", "M", "L" }
+function Site.size()
+    local i = math.floor(tonumber(sandbox("SiteSize", 3)) or 3)
+    return Site.SIZES[i] or "L"
+end
+
+-- Zombies du site : -1 (par défaut) = selon la taille (S 40, M 80, L 120) ; sinon 0 à 300. Le butin doit se mériter.
+Site.DEFAULT_ZOMBIES = { S = 40, M = 80, L = 120 }
+Site.MAX_ZOMBIES = 300
+function Site.zombieCount(size)
+    local n = math.floor(tonumber(sandbox("SiteZombies", -1)) or -1)
+    if n < 0 then return Site.DEFAULT_ZOMBIES[size or Site.size()] or 120 end
+    if n > Site.MAX_ZOMBIES then n = Site.MAX_ZOMBIES end
     return n
+end
+
+---------------------------------------------------------------------------------------------------
+-- Butin en plus de la caisse K-7. Un autre fichier (de ce mod ou d'un autre mod, côté serveur) peut ajouter ce qu'il
+-- veut dans la caisse au moment où elle est posée :
+--   KnoxVisitor.Site.addExtraLoot(function(container, info) container:AddItem("Module.Objet") end)
+-- info = { spot, size, x, y, z } ; la fonction tourne sur le serveur (et en solo), avant que la caisse soit envoyée
+-- aux joueurs ; une erreur dedans est notée dans le journal sans gêner la caisse. Prévu pour le « coeur du Visiteur »
+-- (source d'énergie sans fin, étape suivante).
+Site.EXTRA_LOOT = Site.EXTRA_LOOT or {}
+function Site.addExtraLoot(fn)
+    if type(fn) ~= "function" then return false end
+    table.insert(Site.EXTRA_LOOT, fn)
+    return true
 end
 
 ---------------------------------------------------------------------------------------------------
