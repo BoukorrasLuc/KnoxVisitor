@@ -7,11 +7,13 @@ du comté de Knox et se casse en deux. L'armée boucle la « Zone Juliette », p
 à emporter l'épave. Puis les morts se relèvent.
 
 Ce mod ajoute **le site du crash** (un seul par monde, gardé par beaucoup de zombies en tenue), **la soucoupe cassée
-en 3D**, **six papiers à lire** qui racontent l'histoire, et les trois objets des visiteurs : **le Rayon, la Lame et
-le Cœur du Visiteur**.
+en 3D**, **le convoi de l'armée** qui emportait l'autre moitié (un tracteur et une remorque qui se conduisent),
+**six papiers à lire** qui racontent l'histoire, et les trois objets des visiteurs : **le Rayon, la Lame et le Cœur
+du Visiteur**.
 
-Version **0.1.0** · jeu 42.22 et plus (écrit pour 42.22.2) · solo et multijoueur (écrit pour les deux ; en jeu, seule
-la première soucoupe, d'avant la bâche, a été essayée, en solo : voir [Essais en jeu](#essais-en-jeu)).
+Version **0.2.0** · jeu 42.22 et plus (écrit pour 42.22.2) · solo et multijoueur (écrit pour les deux ; en jeu, seule
+la première soucoupe, d'avant la bâche, a été essayée, en solo : voir [Essais en jeu](#essais-en-jeu)). Les modèles 3D
+du convoi sont **provisoires** : ils seront refaits dans Blender avant la publication.
 Identifiants : Mod ID `KnoxVisitor` · Workshop ID : pas encore publié.
 L'état des tests en jeu de chaque version est dans [CHANGELOG.md](CHANGELOG.md).
 
@@ -26,6 +28,12 @@ L'état des tests en jeu de chaque version est dans [CHANGELOG.md](CHANGELOG.md)
 
 Les trois objets attendent dans la caisse « pièce à conviction K-7 », au site du crash. Rien ne se fabrique.
 
+<img src="docs/images/rendu_convoi.png" width="640" alt="Le convoi de l'armée : tracteur 6x6 et remorque surbaissée avec la moitié B de la soucoupe, à côté du pick-up camouflé du jeu">
+
+*0.2.0 : le convoi du poste d'écoute, le tracteur M-994 et la remorque surbaissée M-377 avec la moitié B, à côté du
+pick-up camouflé du jeu pour l'échelle. Rendu des modèles provisoires du mod, pas une capture du jeu. Voir
+[Le convoi de l'armée](#le-convoi-de-larmée).*
+
 <img src="docs/images/rendu_cratere.png" width="640" alt="La moitié A de la soucoupe sous une bâche, dans un cratère">
 
 *Le cratère du site L : la grande moitié de la soucoupe, au dôme fendu, sous une bâche de l'armée, et les débris dans
@@ -39,7 +47,8 @@ la cendre (personnage de 1,80 m pour l'échelle). Rendu des modèles du mod, pas
 
 <img src="docs/images/rendu_camion.png" width="480" alt="Camion militaire et remorque portant la moitié B de la soucoupe">
 
-*Site L : au poste d'écoute, le camion remorque de l'armée emporte l'autre moitié, sanglée sur le plateau.*
+*Le camion statique de la 0.1.0, avec l'autre moitié sanglée sur le plateau : il reste dans les mondes commencés en
+0.1.0, et il sert de repli si le convoi ne peut pas être posé.*
 
 <img src="docs/images/rendu_rayon.png" width="320" alt="Rayon du Visiteur en 3D"> <img src="docs/images/tourne_rayon.png" width="240" alt="Rayon du Visiteur qui tourne">
 
@@ -139,14 +148,17 @@ l'option « Site du crash » est coupée, il dit « Les coordonnées de ce rappo
 
 - **Le poste d'écoute** (taille L seulement) : grillage haut et portail, salle radio en tôle, paraboles, tentes,
   dortoir brûlé, parc à véhicules, et la caisse **J-07** de la salle radio. Au bord de la piste, sur le bas-côté,
-  **le camion remorque** de l'armée en 3D emporte **l'autre moitié** de la soucoupe.
+  **le convoi de l'armée** emporte **l'autre moitié** de la soucoupe : un tracteur et une remorque surbaissée, attelés,
+  que l'on peut conduire (voir [Le convoi de l'armée](#le-convoi-de-larmée)). Dans un monde commencé en 0.1.0, c'est
+  le camion statique de la 0.1.0.
 - **Les zombies** : 60 % de soldats en tenue de combat (casque et gilet pare-balles : ils encaissent mieux), 25 % en
   combinaison de protection autour de la soucoupe, quelques scientifiques, médecins, infirmières, cuisiniers et
   mécaniciens. Au poste : presque tous des soldats, avec des opérateurs radio et des officiers.
 - **Les véhicules de l'armée** du site (pick-up et camionnette camouflés, « Chevalier D6 » et « Dash Bulldriver »)
   n'ont **pas de clé** : il faut **faire les fils** (Électricité 1 et Mécanique 2, ou le trait Cambrioleur) ⏳ ; à
   côté, des épaves brûlées.
-- **La soucoupe et le camion** bloquent le passage comme un mur ; la masse ne les casse pas.
+- **La soucoupe** (et le camion statique des mondes de la 0.1.0) bloque le passage comme un mur ; la masse ne la casse
+  pas. Le convoi, lui, est un vrai véhicule.
 
 <img src="docs/images/plan_site_l.png" width="760" alt="Plan vu de dessus du site L et du poste d'écoute">
 
@@ -338,6 +350,43 @@ Clic droit sur un papier > **Inspecter** : il s'ouvre comme un journal du jeu. S
 **Rapport de l'armée : Zone Juliette** (il marque le site sur la carte), **Journal de bord miniature**,
 **Badge « Bonjour, je m'appelle »**.
 
+### Le convoi de l'armée
+
+Au poste d'écoute (site L), sur le bas-côté de la piste, l'avant tourné vers la route :
+
+- **le tracteur M-994** (« Tracteur de l'armée M-994 ») : un gros 6x6 à nez plat, treuil, pare-buffle, roue de
+  secours, deux coffres derrière la cabine (40 de capacité), gyrophare éteint ;
+- **la remorque surbaissée M-377** (« Remorque surbaissée M-377 ») : 3 essieux jumelés, rampes relevées, chaînes,
+  fanions et plaque « OVERSIZE LOAD » ; elle porte **la moitié B de la soucoupe** (elle fait partie de la remorque :
+  on ne peut pas la décharger).
+
+Ce qu'on trouve en arrivant :
+
+| | Tracteur | Remorque |
+|---|---|---|
+| Attelage | **attelé** à la remorque par le serveur | attelée au tracteur |
+| Clé | **aucune** : il faut **faire les fils** (Électricité 1 et Mécanique 2, ou le trait Cambrioleur) ⏳ | |
+| Portes | fermées, pas verrouillées ; pas d'alarme | |
+| Essence | **10 à 25 %** du réservoir : prévoir un bidon | |
+| Batterie | 55 à 80 % : elle marche | |
+| Pièces | usées : 55 à 80 % (pièces « robustes » de l'armée, comme le pick-up camouflé) | 55 à 80 % |
+
+**Conduire** : le tracteur se conduit comme un camion lourd (premières valeurs, à régler en jeu ⏳) : il démarre et
+freine lentement avec la remorque, plus lent qu'un pick-up (vitesse maximale du script : 55 ; pick-up : 70), braquage
+large. Le convoi fait environ 15 cases de long et 3,5 de large avec la moitié B, qui dépasse des deux côtés : attention
+aux arbres, aux poteaux et aux rues étroites.
+La remorque n'a ni moteur ni frein : c'est le tracteur qui freine pour les deux. Ses feux stop s'allument quand le
+tracteur freine.
+
+**Dételer et atteler** : par le menu radial du véhicule (debout à côté du véhicule), comme une remorque vanilla :
+dételer, puis, pour atteler, reculer le tracteur devant la remorque, la sellette sous le col de cygne (à moins d'1
+case), les deux à peu près dans le même axe. Dételée, la remorque se pose sur ses béquilles ⏳.
+Un autre véhicule du jeu peut, en principe, s'atteler à la remorque par son attache arrière (le jeu n'a que deux noms
+d'attache).
+
+**Si le serveur n'a pas pu les atteler** (le jeu a refusé, voir le journal), les deux véhicules sont posés dételés,
+alignés, la sellette sous le pivot : un clic dans le menu du véhicule suffit.
+
 ### Touches (Options > Mods > « Lame du Visiteur »)
 
 | Action | Touche par défaut |
@@ -375,8 +424,10 @@ Une partie créée avant une option prend sa valeur par défaut.
 
 Lancé avec `-debug` en solo, ou pour un administrateur sur un serveur : clic droit au sol > **[KV debug]** (textes en
 anglais).
-- **Saucer** : poser la soucoupe entière, le cratère (moitié A + débris), une moitié, le camion avec la moitié B
-  (4 rotations), ou tout enlever dans un rayon de 16 cases.
+- **Saucer** : poser la soucoupe entière, le cratère (moitié A + débris), une moitié, le camion statique avec la
+  moitié B (4 rotations), ou tout enlever dans un rayon de 16 cases.
+- **Convoy** : poser le convoi attelé (tracteur + remorque avec la moitié B), l'avant du tracteur sur la case visée,
+  vers le nord, l'est, le sud ou l'ouest ; il s'étend sur environ 15 cases derrière.
 - **Visitor's Core** : un Cœur dans l'inventaire ; entretien immédiat des Cœurs chargés.
 
 Sur un serveur, il faut toujours être administrateur, même si le serveur tourne en `-debug`.
@@ -481,6 +532,24 @@ le jar avec `dev/jdis.py`, ou en jeu). ⏳ = pas encore vu en jeu.
 - La marque de la carte passe par l'API des symboles de la carte du monde (`getSymbolsAPIv2`, symbole `Exclamation`).
   En multijoueur, le serveur ne donne l'endroit qu'à un joueur qui a le rapport dans son inventaire.
 
+**Le convoi de l'armée (0.2.0)** — détails et preuves dans [docs/convoi.md](docs/convoi.md)
+- Deux véhicules à nous, dans `media/scripts/KnoxVisitor/KV_Convoy.txt` : `Base.KV_ArmyTractor` et
+  `Base.KV_ArmyLowboyTrailer`. « Trailer » doit être dans le nom de la remorque, sinon le jeu la tire à la corde,
+  freinée (`BaseVehicle.addPointConstraint`, `CarController.updateTrailer`). Pièces : les briques vanilla (pneus,
+  freins, suspensions, moteur, batterie, réservoir, portes, vitres, sièges, phares, radio…), objets « robustes »
+  (`mechanicType = 2`) ; `neverSpawnKey = true`.
+- Un véhicule a 4 roues physiques au plus : à l'arrière, une roue physique par essieu, qui dessine **l'essieu entier**
+  (les roues jumelées des deux côtés) ; la remorque a une paire jumelée de chaque côté au premier essieu.
+- La moitié B est **dans le maillage de la remorque** : toujours visible, rien à synchroniser. Un modèle n'a qu'un
+  maillage et une texture (`ProcessedAiScene.findMesh`) : sa peinture est dans la moitié droite de la texture de la
+  remorque (1 024 × 512).
+- Le serveur pose la remorque puis le tracteur au coin d'une case (`addVehicleDebug`), à **5 cases** l'un de l'autre :
+  la sellette (z −1,70) et le pivot (z +3,30) tombent au même point ; `setAngles` efface l'écart de ±11° que
+  `addVehicleDebug` ajoute au hasard. Puis il règle l'état de départ et les **attelle sans joueur**, si le jeu dit
+  que c'est possible (`canAttachTrailer`, puis `addPointConstraint(nil, …)`).
+- **Monde commencé en 0.1.0** : le mode du convoi est figé au début du site ; un site déjà commencé garde le camion
+  statique (rien n'est posé par-dessus, rien ne plante).
+
 **Contrôles du code** : seulement les fonctions Lua que Kahlua possède (ni `next`, ni `math.random`, ni `goto`) ;
 environ 65 méthodes et les 20 événements utilisés contrôlés dans Umbrella ; aucune clé de script obsolète.
 
@@ -523,6 +592,8 @@ a la marque sur sa propre carte.
 | Quoi | Qui l'exécute |
 |---|---|
 | Endroit, construction du site, sols, zombies, soucoupe, camion, véhicules | le **serveur**, qui envoie tout aux joueurs |
+| Convoi : pose, état de départ, **attelage** | le **serveur** ; l'attelage part chez tous les joueurs connectés, et un joueur qui arrive plus tard le reçoit à sa connexion (`VehicleTowingState`, prouvé dans le jar : [docs/convoi.md](docs/convoi.md#multijoueur)) |
+| Conduite du convoi | le jeu de celui qui conduit (comme tout véhicule du jeu) |
 | Dons de la caisse K-7 | le **serveur** (message chez ce joueur seul) |
 | Mort d'un zombie (Rayon, Lame), squelette | le **serveur** décide de la mort ; chaque joueur applique le même effet |
 | Charges du Rayon, charge de la Lame | le **serveur** (envoyées au joueur, même arme dans un sac) |
@@ -549,8 +620,10 @@ coupé), puis un **deuxième ordinateur** qui rejoint la partie (copier `mod/Con
 étapes 28 à 33 de « À essayer en jeu » dans le [CHANGELOG](CHANGELOG.md) et lire le `console.txt` de chaque
 ordinateur.
 
-**État** : ⏳ 0.1.0 (01/12/2026) : jamais essayé. Hors jeu, le banc `dev/test_site.lua` simule un serveur et 2 joueurs
-(site L entier, caisse K-7, objets dans l'inventaire de leur propriétaire).
+**État** : ⏳ 0.2.0 (01/12/2026) : jamais essayé. Hors jeu, le banc `dev/test_site.lua` simule un serveur et 2 joueurs
+(site L entier, convoi attelé vu par les deux joueurs et par un 3e qui se connecte après, caisse K-7, objets dans
+l'inventaire de leur propriétaire). ⏳ Après un redémarrage du serveur, l'attelage devrait revenir tout seul
+(`tryReconnectToTowedVehicle`) : à confirmer.
 
 ## Limites connues
 
@@ -561,6 +634,13 @@ ordinateur.
   l'incendie et la sauvegarde suivante, le Cœur est perdu, et il n'y en a pas d'autre (un seul par monde). Si un
   administrateur supprime le Cœur (outil « Supprimer » du debug), il revient aussi tout seul.
 - **Plusieurs comptes** : un joueur qui a plusieurs comptes reçoit un Rayon et une Lame par compte.
+- **Convoi : modèles provisoires.** Les modèles 3D du tracteur et de la remorque sont le prototype de la 0.2.0, fait
+  en Python ; ils seront refaits dans Blender (fiche : [docs/convoi.md](docs/convoi.md#fiche-pour-le-modèle-blender)).
+- **Convoi dans un monde commencé en 0.1.0** : le camion statique reste (voulu). Pour voir le convoi qui roule : une
+  nouvelle partie, ou le menu de debug.
+- **La moitié B ne se décharge pas** : elle fait partie de la remorque.
+- ⏳ **Convoi : rien n'est encore réglé en jeu** : sens gauche/droite du modèle, hauteur des roues, conduite (masse,
+  moteur, freins), collisions de la moitié B, rouille et bosses (calques du jeu posés sur nos uv).
 - ⏳ **Multijoueur : crépitement en double.** Quand un zombie tué par le Rayon devient squelette, chaque joueur proche
   joue le crépitement (`KV_ClientFX.lua:59`, `getEmitter():playSound`), et le jeu relaie ce son aux autres joueurs
   proches : on l'entend sans doute **une fois par joueur proche**. Correction prévue : jouer le son seulement chez soi
@@ -575,16 +655,19 @@ ordinateur.
   s'affichait comme le rendu, sans raccord, la coque bloquait, les 4 rotations marchaient (`console.txt` : « saucer
   placed … (62 pieces) »).
 - ⏳ **La soucoupe actuelle « Sous la bâche »** (108 morceaux, repeinte après cet essai) : pas encore vue en jeu.
+- ⏳ **Le convoi qui roule (0.2.0)** : tracteur seul, conduite, attelage et dételage, convoi du site après une
+  sauvegarde, collisions de la moitié B, nuit et feux, sens gauche/droite, multijoueur à 2, journaux. Liste dans la
+  0.2.0 du [CHANGELOG](CHANGELOG.md).
 - ⏳ **Tout le reste** : site, zombies, camion, caisse K-7, Rayon, Lame, Cœur, papiers, carte, en solo et en
-  multijoueur. La liste des essais (étapes 1 à 33) est dans « À essayer en jeu » du [CHANGELOG](CHANGELOG.md).
+  multijoueur. La liste des essais (étapes 1 à 33) est dans « À essayer en jeu » de la 0.1.0 du [CHANGELOG](CHANGELOG.md).
 
 Bancs d'essai hors jeu (Lua 5.5, jeu simulé strict ; les « mutations » sont des versions cassées exprès du mod, que
 chaque banc doit attraper) :
 
 | Banc | Cas | Mutations |
 |---|---|---|
-| `lua dev/test_site.lua` (site, poste, soucoupe, camion, K-7, Rayon, infobulles, menu, intégration) | 30 cas | 138 tuées sur 138 |
-| `lua dev/test_lore.lua mod/Contents/mods/KnoxVisitor/42/media` (papiers, histoire) | 1 998 vérifications | 10 tuées sur 10 |
+| `lua dev/test_site.lua` (site, poste, **convoi**, soucoupe, camion, K-7, Rayon, infobulles, menu, intégration) | 34 cas | 165 tuées sur 165 |
+| `lua dev/test_lore.lua mod/Contents/mods/KnoxVisitor/42/media` (papiers, histoire) | 2 010 vérifications | 10 tuées sur 10 |
 | `lua dev/test_effect.lua` (effet du rayon) | 9 cas | 9 tuées sur 9 |
 | `lua dev/test_blade.lua` (Lame du Visiteur) | 11 cas | 40 tuées sur 40 |
 | `lua dev/test_saucer.lua` (soucoupe et camion) | 18 cas | 69 tuées sur 69 |
@@ -628,12 +711,13 @@ Donner : la version du jeu, la version du mod, la liste des mods actifs, et les 
 | `mod/Contents/mods/KnoxVisitor/42/media/lua/{shared,server,client}/KnoxVisitor/` | le code (`KV_*.lua`) ; `server/` agit seulement sur le serveur et en solo |
 | `dev/test_*.lua` | bancs d'essai hors jeu (Lua 5.5), chacun avec `--mutations` |
 | `dev/soucoupe/` | soucoupe et camion : sources, découpe en morceaux, contrôles (`refaire.py`) |
+| `dev/convoi/` | le convoi : modèles provisoires du tracteur et de la remorque, textures, rendus, contrôle du script (`faire.py`) |
 | `dev/coeur/` | le Cœur : modèle, texture, icône, image 2D, sons (`fabrique_coeur.py`) |
 | `docs/outils/visuels/` | Rayon, charge, papiers (mode d'emploi dans son [README](docs/outils/visuels/README.md)) |
 | `docs/outils/lame/` | la Lame : modèles, texture, icône, sons (`assets_lame.py`) |
 | `docs/outils/readme/` | images du README, affiche, icône et aperçu du mod, carte des 9 endroits |
 | `dev/jdis.py`, `dev/pz_tiles.py` | lecture du code du jeu (jar) et des tuiles, sans décompilateur |
-| `docs/soucoupe.md`, `docs/coeur.md` | fonctionnement et preuves de la soucoupe et du Cœur |
+| `docs/soucoupe.md`, `docs/coeur.md`, `docs/convoi.md` | fonctionnement et preuves de la soucoupe, du Cœur et du convoi (avec la fiche du modèle Blender) |
 | `docs/plan_0.1.md` | cahier des charges de la 0.1.0 (historique : les nombres de zombies ont changé depuis) |
 
 Installer pour tester : lien symbolique `~/Zomboid/Workshop/KnoxVisitor` → `mod/`.
@@ -646,6 +730,7 @@ Régénérer les ressources :
 
 ```sh
 python3 -I -B dev/soucoupe/refaire.py               # soucoupe + camion (+ docs/images/*_controle.png), ~1 min
+python3 -I -B dev/convoi/faire.py                   # convoi : modèles provisoires, textures, docs/images/rendu_convoi.png, ~40 s
 python3 -I -B dev/coeur/fabrique_coeur.py           # le Cœur
 python3 -I -B docs/outils/lame/assets_lame.py --visuels   # la Lame
 # Rayon, charge, papiers : commandes dans docs/outils/visuels/README.md
@@ -679,9 +764,10 @@ Tout ce sur quoi le mod s'appuie. Quand les sources se contredisent, c'est le co
 
 Aucune. Tous les modèles, textures, icônes et sons sont faits par les outils du dépôt (Python standard). Les sons du
 Rayon et de la Lame viennent des sons synthétisés de Retro Ray Gun et de Ray Saber (même auteur). La charge posée au
-sol utilise le maillage de la pile du jeu ; les camions et la tenue des soldats sont des copies des scripts du jeu
+sol utilise le maillage de la pile du jeu ; les pick-up camouflés et la tenue des soldats sont des copies des scripts du jeu
 (permis par le § 2.1 des conditions de The Indie Stone). Le mod utilise aussi, par leur nom, des sons, des tuiles et
-des objets du jeu, sans livrer aucun fichier du jeu.
+des objets du jeu, sans livrer aucun fichier du jeu ; le convoi se sert, par leur nom, des briques de pièces, des sons
+de moteur et des calques de rouille, de bosses et de sang des véhicules du jeu.
 
 ### Code du jeu (42.22.2)
 
@@ -697,6 +783,11 @@ des objets du jeu, sans livrer aucun fichier du jeu.
 | Fenêtre d'infos, option de carburant | `ISGeneratorInfoWindow.getRichText`, `setObject` ; `ISWorldObjectContextMenu.lua:565-646` |
 | Piste de terre, érosion coupée | `Commands.object.shovelGround` (`ClientCommands.lua:183-216`), `transmitUpdatedSpriteToClients` ; `Commands.erosion.disableForSquare` (`ServerCommands.lua:62-67`) |
 | Camions posés par le serveur, sans clé ; faire les fils | `addVehicleDebug` (usage serveur : `ProfessionVehicles.lua:26`) ; `BaseVehicle.trySpawnKey` @15-18 ; `ISVehicleMenu.lua:94-118` |
+| Convoi : pose au coin de la case, écart de lacet au hasard, place non valide | `LuaManager$GlobalObject.addVehicleDebug` @0-231 ; `IsoDirections.<init>` ; `BaseVehicle.setAngles` @0-112, `setWorldTransform`, `save` @118-150 ; `IsoChunk.doSpawnedVehiclesInInvalidPosition`, `BaseVehicle.testCollisionWithVehicle` |
+| Convoi : script du véhicule (échelle, roues, attaches, passagers, masque et feux) | `VehicleScript.Load`, `Loaded` ; `BaseVehicle.updateTransform`, `getAttachmentLocalPos`, `getPassengerLocalPos`, `updateLights` ; `media/shaders/vehicle.frag` ; scripts `media/scripts/generated/vehicles/` (pick-up, remorque, briques `template_*.txt`) |
+| Convoi : attelage par le serveur, joueur qui arrive plus tard, sauvegarde | `BaseVehicle.canAttachTrailer`, `addPointConstraint`, `tryReconnectToTowedVehicle`, `save` @756-814 ; `VehicleManager.attachTowing` ; `VehicleTowingAttachPacket`, `VehicleTowingStatePacket` ; `GameServer.sendInitialWorldState` (appelé par `ConnectPacket.parse`) ; `ISVehicleTrailerUtils.lua:3-18` |
+| Convoi : un seul maillage par modèle | `ProcessedAiScene.processAiScene`, `findMesh` |
+| Convoi : nom affiché | `ISVehicleMenu.getVehicleDisplayName` (`ISVehicleMenu.lua:866-868`), `ISVehicleMechanics.lua:1155` |
 | Construction au chargement, marque par case | événement `LoadGridsquare` (`IsoChunk.doLoadGridsquare`) ; `IsoGridSquare.save` @577-608, `load` @1083-1105 |
 | Caisse K-7 : « déjà donné » enregistré vite | `IsoObject.transmitModData` → `flagForHotSave` → `IsoChunkMap.updateInternal` @400-424, `ServerMap$ServerCell.update` @67-76 |
 | ModData global enregistré seulement aux sauvegardes complètes | `GlobalModData.save` (`GameWindow.save` @417, `ServerMap.QueuedSaveAll` @146) |
@@ -732,7 +823,7 @@ Rien n'a été copié de ces mods.
 |---|---|
 | Functional Appliances 2, norby007 (3042138819, retiré du Workshop) | même méthode pour les propriétés d'une tuile créée en Lua (`OnInitWorld`, `OnLoadedTileDefinitions`) |
 | [CommunityTilePack](https://steamcommunity.com/sharedfiles/filedetails/?id=3628736763) (3628736763) | exemple réel de `common/media/spriteModels.txt` |
-| Mods de véhicules de KI5 : [M911](https://steamcommunity.com/sharedfiles/filedetails/?id=2618213077) (2618213077), [Trailers!](https://steamcommunity.com/sharedfiles/filedetails/?id=3330403100) (3330403100), [that DAMN Library](https://steamcommunity.com/sharedfiles/filedetails/?id=3171167894) (3171167894), [P19A](https://steamcommunity.com/sharedfiles/filedetails/?id=2566953935) (2566953935), [M998](https://steamcommunity.com/sharedfiles/filedetails/?id=2642541073) (2642541073) | étudiés pour un camion conduisible plus tard ; leurs pages demandent une permission : rien d'eux dans la 0.1.0 |
+| Mods de véhicules de KI5 : [M911](https://steamcommunity.com/sharedfiles/filedetails/?id=2618213077) (2618213077), [Trailers!](https://steamcommunity.com/sharedfiles/filedetails/?id=3330403100) (3330403100), [that DAMN Library](https://steamcommunity.com/sharedfiles/filedetails/?id=3171167894) (3171167894), [P19A](https://steamcommunity.com/sharedfiles/filedetails/?id=2566953935) (2566953935), [M998](https://steamcommunity.com/sharedfiles/filedetails/?id=2642541073) (2642541073) | lus seulement (rien exécuté, rien copié ; leurs pages demandent une permission) pour comprendre l'organisation d'un camion à remorque en B42 : essieux entiers dessinés sur une roue physique, roues physiques en quinconce, semi-remorque attelée à la sellette, boîtes de collision ; le convoi de la 0.2.0 (modèles, textures, scripts, code) est entièrement à nous et ne dépend d'aucun d'eux |
 
 ### Outils
 
@@ -742,6 +833,7 @@ Rien n'a été copié de ces mods.
 | `dev/jdis.py` | lire le code du jeu (jar) sans décompilateur (copie de celui de Retro Ray Gun) |
 | `dev/pz_tiles.py` | contrôler les tuiles du jeu utilisées par le site |
 | `dev/soucoupe/refaire.py`, `make_saucer.py`, `make_camion.py`, `demi_b.py` | soucoupe et camion : modèles, textures, découpe, contrôles |
+| `dev/convoi/faire.py`, `convoi_b.py`, `vkit.py`, `vparts.py`, `scene_v.py`, `rendu_rgba.py`, `fbx_txt.py` | convoi : modèles provisoires (prototype Python du design B), atlas peint, masque et feux, rendu à la caméra du jeu avec le pick-up vanilla pour l'échelle, contrôle de `KV_Convoy.txt` |
 | `dev/coeur/fabrique_coeur.py` | le Cœur (modèle, texture, icône, image 2D, sons) |
 | `docs/outils/visuels/`, `docs/outils/lame/assets_lame.py` | Rayon, charge, papiers ; la Lame |
 | `docs/outils/readme/images_readme.py`, `plan_site_dump.lua`, `site_map.py` | images du README, affiche, icône, aperçu ; plans S/M/L ; carte des 9 endroits |
@@ -753,8 +845,9 @@ Rien n'a été copié de ces mods.
 
 ### Recherches
 
-Les preuves publiées sont dans [docs/soucoupe.md](docs/soucoupe.md) (soucoupe et camion en modèles de sprite) et
-[docs/coeur.md](docs/coeur.md) (le Cœur, sa tuile, le feu). Le cahier des charges de la version :
+Les preuves publiées sont dans [docs/soucoupe.md](docs/soucoupe.md) (soucoupe et camion en modèles de sprite),
+[docs/coeur.md](docs/coeur.md) (le Cœur, sa tuile, le feu) et [docs/convoi.md](docs/convoi.md) (le convoi qui roule,
+l'attelage, le multijoueur, la fiche du modèle Blender). Le cahier des charges de la version :
 [docs/plan_0.1.md](docs/plan_0.1.md).
 
 ### Tests en jeu

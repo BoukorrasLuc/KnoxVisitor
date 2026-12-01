@@ -1,5 +1,128 @@
 # Journal des versions
 
+## 0.2.0 — 01/12/2026 (pas encore essayée en jeu)
+
+**Le convoi de l'armée qui roule.** Au poste d'écoute (site L), le camion statique de la 0.1.0 devient un vrai convoi
+(design B « Le lourd », choisi par le joueur) :
+- **le tracteur M-994** (`Base.KV_ArmyTractor`) : 6x6 à nez plat, treuil, pare-buffle, roue de secours, deux coffres,
+  gyrophare éteint, camouflage trois tons terni ;
+- **la remorque surbaissée M-377** (`Base.KV_ArmyLowboyTrailer`) : 3 essieux jumelés, rampes relevées, chaînes,
+  fanions, plaque « OVERSIZE LOAD » jaune passé, et **la moitié B de la soucoupe** dans son modèle.
+
+Les deux se conduisent ; la remorque s'attelle au tracteur (menu radial du véhicule du jeu). Noms inventés (M-994 et
+M-377 ne sont pas de vrais véhicules militaires connus : recherche du 01/12/2026). Détails et preuves :
+[docs/convoi.md](docs/convoi.md).
+
+**Modèles provisoires.** Les modèles 3D du tracteur et de la remorque sont le prototype B fait en Python
+(`dev/convoi/faire.py`), avec seulement les corrections nécessaires au premier essai en jeu (essieux entiers, roue de
+secours, remorque recalée sur le pivot, béquilles, moitié B dans le maillage, masque des feux, sens gauche/droite).
+**Ils seront remplacés par les modèles Blender avant la publication** (règle du joueur du 01/12/2026) ; la fiche que
+ces modèles doivent respecter est dans [docs/convoi.md](docs/convoi.md#fiche-pour-le-modèle-blender).
+
+### Ce qui change
+
+- **Scripts** `media/scripts/KnoxVisitor/KV_Convoy.txt` (module `Base`) : briques de pièces vanilla (pneus, freins,
+  suspensions, moteur, batterie, réservoir, pot, capot, chauffage, radio, phares, portes, vitres, pare-brise, sièges,
+  boîte à gants, coffre), pièces « robustes » (`mechanicType = 2`), **aucune clé** (`neverSpawnKey`, comme les
+  camions de la 0.1.0 : on démarre aux fils), attaches `trailer` (sellette, pivot) et `trailerfront` (crochets
+  avant). Premières valeurs : tracteur 1 800, moteur 9 000, freins 160, vitesse 55 ; remorque 1 400.
+- **Noms affichés** FR/EN : « Tracteur de l'armée M-994 », « Remorque surbaissée M-377 » (clés
+  `IGUI_VehicleNameKV_ArmyTractor`, `IGUI_VehicleNameKV_ArmyLowboyTrailer` : `ISVehicleMenu.getVehicleDisplayName`).
+- **Le site** (`KV_SiteServer.lua`) : `S.CONVOY` aux nouveaux noms ; `S.placeConvoy` refait :
+  - la remorque puis le tracteur, posés au coin de leur case, à 5 cases l'un de l'autre (sellette et pivot au même
+    point), puis `setAngles` (efface l'écart de ±11° que `addVehicleDebug` ajoute au hasard) ;
+  - état de départ : essence **10 à 25 %**, batterie 55 à 80 % (elle marche), pièces usées 55 à 80 %, rouille 20 à
+    40 %, portes **fermées mais pas verrouillées** (l'équipage a fui ; il n'y a de clé nulle part), pas d'alarme ;
+  - **attelage par le serveur**, sans joueur, si le jeu dit que c'est possible (`canAttachTrailer`, puis
+    `addPointConstraint(nil, …)`) ; sinon les deux restent **dételés, alignés, la sellette sous le pivot** (un clic
+    dans le menu suffit) et le journal le dit ;
+  - en mode « vehicles », **l'accessoire statique `truckV1` n'est plus posé** et la moitié B n'est jamais en double
+    (ni au sol, ni au cratère) ;
+  - replis : scripts absents → le camion statique `truckV1` de la 0.1.0 ; remorque impossible à poser → le camion
+    statique à la place ; tracteur impossible à poser → la remorque seule (journal).
+- **Le plan** (`KV_SitePlan.lua`) : l'unité « convoy » donne le point du pare-chocs (milieu de la voie réservée) et
+  le sens de marche dans le monde ; le convoi tient dans sa voie, hors de la piste, aux 9 endroits, en miroir ou non.
+- **Monde commencé en 0.1.0** : il **garde son camion statique**, et rien ne plante. Le mode du convoi est maintenant
+  figé au début du site (`d.convoy`) ; un site commencé sans ce champ (0.1.0) reste en « props », pour ne jamais poser
+  des véhicules sur un camion déjà là, ni laisser un camion statique à moitié construit. Pour voir le convoi qui
+  roule : une nouvelle partie, ou le menu de debug.
+- **Multijoueur** : le serveur pose et attelle ; l'attelage part chez tous les joueurs connectés
+  (`VehicleManager.attachTowing` → `VehicleTowingAttach`), et **un joueur qui arrive plus tard voit le convoi
+  attelé** : à sa connexion, le serveur lui envoie toute sa table des attelages (`ConnectPacket.parse` →
+  `GameServer.sendInitialWorldState` → `VehicleTowingState`), et son jeu refait la liaison
+  (`BaseVehicle.update` → `tryReconnectToTowedVehicle`). Prouvé dans le jar ; simulé par le banc.
+- **Menu de debug** : `[KV debug] > Convoy` pose le convoi attelé, l'avant du tracteur sur la case visée, vers le
+  nord, l'est, le sud ou l'ouest ; le serveur vérifie les droits (administrateur sur un serveur, même en `-debug`).
+- **Docs** : [docs/convoi.md](docs/convoi.md) (fonctionnement, preuves, fiche du modèle Blender, limites) ; README :
+  section « Le convoi de l'armée », rendu, sources (mods de KI5 lus seulement, rien copié), outils.
+
+### Mesures des modèles provisoires
+
+- Triangles : tracteur **1 170** avec ses roues (pick-up militaire vanilla : 1 102) ; remorque **2 168** avec la
+  moitié B (1 126) et ses roues, 1 042 sans la moitié B (bétaillère vanilla : 918).
+- Style du jeu : `pz_style.py mesure` sur le rendu du convoi à la caméra du jeu : **100 / 100**.
+- Textures : tracteur 512 × 512 (39 px/m) ; remorque 1 024 × 512 (43 px/m, et la texture de la soucoupe à droite) ;
+  masque des zones (phares, feux arrière, feux stop) et texture des feux allumés.
+
+### Bancs d'essai (hors jeu, Lua 5.5)
+
+| Banc | Cas | Mutations |
+|---|---|---|
+| `lua dev/test_site.lua` (site, poste, **convoi**, soucoupe, K-7, Rayon, infobulles, menu, intégration) | 34 cas | 165 tuées sur 165 |
+| `lua dev/test_lore.lua mod/Contents/mods/KnoxVisitor/42/media` | 2 010 vérifications | 10 tuées sur 10 |
+| `lua dev/test_effect.lua mod/Contents/mods/KnoxVisitor/42/media/lua/shared/KnoxVisitor` | 9 cas | 9 tuées sur 9 |
+| `lua dev/test_blade.lua` | 11 cas | 40 tuées sur 40 |
+| `lua dev/test_saucer.lua` | 18 cas | 69 tuées sur 69 |
+| `lua dev/test_core.lua` | 16 cas | 68 tuées sur 68 |
+
+Nouveau dans `test_site.lua` : le jeu simulé connaît les véhicules du convoi (boîtes, attaches et roues lues dans
+`KV_Convoy.txt`) ; `addVehicleDebug` pose au coin de la case avec un écart de lacet au hasard et refuse une place où
+deux boîtes se touchent ; `canAttachTrailer` contrôle attaches, alignement et distance ; l'attelage du serveur part chez
+les joueurs, et un joueur qui se connecte plus tard reçoit la table des attelages. Cas nouveaux : convoi posé aux
+coins prévus, lacet exact, attelé, dans sa voie, état de départ (sites A en miroir et G) ; attelage refusé ; remorque
+impossible à poser ; monde commencé en 0.1.0 ; serveur + 2 joueurs + un joueur en retard ; menu de debug (solo,
+administrateur, joueur refusé) ; le convoi dans sa voie et hors de la piste dans les 18 plans L en véhicules (9 endroits,
+miroir ou non). 27 mutations nouvelles (setAngles
+oublié, pas attelé, attelé à l'envers ou par un joueur, attelé malgré le refus du jeu, 6 cases d'écart, réservoir
+plein, batterie, portes, alarme, pièces neuves, rien d'envoyé, camion statique en plus, pas de repli, place non valide
+pas vue, monde 0.1.0 passé aux véhicules, mode pas figé, angle faux, avant au-delà du pare-chocs, ModData oublié, voie
+décentrée, sens du plan, droits du debug, commande de debug perdue, menu muet…).
+
+Une mutation de la 0.1.0 (« camion : une case à deux morceaux appelée deux fois ») survivait après le passage du site
+L au convoi en véhicules : le contrôle « chaque morceau posé par un seul appel » est revenu dans le cas du camion
+statique (scripts du convoi absents).
+
+Autres contrôles : `python3 -I -B dev/convoi/faire.py --controle` (le script dit la même chose que le modèle :
+roues, essieux, attaches, 5 cases d'écart) ; `.x` : 100 % des faces dans le bon sens ; `check_readme.py` sans ❌.
+
+### ⏳ À essayer en jeu
+
+Lancer avec `-debug` ; garder `~/Zomboid/console.txt` (lignes `[KnoxVisitor] site: convoy:`).
+
+1. **Le tracteur seul** (*[KV debug] > Convoy*, sur un terrain plat, puis dételer) : avant et côté gauche au bon
+   endroit (échappement et pochoirs « U.S. ARMY », « M-994 » à gauche, côté conducteur ; le texte se lit à
+   l'endroit ; sinon `MIROIR_X = False` dans `dev/convoi/faire.py`) ; taille à côté d'un pick-up ; roues au sol,
+   dans leurs passages, ni flottantes ni enfoncées (rendu de la physique en mode debug) ; texture ; un seul essieu
+   dessiné par essieu.
+2. **La conduite** : faire les fils (Électricité 1, Mécanique 2), démarrer, vitesse, freins, virages, marche arrière,
+   monter et descendre (place du personnage dans la cabine haute), les deux sièges, les coffres, la fenêtre de
+   mécanique (liste des pièces).
+3. **L'attelage et le dételage** : convoi du menu de debug attelé dès la pose (pas de saut) ; rouler, tourner serré,
+   reculer ; dételer (la remorque se pose sur ses béquilles), puis ré-atteler par le menu du véhicule (sellette sous le
+   pivot) ; essayer un pick-up sur la remorque.
+4. **Le convoi du site** (nouvelle partie, site L) : posé attelé au bord de la piste, l'avant vers la route, sans
+   camion statique ni moitié B en double, essence basse, portes ouvrables ; sauvegarder, quitter, recharger : toujours
+   attelé, rien de reposé. Une partie commencée en 0.1.0 garde son camion statique, sans erreur.
+5. **Les collisions** : la moitié B contre les arbres, les poteaux, les clôtures ; des zombies heurtés ; bosses,
+   rouille et sang sur le tracteur et la remorque (calques du jeu sur nos uv), couleur des bosses (olive).
+6. **La nuit et les feux** : phares du tracteur, feux arrière, feux stop du tracteur et de la remorque quand on freine.
+7. **Le sens gauche/droite du modèle** (voir 1) et des roues (jantes vers l'extérieur).
+8. **Le multijoueur à 2 joueurs** : le second joueur voit le convoi attelé ; un joueur arrive après la pose et le voit
+   attelé ; l'un conduit, l'autre regarde ; reconnexion ; redémarrage du serveur (l'attelage revient-il ?).
+9. **La lecture des journaux** : `console.txt` du solo et `DebugLog-server` / `console.txt` du serveur après chaque
+   essai : lignes `[KnoxVisitor]`, erreurs de chargement de modèle ou de texture, `not hitched`, `not added to the
+   world`.
+
 ## 0.1.0 — 30/11/2026 (pas encore essayée en jeu)
 
 Première version de Knox Visitor. Elle réunit le travail de quatre lots, faits en parallèle puis fusionnés dans la
