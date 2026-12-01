@@ -1,0 +1,121 @@
+{
+ "design": "B (provisoire, prototype Python)",
+ "miroir_x": true,
+ "triangles": {
+  "KV_ArmyTractor": 722,
+  "KV_ArmyTractorWheel": 44,
+  "KV_ArmyTractorAxle": 180,
+  "KV_ArmyLowboyTrailer": 1744,
+  "KV_ArmyLowboyTrailerWheel": 56,
+  "KV_ArmyLowboyTrailerAxle": 156,
+  "tracteur_total": 1170,
+  "remorque_total": 2168,
+  "moitie_B": 1126,
+  "remorque_sans_moitie_B": 1042
+ },
+ "densite_px_par_case": {
+  "tracteur": 52,
+  "remorque": 57
+ },
+ "mesures": {
+  "sellette": [
+   0.0,
+   1.02,
+   -1.7
+  ],
+  "pivot": [
+   0.0,
+   1.02,
+   3.3
+  ],
+  "ecart_origines": 5.0,
+  "roues": {
+   "tracteur": {
+    "FrontLeft": [
+     0.8,
+     2.15,
+     "Wheel",
+     0.0
+    ],
+    "FrontRight": [
+     -0.8,
+     2.15,
+     "Wheel",
+     0.0
+    ],
+    "RearLeft": [
+     0.7,
+     -1.35,
+     "Axle",
+     -0.7
+    ],
+    "RearRight": [
+     -0.7,
+     -2.42,
+     "Axle",
+     0.7
+    ]
+   },
+   "remorque": {
+    "FrontLeft": [
+     0.72,
+     -5.1,
+     "Wheel",
+     0.0
+    ],
+    "FrontRight": [
+     -0.72,
+     -5.1,
+     "Wheel",
+     0.0
+    ],
+    "RearLeft": [
+     0.72,
+     -5.68,
+     "Axle",
+     -0.72
+    ],
+    "RearRight": [
+     -0.72,
+     -6.26,
+     "Axle",
+     0.72
+    ]
+   }
+  },
+  "rayons": {
+   "tracteur": 0.46,
+   "remorque": 0.27
+  },
+  "boite_tracteur": [
+   [
+    -1.08,
+    1.08
+   ],
+   [
+    0.32,
+    2.55
+   ],
+   [
+    -3.19,
+    3.34
+   ]
+  ],
+  "boite_remorque": [
+   [
+    -1.725,
+    1.725
+   ],
+   [
+    0.115,
+    2.656
+   ],
+   [
+    -6.535,
+    3.85
+   ]
+  ]
+ },
+ "pickup_vanilla_triangles": 1102,
+ "pz_style_rendu": 100
+}
