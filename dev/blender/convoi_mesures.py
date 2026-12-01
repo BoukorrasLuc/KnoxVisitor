@@ -1,0 +1,136 @@
+"""Mesures du convoi qui comptent pour le jeu (marquées ★ dans docs/convoi.md) et contrôle de KV_Convoy.txt.
+
+    python3 -I -B dev/blender/convoi_mesures.py            contrôle : KV_Convoy.txt dit-il la même chose ?
+
+Python standard (pas de Blender). C'est la seule source de ces nombres : les modèles Blender (convoi.py) et le
+prototype Python (dev/convoi/convoi_b.py) les lisent ici. Si on change une mesure, changer aussi KV_Convoy.txt, puis
+relancer ce contrôle.
+
+Repère du script du jeu (KV_Convoy.txt, scale = 1.0) : 1 unité = 1 case ; +X gauche (côté conducteur), +Y haut,
++Z avant ; sol à y = 0 au repos. Dans Blender, le même véhicule est tenu comme les véhicules vanilla importés
+(calibrage.py) : avant vers +Y, haut vers +Z, gauche vers -X ; donc Blender (x, y, z) = (-X, Z, Y) du script.
+"""
+import os, re, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+SCRIPT = os.path.join(ROOT, "mod", "Contents", "mods", "KnoxVisitor", "42", "media", "scripts", "KnoxVisitor",
+                      "KV_Convoy.txt")
+
+# ------------------------------------------------------------------ ★ attaches et roues
+FIFTH_Z, FIFTH_Y = -1.70, 1.02          # sellette du tracteur (attache « trailer » du tracteur)
+KINGPIN_Z, KINGPIN_Y = 3.30, 1.02       # pivot de la remorque (attache « trailer » de la remorque)
+TRACTOR_R, TRAILER_R = 0.46, 0.27       # rayons des roues
+# Roues physiques (4 au plus par véhicule) : nom -> (x, z, modèle, décalage x du modèle de la pièce). Le modèle est
+# posé au centre de la roue physique ; un essieu entier posé sur une roue décalée en x se recentre par ce décalage.
+PHYS = {
+    "tracteur": {
+        "FrontLeft": (0.80, 2.15, "Wheel", 0.0),
+        "FrontRight": (-0.80, 2.15, "Wheel", 0.0),
+        "RearLeft": (0.70, -1.35, "Axle", -0.70),       # 1er essieu arrière, roue physique à gauche
+        "RearRight": (-0.70, -2.42, "Axle", 0.70),      # 2e essieu arrière, roue physique à droite
+    },
+    "remorque": {
+        "FrontLeft": (0.72, -5.10, "Wheel", 0.0),       # 1er essieu : une paire jumelée de chaque côté
+        "FrontRight": (-0.72, -5.10, "Wheel", 0.0),
+        "RearLeft": (0.72, -5.68, "Axle", -0.72),       # 2e essieu entier
+        "RearRight": (-0.72, -6.26, "Axle", 0.72),      # 3e essieu entier
+    },
+}
+# Roues dessinées (centre en x de chaque roue ou paire, largeurs)
+TRACTOR_FRONT_W = 0.36                  # roue avant simple
+TRACTOR_DUAL_W, DUAL_GAP = 0.26, 0.025  # pneus jumelés arrière (2 x 0,26, écart 0,025), paire centrée à x +-0,80
+TRACTOR_TRACK = 0.80
+TRAILER_DUAL_W, TRAILER_TRACK = 0.22, 0.72
+TRACTOR_AXLES_Z = (-1.35, -2.42)
+TRAILER_AXLES_Z = (-5.10, -5.68, -6.26)
+
+# ------------------------------------------------------------------ boîtes attendues (fiche, docs/convoi.md)
+BOX = {
+    # x : rétroviseurs ; y : haut de l'échappement ; z : feux arrière -> treuil
+    "tracteur": ((-1.08, 1.08), (0.0, 2.55), (-3.19, 3.34)),
+    # x : moitié B ; y : béquilles -> haut de la moitié B ; z : rampes -> avant du col
+    "remorque": ((-1.725, 1.725), (0.115, 2.66), (-6.535, 3.85)),
+}
+BOX_TOL = 0.03
+# budgets de triangles (fiche) : caisse, total avec un modèle de roue par roue physique
+BUDGET = {"tracteur": {"caisse": 800, "total": (1100, 1200)}, "remorque": {"caisse_sans_moitie_B": 700, "total": (0, 2300)}}
+
+# Noms des modèles (KV_Convoy.txt) -> fichiers media/models_X/vehicles/<nom>.fbx
+MODELES = ("KV_ArmyTractor", "KV_ArmyTractorWheel", "KV_ArmyTractorAxle",
+           "KV_ArmyLowboyTrailer", "KV_ArmyLowboyTrailerWheel", "KV_ArmyLowboyTrailerAxle")
+
+
+def to_blender(p):
+    """Point du repère du script (+X gauche, +Y haut, +Z avant) -> Blender (avant +Y, haut +Z, gauche -X)."""
+    return (-p[0], p[2], p[1])
+
+
+# ------------------------------------------------------------------ contrôle du script contre ces mesures
+def _block(text, kind, name):
+    m = re.search(r"\b%s\s+%s\s*\{" % (kind, re.escape(name)), text)
+    if not m:
+        return None
+    i = m.end(); depth = 1
+    while depth:
+        depth += {"{": 1, "}": -1}.get(text[i], 0); i += 1
+    return text[m.end():i - 1]
+
+
+def _nums(s):
+    return [float(v) for v in s.replace(",", " ").split()]
+
+
+def controle(script=SCRIPT, quiet=False):
+    """KV_Convoy.txt dit-il la même chose que ces mesures (roues, attaches, décalages des essieux, noms) ?"""
+    say = (lambda *a: None) if quiet else print
+    if not os.path.exists(script):
+        say("  contrôle : KV_Convoy.txt absent")
+        return False
+    src = re.sub(r"/\*.*?\*/", "", open(script, encoding="utf-8").read(), flags=re.S)
+    ok = True
+    for vname, key, att_z, att_y, r in (("KV_ArmyTractor", "tracteur", FIFTH_Z, FIFTH_Y, TRACTOR_R),
+                                        ("KV_ArmyLowboyTrailer", "remorque", KINGPIN_Z, KINGPIN_Y, TRAILER_R)):
+        vb = _block(src, "vehicle", vname)
+        if vb is None:
+            say("  ❌ véhicule absent du script :", vname); ok = False; continue
+        att = _block(vb, "attachment", "trailer")
+        off = _nums(re.search(r"offset\s*=\s*([-\d. ]+),", att).group(1))
+        if abs(off[0]) > 1e-6 or abs(off[1] - att_y) > 1e-6 or abs(off[2] - att_z) > 1e-6:
+            say("  ❌ %s : attache trailer %s, modèle (0, %.2f, %.2f)" % (vname, off, att_y, att_z)); ok = False
+        mod = re.search(r"\bmodel\s*\{([^}]*)\}", vb)
+        if mod:
+            sc = re.search(r"scale\s*=\s*([-\d.]+)", mod.group(1))
+            of = re.search(r"offset\s*=\s*([-\d. ]+),", mod.group(1))
+            if not sc or abs(float(sc.group(1)) - 1.0) > 1e-9 or (of and any(abs(v) > 1e-9 for v in _nums(of.group(1)))):
+                say("  ❌ %s : model { scale = 1.0, offset = 0 0 0 } attendu (les modèles sont en cases)" % vname); ok = False
+        for wname, (x, z, model, mx) in PHYS[key].items():
+            wb = _block(vb, "wheel", wname)
+            if wb is None:
+                say("  ❌ %s : roue %s absente" % (vname, wname)); ok = False; continue
+            o = _nums(re.search(r"offset\s*=\s*([-\d. ]+),", wb).group(1))
+            rad = float(re.search(r"radius\s*=\s*([-\d.]+)", wb).group(1))
+            if abs(o[0] - x) > 1e-6 or abs(o[2] - z) > 1e-6 or abs(rad - r) > 1e-6:
+                say("  ❌ %s roue %s : script %s r %.2f, modèle (%.2f, %.2f) r %.2f" % (vname, wname, o, rad, x, z, r)); ok = False
+            pb = _block(vb, "part", "Tire" + wname)
+            mb = _block(pb or "", "model", "InflatedTirePlusWheel") or ""
+            fm = re.search(r"file\s*=\s*(\w+)", mb)
+            om = re.search(r"offset\s*=\s*([-\d. ]+),", mb)
+            want = vname + model
+            mo = _nums(om.group(1))[0] if om else 0.0
+            if not fm or fm.group(1) != want or abs(mo - mx) > 1e-6:
+                say("  ❌ %s pneu %s : modèle %s décalage %s, attendu %s %.2f" % (vname, wname, fm and fm.group(1), mo, want, mx)); ok = False
+    # les 6 modèles : mesh = vehicles/<nom> (le jeu cherche le fichier par son nom, sans extension)
+    for m in MODELES:
+        found = re.search(r"mesh\s*=\s*vehicles/%s\s*," % re.escape(m), src)
+        if not found:
+            say("  ❌ modèle absent du script : mesh = vehicles/%s" % m); ok = False
+    a = KINGPIN_Z - FIFTH_Z
+    if abs(a - round(a)) > 1e-9:
+        say("  ❌ écart des origines %.2f : pas un nombre entier de cases" % a); ok = False
+    say("  contrôle de KV_Convoy.txt :", "OK" if ok else "ÉCARTS")
+    return ok
+
+
+if __name__ == "__main__":
+    sys.exit(0 if controle() else 1)

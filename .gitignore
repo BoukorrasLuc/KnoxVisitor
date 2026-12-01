@@ -5,3 +5,5 @@ tools/
 .emmyrc.json
 dist/
 *.zip
+dev/convoi/sortie_prototype/
+*.blend1

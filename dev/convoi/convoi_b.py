@@ -1,4 +1,5 @@
-"""Le convoi B « Le lourd » de Knox Visitor 0.2.0 : MODÈLES PROVISOIRES (prototype Python, design choisi par le joueur).
+"""Le convoi B « Le lourd » de Knox Visitor 0.2.0 : PROTOTYPE Python (design choisi par le joueur), gardé pour
+l'histoire ; les modèles du jeu sont faits dans Blender (dev/blender/convoi.py).
 
 Règle du joueur du 2026-12-01 : les modèles 3D se font avec Blender. Ce fichier garde le prototype B (fait en Python
 par la session du 2026-12-01, scratchpad vehicule/outils/designs.py) avec seulement les corrections nécessaires au
@@ -10,7 +11,7 @@ premier essai en jeu :
   - remorque recalée : son pivot (attache « trailer ») à z = +3,30, pour que l'écart entre les deux origines soit
     de 5 cases tout rond (1,70 + 3,30) : le serveur pose les deux véhicules au coin d'une case (addVehicleDebug) ;
   - moitié B intégrée au maillage de la remorque (ses uv vont dans la moitié droite de l'atlas 1024 x 512).
-Les modèles finaux seront refaits dans Blender d'après la fiche de docs/convoi.md (« Fiche pour le modèle Blender »).
+Les modèles finaux sont faits dans Blender d'après la fiche de docs/convoi.md (« Fiche pour le modèle Blender »).
 
 Repère (celui du jeu, docs/convoi.md) : unités = cases, +X = gauche (côté conducteur), +Y = haut, +Z = avant ;
 sol à y = 0 (véhicule au repos), origine au milieu du tracteur, et à 3,30 cases derrière le pivot pour la remorque.
@@ -24,28 +25,15 @@ import vparts as VP  # noqa: E402
 from vparts import faces, add, text, lamp  # noqa: E402
 
 # ------------------------------------------------------------------ mesures qui comptent pour le jeu (cases)
-# Elles sont recopiées dans media/scripts/KnoxVisitor/KV_Convoy.txt ; faire.py vérifie que les deux disent pareil.
-FIFTH_Z, FIFTH_Y = -1.70, 1.02          # sellette du tracteur (attache « trailer » du tracteur)
-KINGPIN_Z, KINGPIN_Y = 3.30, 1.02       # pivot de la remorque (attache « trailer » de la remorque)
+# Seule source : dev/blender/convoi_mesures.py (lue aussi par les modèles Blender) ; faire.py --controle et
+# convoi_mesures.py vérifient que KV_Convoy.txt dit la même chose.
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "blender"))
+import convoi_mesures as _CM  # noqa: E402
+FIFTH_Z, FIFTH_Y = _CM.FIFTH_Z, _CM.FIFTH_Y          # sellette du tracteur (attache « trailer » du tracteur)
+KINGPIN_Z, KINGPIN_Y = _CM.KINGPIN_Z, _CM.KINGPIN_Y  # pivot de la remorque (attache « trailer » de la remorque)
 TRAILER_SHIFT = KINGPIN_Z - 4.55        # le prototype avait son pivot à z = +4,55
-TRACTOR_R, TRAILER_R = 0.46, 0.27       # rayons des roues
-# Roues physiques (4 au plus par véhicule) : nom -> (x, z, modèle, décalage x du modèle). Le modèle d'une roue
-# physique est posé au centre de cette roue (BaseVehicle.updateTransform : roue en -offset.x, puis le décalage du
-# modèle de la pièce) ; un essieu entier posé sur une roue physique décalée en x se recentre par ce décalage.
-PHYS = {
-    "tracteur": {
-        "FrontLeft": (0.80, 2.15, "Wheel", 0.0),
-        "FrontRight": (-0.80, 2.15, "Wheel", 0.0),
-        "RearLeft": (0.70, -1.35, "Axle", -0.70),       # 1er essieu arrière, roue physique à gauche
-        "RearRight": (-0.70, -2.42, "Axle", 0.70),      # 2e essieu arrière, roue physique à droite
-    },
-    "remorque": {
-        "FrontLeft": (0.72, -3.85 + TRAILER_SHIFT, "Wheel", 0.0),    # 1er essieu : une paire jumelée de chaque côté
-        "FrontRight": (-0.72, -3.85 + TRAILER_SHIFT, "Wheel", 0.0),
-        "RearLeft": (0.72, -4.43 + TRAILER_SHIFT, "Axle", -0.72),    # 2e essieu entier
-        "RearRight": (-0.72, -5.01 + TRAILER_SHIFT, "Axle", 0.72),   # 3e essieu entier
-    },
-}
+TRACTOR_R, TRAILER_R = _CM.TRACTOR_R, _CM.TRAILER_R  # rayons des roues
+PHYS = _CM.PHYS
 
 
 def sides(B, c, half, mat, **kw):

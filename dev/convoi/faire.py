@@ -1,15 +1,20 @@
-"""Construit les modèles PROVISOIRES du convoi (design B « Le lourd ») et les écrit dans le mod.
+"""Construit le PROTOTYPE Python du convoi (design B « Le lourd »), gardé pour l'histoire et la planche avant/après.
+
+Les modèles du jeu sont faits dans Blender depuis le 01/12/2026 : dev/blender/convoi.py (docs/convoi.md). Ce
+prototype n'écrit plus JAMAIS dans le mod (le jeu cherche un modèle par son nom, sans l'extension : un .x à côté
+du .fbx de même nom serait un doublon) ; il écrit dans dev/convoi/sortie_prototype/ (hors du dépôt, .gitignore).
 
     python3 -I -B dev/convoi/faire.py            tout : modèles, textures, rendus, mesures, contrôle du script
     python3 -I -B dev/convoi/faire.py --vite     sans les rendus ni les mesures de style
     python3 -I -B dev/convoi/faire.py --controle seulement le contrôle de KV_Convoy.txt contre les mesures
 
-Écrit (media = mod/Contents/mods/KnoxVisitor/42/media) :
+Écrit (media = dev/convoi/sortie_prototype/media, PAS le mod) :
   media/models_X/vehicles/KV_ArmyTractor.x, KV_ArmyTractorWheel.x, KV_ArmyTractorAxle.x,
                           KV_ArmyLowboyTrailer.x (avec la moitié B), KV_ArmyLowboyTrailerWheel.x, KV_ArmyLowboyTrailerAxle.x
   media/textures/Vehicles/KV_ArmyTractor.png (512 x 512, RVB opaque), _mask.png, _lights.png
                           KV_ArmyLowboyTrailer.png (1024 x 512 : à gauche la remorque, à droite la soucoupe), _mask, _lights
-  docs/images/rendu_convoi.png (README), dev/convoi/rendus/ (rendus de contrôle), dev/convoi/infos.json (mesures).
+  sortie_prototype/rendu_convoi.png, dev/convoi/rendus/ (rendus de contrôle), dev/convoi/infos.json (mesures).
+Les mesures ★ (roues, attaches) viennent de dev/blender/convoi_mesures.py (seule source).
 
 Règle du 2026-12-01 : ces modèles sont provisoires (prototype Python) ; les modèles finaux se feront dans Blender
 d'après docs/convoi.md (« Fiche pour le modèle Blender »).
@@ -30,10 +35,11 @@ import vparts as VP  # noqa: E402
 import convoi_b as CB  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
-MEDIA = os.path.join(ROOT, "mod", "Contents", "mods", "KnoxVisitor", "42", "media")
+SORTIE = os.path.join(HERE, "sortie_prototype")
+MEDIA = os.path.join(SORTIE, "media")            # jamais le mod : les modèles du jeu viennent de Blender
 MODELS = os.path.join(MEDIA, "models_X", "vehicles")
 TEXTURES = os.path.join(MEDIA, "textures", "Vehicles")
-SCRIPT = os.path.join(MEDIA, "scripts", "KnoxVisitor", "KV_Convoy.txt")
+SCRIPT = os.path.join(ROOT, "mod", "Contents", "mods", "KnoxVisitor", "42", "media", "scripts", "KnoxVisitor", "KV_Convoy.txt")
 STYLE = os.path.expanduser("~/.claude/skills/pz-mod-docs/scripts/pz_style.py")
 TEX = 512
 MIROIR_X = True
@@ -301,7 +307,7 @@ def rendus(tr, tl, timg, limg, info):
     S.render_scene(convoy + pick, os.path.join(out, "rendu_jeu.png"), S.PX_PER_CASE_1X, ss=2, margin=20)
     S.render_rgba(convoy, os.path.join(out, "rendu_rgba.png"), S.PX_PER_CASE_1X * 1.5, ss=2)
     x0, x1, y0, y1 = S.bounds(convoy)
-    S.render_scene(convoy + pick, os.path.join(ROOT, "docs", "images", "rendu_convoi.png"), S.PX_PER_CASE_1X * 1.6, ss=2,
+    S.render_scene(convoy + pick, os.path.join(SORTIE, "rendu_convoi.png"), S.PX_PER_CASE_1X * 1.6, ss=2,
                    W=900, H=560, center=((x0 + x1) / 2, (y0 + y1) / 2, 0))
     print("  rendus en %.0f s" % (time.time() - t))
     r = subprocess.run([sys.executable, "-I", "-B", STYLE, "mesure", os.path.join(out, "rendu_rgba.png"), "--type=rendu", "--json"],

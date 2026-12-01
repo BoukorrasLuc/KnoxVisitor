@@ -1,0 +1,352 @@
+"""Les modèles du convoi de Knox Visitor 0.2.0, faits dans Blender (design B « Le lourd », choisi par le joueur).
+
+    blender -b --factory-startup -P dev/blender/convoi.py -- tout          tout refaire (environ 1 min)
+    blender -b --factory-startup -P dev/blender/convoi.py -- tracteur      le tracteur seul (modèles, textures)
+    blender -b --factory-startup -P dev/blender/convoi.py -- remorque      la remorque seule
+    blender -b --factory-startup -P dev/blender/convoi.py -- rendus        rendus et planche (modèles déjà faits)
+    options : --vite (moins d'échantillons), --apercu (géométrie seule : triangles, boîtes, sans cuisson),
+              --cache=<dossier> (garde les passes cuites), --repeindre (repeint depuis ce cache, sans cuire),
+              --planche=<fichier.png> --prototype=<dossier> (planche avant/après, hors du dépôt : rendus.py)
+
+Pour chaque véhicule : modèle léger (le jeu) et modèle détaillé (biseaux, calandre, vitres, pochoirs, sculptures),
+dépliage des uv (Smart UV Project, îles rangées), cuisson Cycles du détaillé vers le léger (couleur, occlusion
+ambiante, arêtes, hauteur et normales, bruits, masque des zones), peinture « esprit du jeu » (convoi_commun.paint),
+export FBX (réglages du calibrage : calibrage.py, docs/convoi.md), fichier .blend dans dev/blender/.
+Écrit (media = mod/Contents/mods/KnoxVisitor/42/media) :
+  media/models_X/vehicles/KV_ArmyTractor.fbx, KV_ArmyTractorWheel.fbx, KV_ArmyTractorAxle.fbx,
+                          KV_ArmyLowboyTrailer.fbx (avec la moitié B), KV_ArmyLowboyTrailerWheel.fbx, ...Axle.fbx
+  media/textures/Vehicles/KV_ArmyTractor.png (512 x 512), _mask.png, _lights.png,
+                          KV_ArmyLowboyTrailer.png (1 024 x 512 : la remorque à gauche, la soucoupe à droite), _mask, _lights
+  dev/blender/convoi_tracteur.blend, convoi_remorque.blend, dev/blender/infos.json ; rendus : rendus.py
+  (docs/images/rendu_convoi.png, rendu_tracteur.png, dev/blender/rendus/*_rgba.png et leur note pz_style).
+"""
+import json, math, os, sys, time
+import bpy
+import numpy as np
+from mathutils import Vector
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import convoi_mesures as CM  # noqa: E402
+import convoi_commun as C  # noqa: E402
+import convoi_tracteur as TR  # noqa: E402
+import convoi_remorque as RE  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(HERE))
+MEDIA = os.path.join(ROOT, "mod", "Contents", "mods", "KnoxVisitor", "42", "media")
+MODELS = os.path.join(MEDIA, "models_X", "vehicles")
+TEXTURES = os.path.join(MEDIA, "textures", "Vehicles")
+INFOS = os.path.join(HERE, "infos.json")
+TEX = 512            # texture finale (le tracteur ; la moitié gauche de la remorque)
+BAKE = 1024          # cuisson à 2x, puis réduction (bords lissés)
+OFFSET = Vector((30.0, 0.0, 0.0))    # roues posées loin de la caisse pendant la cuisson
+
+
+def args():
+    a = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    return [x for x in a if not x.startswith("--")], {x for x in a if x.startswith("--")}
+
+
+def reset():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    for m in list(bpy.data.materials):
+        bpy.data.materials.remove(m)
+
+
+def coll(name):
+    c = bpy.data.collections.get(name) or bpy.data.collections.new(name)
+    if c.name not in bpy.context.scene.collection.children:
+        bpy.context.scene.collection.children.link(c)
+    return c
+
+
+VEH = {
+    "tracteur": dict(mod=TR, name="KV_ArmyTractor", texw=TEX, seed=7),
+    "remorque": dict(mod=RE, name="KV_ArmyLowboyTrailer", texw=2 * TEX, seed=11),
+}
+
+
+def build(key, hi, col, hb=None):
+    """Objets d'un véhicule : caisse, roue, essieu (+ pochoirs en détaillé)."""
+    V = VEH[key]; M = V["mod"]
+    out = {}
+    for part, fn in (("body", M.build_body), ("wheel", M.build_wheel), ("axle", M.build_axle)):
+        g = C.Geo(hi)
+        if part == "body" and key == "remorque":
+            fn(g, hb)
+        else:
+            fn(g)
+        out[part] = C.make_object(g, "%s_%s_%s" % (key, part, "detail" if hi else "jeu"), col, hi=hi)
+        out[part + "_tris"] = g.tris()
+    if hi:
+        g = C.Geo(True)
+        M.build_decals(g)
+        out["decals"] = C.make_object(g, "%s_pochoirs" % key, col, hi=True)
+    return out
+
+
+def halfb_object(hb, col):
+    """La moitié B : un objet à part (uv de la texture de la soucoupe, moitié droite de l'atlas de la remorque)."""
+    me = bpy.data.meshes.new("moitie_B")
+    verts, faces, uvs = [], [], []
+    for P3, U3 in hb:
+        if C.MIROIR:
+            P3, U3 = P3[::-1], U3[::-1]
+        b = len(verts)
+        verts += [C.to_mesh(p) for p in P3]
+        faces.append((b, b + 1, b + 2))
+        uvs += [(0.5 + 0.5 * u, 1.0 - v) for u, v in U3]
+    me.from_pydata(verts, [], faces)
+    me.update()
+    uvl = me.uv_layers.new(name="UVMap")
+    for i, lp in enumerate(me.loops):
+        uvl.data[i].uv = uvs[i]
+    import bmesh
+    bm = bmesh.new(); bm.from_mesh(me)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    bm.to_mesh(me); bm.free()
+    ob = bpy.data.objects.new("moitie_B", me)
+    col.objects.link(ob)
+    C.set_sharp(ob, 50.0)
+    return ob
+
+
+def wheel_places(key):
+    """(modèle, position Blender du centre) pour chaque roue physique : le modèle de la pièce, recentré."""
+    r = CM.TRACTOR_R if key == "tracteur" else CM.TRAILER_R
+    out = []
+    for wname, (x, z, model, mx) in CM.PHYS[key].items():
+        out.append((model.lower(), Vector(C.to_blender((x + mx, r, z)))))
+    return out
+
+
+def bbox_script(objs):
+    pts = []
+    for ob in objs:
+        for v in ob.data.vertices:
+            p = ob.matrix_world @ v.co
+            pts.append((-p.x, p.z, p.y))           # Blender -> script
+    return [(round(min(p[i] for p in pts), 3), round(max(p[i] for p in pts), 3)) for i in range(3)]
+
+
+def texel_density(objs, size):
+    """Densité des texels (px par case) : racine(aire uv x size² / aire 3D), sur toutes les faces."""
+    a3 = auv = 0.0
+    for ob in objs:
+        me = ob.data
+        uv = me.uv_layers.active.data
+        for p in me.polygons:
+            a3 += p.area
+            pts = [uv[i].uv for i in p.loop_indices]
+            s = 0.0
+            for i in range(len(pts)):
+                x0, y0 = pts[i]; x1, y1 = pts[(i + 1) % len(pts)]
+                s += x0 * y1 - x1 * y0
+            auv += abs(s) / 2
+    return math.sqrt(auv * size * size / a3)
+
+
+def tri_count(ob):
+    return sum(len(p.vertices) - 2 for p in ob.data.polygons)
+
+
+# ------------------------------------------------------------------ cuisson et peinture
+def bake_vehicle(key, low, high, extra_occluders, opts):
+    """Cuisson de toutes les passes vers un objet de cuisson (caisse + roue + essieu joints, roues au loin)."""
+    C.setup_cycles()
+    # objet de cuisson : copies des légers, roues décalées
+    tmp = []
+    for part, shift in (("body", Vector()), ("wheel", OFFSET), ("axle", OFFSET + Vector((0, 4.0, 0)))):
+        ob = low[part].copy(); ob.data = low[part].data.copy(); ob.location = shift
+        bpy.context.scene.collection.objects.link(ob); tmp.append(ob)
+    C.select_only(tmp)
+    bpy.ops.object.join()
+    target = bpy.context.view_layer.objects.active
+    target.name = "cible_cuisson"
+    # la cible (modèle léger) ne doit cacher ni éclairer rien : sinon elle couvre le détaillé (occlusion nulle)
+    for attr in ("visible_camera", "visible_diffuse", "visible_glossy", "visible_transmission",
+                 "visible_volume_scatter", "visible_shadow"):
+        setattr(target, attr, False)
+    # détaillés des roues décalés de même ; occluders (roues à leur place) pour l'occlusion de la caisse
+    high["wheel"].location = OFFSET
+    high["axle"].location = OFFSET + Vector((0, 4.0, 0))
+    occ = []
+    for model, pos in wheel_places(key):
+        src = high[model]
+        o = src.copy(); o.location = pos
+        bpy.context.scene.collection.objects.link(o); occ.append(o)
+    # les modèles légers d'origine sont à la même place que les détaillés : hors des rayons pendant la cuisson
+    hidden = [low[p] for p in ("body", "wheel", "axle")]
+    for o in hidden:
+        o.hide_render = True
+    for o in extra_occluders:
+        o.hide_render = False
+    for ob in (high["wheel"], high["axle"]):
+        ob["kv_plat"] = 1.0; ob["kv_h"] = 0.55
+    srcs = [high["body"], high["wheel"], high["axle"]]
+    S = 4 if "--vite" in opts else 16
+    passes = {}
+    t0 = time.time()
+    for pname, ptype, samples, use_decals in (("albedo", "EMIT", 8, True), ("ao", "AO", 32 if "--vite" in opts else 160, False),
+                                               ("edge", "EMIT", S, False), ("geo", "EMIT", 1, False), ("noise", "EMIT", 1, False),
+                                               ("mask", "EMIT", 1, False)):
+        if ptype == "EMIT":
+            C.set_pass(srcs + [high["decals"]], pname)
+        img = C.new_float_image("passe_" + pname, BAKE, BAKE)
+        sel = srcs + ([high["decals"]] if use_decals else [])
+        passes[pname] = C.bake(target, sel, ptype, img, samples)
+        print("  %s : passe %-6s cuite (%.0f s)" % (key, pname, time.time() - t0))
+    for o in occ:
+        bpy.data.objects.remove(o)
+    for o in hidden:
+        o.hide_render = False
+    high["wheel"].location = Vector(); high["axle"].location = Vector()
+    bpy.data.objects.remove(target)
+    return passes
+
+
+def finish_textures(key, passes):
+    """Peinture, masque, feux : tableaux finaux (ligne 0 = bas de l'image, comme Blender)."""
+    V = VEH[key]
+    c = C.paint(passes, seed=V["seed"])
+    c = C.down2(c)
+    c = C.grain(c, seed=V["seed"] * 101)
+    m = C.snap_mask(passes["mask"][::2, ::2])          # le masque : sans mélange (valeurs exactes)
+    lights = C.lights_from_mask(m)
+    return c, m, lights
+
+
+def assemble_trailer(c, m, lights):
+    """Remorque : 1 024 x 512, la remorque à gauche, la texture de la soucoupe (inchangée) à droite."""
+    sauc = bpy.data.images.load(RE.SAUCER_PNG)
+    sa = C.img_to_np(sauc)[..., :3] * 255.0
+    bpy.data.images.remove(sauc)
+    full = np.concatenate([c, sa], axis=1)
+    fm = np.concatenate([m, np.zeros_like(m)], axis=1)
+    fl = np.concatenate([lights, np.zeros_like(lights)], axis=1)
+    return full, fm, fl
+
+
+def viewer_material(name, png):
+    """Matière pour voir le modèle dans Blender (et les rendus) : la texture peinte, sans reflet."""
+    m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree; nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfDiffuse")
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    img = bpy.data.images.load(png, check_existing=True)
+    tex.image = img; tex.interpolation = "Linear"
+    nt.links.new(tex.outputs["Color"], bsdf.inputs["Color"])
+    nt.links.new(bsdf.outputs[0], out.inputs["Surface"])
+    return m
+
+
+# ------------------------------------------------------------------ un véhicule
+def make_vehicle(key, opts, info):
+    V = VEH[key]
+    reset()
+    t0 = time.time()
+    jeu = coll("jeu"); det = coll("detail")
+    hb = RE.half_b() if key == "remorque" else None
+    low = build(key, False, jeu, hb)
+    high = build(key, True, det, hb)
+    hbo = halfb_object(hb, jeu) if hb else None
+    lows = [low["body"], low["wheel"], low["axle"]]
+    tris = {p: tri_count(low[p]) for p in ("body", "wheel", "axle")}
+    if hbo:
+        tris["moitie_B"] = tri_count(hbo)
+    total_wheels = sum(tris["wheel" if m == "wheel" else "axle"] for m, _ in wheel_places(key))
+    body_total = tris["body"] + tris.get("moitie_B", 0)
+    I = {"triangles": dict(tris, total=body_total + total_wheels),
+         "triangles_detail": {p: tri_count(high[p]) for p in ("body", "wheel", "axle")}}
+    # boîte (caisse + moitié B) dans le repère du script, contre la fiche
+    I["boite"] = bbox_script([low["body"]] + ([hbo] if hbo else []))
+    print("  %s : triangles %s ; boîte %s" % (key, I["triangles"], I["boite"]))
+    info[key] = I
+    if "--apercu" in opts:
+        return low, high, hbo
+    # uv
+    C.unwrap(lows)
+    I["densite_px_par_case"] = round(texel_density(lows, BAKE // 2), 1)
+    # cuisson (--cache=<dossier> : garde les passes ; --repeindre : les relit au lieu de cuire)
+    occ = [hbo] if hbo else []
+    cache = next((o.split("=", 1)[1] for o in opts if o.startswith("--cache=")), None)
+    cfile = os.path.join(cache, "passes_%s.npz" % key) if cache else None
+    if cfile and "--repeindre" in opts and os.path.exists(cfile):
+        z = np.load(cfile)
+        passes = {k: z[k] for k in z.files}
+    else:
+        passes = bake_vehicle(key, low, high, occ, opts)
+        if cfile:
+            os.makedirs(cache, exist_ok=True)
+            np.savez_compressed(cfile, **passes)
+    c, m, lights = finish_textures(key, passes)
+    if key == "remorque":
+        c, m, lights = assemble_trailer(c, m, lights)
+        for ob in lows:           # uv de la remorque : moitié gauche
+            for d in ob.data.uv_layers.active.data:
+                d.uv = (d.uv[0] * 0.5, d.uv[1])
+    os.makedirs(TEXTURES, exist_ok=True); os.makedirs(MODELS, exist_ok=True)
+    base = V["name"]
+    C.save_png(c, os.path.join(TEXTURES, base + ".png"))
+    C.save_png(m, os.path.join(TEXTURES, base + "_mask.png"))
+    C.save_png(lights, os.path.join(TEXTURES, base + "_lights.png"), alpha=True)
+    I["feux_px"] = int((lights[..., 3] > 0).sum())
+    I["zones_px"] = {k: int(np.all(m == np.array(v, np.float32), axis=-1).sum()) for k, v in C.ZONES.items()}
+    # export : la caisse (avec la moitié B pour la remorque), la roue, l'essieu
+    body = low["body"]
+    if hbo:
+        C.select_only([body, hbo], active=body)
+        bpy.ops.object.join()
+        body = bpy.context.view_layer.objects.active
+    exp = {}
+    for ob, suffix in ((body, ""), (low["wheel"], "Wheel"), (low["axle"], "Axle")):
+        path = os.path.join(MODELS, base + suffix + ".fbx")
+        exp[base + suffix] = C.export_fbx(ob, path, base)
+    I["triangles_exportes"] = exp
+    # .blend : modèles du jeu avec leur texture, modèles détaillés
+    vm = viewer_material(base, os.path.join(TEXTURES, base + ".png"))
+    for ob in (body, low["wheel"], low["axle"]):
+        ob.data.materials.clear(); ob.data.materials.append(vm)
+    C.set_pass([high["body"], high["wheel"], high["axle"], high["decals"]], "albedo")
+    # aperçu : une copie liée de la roue ou de l'essieu à chaque roue physique (le jeu fait pareil)
+    ap = coll("apercu_roues")
+    for i, (model, pos) in enumerate(wheel_places(key)):
+        src = low[model]
+        o = bpy.data.objects.new("%s_roue_%d" % (key, i), src.data)
+        o.location = pos
+        ap.objects.link(o)
+    bpy.context.scene.render.engine = "CYCLES"
+    for img in [i for i in bpy.data.images if i.name.startswith("passe_")]:
+        bpy.data.images.remove(img)                   # images de cuisson : pas dans le .blend
+    for m in [m for m in bpy.data.materials if m.name == "cuisson"]:
+        bpy.data.materials.remove(m)
+    # chemins relatifs (par défaut à l'enregistrement) : le .blend s'ouvre depuis n'importe quelle copie du dépôt ;
+    # pas de copie de sauvegarde .blend1
+    bpy.context.preferences.filepaths.save_version = 0
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, "convoi_%s.blend" % key), compress=True, relative_remap=True)
+    I["duree_s"] = round(time.time() - t0)
+    print("  %s : fini en %d s" % (key, I["duree_s"]))
+    return low, high, hbo
+
+
+def main():
+    cmds, opts = args()
+    cmds = cmds or ["tout"]
+    info = json.load(open(INFOS)) if os.path.exists(INFOS) else {}
+    todo = ["tracteur", "remorque"] if "tout" in cmds else [c for c in cmds if c in VEH]
+    for key in todo:
+        make_vehicle(key, opts, info)
+    if "--apercu" not in opts:
+        json.dump(info, open(INFOS, "w"), indent=1, ensure_ascii=False)
+    if "tout" in cmds or "rendus" in cmds:
+        import rendus
+        rendus.main(opts)
+    ok = CM.controle()
+    if not ok:
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

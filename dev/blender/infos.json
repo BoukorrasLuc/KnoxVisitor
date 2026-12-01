@@ -1,0 +1,110 @@
+{
+ "tracteur": {
+  "triangles": {
+   "body": 624,
+   "wheel": 60,
+   "axle": 196,
+   "total": 1136
+  },
+  "triangles_detail": {
+   "body": 21722,
+   "wheel": 6136,
+   "axle": 17244
+  },
+  "boite": [
+   [
+    -1.08,
+    1.08
+   ],
+   [
+    0.32,
+    2.55
+   ],
+   [
+    -3.19,
+    3.328
+   ]
+  ],
+  "densite_px_par_case": 51.6,
+  "feux_px": 218,
+  "zones_px": {
+   "head_L": 39,
+   "head_R": 79,
+   "tail_L": 48,
+   "tail_R": 18,
+   "stop_L": 16,
+   "stop_R": 18,
+   "door_L": 1901,
+   "door_R": 1771,
+   "win_L": 1099,
+   "win_R": 1050,
+   "windshield": 1974,
+   "hood": 6526
+  },
+  "triangles_exportes": {
+   "KV_ArmyTractor": 624,
+   "KV_ArmyTractorWheel": 60,
+   "KV_ArmyTractorAxle": 196
+  },
+  "duree_s": 14
+ },
+ "remorque": {
+  "triangles": {
+   "body": 332,
+   "wheel": 68,
+   "axle": 128,
+   "moitie_B": 1039,
+   "total": 1763
+  },
+  "triangles_detail": {
+   "body": 5854,
+   "wheel": 9544,
+   "axle": 16392
+  },
+  "boite": [
+   [
+    -1.725,
+    1.725
+   ],
+   [
+    0.115,
+    2.656
+   ],
+   [
+    -6.535,
+    3.85
+   ]
+  ],
+  "densite_px_par_case": 67.4,
+  "feux_px": 224,
+  "zones_px": {
+   "head_L": 0,
+   "head_R": 0,
+   "tail_L": 0,
+   "tail_R": 0,
+   "stop_L": 112,
+   "stop_R": 112,
+   "door_L": 0,
+   "door_R": 0,
+   "win_L": 0,
+   "win_R": 0,
+   "windshield": 0,
+   "hood": 0
+  },
+  "triangles_exportes": {
+   "KV_ArmyLowboyTrailer": 1371,
+   "KV_ArmyLowboyTrailerWheel": 68,
+   "KV_ArmyLowboyTrailerAxle": 128
+  },
+  "duree_s": 17
+ },
+ "rendus": {
+  "pickup_vanilla_triangles": 1102,
+  "pz_style_rendu": 100,
+  "pz_style_tracteur": 100,
+  "planche": [
+   1594,
+   1187
+  ]
+ }
+}

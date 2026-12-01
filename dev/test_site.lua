@@ -3685,8 +3685,14 @@ scenario("fichiers : options, traductions FR/EN, chaînes ASCII, syntaxe Kahlua,
     -- et briques de pièces cités existent (mod ou jeu) ; une attache « trailer » de chaque côté, à 5 cases d'écart
     check(not ("Base.KV_ArmyTractor"):find("Trailer") and ("Base.KV_ArmyLowboyTrailer"):find("Trailer"), "« Trailer » dans le nom de la remorque seulement")
     local conv = readFile(MEDIA .. "/scripts/KnoxVisitor/KV_Convoy.txt"):gsub("/%*.-%*/", "")
+    -- le jeu cherche un modèle par son nom, sans l'extension : un seul fichier (.fbx, .x ou .glb) par nom
     for mesh in conv:gmatch("mesh%s*=%s*vehicles/([%w_]+)") do
-        check(readFile(MEDIA .. "/models_X/vehicles/" .. mesh .. ".x"), "modèle du convoi absent : " .. mesh)
+        local found = 0
+        for _, ext in ipairs({ ".fbx", ".x", ".glb" }) do
+            if readFile(MEDIA .. "/models_X/vehicles/" .. mesh .. ext) then found = found + 1 end
+        end
+        check(found >= 1, "modèle du convoi absent : " .. mesh)
+        check(found <= 1, "modèle du convoi en double (même nom, deux extensions) : " .. mesh)
     end
     for tex in conv:gmatch("Vehicles/([%w_]+)") do
         local mine = readFile(MEDIA .. "/textures/Vehicles/" .. tex .. ".png")

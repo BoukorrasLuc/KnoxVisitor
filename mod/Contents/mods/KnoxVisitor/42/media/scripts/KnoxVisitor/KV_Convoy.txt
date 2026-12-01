@@ -8,15 +8,19 @@
         (ScriptBucketCollection.getScript) ;
       - « Trailer » dans le nom de la remorque : sinon le jeu la tire à la corde, freinée (BaseVehicle.addPointConstraint
         et CarController.updateTrailer cherchent « Trailer » dans le nom du script) ;
-      - scale = 1.0 partout : 1 unité du script = 1 unité du .x = 1 case. Repère : +Z avant, +Y haut, +X gauche (côté
+      - scale = 1.0 partout : 1 unité du script = 1 unité du FBX = 1 case. Repère : +Z avant, +Y haut, +X gauche (côté
         conducteur), sol à y = 0 au repos, model offset = 0 (le jeu l'ajoute aussi aux roues, aux attaches et aux
         passagers : BaseVehicle.updateTransform, getAttachmentLocalPos, getPassengerLocalPos) ;
+      - modèles FBX exportés de Blender comme les véhicules vanilla : avant à -Z, gauche à -X, haut à +Y dans le
+        fichier, sans transformation d'objet ; le jeu lit le fichier par son nom, sans l'extension (calibrage sur
+        des FBX vanilla : dev/blender/calibrage.py, docs/convoi.md) ;
       - roue dessinée à offset.y + (repos - longueur de suspension) (BaseVehicle.updateTransform) : offset.y = rayon
         - 0,10 (tassement attendu), pour que la roue touche le sol du modèle ;
       - 4 roues physiques au plus (BaseVehicle : tableau de 4 WheelInfo) ; un essieu de plus se dessine avec le modèle
         « essieu entier » posé sur une roue physique, recentré par le décalage du modèle de la pièce ;
-      - shader vehicle (une seule couche d'uv, .x) ; peinture RVB opaque : pas de couleur au hasard ; forcedColor
-        (olive) pour la couleur des bosses (Veh_Damage1/2 sont reteintes avec la couleur du véhicule, vehicle.frag) ;
+      - shader vehicle (une seule couche d'uv, un seul maillage par fichier) ; peinture RVB opaque : pas de couleur au
+        hasard ; forcedColor (olive) pour la couleur des bosses (Veh_Damage1/2 sont reteintes avec la couleur du
+        véhicule, vehicle.frag) ;
       - briques de pièces et objets vanilla ; mechanicType 2 (« robuste » : NormalTire2, NormalBrake2...) ;
       - neverSpawnKey : aucune clé, on démarre aux fils (comme les camions de la 0.1.0) ;
       - attaches : « trailer » du tracteur sur la sellette (z -1,70), « trailer » de la remorque sur le pivot
@@ -25,9 +29,9 @@
         « trailerfront » du tracteur sur les crochets avant (pour être remorqué).
     Tous les chiffres de conduite sont des PREMIÈRES VALEURS à régler en jeu. Repère de taille : le pick-up
     vanilla fait 1,58 x 1,20 x 3,98 cases.
-    Les nombres de roues, d'attaches et de décalages viennent du modèle (dev/convoi/convoi_b.py) ;
-    python3 -I -B dev/convoi/faire.py --controle vérifie qu'ils disent la même chose.
-    MODÈLES PROVISOIRES (prototype Python) : ils seront refaits dans Blender avant la publication.
+    Les nombres de roues, d'attaches et de décalages viennent des mesures des modèles (dev/blender/convoi_mesures.py) ;
+    python3 -I -B dev/blender/convoi_mesures.py vérifie qu'ils disent la même chose.
+    Modèles et textures faits dans Blender 5.3 : blender -b --factory-startup -P dev/blender/convoi.py -- tout.
 */
 module Base
 {
