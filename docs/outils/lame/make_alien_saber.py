@@ -194,6 +194,96 @@ def materials(v):
     return m
 
 
+# ---------------------------------------------------------------- style « esprit du jeu » (Knox Visitor 0.1, V1)
+# Repeinte de la V1 « Goutte » pour le mod (2026-12-01), comme la soucoupe C « Sous la bâche » : alliage terne au
+# lieu de la nacre blanche, cuivre oxydé avec du vert-de-gris, verre fumé, bobine à peine visible, cristal éteint ;
+# grain par texel, marbrure, arêtes usées plus claires, dessous assombri (AO). Seule la lame allumée (une vraie
+# lumière : LightStrength dans KV_Blade.txt) reste claire : cœur blanc chaud, bords vert pâle (saturation < 35 %).
+# Mêmes 8 colonnes, dans le même ordre : le dépliage (uv) des .x ne change pas. Règles : pz-mod-docs/style-pz.md.
+def _h2(ix, iy, seed):
+    """Bruit blanc déterministe par texel (0..1)."""
+    n = (ix * 374761393 + iy * 668265263 + seed * 2147483647) & 0xFFFFFFFF
+    n = ((n ^ (n >> 13)) * 1274126177) & 0xFFFFFFFF
+    return ((n ^ (n >> 16)) & 0xFFFF) / 65535.0
+
+
+def _vnoise(x, y, seed):
+    """Bruit de valeur lissé (0..1), une cellule par unité."""
+    ix, iy = math.floor(x), math.floor(y)
+    fx, fy = x - ix, y - iy
+    fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+    a, b = _h2(ix, iy, seed), _h2(ix + 1, iy, seed)
+    c, d = _h2(ix, iy + 1, seed), _h2(ix + 1, iy + 1, seed)
+    return lerp(lerp(a, b, fx), lerp(c, d, fx), fy)
+
+
+def _fbm(x, y, seed):
+    return 0.6 * _vnoise(x, y, seed) + 0.3 * _vnoise(x * 2.1, y * 2.1, seed + 7) + 0.1 * _vnoise(x * 4.3, y * 4.3, seed + 13)
+
+
+ALU = [(0, (176, 172, 160)), (0.40, (160, 157, 147)), (0.70, (138, 135, 126)), (1, (100, 97, 91))]
+ALU_D = [(0, (112, 109, 102)), (1, (58, 56, 52))]
+CU = [(0, (150, 118, 86)), (0.50, (122, 94, 67)), (1, (82, 64, 48))]
+VERDI = (96, 114, 98)
+SOOT = (40, 37, 34)
+DIRT = (104, 88, 66)
+
+# nom : (peinture (u, v), grain en niveaux, marbrure, arêtes usées, vert-de-gris, crasse)
+STYLE_V1 = {
+    "nacre": (orient_paint(ALU), 5.0, 0.10, 0.14, 0.0, 0.22),
+    "nacre_d": (orient_paint(ALU_D), 5.0, 0.08, 0.10, 0.0, 0.20),
+    "cuivre": (orient_paint(CU), 5.0, 0.10, 0.16, 0.55, 0.15),
+    "fenetre": (window_paint(glass=(52, 60, 55), glass_edge=(30, 34, 32), coil=(108, 126, 100), coil_core=(132, 148, 120),
+                             between=(42, 50, 45), turns=5, hi=(104, 110, 104), hi_k=0.35), 3.5, 0.06, 0.0, 0.0, 0.0),
+    "lueur": (orient_paint([(0, (150, 166, 148)), (0.5, (122, 138, 124)), (1, (80, 94, 82))]), 3.5, 0.06, 0.08, 0.0, 0.0),
+    "verre": (orient_paint([(0, (138, 146, 140)), (0.45, (112, 120, 115)), (1, (70, 76, 73))]), 4.0, 0.08, 0.10, 0.0, 0.22),
+    "lame": (orient_paint([(0, (188, 200, 182)), (0.35, (170, 200, 178)), (0.70, (142, 194, 160)), (1, (112, 178, 138))]),
+             2.5, 0.03, 0.0, 0.0, 0.0),
+    "lame_b": (orient_paint([(0, (186, 196, 176)), (1, (140, 176, 146))]), 2.5, 0.03, 0.0, 0.0, 0.0),
+}
+
+
+def materials_style(v="1"):
+    """Matières de la V1 repeinte (mêmes noms et même ordre que materials("1"))."""
+    assert v == "1", "seule la V1 « Goutte » est dans le mod"
+    m = {name: STYLE_V1[name][0] for name in materials("1")}
+    assert list(m) == list(materials("1"))
+    return m
+
+
+def texture_style(b):
+    """Texture 128 x 128 de la V1 repeinte : chaque colonne peinte par materials_style, puis usée par texel."""
+    img = [[(0, 0, 0, 255)] * TEX for _ in range(TEX)]
+    for name in b.materials:
+        paint, grain, mott, edge, verdi, dirt = STYLE_V1[name]
+        ci = b.col[name]
+        x0 = ci * COLW
+        for y in range(TEX):
+            v = min(1, max(0, ((y + 0.5) / TEX - 0.02) / 0.96))
+            for x in range(COLW):
+                ul = min(1, max(0, ((x + 0.5) - 2) / 12))
+                c = paint(ul, v)
+                # marbrure lente (taches de 4 à 10 texels)
+                k = 1.0 + mott * (_fbm(x / 5.0 + ci * 3.1, y / 9.0, 31 + ci) - 0.5) * 2
+                c = mulv(c, k)
+                # arêtes : faces tournées vers le pommeau ou la pointe (bords des bagues, marches du profil)
+                if edge:
+                    e = smoothstep(0.30, 0.48, abs(ul - 0.5))
+                    c = mixc(c, mulv(c, 1.18), edge / 0.16 * 0.9 * e * (1 - 0.6 * v))
+                # vert-de-gris par plaques, surtout dans les creux (dessous)
+                if verdi:
+                    p = smoothstep(0.52, 0.78, _fbm(x / 3.0 + 11, y / 6.0, 41 + ci)) * (0.45 + 0.55 * v)
+                    c = mixc(c, VERDI, verdi * p)
+                # crasse et suie : taches sombres, plus fortes vers le dessous
+                if dirt:
+                    d = smoothstep(0.55, 0.85, _fbm(x / 4.0 + 5, y / 7.0, 53 + ci)) * (0.35 + 0.65 * v)
+                    c = mixc(c, DIRT if (ci % 2) else SOOT, dirt * d)
+                g = (_h2(x0 + x, y, 61) - 0.5) * 2 * grain
+                c = (c[0] + g, c[1] + g, c[2] + g * 0.9)
+                img[y][x0 + x] = clamp_rgb(c) + (255,)
+    return img
+
+
 # ---------------------------------------------------------------- construction du maillage
 class Builder:
     def __init__(self, mats):

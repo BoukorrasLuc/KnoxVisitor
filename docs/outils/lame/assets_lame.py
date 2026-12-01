@@ -1,19 +1,24 @@
 """Lame du Visiteur (Knox Visitor 0.1.0) : fabrique les fichiers du mod pour la lame.
 
   - modèles 3D : variante V1 « Goutte » de make_alien_saber.py (même dossier), renommée KV_Blade (éteinte)
-    et KV_BladeLit (allumée), texture commune KV_Blade.png. Géométrie identique aux fichiers choisis par le joueur
-    (sabre_v1.x, sabre_v1_lit.x, sabre_v1.png) : seuls les noms internes changent ;
-  - icône : icone_v1.png (rendue par rendus_sabres.py, dossier crash_v2/sabre du scratchpad), copiée telle quelle ;
+    et KV_BladeLit (allumée), texture commune KV_Blade.png. Géométrie et dépliage identiques aux fichiers choisis par
+    le joueur (sabre_v1.x, sabre_v1_lit.x) : seuls les noms internes changent ;
+  - texture : depuis le 2026-12-01, la V1 repeinte « dans l'esprit du jeu » (make_alien_saber.texture_style : alliage
+    terne au lieu de la nacre blanche, cuivre oxydé, verre fumé, cristal éteint, grain et usure ; seule la lame
+    allumée reste claire, vert pâle), mêmes 8 colonnes que sabre_v1.png ;
+  - icône : rendue par icone_lame.py (même dossier) depuis le modèle allumé et cette texture, en pixel art (contour
+    sombre de 1 px, alpha tout ou rien) ; elle remplace icone_v1.png de la page de choix ;
   - sons : ceux du Plasma Saber (dépôt KnoxVisitor-RaySaber, lus seulement), un peu plus aigus (x 1,12, environ deux
     demi-tons) ; les sons brefs reçoivent en plus un léger écho à l'octave (15 %), « verre et cristal » comme la
     poignée. Le bourdonnement reste pur (pas de battement : le joueur avait trouvé « bizarre » un bourdonnement qui
     ondulait) et boucle toujours sans raccord : il est ré-échantillonné en cercle.
 
-Usage (Python standard seulement) :
-  python3 -I -B docs/outils/lame/assets_lame.py <dossier media/sound du Plasma Saber> <icone_v1.png> [dossier media]
-Le dossier media par défaut est mod/Contents/mods/KnoxVisitor/42/media (lancer depuis la racine du dépôt).
+Usage (Python standard seulement, depuis la racine du dépôt) :
+  python3 -I -B docs/outils/lame/assets_lame.py <dossier media/sound du Plasma Saber> [dossier media]   tout
+  python3 -I -B docs/outils/lame/assets_lame.py --visuels [dossier media]     modèles, texture et icône seulement
+Le dossier media par défaut est mod/Contents/mods/KnoxVisitor/42/media. Les fichiers sont refaits octet pour octet.
 """
-import importlib.util, math, os, shutil, struct, sys, wave
+import importlib.util, math, os, struct, sys, wave
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PITCH = 1.12            # tous les sons un peu plus aigus
@@ -56,8 +61,13 @@ def models(media):
         b.write_x(os.path.join(out_x, name + ".x"), bl.V, bl.F, N, UV, name, "KV_Blade")
         print(f"{name}.x : {len(bl.V)} sommets, {len(bl.F)} triangles, sortie de la lame y = {emit:.3f}")
         last = bl
-    b.write_png(os.path.join(out_t, "KV_Blade.png"), b.texture(last))
-    print("KV_Blade.png : texture 128 x 128")
+    b.write_png(os.path.join(out_t, "KV_Blade.png"), b.texture_style(last))
+    print("KV_Blade.png : texture 128 x 128 (style du jeu)")
+    spec = importlib.util.spec_from_file_location("icone_lame", os.path.join(HERE, "icone_lame.py"))
+    ic = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ic)
+    b.write_png(os.path.join(media, "textures", "Item_KV_VisitorBlade.png"), ic.icon(b))
+    print("Item_KV_VisitorBlade.png : icône 32 x 32")
 
 
 def read_wav(path):
@@ -125,14 +135,15 @@ def sounds(src, media):
 
 
 def main():
-    if len(sys.argv) < 3:
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    visuels = "--visuels" in sys.argv[1:]
+    if not visuels and not args:
         sys.exit(__doc__)
-    src, icon = sys.argv[1], sys.argv[2]
-    media = sys.argv[3] if len(sys.argv) > 3 else os.path.join("mod", "Contents", "mods", "KnoxVisitor", "42", "media")
+    src = None if visuels else args.pop(0)
+    media = args[0] if args else os.path.join("mod", "Contents", "mods", "KnoxVisitor", "42", "media")
     models(media)
-    shutil.copyfile(icon, os.path.join(media, "textures", "Item_KV_VisitorBlade.png"))
-    print("Item_KV_VisitorBlade.png : icône 32 x 32")
-    sounds(src, media)
+    if src:
+        sounds(src, media)
 
 
 if __name__ == "__main__":
