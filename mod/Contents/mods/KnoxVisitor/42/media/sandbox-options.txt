@@ -32,8 +32,8 @@ option KnoxVisitor.VisitorRayRechargeMinutes {
     page = KnoxVisitor, translation = KnoxVisitor_VisitorRayRechargeMinutes,
     type = integer, min = 5, max = 240, default = 20,
 }
-/* Chance (en %) qu'un zombie tué par le Rayon du Visiteur tombe avec l'effet de désintégration (éclair et
-   crépitement plus longs). Un tir qui porte tue toujours ; les zombies tués par le rayon deviennent squelettes. */
+/* Chance (en %) qu'un zombie tué par le Rayon du Visiteur tombe avec l'effet de désintégration (même
+   crépitement, éclair plus long). Un tir qui porte tue toujours ; les zombies tués par le rayon deviennent squelettes. */
 option KnoxVisitor.RayDisintegrateChance {
     page = KnoxVisitor, translation = KnoxVisitor_RayDisintegrateChance,
     type = integer, min = 0, max = 100, default = 10,

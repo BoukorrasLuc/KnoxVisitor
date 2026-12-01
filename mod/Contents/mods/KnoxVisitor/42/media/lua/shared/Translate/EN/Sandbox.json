@@ -14,7 +14,7 @@
     "Sandbox_KnoxVisitor_VisitorRayRechargeMinutes": "Visitor's Ray recharge (minutes)",
     "Sandbox_KnoxVisitor_VisitorRayRechargeMinutes_tooltip": "In-game minutes for one charge to come back into the Visitor's Ray (6 charges at most). Default 20 game minutes: about 1 to 2 real minutes with the usual day length.",
     "Sandbox_KnoxVisitor_RayDisintegrateChance": "Ray disintegration chance (%%)",
-    "Sandbox_KnoxVisitor_RayDisintegrateChance_tooltip": "Chance that a zombie killed by the Visitor's Ray falls with the disintegration effect (longer flash and crackle). A shot that lands always kills, and the zombie turns into a skeleton.",
+    "Sandbox_KnoxVisitor_RayDisintegrateChance_tooltip": "Chance that a zombie killed by the Visitor's Ray falls with the disintegration effect (same crackle, longer flash). A shot that lands always kills, and the zombie turns into a skeleton.",
     "Sandbox_KnoxVisitor_LoreLoot": "Story papers in loot",
     "Sandbox_KnoxVisitor_LoreLoot_tooltip": "Multiplies how often the story papers are found: 1954 TV listings, pawn ticket, Army memo and report, miniature logbook. Does not change the crate at the crash site. 0 = never, 1 = normal.",
     "Sandbox_KnoxVisitor_BladeOneHitKill": "Visitor's Blade: one lit hit kills a zombie",

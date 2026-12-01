@@ -2,8 +2,8 @@
 --
 -- 1. Un tir du rayon qui porte tue le zombie, quelle que soit sa santé et l'endroit touché.
 -- 2. Un zombie tué par le rayon devient un squelette (son cadavre reste squelette).
--- 3. Option « Chance de désintégration » (10 % par défaut) : le zombie tombe avec un éclair et un crépitement plus
---    longs (seulement un effet visuel : il serait mort de toute façon).
+-- 3. Option « Chance de désintégration » (10 % par défaut) : le zombie tombe avec le même crépitement et un éclair
+--    plus long (380 ms au lieu de 220, KV_ClientFX.lua) : seulement un effet visuel, il serait mort de toute façon.
 --
 -- Comment le tir tue : augmenter les dégâts ne suffirait pas. Un zombie a jusqu'à 3,8 de santé
 -- (IsoZombie.resetForReuse), et le jeu multiplie les dégâts de toute arme à feu par 0,05 dans un bras ou une jambe

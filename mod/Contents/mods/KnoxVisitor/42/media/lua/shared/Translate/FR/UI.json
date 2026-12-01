@@ -6,5 +6,5 @@
     "UI_KV_BladeKey": "Allumer / éteindre la lame",
     "UI_KV_BladeKey_tooltip": "Allume ou éteint la Lame du Visiteur tenue en main.",
     "UI_KV_BladeHumVolume": "Volume du bourdonnement de la lame",
-    "UI_KV_BladeHumVolume_tooltip": "Bruit de fond de la lame allumée. 100 = normal, 0 = coupé. Ne change que ce que vous entendez, pas les autres joueurs."
+    "UI_KV_BladeHumVolume_tooltip": "Bruit de fond de votre lame allumée. 100 = normal, 0 = coupé. Ne change que le bourdonnement de votre propre lame ; à 0, personne ne l'entend."
 }
