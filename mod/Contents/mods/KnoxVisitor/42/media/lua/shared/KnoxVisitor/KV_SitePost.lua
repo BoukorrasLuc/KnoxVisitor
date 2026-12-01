@@ -5,6 +5,8 @@
 -- route existante gêne (étude : seulement à A).
 --   clear = { u0, v0, u1, v1 } : rectangles nettoyés ; floors.<sorte> = { u1, v1, ... } ;
 --   objects = { kind, u, v, w, h, facing } ; fences = { sorte, u, v, côté } (N = bord nord, W = bord ouest) ;
+--   walls = { famille, u, v, côté } (murets de sacs, comme fences) ; signs = { u, v, côté, sorte } (panneaux accrochés au
+--   grillage, P.SIGNS de KV_SitePlan.lua) ;
 --   la baraque radio (kind = "hut") : walls = famille de ses murs dans P.EDGES (« canvas » : panneaux militaires olive de
 --   la grande tente du jeu, version B choisie par le joueur le 01/12/2026), roof = tuile de sol de son toit plat, posée
 --   à z = 1 sur ses cases intérieures (KV_SitePlan.lua, unité « roof ») ;
@@ -18,13 +20,18 @@
 --   Pas à l'est pour le camion : il fait 5 cases de large (morceaux de la moitié B qui dépassent) et le bord ouest de la
 --   colonne u = 7 (grillage, portail) appartient, une fois tourné, à la case u = 6 (P.rotEdge) : le grillage et le
 --   portail y auraient été supprimés.
+-- 0.1.2 (finition du camp, version B) : sacs, panneaux posés seuls, blocs de béton et cônes retirés ; murets de sacs
+--   derrière le grillage de part et d'autre du portail ; panneaux sur le grillage ; barrage du bout de la piste en
+--   gabions et fûts (rien devant le pare-chocs du camion) ; radio SUR la table de la baraque ; projecteur (27, 46)
+--   descendu du grillage en (25, 45) ; désordre ; 2 colonnes de plus nettoyées à l'ouest du camion (clear[2], u = -8 au
+--   lieu de -6 : il touchait les hautes herbes). Le camion et sa place ne changent pas.
 
 KnoxVisitor = KnoxVisitor or {}
 KnoxVisitor.Site = KnoxVisitor.Site or {}
 
 KnoxVisitor.Site.POST = {
     name = "listening_post", zombies = 60,
-    clear = { { 4, 26, 29, 47 }, { -6, 26, 3, 47 } },
+    clear = { { 4, 26, 29, 47 }, { -8, 26, 3, 47 } },
     floors = {
         ruts = { 8,36,8,37,9,36,9,37,10,36,10,37,11,36,11,37,12,36,12,37,13,36,13,37,14,36,14,37,15,36,15,37,16,36,16,37,17,36,17,37 },
         road = { 2,38,2,39,2,40,2,41,2,42,2,43,2,44,3,38,3,39,3,40,3,41,3,42,3,43,3,44,4,38,4,39,4,40,4,41,4,42,4,43,4,44,5,38,5,39,5,40,5,41,5,42,5,43,5,44 },
@@ -34,7 +41,7 @@ KnoxVisitor.Site.POST = {
     objects = {
         { kind = "hut", u = 9, v = 29, w = 5, h = 5, facing = "S", walls = "canvas", roof = "industry_trucks_01_38" },
         { kind = "table", u = 10, v = 30, w = 1, h = 3, facing = "E" },
-        { kind = "radio", u = 11, v = 31, w = 1, h = 1, facing = "" },
+        { kind = "radio", u = 10, v = 31, w = 1, h = 1, facing = "", onTable = true },
         { kind = "locker", u = 13, v = 30, w = 1, h = 1, facing = "W" },
         { kind = "loot", u = 12, v = 32, w = 1, h = 1, facing = "", role = "J07" },
         { kind = "dish", u = 22, v = 28, w = 1, h = 1, facing = "S" },
@@ -57,21 +64,31 @@ KnoxVisitor.Site.POST = {
         { kind = "crate", u = 26, v = 45, w = 1, h = 1, facing = "" },
         { kind = "crate", u = 27, v = 45, w = 1, h = 1, facing = "" },
         { kind = "locker", u = 27, v = 41, w = 1, h = 1, facing = "W" },
-        { kind = "sandbag", u = 8, v = 35, w = 1, h = 1, facing = "N" },
-        { kind = "sandbag", u = 8, v = 38, w = 1, h = 1, facing = "S" },
         { kind = "flood", u = 8, v = 28, w = 1, h = 1, facing = "E" },
         { kind = "flood", u = 27, v = 28, w = 1, h = 1, facing = "W" },
         { kind = "flood", u = 8, v = 45, w = 1, h = 1, facing = "N" },
-        { kind = "flood", u = 27, v = 46, w = 1, h = 1, facing = "N" },
+        { kind = "flood", u = 25, v = 45, w = 1, h = 1, facing = "N" },
         { kind = "truck_camo", u = 3, v = 39, w = 2, h = 5, facing = "S", script = "Base.KV_PickUpTruckCamo" },
-        { kind = "barrier", u = -4, v = 46, w = 2, h = 1, facing = "" },
-        { kind = "barrier", u = 3, v = 46, w = 2, h = 1, facing = "" },
-        { kind = "sign", u = -5, v = 46, w = 1, h = 1, facing = "" },
-        { kind = "sign", u = 5, v = 46, w = 1, h = 1, facing = "" },
-        { kind = "cone", u = 2, v = 45, w = 1, h = 1, facing = "" },
-        { kind = "cone", u = -2, v = 45, w = 1, h = 1, facing = "" },
         { kind = "crate", u = 5, v = 39, w = 1, h = 1, facing = "", role = "fallen" },
         { kind = "crate", u = 5, v = 40, w = 1, h = 1, facing = "" },
+        { kind = "hesco", u = 2, v = 46, w = 1, h = 1, facing = "" },
+        { kind = "hesco", u = 3, v = 46, w = 1, h = 1, facing = "" },
+        { kind = "hesco", u = 4, v = 46, w = 1, h = 1, facing = "" },
+        { kind = "drum", u = 2, v = 44, w = 1, h = 1, facing = "" },
+        { kind = "drum", u = 2, v = 42, w = 1, h = 1, facing = "" },
+        { kind = "trash", u = 15, v = 35, w = 1, h = 1, facing = "" },
+        { kind = "box", u = 20, v = 34, w = 1, h = 1, facing = "" },
+        { kind = "trashbag", u = 26, v = 43, w = 1, h = 1, facing = "" },
+        { kind = "pallet", u = 25, v = 44, w = 1, h = 1, facing = "" },
+        { kind = "trash", u = 9, v = 38, w = 1, h = 1, facing = "" },
+        { kind = "tires", u = 23, v = 37, w = 1, h = 1, facing = "" },
+        { kind = "trash", u = 16, v = 41, w = 1, h = 1, facing = "" },
+    },
+    walls = {   -- murets de sacs : { famille, u, v, côté }, comme fences
+        {"sandbag",8,33,"W"}, {"sandbag",8,34,"W"}, {"sandbag",8,35,"W"}, {"sandbag",8,38,"W"}, {"sandbag",8,39,"W"}, {"sandbag",8,40,"W"},
+    },
+    signs = {   -- panneaux accrochés au grillage : { u, v, côté, sorte }
+        {7,31,"W","restricted"}, {7,41,"W","army"}, {18,47,"N","warning"},
     },
     fences = {
         {"fence_cl",7,27,"N"}, {"fence_cl",7,47,"N"}, {"fence_cl",8,27,"N"}, {"fence_cl",8,47,"N"}, {"fence_cl",9,27,"N"}, {"fence_cl",9,47,"N"}, {"fence_cl",10,27,"N"}, {"fence_cl",10,47,"N"},

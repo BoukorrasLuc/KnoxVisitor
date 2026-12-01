@@ -582,7 +582,14 @@ function S.processSquare(sq, op)
         return true
     end
     if op.objs then
-        for _, def in ipairs(op.objs) do place(sq, def) end
+        -- trois passes : les bords (clôtures, murets, murs), puis les objets, puis les panneaux accrochés aux bords :
+        -- l'ordre des tuiles d'une case de la carte du jeu (Louisville, 12504,4238 : grillage puis gabion)
+        for pass = 1, 3 do
+            for _, def in ipairs(op.objs) do
+                local which = (def.edge and 1) or (def.sign and 3) or 2
+                if which == pass then place(sq, def) end
+            end
+        end
     end
     if op.saucer and KV.Saucer and type(KV.Saucer.placeOne) == "function" then
         for _, g in ipairs(op.saucer) do

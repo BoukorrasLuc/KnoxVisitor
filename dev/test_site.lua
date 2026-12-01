@@ -103,7 +103,9 @@ end
 ---------------------------------------------------------------------------------------------------
 -- Données vérifiées du jeu (si le jeu est installé) : noms de tuiles, objets vanilla, symboles de la carte.
 local GAME_TILES, GAME_ITEMS, MAP_SYMBOLS, GAME_OUTFITS, GAME_VEHICLES = nil, nil, nil, nil, nil
--- propriétés des tuiles qui comptent pour le site (0.1.2) : sol plein, côté d'un fondu, pilier de mur
+-- propriétés des tuiles qui comptent pour le site (0.1.2) : sol plein, côté d'un fondu, pilier de mur ; finition du
+-- camp : bords (WallN, WallWTrans, HoppableN...), coins, poteaux, panneaux (Facing, MoveType), gabions. Valeur de la
+-- propriété (ou "" si vide).
 local TILE_PROPS = {}
 do
     local tdir = GAME .. "/tile_definitions/"
@@ -118,9 +120,11 @@ do
             for n in s:gmatch("//%s*([%w_]+)%s*\n%s*tile") do names[n] = true end
             for n, body in s:gmatch("//%s*([%w_]+)%s*\n%s*tile%s*(%b{})") do
                 if n:find("^floors_burnt_01_") or n:find("^blends_natural_01_") or n:find("^industry_") or
-                    n:find("^location_military_tent_01_") or n:find("^overlay_grime_floor_01_") then
+                    n:find("^location_military_tent_01_") or n:find("^overlay_grime_floor_01_") or n:find("^fencing_") or
+                    n:find("^carpentry_02_") or n:find("^fixtures_bathroom_02_") or n:find("^fixtures_doors_fences_01_") or
+                    n:find("^location_military_generic_01_") or n:find("^walls_burnt_01_") then
                     local pr = TILE_PROPS[n] or {}    -- le correctif (patch) complète la tuile, comme le jeu
-                    for k in body:gmatch("\n%s*([%w_]+)%s*=") do pr[k] = true end
+                    for k, val in body:gmatch("\n%s*([%w_]+)%s*=[ \t]*([^\n]*)") do pr[k] = val:gsub("%s+$", "") end
                     TILE_PROPS[n] = pr
                 end
             end
@@ -269,11 +273,11 @@ local function newId() NEXT_ID = NEXT_ID + 1; return NEXT_ID end
 -- La tente (camping_04_96 à _103) n'en a qu'un, sur _100 ; chaque case des abris en bâche a le sien (« shelter »).
 local SPRITE_CONTAINER = {
     location_military_generic_01_0 = "militarycrate", location_military_generic_01_1 = "militarycrate",
+    location_military_generic_01_8 = "militarycrate", location_military_generic_01_9 = "militarycrate",   -- grises (0.1.2)
     camping_04_100 = "tent", camping_04_119 = "tent", camping_04_4 = "tent", camping_04_23 = "tent",
     location_military_generic_01_22 = "militarylocker", location_military_generic_01_23 = "militarylocker",
     location_military_generic_01_30 = "militarylocker", location_military_generic_01_31 = "militarylocker",
-    location_restaurant_generic_01_16 = "restaurantdisplay", location_restaurant_generic_01_17 = "restaurantdisplay",
-    location_restaurant_generic_01_18 = "restaurantdisplay", location_restaurant_generic_01_19 = "restaurantdisplay",
+    trashcontainers_01_24 = "smallbox", trashcontainers_01_26 = "smallbox", trashcontainers_01_27 = "smallbox",   -- cartons
     camping_03_8 = "shelter", camping_03_9 = "shelter", camping_03_14 = "shelter", camping_03_15 = "shelter",
 }
 
@@ -912,8 +916,11 @@ function Process:makeEnv()
         check(GAME_TILES == nil or GAME_TILES[sprite], "tuile inconnue du jeu : " .. tostring(sprite))
         local o = newObject(p, sq, sprite)
         o._name = name
-        if sprite:find("^location_military_generic_01_") or sprite:find("^camping_04_") or
-            sprite:find("^fencing_01_9") or sprite == "boulders_0" then o._solid = true end
+        -- solid / solidtrans (tile_definitions) : caisses, fûts, casiers (pas les panneaux muraux 16-29), tentes,
+        -- gabions fencing_01_96-103, tables ; un bord (grillage, murets) ne rend pas la case occupée
+        local mil = tonumber(sprite:match("^location_military_generic_01_(%d+)$") or "")
+        if (mil and (mil < 16 or mil > 29)) or sprite:find("^camping_04_") or sprite:find("^fencing_01_9[6-9]$") or
+            sprite:find("^fencing_01_10[0-3]$") or sprite:find("^furniture_tables_high_") or sprite == "boulders_0" then o._solid = true end
         return o
     end }
     env.addZombiesInOutfit = function(x, y, z, n, outfit, female)
@@ -1405,7 +1412,7 @@ local function attachSides(name)
 end
 local NB4 = { N = { 0, -1 }, W = { -1, 0 }, E = { 1, 0 }, S = { 0, 1 } }
 local CRATER_MAT = { halo = 0, clay = 1, dirt = 2, burnt = 3 }
-local STRONG_FLOOR = { road = true, berm = true, helipad = true, interior = true, skid = true }
+local STRONG_FLOOR = { road = true, berm = true, ruts = true, helipad = true, interior = true, skid = true }
 local function floorKind(plan, x, y)
     local op = plan.squares[x .. "," .. y]
     return op and op.floor and op.floor.kind
@@ -1449,8 +1456,10 @@ local function checkPlanFloors(plan, tag)
                     if f.kind == "halo" then n.haloBlobs = n.haloBlobs + 1 end
                 end
                 if o == "industry_01_38" then n.grate = n.grate + 1 end
-                for _, m in ipairs({ 27, 32, 33, 40, 41, 42, 44 }) do
-                    if o == "overlay_grime_floor_01_" .. m then n.mud = n.mud + 1 end
+                for _, m in ipairs({ 27, 32, 33, 40, 41, 42, 44 }) do   -- boue de l'aire (celle des ornières à part)
+                    if o == "overlay_grime_floor_01_" .. m then
+                        if f.kind == "ruts" then n.rutsMud = (n.rutsMud or 0) + 1 else n.mud = n.mud + 1 end
+                    end
                 end
             end
             if (f.kind == "clay" or f.kind == "dirt") and #f.grass > 0 then n.craterGrass = n.craterGrass + 1 end
@@ -1466,8 +1475,8 @@ local function checkPlanFloors(plan, tag)
             if o.sprite:find("^d_generic_1_") then
                 n.decor = n.decor + 1
                 check(not op.reserved, tag .. " : décor du cratère sur une case réservée")
-                for _, o2 in ipairs(op.objs) do   -- seul un bord (barbelés) peut partager sa case
-                    check(o2 == o or o2.sprite:find("^fencing_01_2[01]$"), tag .. " : décor du cratère sur un objet du plan " .. o2.sprite)
+                for _, o2 in ipairs(op.objs) do   -- seul un bord (clôture, poteau) ou un panneau peut partager sa case
+                    check(o2 == o or o2.edge or o2.sign, tag .. " : décor du cratère sur un objet du plan " .. o2.sprite)
                 end
                 check(not STRONG_FLOOR[floorKind(plan, op.x, op.y)], tag .. " : décor sur la piste, l'aire ou le poste")
             end
@@ -1570,7 +1579,7 @@ scenario("plan : 9 endroits x 3 tailles, rotation, sols sans damier, piste, rés
                 if op.reserved then
                     check(not op.zombies, tag .. " : zombie sur une case réservée")
                     if op.reserved ~= "saucer" then
-                        for _, o in ipairs(op.objs or {}) do check(o.sprite:find("^fencing_01_2"), tag .. " : objet sur une case réservée " .. o.sprite) end
+                        for _, o in ipairs(op.objs or {}) do check(o.edge or o.sign, tag .. " : objet sur une case réservée " .. o.sprite) end
                     end
                 end
                 for _, o in ipairs(op.objs or {}) do
@@ -1626,14 +1635,15 @@ scenario("plan : 9 endroits x 3 tailles, rotation, sols sans damier, piste, rés
             end
             -- même plan si on le refait (même machine) : rien d'aléatoire
             if spot.id == "I" then check(planText(plan) == planText(P.build(spot.id, size, want, {})), tag .. " : plan refait différent") end
-            -- barbelés : pas deux fois le même bord
-            local seen = {}
+            -- bords : pas deux fois le même bord d'une case (N, W ; un coin compte pour les deux), un poteau au plus
             for k2, op in pairs(plan.squares) do
                 local c = {}
                 for _, o in ipairs(op.objs or {}) do
-                    if o.sprite:find("^fencing_01_2") then
-                        check(not c[o.sprite], tag .. " : barbelé en double")
-                        c[o.sprite] = true
+                    if o.edge then
+                        for sd in ((o.edge == "NW") and "NW" or o.edge):gmatch(".") do
+                            check(not c[sd], tag .. " : bord en double en " .. k2 .. " (" .. o.sprite .. ")")
+                            c[sd] = true
+                        end
                     end
                 end
             end
@@ -2833,6 +2843,26 @@ local function checkFullL(proc, plan, tag)
     check(#pp == n2 and twice2 == 0 and halfB > 0, tag .. " : camion et moitié B (" .. #pp .. "/" .. n2 .. ", B " .. halfB .. ")")
     check(S.stats.props == n2 and S.stats.saucer == wantN, tag .. " : chaque morceau posé par un seul appel (" ..
         tostring(S.stats.props) .. "/" .. n2 .. ", " .. tostring(S.stats.saucer) .. "/" .. wantN .. ")")
+    -- finition (0.1.2) : sur une case, le serveur pose les bords d'abord, puis les objets, puis les panneaux (ordre des
+    -- tuiles de la carte du jeu : grillage puis gabion, Louisville 12504,4238)
+    local ordered = 0
+    for k, op in pairs(plan.squares) do
+        if op.objs and #op.objs > 1 then
+            local rank = {}
+            for _, o in ipairs(op.objs) do rank[o.sprite] = math.max(rank[o.sprite] or 0, (o.edge and 1) or (o.sign and 3) or 2) end
+            local sqo = proc.world.squares[k .. ",0"]
+            local last = 0
+            for _, o in ipairs(sqo and sqo._objects or {}) do
+                local r = o._md.KV_site and rank[o._sprite._name]
+                if r then
+                    check(r >= last, tag .. " : " .. o._sprite._name .. " posé après un objet qu'il devrait précéder en " .. k)
+                    last = r
+                end
+            end
+            ordered = ordered + 1
+        end
+    end
+    check(ordered > 20, tag .. " : cases à plusieurs objets (" .. ordered .. ")")
     -- la tuile appliances_misc_01_1 est réservée au générateur de Ray Generator : jamais posée par Knox Visitor
     for _, sq in pairs(proc.world.squares) do
         for _, o in ipairs(sq._objects) do
@@ -3384,17 +3414,22 @@ scenario("piste libre (revue M-6) : 3 cases pour les véhicules, 9 endroits, en 
                         end
                     end
                 end
-                local objs, fence, gate = 0, 0, 0
+                -- objets (hors bords et panneaux), bords comptés par côté (un coin = 2 : selon la rotation, deux bords
+                -- d'une case deviennent un coin), panneaux ; les poteaux seuls dépendent de la rotation (règle des points)
+                local objs, fence, gate, signs = 0, 0, 0, 0
                 for _, op in pairs(plan.squares) do
                     for _, o in ipairs(op.objs or {}) do
-                        if not o.sprite:find("^d_generic_1_") then objs = objs + 1 end   -- décor du cratère : selon l'endroit
-                        if o.sprite:find("^fencing_01_") then fence = fence + 1 end
+                        if o.edge then
+                            if o.edge ~= "P" then fence = fence + #o.edge end
+                        elseif o.sign then signs = signs + 1
+                        elseif not o.sprite:find("^d_generic_1_") then objs = objs + 1 end   -- décor du cratère : selon l'endroit
                         if o.sprite:find("^fixtures_doors_fences_01_") then gate = gate + 1 end
                     end
                 end
-                ref = ref or { objs = objs, fence = fence }
-                check(gate == 2 and fence == ref.fence and objs == ref.objs,
-                    tag .. " : grillage, portail et objets au complet (" .. objs .. "/" .. ref.objs .. ", grillage " .. fence .. ", portail " .. gate .. ")")
+                ref = ref or { objs = objs, fence = fence, signs = signs }
+                check(gate == 2 and fence == ref.fence and objs == ref.objs and signs == ref.signs,
+                    tag .. " : bords, portail, panneaux et objets au complet (" .. objs .. "/" .. ref.objs .. ", bords " .. fence ..
+                    "/" .. ref.fence .. ", panneaux " .. signs .. "/" .. ref.signs .. ", portail " .. gate .. ")")
                 if convoy == "props" then
                     check(plan.truck == "props" and plan.convoy and plan.convoy.squares > 60, tag .. " : camion posé")
                 end
@@ -3404,6 +3439,453 @@ scenario("piste libre (revue M-6) : 3 cases pour les véhicules, 9 endroits, en 
     end
     ok("piste libre : 3 cases sans rien dessus de la route à l'entrée, " .. combos .. " plans L (9 endroits, miroir ou non, " ..
         "camion en accessoire, en véhicules ou moitié B au sol) ; grillage, portail et objets au complet")
+end)
+
+---------------------------------------------------------------------------------------------------
+-- Finition du camp (0.1.2) : version B « Grillage de Louisville » choisie par le joueur le 01/12/2026, ses 14
+-- corrections (C1 à C14 de l'étude finition/R_finition.md) et la demande du joueur, qui passe avant : l'entrée est une
+-- porte de chantier grande ouverte (battants rabattus le long de la clôture), un couloir libre d'au moins 5 cases va de
+-- la piste au cratère, avec des ornières de terre ; rien dedans (ni chicane, ni nid, ni gabion, ni cône, ni panneau).
+local FENCE_FAM = { heras = true, wire = true, fence_cl = true, fence_cl_burnt = true, gate_cl = true, sandbag = true }
+local CROSS_FAM = { heras = true, wire = true }          -- clôtures qui ne passent jamais sous un grand objet (C12)
+local DESORDRE = { "^trash_01_", "^trashcontainers_01_2[467]$", "^construction_01_5$", "^location_military_knox_01_0$",
+                   "^location_business_machinery_01_4[08]$" }
+local function anyMatch(s, list) for _, pt in ipairs(list) do if s:find(pt) then return true end end return false end
+-- case du monde -> repère local du plan (inverse de P.rot)
+local function toLocal(plan, x, y)
+    local dx, dy = x - plan.x, y - plan.y
+    if plan.side == "N" then return -dx, -dy elseif plan.side == "E" then return -dy, dx elseif plan.side == "W" then return dy, -dx end
+    return dx, dy
+end
+-- la famille du bord entre deux cases voisines du monde (N : case du sud ; W : case de l'est)
+local function edgeBetween(plan, x1, y1, x2, y2)
+    local x, y, sd = math.max(x1, x2), math.max(y1, y2), (x1 == x2) and "N" or "W"
+    local op = plan.squares[x .. "," .. y]
+    return op and op.edges and op.edges[sd]
+end
+local function localEdge(plan, u1, v1, u2, v2)
+    local x1, y1 = plan.world(u1, v1)
+    local x2, y2 = plan.world(u2, v2)
+    return edgeBetween(plan, x1, y1, x2, y2)
+end
+local function what(op, unit)
+    if not op then return "case absente" end
+    return tostring(op.objs and op.objs[1].sprite or op.reserved or op.props and "camion" or op.saucer and "soucoupe" or unit)
+end
+
+-- Tous les contrôles d'un plan. st : cumuls (largeurs, zombies, poteaux...). natural : endroit et côté d'origine (la
+-- piste du monde arrive au bout du couloir).
+local function finitionChecks(P, Site, plan, tag, st, natural)
+    local layout = Site.LAYOUTS[plan.size]
+    local c, cor, sq = layout.cordon, layout.corridor, plan.squares
+    local unitOf = {}
+    for _, un in ipairs(plan.units) do for _, k in ipairs(un.keys) do unitOf[k] = un.kind end end
+    local function L(u, v) local x, y = plan.world(u, v); return sq[x .. "," .. y], x .. "," .. y end
+    -- 1. le couloir : de la piste au cratère, au moins 5 cases, rien dessus, en ornières de terre
+    check(cor and cor[3] - cor[1] + 1 >= 5 and cor[4] == c + 2 and cor[1] + cor[3] == 0, tag .. " : couloir de 5 cases, dans l'axe, jusqu'à la piste")
+    for v = cor[2], cor[4] do
+        for u = cor[1], cor[3] do
+            local op, k = L(u, v)
+            check(op and op.clear and not op.objs and not op.reserved and not op.props and not op.saucer and not unitOf[k],
+                tag .. " : couloir encombré en (" .. u .. "," .. v .. ") : " .. what(op, unitOf[k]))
+            check(op.floor and op.floor.kind == "ruts" and op.floor.base, tag .. " : couloir sans ornières en (" .. u .. "," .. v .. ")")
+        end
+    end
+    -- aucune clôture en travers ni le long, ni aux deux bouts (cratère, piste) ; la piste devant l'entrée : ni objet
+    -- ni clôture (plus de chicane)
+    for v = cor[2] - 1, cor[4] do
+        for u = cor[1], cor[3] do
+            local e = localEdge(plan, u, v, u, v + 1)
+            check(not e, tag .. " : " .. tostring(e) .. " en travers du couloir en (" .. u .. "," .. v .. ")")
+            if u < cor[3] and v >= cor[2] then
+                e = localEdge(plan, u, v, u + 1, v)
+                check(not e, tag .. " : " .. tostring(e) .. " dans le couloir en (" .. u .. "," .. v .. ")")
+            end
+        end
+    end
+    for v = cor[4] + 1, c + 10 do
+        for u = -1, 1 do
+            local op, k = L(u, v)
+            check(op and not op.objs and not op.reserved and not unitOf[k], tag .. " : piste bouchée devant l'entrée en (" .. u .. "," .. v .. ") : " .. what(op, unitOf[k]))
+            check(not localEdge(plan, u, v - 1, u, v) and (u == 1 or not localEdge(plan, u, v, u + 1, v)),
+                tag .. " : clôture en travers de la piste (chicane) en (" .. u .. "," .. v .. ")")
+        end
+    end
+    -- largeur libre obtenue (sur tout le couloir, symétrique autour de l'axe de la piste)
+    local function freeCol(u)
+        for v = cor[2], cor[4] do
+            local op, k = L(u, v)
+            if not op or op.objs or op.reserved or op.props or op.saucer or unitOf[k] then return false end
+        end
+        return true
+    end
+    local kk = 0
+    while kk < 8 and freeCol(-kk - 1) and freeCol(kk + 1) do kk = kk + 1 end
+    st.width = math.min(st.width or 99, 2 * kk + 1)
+    -- 2. la porte du cordon : un seul trou, dans l'axe de la piste, aussi large que le couloir ; le reste du cordon
+    -- complet (C2) ; les battants rabattus le long de la clôture, dehors
+    local lo, hi = 0, 0
+    check(not localEdge(plan, 0, c, 0, c + 1), tag .. " : porte fermée")
+    while lo > -c and not localEdge(plan, lo - 1, c, lo - 1, c + 1) do lo = lo - 1 end
+    while hi < c and not localEdge(plan, hi + 1, c, hi + 1, c + 1) do hi = hi + 1 end
+    check(lo == -hi and hi - lo + 1 >= cor[3] - cor[1] + 1, tag .. " : porte de " .. (hi - lo + 1) .. " cases, de " .. lo .. " à " .. hi)
+    st.gate = math.min(st.gate or 99, hi - lo + 1)
+    for i = -c, c do
+        check(localEdge(plan, i, -c - 1, i, -c) == "heras" and localEdge(plan, -c - 1, i, -c, i) == "heras" and
+            localEdge(plan, c, i, c + 1, i) == "heras", tag .. " : cordon troué en " .. i)
+        check((i >= lo and i <= hi) or localEdge(plan, i, c, i, c + 1) == "heras", tag .. " : cordon troué au sud en " .. i)
+    end
+    for _, u in ipairs({ lo - 3, lo - 2, lo - 1, hi + 1, hi + 2, hi + 3 }) do
+        check(localEdge(plan, u, c + 1, u, c + 2) == "heras", tag .. " : battant de la porte pas rabattu en u = " .. u)
+    end
+    if layout.walls then
+        local inner = false
+        for _, w in ipairs(layout.walls) do if w[1] == "wire" then inner = true end end
+        if inner then   -- anneau du cratère (L) : sa porte dans l'axe, au moins aussi large que le couloir (vu plus haut)
+            local a, b = 0, 0
+            while not localEdge(plan, a - 1, 11, a - 1, 12) do a = a - 1 end
+            while not localEdge(plan, b + 1, 11, b + 1, 12) do b = b + 1 end
+            check(a == -b and b - a + 1 >= cor[3] - cor[1] + 1, tag .. " : porte de l'anneau du cratère (" .. a .. ".." .. b .. ")")
+        end
+    end
+    if natural then   -- la piste du monde arrive au bout du couloir, dans son axe
+        local road = Site.ROUTES[plan.spot][plan.size].road
+        local x0, y0 = plan.world(0, c + 2)
+        check(road[#road][1] == x0 and road[#road][2] == y0, tag .. " : piste et couloir pas alignés")
+    end
+    -- 3. chaque case : C1 à C14
+    local pts, nSigns, radios, ruts, fringe = {}, 0, 0, 0, 0
+    for k, op in pairs(sq) do
+        local u, v = toLocal(plan, op.x, op.y)
+        local fenceHere, nonEdge, tableHere = false, false, false
+        for _, f in pairs(op.edges or {}) do if FENCE_FAM[f] then fenceHere = true end end
+        for _, o in ipairs(op.objs or {}) do
+            if not o.edge and not o.sign then nonEdge = true end
+            if o.sprite:find("^furniture_tables_high_") then tableHere = true end
+        end
+        if op.floor and op.floor.kind == "ruts" then
+            ruts = ruts + 1
+            if u < cor[1] or u > cor[3] then fringe = fringe + 1 end
+        end
+        for sd, f in pairs(op.edges or {}) do
+            local E = P.EDGES[f]
+            check(E ~= nil, tag .. " : famille de bord inconnue " .. tostring(f))
+            if E.post or E.postN then           -- C1 : les points des familles à poteaux
+                local function add(px, py, dir)
+                    local pk = px .. "," .. py .. ":" .. f
+                    local p = pts[pk] or { x = px, y = py, f = f, n = 0 }
+                    p.n = p.n + 1; p[dir] = true; pts[pk] = p
+                end
+                if sd == "N" then add(op.x, op.y, "h"); add(op.x + 1, op.y, "h") else add(op.x, op.y, "v"); add(op.x, op.y + 1, "v") end
+            end
+            -- C12 : une clôture ne passe jamais sous une tente ni sur la place d'un véhicule
+            if CROSS_FAM[f] then
+                local ox, oy = (sd == "W") and op.x - 1 or op.x, (sd == "N") and op.y - 1 or op.y
+                for _, other in ipairs({ op, sq[ox .. "," .. oy] }) do
+                    check(other.reserved ~= "vehicle" and other.reserved ~= "convoy", tag .. " : clôture sur la place d'un véhicule en " .. k)
+                    for _, o in ipairs(other.objs or {}) do check(not o.sprite:find("^camping_04_"), tag .. " : clôture sous une tente en " .. k) end
+                end
+            end
+        end
+        for _, o in ipairs(op.objs or {}) do
+            local spr = o.sprite
+            local num = tonumber(spr:match("_(%d+)$") or "")
+            -- C1 : bonnes tuiles par côté ; coin de grillage = fencing_01_92 ; barbelé : poteau toutes les 3 cases au plus
+            if o.edge and o.edge ~= "P" then
+                for sd in o.edge:gmatch(".") do check(op.edges[sd], tag .. " : tuile de bord sans bord noté en " .. k) end
+                local E = P.EDGES[op.edges[o.edge:sub(1, 1)]]
+                if o.edge == "NW" then check(spr == E.corner, tag .. " : coin " .. spr .. " en " .. k) end
+                if o.edge == "N" or o.edge == "W" then
+                    local okT = spr == E.postN or spr == E.postW
+                    for _, t in ipairs(E[o.edge]) do if t == spr then okT = true end end
+                    check(okT, tag .. " : tuile " .. spr .. " sur un bord " .. o.edge .. " de " .. op.edges[o.edge])
+                end
+                if op.edges.N and op.edges.N == op.edges.W and E.corner then check(o.edge == "NW", tag .. " : deux bords sans coin en " .. k) end
+                if op.edges[o.edge:sub(1, 1)] == "wire" and (spr == "fencing_01_21" or spr == "fencing_01_20") then
+                    local dx, dy = (o.edge == "N") and 1 or 0, (o.edge == "W") and 1 or 0
+                    local a, b = sq[(op.x - dx) .. "," .. (op.y - dy)], sq[(op.x + dx) .. "," .. (op.y + dy)]
+                    local function plain(n2)
+                        for _, o2 in ipairs(n2 and n2.objs or {}) do
+                            if o2.edge == o.edge and (o2.sprite == "fencing_01_21" or o2.sprite == "fencing_01_20") then return true end
+                        end
+                        return false
+                    end
+                    check(not (plain(a) and plain(b)), tag .. " : barbelé sans poteau sur plus de 3 cases en " .. k)
+                end
+            end
+            -- propriétés des tuiles du jeu (si le jeu est installé) : une tuile de bord N n'a aucune propriété de bord W ni
+            -- de coin (et l'inverse), un coin a les deux, un poteau seul aucune ; un panneau est un objet mural tourné vers
+            -- l'extérieur du bord (Facing S sur un bord N, Facing E sur un bord W)
+            local pr = TILE_PROPS[spr]
+            if pr and o.edge then
+                local hasN = pr.WallN or pr.WallNTrans or pr.HoppableN or pr.DoorWallN
+                local hasW = pr.WallW or pr.WallWTrans or pr.HoppableW or pr.DoorWallW
+                local hasNW = pr.WallNW or pr.WallNWTrans or (pr.HoppableN and pr.HoppableW)
+                check((o.edge == "N" and not hasW and not hasNW) or (o.edge == "W" and not hasN and not hasNW) or
+                    (o.edge == "NW" and hasNW) or (o.edge == "P" and not hasN and not hasW and not hasNW),
+                    tag .. " : tuile " .. spr .. " posée en bord " .. o.edge .. " (propriétés du jeu)")
+            end
+            if pr and o.sign then
+                check(pr.MoveType == "WallObject" and pr.Facing == ((o.sign == "N") and "S" or "E"), tag .. " : panneau " .. spr .. " (propriétés du jeu)")
+            end
+            if o.edge == "P" then
+                check(not op.reserved, tag .. " : poteau sur une case réservée " .. k)
+                for _, o2 in ipairs(op.objs) do check(o2.edge or o2.sign or o2.decor, tag .. " : poteau seul sur une case occupée " .. k) end
+            end
+            -- C3 : sacs de sable = tuiles de bord seulement
+            if spr:find("^carpentry_02_1[2-5]$") then check(o.edge, tag .. " : sacs de sable posés en objet (tas) en " .. k) end
+            -- C4 : panneau accroché à un bord de son côté, tuile du bon sens (Facing S sur N, Facing E sur W)
+            if o.sign then
+                nSigns = nSigns + 1
+                for _, set in pairs(P.SIGNS) do   -- pancarte de 2 cases : se lit vers +x (bord N) ou +y (bord W) du monde
+                    local pair = set[o.sign]
+                    if #pair == 2 and spr == pair[1] then
+                        local nb = sq[(op.x + ((o.sign == "N") and 1 or 0)) .. "," .. (op.y + ((o.sign == "W") and 1 or 0))]
+                        local okP = false
+                        for _, o2 in ipairs(nb and nb.objs or {}) do if o2.sprite == pair[2] then okP = true end end
+                        check(okP, tag .. " : pancarte " .. spr .. " coupée ou à l'envers en " .. k)
+                    end
+                end
+                check(op.edges and op.edges[o.sign], tag .. " : panneau sans clôture en " .. k)
+                check((o.sign == "N" and num >= 16 and num <= 21) or (o.sign == "W" and num >= 24 and num <= 29),
+                    tag .. " : panneau " .. spr .. " mal tourné sur un bord " .. o.sign)
+            end
+            check(not (spr:find("^location_military_generic_01_") and num and ((num >= 16 and num <= 21) or (num >= 24 and num <= 29))) or o.sign,
+                tag .. " : panneau posé seul " .. spr)
+            -- C5 : projecteurs, fûts, cônes, tentes, tables, chaises jamais sur une case de clôture
+            if not o.edge and not o.sign and (spr:find("^lighting_outdoor_01_") or spr:find("^street_decoration_") or
+                spr:find("^camping_04_") or spr:find("^furniture_") or spr:find("^location_military_generic_01_1?[456]$")) then
+                check(not fenceHere, tag .. " : " .. spr .. " sur une clôture en " .. k .. " (" .. u .. "," .. v .. ")")
+            end
+            -- C6 : plus de blocs de béton ; C9 : plus de comptoir, d'évier, de table de pique-nique
+            check(not spr:find("^street_decoration_01_2[89]$"), tag .. " : bloc de béton " .. k)
+            check(not spr:find("^location_restaurant_") and not spr:find("^fixtures_sinks_"), tag .. " : comptoir, évier ou pique-nique " .. spr)
+            check(not spr:find("^furniture_tables_high_02_") or v > c + 1, tag .. " : longue table blanche dans le camp " .. k)
+            -- C7 : petits cônes seulement le long de la piste, dehors
+            if spr == "street_decoration_01_26" then
+                check(v > c + 1 and math.abs(u) <= 3 and math.abs(u) >= 2, tag .. " : cône hors de l'approche en (" .. u .. "," .. v .. ")")
+            end
+            -- C8 : radio sur une table
+            if spr == "appliances_com_01_10" then radios = radios + 1; check(tableHere, tag .. " : radio par terre en " .. k) end
+            -- C13 : caisses (4 tuiles), fûts (3 tuiles)
+            if spr:find("^location_military_generic_01_[0-9]$") and num ~= 6 then
+                check(num == 0 or num == 1 or num == 8 or num == 9, tag .. " : caisse " .. spr)
+                st["crate" .. num] = (st["crate" .. num] or 0) + 1
+            end
+            -- C14 : le désordre contre une structure (2 cases au plus), jamais sur une clôture
+            if anyMatch(spr, DESORDRE) then
+                check(not (op.edges and (CROSS_FAM[op.edges.N or ""] or CROSS_FAM[op.edges.W or ""])), tag .. " : désordre sur une clôture en " .. k)
+                local near = false
+                for ddx = -2, 2 do
+                    for ddy = -2, 2 do
+                        local n2 = sq[(op.x + ddx) .. "," .. (op.y + ddy)]
+                        if n2 and n2 ~= op and (n2.reserved or n2.edges) then near = true end
+                        for _, o2 in ipairs(n2 and n2 ~= op and n2.objs or {}) do
+                            if not anyMatch(o2.sprite, DESORDRE) and not o2.sprite:find("^d_generic_1_") then near = true end
+                        end
+                    end
+                end
+                check(near, tag .. " : désordre au milieu de rien en (" .. u .. "," .. v .. ")")
+                st.desordre = (st.desordre or 0) + 1
+            end
+        end
+    end
+    check(fringe > 0 and ruts > fringe, tag .. " : ornières sans bord irrégulier (" .. ruts .. "/" .. fringe .. ")")
+    -- C13 : les fûts du plan (sorte barrel ; pas le carburant), vert clair (_6) ou vert foncé (_14, _15)
+    for _, o in ipairs(layout.objects) do
+        if o.kind == "barrel" then
+            local op = L(o.u, o.v)
+            for _, ob in ipairs(op and op.objs or {}) do
+                local nb = tonumber(ob.sprite:match("^location_military_generic_01_(%d+)$") or "")
+                if nb == 6 then st.barrelLight = (st.barrelLight or 0) + 1
+                elseif nb == 14 or nb == 15 then st.barrelDark = (st.barrelDark or 0) + 1 end
+            end
+        end
+    end
+    -- la trace est la même dans les 4 rotations et aux 9 endroits (repère local), et les abords de la porte nettoyés
+    local sig = {}
+    for v = cor[2], cor[4] do
+        for u = cor[1] - 3, cor[3] + 3 do
+            local op = L(u, v)
+            sig[#sig + 1] = (op and op.floor and op.floor.kind == "ruts") and "r" or "."
+            if math.abs(u) <= hi + 1 and v >= c then check(op and op.clear, tag .. " : abords de la porte pas nettoyés en (" .. u .. "," .. v .. ")") end
+        end
+    end
+    st.rutSig = st.rutSig or {}
+    st.rutSig[plan.size] = st.rutSig[plan.size] or table.concat(sig)
+    check(st.rutSig[plan.size] == table.concat(sig), tag .. " : ornières différentes selon l'endroit ou la rotation")
+    -- C1 : chaque bout et chaque coin d'une famille à poteaux a son poteau (sauf sur une case occupée)
+    for pk, p in pairs(pts) do
+        if p.n == 1 or (p.h and p.v) then
+            local E = P.EDGES[p.f]
+            local op = sq[p.x .. "," .. p.y]
+            local has, busy = false, op ~= nil and op.reserved ~= nil
+            for _, o in ipairs(op and op.objs or {}) do
+                if not o.edge and not o.sign and not o.decor then busy = true end
+                if (o.edge == "P" and o.sprite == E.post) or (o.edge == "NW" and op.edges.N == p.f) then has = true end
+                if (o.edge == "N" or o.edge == "W") and op.edges[o.edge] == p.f and (E.postN == nil or o.sprite == E.postN or o.sprite == E.postW) then has = true end
+            end
+            check(has or busy, tag .. " : bout ou coin sans poteau (" .. p.f .. ") en " .. pk)
+            st.points = (st.points or 0) + 1
+            if not has then st.busyPoints = (st.busyPoints or 0) + 1 end
+        end
+    end
+    -- C4 : tous les panneaux des données sont posés
+    local want = 0
+    for _, sg in ipairs(layout.signs or {}) do want = want + #P.SIGNS[sg[4]].N end
+    if plan.post then for _, sg in ipairs(Site.POST.signs or {}) do want = want + #P.SIGNS[sg[4]].N end end
+    check(nSigns == want, tag .. " : panneaux " .. nSigns .. "/" .. want)
+    st.signs = (st.signs or 0) + nSigns
+    check(radios == ((plan.size == "S") and 0 or 1) + (plan.post and 1 or 0), tag .. " : radios sur leur table " .. radios)
+end
+
+scenario("finition du camp (0.1.2, B « Grillage de Louisville ») : entrée grande ouverte, couloir libre, C1 à C14", function()
+    resetWorld()
+    local solo = newProcess("solo", "finition"):boot()
+    local KVp = solo.env.KnoxVisitor
+    local Site, P = KVp.Site, KVp.Site.Plan
+    local st = {}
+    local function opts(size, convoy) return { saucer = KVp.Saucer, props = KVp.Props, convoy = convoy or "props", post = size == "L", postZombies = 60 } end
+    local nPlans = 0
+    -- les 27 plans (9 endroits x S, M, L) à leur côté, avec le poste en L ; L en miroir ou non, convoi en accessoire ou
+    -- en véhicules
+    for _, spot in ipairs(Site.SPOTS) do
+        for _, size in ipairs({ "S", "M", "L" }) do
+            local plan = P.build(spot.id, size, P.DEFAULT_ZOMBIES[size], opts(size))
+            finitionChecks(P, Site, plan, spot.id .. size, st, true)
+            nPlans = nPlans + 1
+        end
+        for _, mirror in ipairs({ false, true }) do
+            local saved = P.POST_MIRROR[spot.id]
+            P.POST_MIRROR[spot.id] = mirror
+            local plan = P.build(spot.id, "L", 120, opts("L", "vehicles"))
+            P.POST_MIRROR[spot.id] = saved
+            finitionChecks(P, Site, plan, spot.id .. "L" .. (mirror and " miroir" or "") .. " véhicules", st, true)
+        end
+    end
+    -- les 4 rotations pour chaque taille (endroit I, côté forcé)
+    for _, size in ipairs({ "S", "M", "L" }) do
+        local r = Site.ROUTES.I[size]
+        local saved = r.side
+        for _, sd in ipairs({ "N", "E", "S", "W" }) do
+            r.side = sd
+            local okB, plan = pcall(P.build, "I", size, P.DEFAULT_ZOMBIES[size], opts(size))
+            r.side = saved
+            check(okB and plan, "I" .. size .. " côté " .. sd .. " : " .. tostring(plan))
+            check(plan.side == sd, "côté forcé")
+            finitionChecks(P, Site, plan, "I" .. size .. " côté " .. sd, st, false)
+        end
+    end
+    check(st.width >= 5 and st.gate >= 5, "couloir " .. st.width .. " cases, porte " .. st.gate .. " cases")
+    -- C10 : aucun zombie contre un véhicule, le convoi ou la soucoupe, sauf si toute sa zone y touche
+    local near, total = 0, 0
+    for _, spot in ipairs(Site.SPOTS) do
+        for _, size in ipairs({ "S", "M", "L" }) do
+            local plan = P.build(spot.id, size, P.DEFAULT_ZOMBIES[size], opts(size))
+            local sq = plan.squares
+            local function big(x, y)
+                for ddx = -1, 1 do for ddy = -1, 1 do
+                    local r = sq[(x + ddx) .. "," .. (y + ddy)] and sq[(x + ddx) .. "," .. (y + ddy)].reserved
+                    if r == "vehicle" or r == "convoy" or r == "saucer" then return true end
+                end end
+                return false
+            end
+            local zones = {}
+            for _, z in ipairs(Site.LAYOUTS[size].zones) do table.insert(zones, { z[2], z[3], z[4], z[5] }) end
+            if plan.post then
+                for _, z in ipairs(P.postLayer(Site.POST, plan.post.mirror).zones) do table.insert(zones, { z[2], z[3], z[4], z[5] }) end
+            end
+            local farOf = {}
+            local function farCount(zi)
+                if farOf[zi] then return farOf[zi] end
+                local z, n2 = zones[zi], 0
+                for u = z[1], z[3] do for v = z[2], z[4] do
+                    local x, y = plan.world(u, v)
+                    local op = sq[x .. "," .. y]
+                    if op and op.clear and not op.reserved and not op.objs and not big(x, y) then n2 = n2 + 1 end
+                end end
+                farOf[zi] = n2
+                return n2
+            end
+            for _, op in pairs(sq) do
+                if op.zombies then
+                    total = total + #op.zombies
+                    if big(op.x, op.y) then
+                        near = near + #op.zombies
+                        local u, v = toLocal(plan, op.x, op.y)
+                        local excuse = false
+                        for zi, z in ipairs(zones) do
+                            if u >= z[1] and u <= z[3] and v >= z[2] and v <= z[4] and farCount(zi) == 0 then excuse = true end
+                        end
+                        check(excuse, spot.id .. size .. " : zombie contre un véhicule en (" .. u .. "," .. v .. ")")
+                    end
+                end
+            end
+            check(plan.zombiePlaced == P.DEFAULT_ZOMBIES[size], spot.id .. size .. " : zombies " .. plan.zombiePlaced)
+        end
+    end
+    -- C10, dernier recours : une zone dont toutes les cases touchent un véhicule (ici, la colonne à l'ouest de la
+    -- camionnette du plan S) a quand même ses zombies
+    local zs = Site.LAYOUTS.S.zones
+    table.insert(zs, { "Mechanic", 9, 5, 9, 7, 2 })
+    local pZ = P.build("G", "S", 40, opts("S"))
+    table.remove(zs)
+    local mech = 0
+    for _, op in pairs(pZ.squares) do for _, z in ipairs(op.zombies or {}) do if z[1] == "Mechanic" then mech = mech + 1 end end end
+    check(pZ.zombiePlaced == 40 and mech > 0, "zone contre un véhicule : zombies en dernier recours (" .. pZ.zombiePlaced .. ", " .. mech .. ")")
+    -- C4 : un panneau sans clôture n'est pas posé (règle du plan)
+    local sgs = Site.LAYOUTS.S.signs
+    table.insert(sgs, { 0, 0, "N", "warning" })
+    local pS = P.build("G", "S", 0, opts("S"))
+    table.remove(sgs)
+    local x0, y0 = pS.world(0, 0)
+    for _, o in ipairs(pS.squares[x0 .. "," .. y0].objs or {}) do check(not o.sign, "panneau posé sans clôture") end
+    -- C3, C11, C13, C14 (données) : plus de sacs posés en objet ; 2 colonnes de plus nettoyées à l'ouest du convoi ;
+    -- caisses grises et vertes, fûts surtout vert foncé ; tentes du nord de L en quinconce
+    check(P.FACED.sandbag == nil, "sacs de sable en objet tourné")
+    -- C1 : barbelé sur piquets de la carte (13985,4707) : poteau toutes les 3 cases, coin, poteau de bout ; montant du
+    -- grillage du poste ; pilier de la cabine de WC
+    check(P.EDGES.heras.corner == "fencing_01_92" and P.EDGES.sandbag.corner == "carpentry_02_14" and
+        P.EDGES.potty.corner == "fixtures_bathroom_02_22", "coins du grillage, des murets, des cabines")
+    local wire = P.EDGES.wire
+    check(wire.postN == "fencing_01_17" and wire.postW == "fencing_01_16" and wire.corner == "fencing_01_18" and
+        wire.post == "fencing_01_19" and wire.every == 3, "barbelé : poteaux, coin, poteau de bout")
+    check(P.EDGES.fence_cl.post == "fencing_01_61" and P.EDGES.fence_cl_burnt.post == "fencing_burnt_01_53" and
+        P.EDGES.potty.post == "fixtures_bathroom_02_23", "montants du grillage du poste, pilier des cabines")
+    local cl = Site.POST.clear[2]
+    check(cl[1] == -8 and cl[2] == 26 and cl[3] == 3 and cl[4] == 47, "convoi : 2 colonnes de plus nettoyées")
+    local pI = P.build("I", "L", 0, opts("L"))
+    for v = 26, 47 do for u = -8, -7 do
+        local x, y = pI.world(u, v)
+        check(pI.squares[x .. "," .. y] and pI.squares[x .. "," .. y].clear, "convoi dans les herbes en (" .. u .. "," .. v .. ")")
+    end end
+    check((st.crate8 or 0) + (st.crate9 or 0) > 0 and (st.crate0 or 0) + (st.crate1 or 0) > 0, "caisses grises et vertes")
+    check((st.barrelDark or 0) > (st.barrelLight or 0), "fûts surtout vert foncé (" .. tostring(st.barrelDark) .. "/" .. tostring(st.barrelLight) .. ")")
+    local north = {}
+    for _, o in ipairs(Site.LAYOUTS.L.objects) do if o.kind == "tent_green" and o.v <= -21 then north[o.u] = o.v end end
+    check(north[-4] and north[0] and north[-4] ~= north[0] and north[4] ~= north[0] and north[8] ~= north[4], "tentes du nord en quinconce")
+    -- C8 : deux cabines de WC (L), WC tourné vers la porte
+    local pots, toilets = 0, 0
+    for _, op in pairs(pI.squares) do
+        for _, f in pairs(op.edges or {}) do if f == "potty" or f == "potty_door" then pots = pots + 1 end end
+        for _, o in ipairs(op.objs or {}) do
+            if o.sprite:find("^fixtures_bathroom_02_") and not o.edge then
+                toilets = toilets + 1
+                check(o.sprite == "fixtures_bathroom_02_" .. ({ S = 4, E = 5, W = 14, N = 15 })[P.rotDir(pI.side, "W")], "WC tourné vers la porte")
+            end
+        end
+    end
+    check(pots == 8 and toilets == 2, "deux cabines de WC (" .. pots .. " bords, " .. toilets .. " WC)")
+    ok("finition B, demande du joueur : porte de chantier de " .. st.gate .. " cases grande ouverte, dans l'axe de la piste, " ..
+        "battants rabattus dehors ; couloir libre de " .. st.width .. " cases au moins de la piste au cratère (ni objet, ni " ..
+        "clôture, ni véhicule), en ornières à bord irrégulier ; piste dégagée devant (pas de chicane) ; anneau du cratère " ..
+        "ouvert dans l'axe ; " .. nPlans .. " plans + L en miroir et en véhicules + 4 rotations par taille")
+    ok("finition C1 à C14 : poteaux à chaque bout et coin (" .. st.points .. " points, " .. (st.busyPoints or 0) ..
+        " sur une case occupée), cordon complet, sacs en murets, " .. st.signs .. " panneaux tous accrochés et tournés, " ..
+        "rien sur une clôture, gabions sans bloc de béton, cônes le long de la piste, WC en cabines, radios sur leur table, " ..
+        "tables et chaises pliantes, " .. near .. " zombies sur " .. total .. " contre un véhicule (zone sans autre case), " ..
+        "convoi dégagé, clôtures jamais sous une tente, caisses grises et vertes, " .. st.desordre .. " objets de désordre " ..
+        "contre une structure")
 end)
 
 scenario("fichiers : options, traductions FR/EN, chaînes ASCII, syntaxe Kahlua, objets", function()
@@ -3816,6 +4298,44 @@ local MUTATIONS = {
     { "toit : sans suie", "server/KnoxVisitor/KV_SiteServer.lua", "                        if s then roof:AttachExistingAnim(s, 0, 0, false, 0, false, 0.0) end\n", "" },
     { "toit : voisins pas recalculés", "server/KnoxVisitor/KV_SiteServer.lua", "                    up:RecalcAllWithNeighbours(true)\n", "" },
     { "herbe notée en côtés comme en 0.1.1 (le serveur plante)", "server/KnoxVisitor/KV_SiteServer.lua", "getSprite(\"blends_natural_01_\" .. (grassBase + off))", "getSprite(\"blends_natural_01_\" .. (grassBase + Plan.GRASS_BAND[off]))" },
+    -- 0.1.2 : finition du camp (version B « Grillage de Louisville ») et demande du joueur (entrée ouverte, couloir libre)
+    { "finition, demande du joueur : chicane sur la piste (étude B)", "shared/KnoxVisitor/KV_SiteLayouts.lua", "{\"heras\",-12,-12,\"N\"}", "{\"heras\",-12,-12,\"N\"}, {\"heras\",-1,16,\"N\"}, {\"heras\",0,16,\"N\"}" },
+    { "finition, demande du joueur : porte de 3 cases (étude B)", "shared/KnoxVisitor/KV_SiteLayouts.lua", "{\"heras\",-12,-12,\"N\"}", "{\"heras\",-12,-12,\"N\"}, {\"heras\",-3,13,\"N\"}, {\"heras\",-2,13,\"N\"}, {\"heras\",2,13,\"N\"}, {\"heras\",3,13,\"N\"}" },
+    { "finition, demande du joueur : porte décalée de l'axe de la piste", "shared/KnoxVisitor/KV_SiteLayouts.lua", "{\"heras\",4,13,\"N\"},", "" },
+    { "finition, demande du joueur : battant fermé sur la porte", "shared/KnoxVisitor/KV_SiteLayouts.lua", "{\"heras\",-6,14,\"N\"}", "{\"heras\",-3,13,\"N\"}" },
+    { "finition, demande du joueur : un fût dans le couloir", "shared/KnoxVisitor/KV_SiteLayouts.lua", "{ kind = \"drum\", u = 4, v = 13,", "{ kind = \"drum\", u = 2, v = 13," },
+    { "finition, demande du joueur : anneau du cratère ouvert sur 3 cases", "shared/KnoxVisitor/KV_SiteLayouts.lua", "{\"wire\",-4,12,\"N\"}", "{\"wire\",-4,12,\"N\"}, {\"wire\",-3,12,\"N\"}, {\"wire\",-2,12,\"N\"}, {\"wire\",2,12,\"N\"}, {\"wire\",3,12,\"N\"}" },
+    { "finition, demande du joueur : couloir sans ornières", "shared/KnoxVisitor/KV_SitePlan.lua", "    local cor = layout.corridor\n    if cor then\n", "    local cor = nil\n    if cor then\n" },
+    { "finition, demande du joueur : ornières au bord droit", "shared/KnoxVisitor/KV_SitePlan.lua", "P.RUTS_EDGE = { 34, 10 }", "P.RUTS_EDGE = { 0, 0 }" },
+    { "finition, demande du joueur : ornières tirées dans le repère du monde", "shared/KnoxVisitor/KV_SitePlan.lua", "hash(u, v, 71)", "hash(world(u, v), 71)" },
+    { "finition, demande du joueur : abords de la porte pas nettoyés", "shared/KnoxVisitor/KV_SitePlan.lua", "                    at(world(u, v)).clear = true                -- abords nettoyés : la porte fait 7 cases\n", "" },
+    { "finition C1 : barbelé sans poteau (0.1.1)", "shared/KnoxVisitor/KV_SitePlan.lua", "postN = \"fencing_01_17\", postW = \"fencing_01_16\",", "" },
+    { "finition C1 : poteau seul jamais posé", "shared/KnoxVisitor/KV_SitePlan.lua", "            if not busy then put(p.x, p.y, { sprite = f.post, edge = \"P\" }) end\n", "" },
+    { "finition C1 : deux bords d'une case sans tuile de coin", "shared/KnoxVisitor/KV_SitePlan.lua", "if fN and e.N == e.W and fN.corner then", "if false then" },
+    { "finition C1 : barbelé sans poteau toutes les 3 cases", "shared/KnoxVisitor/KV_SitePlan.lua", " or (e.x + e.y) % (f.every or 3) == 0)", ")" },
+    { "finition C1 : coin du grillage oublié", "shared/KnoxVisitor/KV_SitePlan.lua", "corner = \"fencing_01_92\" },", "}," },
+    { "finition C2 : cordon troué", "shared/KnoxVisitor/KV_SiteLayouts.lua", "{\"heras\",-12,-12,\"N\"}", "{\"heras\",-12,-11,\"N\"}" },
+    { "finition C3 : sacs en tas (tuile de coin sur un bord N)", "shared/KnoxVisitor/KV_SitePlan.lua", "sandbag = { N = { \"carpentry_02_13\" }", "sandbag = { N = { \"carpentry_02_15\" }" },
+    { "finition C3 : sacs posés en objet tourné (0.1.1)", "shared/KnoxVisitor/KV_SitePlan.lua", "P.FACED_FILL = { locker = \"locker\" }", "P.FACED.sandbag = FACING4(\"carpentry_02_\", 14, 15, 12, 13)\nP.FACED_FILL = { locker = \"locker\" }" },
+    { "finition C4 : panneau tourné comme sur un bord N", "shared/KnoxVisitor/KV_SitePlan.lua", "warning = { N = { \"location_military_generic_01_21\" }, W = { \"location_military_generic_01_29\" } },", "warning = { N = { \"location_military_generic_01_21\" }, W = { \"location_military_generic_01_21\" } }," },
+    { "finition C4 : panneau posé sans clôture", "shared/KnoxVisitor/KV_SitePlan.lua", "                if not (e and e[side2]) then ok = false end\n", "" },
+    { "finition C4 : pancarte de 2 cases à l'envers selon la rotation", "shared/KnoxVisitor/KV_SitePlan.lua", "                table.sort(spots, function(a, b) return a.x + a.y < b.x + b.y end)\n", "" },
+    { "finition C5 : projecteur sur le grillage du poste (0.1.1)", "shared/KnoxVisitor/KV_SitePost.lua", "{ kind = \"flood\", u = 25, v = 45,", "{ kind = \"flood\", u = 27, v = 46," },
+    { "finition C6 : blocs de béton (0.1.1)", "shared/KnoxVisitor/KV_SitePlan.lua", "P.HESCO = { \"fencing_01_96\", ", "P.HESCO = { \"street_decoration_01_28\", " },
+    { "finition C7 : cônes dans le camp", "shared/KnoxVisitor/KV_SiteLayouts.lua", "{ kind = \"cone_line\", u = -3, v = 16,", "{ kind = \"cone_line\", u = -3, v = 9," },
+    { "finition C8 : cabine de WC ouverte", "shared/KnoxVisitor/KV_SiteLayouts.lua", "{\"potty\",23,8,\"W\"}", "{\"sandbag\",23,8,\"W\"}" },
+    { "finition C8 : radio par terre (0.1.1)", "shared/KnoxVisitor/KV_SitePlan.lua", "            if o.onTable then\n", "            if false then\n" },
+    { "finition C9 : pas de table pliante", "shared/KnoxVisitor/KV_SitePlan.lua", "elseif kind == \"ftable\" then", "elseif kind == \"ftableX\" then" },
+    { "finition C10 : zombies contre les véhicules (0.1.1)", "shared/KnoxVisitor/KV_SitePlan.lua", "                            table.insert(B.nearBig(op.x, op.y) and near or cand, op)\n", "                            table.insert(cand, op)\n" },
+    { "finition C10 : zombies du poste contre le convoi", "shared/KnoxVisitor/KV_SitePlan.lua", "                    if op and op.clear and not op.reserved and not op.objs then\n                        table.insert(B.nearBig(op.x, op.y) and near or cand, op)", "                    if op and op.clear and not op.reserved and not op.objs then\n                        table.insert(cand, op)" },
+    { "finition C10 : zones contre un véhicule sans zombie (pas de dernier recours)", "shared/KnoxVisitor/KV_SitePlan.lua", "                if #cand == 0 then cand = near end\n", "" },
+    { "finition C11 : convoi dans les hautes herbes (0.1.1)", "shared/KnoxVisitor/KV_SitePost.lua", "clear = { { 4, 26, 29, 47 }, { -8, 26, 3, 47 } },", "clear = { { 4, 26, 29, 47 }, { -6, 26, 3, 47 } }," },
+    { "finition C12 : barbelé sous la tente jaune (0.1.1)", "shared/KnoxVisitor/KV_SiteLayouts.lua", "{\"wire\",-8,12,\"N\"}", "{\"wire\",-8,12,\"N\"}, {\"wire\",-7,12,\"N\"}" },
+    { "finition C12 : poteau seul sur une case occupée", "shared/KnoxVisitor/KV_SitePlan.lua", "if not o.edge and not o.sign and not o.decor then busy = true end", "" },
+    { "finition C13 : caisses toutes vertes et neuves (0.1.1)", "shared/KnoxVisitor/KV_SitePlan.lua", "P.CRATES[hash(x0, y0, 5) % #P.CRATES + 1]", "P.CRATES[1]" },
+    { "finition C13 : fûts vert clair (0.1.1)", "shared/KnoxVisitor/KV_SitePlan.lua", "P.BARRELS = { \"location_military_generic_01_6\", \"location_military_generic_01_14\", \"location_military_generic_01_15\" }", "P.BARRELS = { \"location_military_generic_01_6\" }" },
+    { "finition C14 : désordre au milieu de rien", "shared/KnoxVisitor/KV_SiteLayouts.lua", "{ kind = \"trash\", u = 8, v = -8,", "{ kind = \"trash\", u = 0, v = -9," },
+    { "finition : serveur : panneaux et objets posés avant leur clôture", "server/KnoxVisitor/KV_SiteServer.lua", "local which = (def.edge and 1) or (def.sign and 3) or 2", "local which = 2" },
 }
 
 print("== mutations : chaque version cassée doit faire échouer le banc")
