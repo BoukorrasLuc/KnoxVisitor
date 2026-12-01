@@ -826,6 +826,136 @@ def texture(b):
     return img
 
 
+# ---------------------------------------------------------------- style « esprit du jeu » (2026-12-01)
+# L'Orbe repeinte dans l'esprit graphique de Project Zomboid (~/.claude/skills/pz-mod-docs/references/style-pz.md),
+# comme la soucoupe style C « Sous la bâche » : métal gris terne et poussiéreux au lieu de la nacre irisée, cuivre
+# oxydé (vert-de-gris), verre fumé sombre où la bobine se devine à peine, une faible lueur vert pâle au cœur
+# seulement (saturation < 50 %, aucun pixel vif : le Cœur n'a pas de vraie source de lumière), cristal du sommet en
+# verre gris-vert éteint ; grain par texel, marbrures, poussière dessus, crasse dessous. Mêmes matières, même ordre,
+# mêmes largeurs que mats_coeur("1") : le dépliage (uv du .x) ne change pas. Les peintures d'origine restent
+# au-dessus pour --verifier (page de choix).
+def _h2(x, y, seed=0):
+    n = (x * 374761393 + y * 668265263 + seed * 2147483647) & 0xFFFFFFFF
+    n = ((n ^ (n >> 13)) * 1274126177) & 0xFFFFFFFF
+    return ((n ^ (n >> 16)) & 0xFFFF) / 65535.0
+
+
+def _vnoise(x, y, seed=0):
+    ix, iy = math.floor(x), math.floor(y)
+    fx, fy = x - ix, y - iy
+    fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+    a, b = _h2(ix, iy, seed), _h2(ix + 1, iy, seed)
+    c, d = _h2(ix, iy + 1, seed), _h2(ix + 1, iy + 1, seed)
+    return lerp(lerp(a, b, fx), lerp(c, d, fx), fy)
+
+
+def _fbm(x, y, seed=0):
+    return (_vnoise(x, y, seed) * 0.57 + _vnoise(x * 2.1, y * 2.1, seed + 1) * 0.29
+            + _vnoise(x * 4.3, y * 4.3, seed + 2) * 0.14)
+
+
+def _shade(c, k):
+    return (c[0] * k, c[1] * k, c[2] * k)
+
+
+S_DUST = (122, 112, 94)        # poussière (terre sèche du Kentucky)
+S_GRIME = (66, 60, 50)         # crasse dans les creux
+S_CU_HI, S_CU_LO, S_VERDI = (146, 116, 84), (66, 52, 40), (96, 114, 98)   # cuivre oxydé (soucoupe C)
+
+
+def s_metal(u, v):
+    """Pied et chapeau : métal gris terne (alu de la soucoupe C, plus sombre), poussière sur le dessus, crasse dessous."""
+    c = grad([(0, (148, 145, 136)), (0.35, (130, 127, 119)), (0.55, (106, 104, 98)), (0.72, (86, 84, 80)),
+              (1, (50, 48, 46))], v)
+    c = _shade(c, 1.0 + 0.12 * (_fbm(u * 2.0, v * 7.0, 31) - 0.5))
+    c = mixc(c, S_DUST, smoothstep(0.50, 0.12, v) * (0.18 + 0.40 * smoothstep(0.35, 0.75, _fbm(u * 3, v * 11, 32))))
+    c = mixc(c, S_GRIME, smoothstep(0.55, 0.95, v) * 0.45 * _fbm(u * 4, v * 9, 33))
+    return c
+
+
+def s_metal_d(u, v):
+    """Points gravés : creux sombres."""
+    return mixc(grad([(0, (82, 80, 74)), (1, (38, 36, 34))], v), S_GRIME, 0.25)
+
+
+def s_copper(u, v):
+    c = grad([(0, S_CU_HI), (0.5, (106, 84, 62)), (1, S_CU_LO)], v)
+    c = mixc(c, S_VERDI, 0.70 * smoothstep(0.38, 0.68, _fbm(u * 3, v * 9, 41)))
+    c = _shade(c, 1.0 - 0.18 * smoothstep(0.62, 0.85, _fbm(u * 5, v * 17, 42)))
+    return c
+
+
+def s_copper_d(u, v):
+    c = grad([(0, (100, 80, 60)), (1, (44, 36, 30))], v)
+    return mixc(c, S_VERDI, 0.35 * smoothstep(0.4, 0.7, _fbm(u * 3, v * 9, 43)))
+
+
+def s_crystal(u, v):
+    """Cristal du sommet : verre gris-vert éteint, facettes un peu différentes."""
+    c = grad([(0, (126, 136, 126)), (0.5, (90, 102, 92)), (1, (54, 62, 56))], v)
+    return _shade(c, 0.94 + 0.10 * (u - 0.5) + 0.06 * (_fbm(u * 4, v * 6, 51) - 0.5))
+
+
+def s_glass(u, v):
+    return grad([(0, (112, 120, 114)), (1, (40, 46, 44))], v)
+
+
+def s_dark(u, v):
+    return grad([(0, (70, 68, 64)), (1, (26, 25, 24))], v)
+
+
+def s_orb(u, v, turns=7):
+    """Sphère de verre fumé (u = longitude, v = latitude, 0 = pôle haut) : spires de cuivre à peine visibles,
+    irrégulières ; faible lueur vert pâle au cœur ; poussière sur le haut, coulures de crasse ; reflet terne."""
+    c = grad([(0, (90, 98, 94)), (0.45, (56, 64, 60)), (1, (32, 37, 35))], v)
+    if 0.22 < v < 0.80:
+        ph = ((v - 0.22) / 0.58 * turns + 0.35 * (_fbm(u * 5, v * 2, 61) - 0.5)) % 1.0
+        d = abs(ph - 0.5) * 2
+        wdt = 0.36 + 0.22 * _vnoise(u * 9, int((v - 0.22) / 0.58 * turns), 62)
+        if d < wdt:
+            k = (1 - d / wdt) * (0.45 + 0.55 * _fbm(u * 4, v * 3, 63))
+            c = mixc(c, (84, 80, 64), min(1.0, k * 0.8))
+    heart = math.exp(-((v - 0.5) / 0.075) ** 2) * (0.55 + 0.45 * _fbm(u * 5, v * 4, 64))
+    c = mixc(c, (122, 148, 108), 0.70 * heart)
+    c = mixc(c, (98, 94, 82), smoothstep(0.38, 0.06, v) * (0.15 + 0.35 * _fbm(u * 6, v * 12, 65)))
+    if _vnoise(u * 40, 0.5, 66) > 0.72 and v > 0.15:
+        c = _shade(c, 0.88)                                       # coulures sous le chapeau
+    dd = math.hypot(((u * 4) % 1.0 - 0.35) / 0.12, (v - 0.22) / 0.06)
+    if dd < 1:
+        c = mixc(c, (104, 108, 102), 0.40 * (1 - dd * dd))        # reflet terne
+    return c
+
+
+def mats_coeur_style(v):
+    """Même liste que mats_coeur(v) (noms, ordre, largeurs), peintures dans l'esprit du jeu (L'Orbe seulement)."""
+    assert v == "1", "style du jeu : seulement L'Orbe (coeur 1)"
+    return [("nacre", s_metal, 1), ("nacre_d", s_metal_d, 1), ("cuivre", s_copper, 1), ("cuivre_d", s_copper_d, 1),
+            ("lueur", s_crystal, 1), ("verre", s_glass, 1), ("sombre", s_dark, 1), ("orbe", s_orb, 2)]
+
+
+def texture_style(b, var="1"):
+    """Texture de l'Orbe dans l'esprit du jeu : peintures de mats_coeur_style, puis grain (±5 par texel) et
+    marbrures lentes dans chaque colonne. Même dépliage que texture(b)."""
+    mats = mats_coeur_style(var)
+    assert [(n, w) for n, _, w in mats] == [(n, w) for n, _, w in b.materials], "matières différentes : uv changés"
+
+    class _Mats:
+        pass
+    s = _Mats()
+    s.materials, s.col = mats, b.col
+    img = texture(s)
+    for name, _, w in mats:
+        x0 = b.col[name][0] * COLW
+        for y in range(TEX):
+            row = img[y]
+            for x in range(x0, x0 + w * COLW):
+                r, g, bb, a = row[x]
+                k = 1.0 + 0.07 * (_fbm(x / 6.0, y / 14.0, 71) - 0.5)
+                n = (_h2(x, y, 72) - 0.5) * 10
+                row[x] = clamp_rgb((r * k + n, g * k + n, bb * k + n * 0.9)) + (255,)
+    return img
+
+
 TEMPLATES = """
 template ColorRGBA {
  <35ff44e0-6c7c-11cf-8f52-0040333594a3>

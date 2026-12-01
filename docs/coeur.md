@@ -120,6 +120,14 @@ Refaire : `python3 -I -B dev/coeur/fabrique_coeur.py`, puis `lua dev/test_core.l
 Avec `--verifier=<dossier>`, l'outil contrôle que l'Orbe est identique, octet pour octet, à `coeur_v1.x` et
 `tex_coeur_v1.png` de la page de choix. C'est fait : identiques.
 
+Couleurs (style du jeu, 01/12/2026) : la texture, l'icône et l'image 2D du mod ne sont plus celles de la page de
+choix mais l'Orbe repeinte dans l'esprit graphique de Project Zomboid, comme la soucoupe (style C) : métal gris
+terne et poussiéreux à la place de la nacre, cuivre oxydé (vert-de-gris), verre fumé où la bobine se devine à peine,
+une faible lueur vert pâle au cœur seulement (aucun pixel vif : le Cœur n'a pas de vraie lumière), cristal éteint,
+grain et crasse ; icône sans halo, contour brun foncé de 1 px. Même dépliage : `KV_Core.x` ne change pas. Peintures :
+`mats_coeur_style` et `texture_style` dans `make_energie.py`. Notes `pz_style.py` : rendu 100, texture 100,
+image 2D 100, icône 100 (avant : 73, 92, 82, 94).
+
 Repère du `.x` : le même que la soucoupe (`docs/soucoupe.md` sur `v0.1/soucoupe`).
 
 - +X ouest, +Y haut, +Z sud, 1 unité = 1 case = 1 m, origine au sol au centre de la case.
