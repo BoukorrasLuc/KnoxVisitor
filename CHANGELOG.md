@@ -124,6 +124,20 @@ Une revue faite avec des yeux neufs a trouvé 3 problèmes importants et 7 mineu
   d'autre (un seul par monde). De plus, si un administrateur supprime le Cœur (outil « Supprimer », debug), il revient
   tout seul comme après un incendie.
 - **Plusieurs comptes** : un joueur qui a plusieurs comptes reçoit un Rayon et une Lame par compte.
+- ⏳ **Multijoueur : crépitement en double** (trouvé en écrivant le README, à confirmer en jeu). Quand un zombie tué par
+  le Rayon devient squelette, chaque joueur proche joue le crépitement avec `getEmitter():playSound`
+  (`KV_ClientFX.lua:59`), que le jeu relaie aux autres joueurs proches (`FMODSoundEmitter.playSound` →
+  `PlaySoundPacket.processServer`) : on l'entend sans doute une fois par joueur proche. Correction prévue dans une
+  prochaine version : jouer le son seulement chez soi (`playSoundImpl`). Code inchangé en 0.1.0.
+
+### Textes corrigés en écrivant le README (01/12/2026)
+
+- Infobulle de l'option « Recharge du Rayon du Visiteur (minutes) » (FR et EN) : elle disait qu'une journée de jeu
+  dure une heure réelle ; les préréglages du jeu font 1 h 30 (`Sandbox/Apocalypse.lua`, `DayLength = 4`). Elle donne
+  maintenant les minutes de jeu et « environ 1 à 2 minutes réelles avec la durée de journée habituelle ». Même
+  correction dans le commentaire de `KV_RayTooltip.lua`.
+- Commentaire de l'endroit I (`KV_Site.lua`) : « au bout d'un chemin de terre sans nom » au lieu de Pigeon Road,
+  comme sa description en jeu.
 
 ### Bancs d'essai (hors jeu, Lua 5.5)
 
@@ -255,6 +269,8 @@ elle s'affiche bien, la coque bloque, les 4 rotations marchent). Lancer le jeu a
 32. Menu « [KV debug] » d'un administrateur : poser le cratère et le camion, faire apparaître un Cœur ; un joueur
     ordinaire n'a pas le menu, et le serveur refuse sa demande, **même si le serveur tourne en `-debug`** (ligne
     `debug command refused for …` dans le journal du serveur).
+33. Les deux joueurs côte à côte, l'un tue un zombie avec le Rayon : compter les crépitements entendus par chacun
+    (un seul attendu ; deux = la limite connue « crépitement en double »).
 
 **À signaler** : texte des fenêtres et des infobulles, volumes des sons, un Orbe ou un morceau tourné ou en miroir,
 toute ligne d'erreur `[KnoxVisitor]` dans `console.txt`.

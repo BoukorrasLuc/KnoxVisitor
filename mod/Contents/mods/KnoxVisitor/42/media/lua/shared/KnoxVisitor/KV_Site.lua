@@ -50,7 +50,7 @@ Site.SPOTS = {
     { id = "F", x = 4864,  y = 5920,  z = 0 }, -- lisière d'un grand champ, ouest de Riverside, près de la KY-163
     { id = "G", x = 2944,  y = 11776, z = 0 }, -- forêt, sud-ouest d'Echo Creek, près d'Echo Creek Road
     { id = "H", x = 10192, y = 14032, z = 0 }, -- forêt profonde, sud de March Ridge, au-dessus de la KY-79
-    { id = "I", x = 7648,  y = 10864, z = 0 }, -- champ, nord-ouest de Rosewood, près de Pigeon Road
+    { id = "I", x = 7648,  y = 10864, z = 0 }, -- champ, nord-ouest de Rosewood, au bout d'un chemin de terre sans nom
 }
 
 function Site.spotById(id)

@@ -1,7 +1,8 @@
 -- Knox Visitor : l'infobulle du Rayon du Visiteur montre ses charges et les minutes avant la prochaine charge.
 --
 -- Pourquoi : en testant la 0.3.0 de Retro Ray Gun, le joueur a cru que les charges ne revenaient pas ; il avait
--- attendu moins d'une minute réelle (20 minutes de jeu par charge, et une heure réelle = une journée de jeu par défaut).
+-- attendu moins d'une minute réelle (20 minutes de jeu par charge, soit environ 1 min 15 s réelle avec la journée de
+-- 1 h 30 des préréglages du jeu : Sandbox/Apocalypse.lua, DayLength = 4).
 --
 -- Deux lignes sous celles du jeu : « Charges : 3 / 6 » et « Prochaine charge : 12 min de jeu » (ou « Charges
 -- pleines »). Même méthode que la Lame du Visiteur (lot « lame », KV_BladeClient.lua) :

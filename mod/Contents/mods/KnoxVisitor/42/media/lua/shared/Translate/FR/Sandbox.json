@@ -12,7 +12,7 @@
     "Sandbox_KnoxVisitor_PostZombies": "Zombies du poste d'écoute",
     "Sandbox_KnoxVisitor_PostZombies_tooltip": "Taille L seulement : le poste d'écoute de l'armée, à côté du site, avec le camion qui emportait une moitié de la soucoupe. Nombre de zombies du poste, presque tous des soldats en casque et gilet pare-balles, quelques opérateurs radio et officiers (0 à 100). Compte tant que rien n'est construit.",
     "Sandbox_KnoxVisitor_VisitorRayRechargeMinutes": "Recharge du Rayon du Visiteur (minutes)",
-    "Sandbox_KnoxVisitor_VisitorRayRechargeMinutes_tooltip": "Minutes de jeu pour qu'une charge revienne dans le Rayon du Visiteur (6 charges au plus). Une heure réelle fait une journée de jeu par défaut : 20 minutes de jeu, c'est moins d'une minute réelle.",
+    "Sandbox_KnoxVisitor_VisitorRayRechargeMinutes_tooltip": "Minutes de jeu pour qu'une charge revienne dans le Rayon du Visiteur (6 charges au plus). Par défaut 20 minutes de jeu : environ 1 à 2 minutes réelles avec la durée de journée habituelle.",
     "Sandbox_KnoxVisitor_RayDisintegrateChance": "Chance de désintégration du rayon (%%)",
     "Sandbox_KnoxVisitor_RayDisintegrateChance_tooltip": "Chance qu'un zombie tué par le Rayon du Visiteur tombe avec l'effet de désintégration (éclair et crépitement plus longs). Un tir qui porte tue toujours, et le zombie se change en squelette.",
     "Sandbox_KnoxVisitor_LoreLoot": "Papiers de l'histoire dans le butin",
