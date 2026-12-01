@@ -103,15 +103,27 @@ end
 ---------------------------------------------------------------------------------------------------
 -- Données vérifiées du jeu (si le jeu est installé) : noms de tuiles, objets vanilla, symboles de la carte.
 local GAME_TILES, GAME_ITEMS, MAP_SYMBOLS, GAME_OUTFITS, GAME_VEHICLES = nil, nil, nil, nil, nil
+-- propriétés des tuiles qui comptent pour le site (0.1.2) : sol plein, côté d'un fondu, pilier de mur
+local TILE_PROPS = {}
 do
     local tdir = GAME .. "/tile_definitions/"
     local names = {}
     local found = false
-    for _, f in ipairs({ "newtiledefinitions.tiles.txt", "tiledefinitions_noiseworks.patch.tiles.txt" }) do
+    -- tiledefinitions_erosion : les tuiles d_generic_1_* (branches, cailloux, herbe sèche) du décor du cratère (0.1.2)
+    for _, f in ipairs({ "newtiledefinitions.tiles.txt", "tiledefinitions_noiseworks.patch.tiles.txt",
+                         "tiledefinitions_erosion.tiles.txt" }) do
         local s = readFile(tdir .. f)
         if s then
             found = true
             for n in s:gmatch("//%s*([%w_]+)%s*\n%s*tile") do names[n] = true end
+            for n, body in s:gmatch("//%s*([%w_]+)%s*\n%s*tile%s*(%b{})") do
+                if n:find("^floors_burnt_01_") or n:find("^blends_natural_01_") or n:find("^industry_") or
+                    n:find("^location_military_tent_01_") or n:find("^overlay_grime_floor_01_") then
+                    local pr = TILE_PROPS[n] or {}    -- le correctif (patch) complète la tuile, comme le jeu
+                    for k in body:gmatch("\n%s*([%w_]+)%s*=") do pr[k] = true end
+                    TILE_PROPS[n] = pr
+                end
+            end
         end
     end
     if found then GAME_TILES = names end
@@ -406,7 +418,8 @@ function IsoObject.methods:transmitCompleteItemToClients()
     if proc.kind ~= "server" then return end -- ne fait rien en solo ni chez un joueur
     proc.transmitted = (proc.transmitted or 0) + 1
     local sq = self._sq
-    local data = { sprite = self._sprite._name, containers = {}, spriteModel = self._spriteModel, md = deepcopy(self._md) }
+    local data = { sprite = self._sprite._name, containers = {}, spriteModel = self._spriteModel, md = deepcopy(self._md),
+                   anims = deepcopy(self._anims), floor = self._floor }
     for _, c in ipairs(self._containers) do
         local items = {}
         for _, it in ipairs(c._items) do table.insert(items, { t = it._fullType, id = it._id, ammo = it._ammo }) end
@@ -477,6 +490,41 @@ function Square.methods:isFree(b)
     end
     return true
 end
+-- Niveaux au-dessus du sol (toit de la baraque, 0.1.2), comme le serveur vanilla (ISBuildIsoEntity.lua l. 528-537,
+-- ISWoodenFloor.lua l. 6-8, buildRecipeCode.lua l. 282-299 ; Umbrella IsoGridSquare.addFloor, EnsureSurroundNotNull,
+-- RecalcAllWithNeighbours, IsoCell.createNewGridSquare, IsoWorld.isValidSquare) :
+--   - addFloor(sprite) pose une tuile de sol en premier objet et retire l'ancien sol plein ; à z > 0, la case du dessous
+--     n'est plus « dehors » (IsoCell.checkHaveRoof) ; la tuile doit être un sol plein (solidfloor) ;
+--   - rien n'est envoyé aux joueurs sans transmitCompleteItemToClients.
+function Square.methods:addFloor(sprite)
+    check(type(sprite) == "string", "addFloor(nom de tuile) attendu")
+    check(GAME_TILES == nil or GAME_TILES[sprite], "addFloor : tuile inconnue du jeu " .. sprite)
+    check(TILE_PROPS[sprite] == nil or TILE_PROPS[sprite].solidfloor, "addFloor : la tuile n'est pas un sol plein " .. sprite)
+    local proc = self._proc
+    local o = newObject(proc, self, sprite)
+    o._floor = true
+    if self._objects[1] and self._objects[1]._floor then table.remove(self._objects, 1) end
+    table.insert(self._objects, 1, o)
+    proc.floorsAdded = (proc.floorsAdded or 0) + 1
+    if self._z > 0 then
+        local below = proc.world.squares[self._x .. "," .. self._y .. "," .. (self._z - 1)]
+        if below then below._outside = false end
+    end
+    return o
+end
+function Square.methods:EnsureSurroundNotNull()
+    local proc = self._proc
+    for dx = -1, 1 do
+        for dy = -1, 1 do
+            local k = (self._x + dx) .. "," .. (self._y + dy) .. "," .. self._z
+            if not proc.world.squares[k] then proc.world.squares[k] = newSquare(proc, self._x + dx, self._y + dy, self._z) end
+        end
+    end
+end
+function Square.methods:RecalcAllWithNeighbours(b)
+    check(b == true, "RecalcAllWithNeighbours(true), comme buildRecipeCode.lua")
+    self._recalc = (self._recalc or 0) + 1
+end
 function Square.methods:AddTileObject(obj, index)
     obj._sq = self
     table.insert(self._objects, obj)
@@ -527,6 +575,7 @@ local function loadRect(proc, x0, y0, x1, y1)
             if not proc.world.squares[k] then
                 local sq = newSquare(proc, x, y, 0)
                 sq._objects[1] = newObject(proc, sq, (FLOOR_AT and FLOOR_AT(x, y)) or ("blends_natural_01_" .. (16 + (x + y) % 16)))
+                sq._objects[1]._floor = true
                 if (x * 7 + y * 3) % 11 == 0 then
                     local tree = newObject(proc, sq, "e_americanholly_1_" .. (x % 4), IsoTree); tree._solid = true
                     table.insert(sq._objects, tree)
@@ -750,6 +799,7 @@ function Process:makeEnv()
     env.math = {}
     for k, v in pairs(math) do env.math[k] = v end
     env.math.random, env.math.randomseed = nil, nil -- absents de Kahlua
+    env.math.atan2 = function(y, x) return math.atan(y, x) end -- Kahlua l'a (Lua vanilla : ISKnob.lua l. 137)
     env.print = function(...)
         local t = {}
         for i = 1, select("#", ...) do t[i] = tostring((select(i, ...))) end
@@ -775,6 +825,10 @@ function Process:makeEnv()
     env.getWorld = function()
         return setmetatable({}, { __index = function(_, k)
             if k == "getWorld" then return function() return p.saveName end end
+            if k == "isValidSquare" then return function(_, x, y, z)
+                check(type(x) == "number" and type(y) == "number" and type(z) == "number", "isValidSquare(x, y, z) attendu")
+                return z >= 0 and z <= 31
+            end end
             error("API absente du jeu simulé : IsoWorld:" .. tostring(k), 2)
         end })
     end
@@ -799,6 +853,14 @@ function Process:makeEnv()
     env.getCell = function()
         return {
             getGridSquare = function(_, x, y, z) return p.world.squares[key(x, y, z)] end,
+            -- IsoCell.createNewGridSquare(x, y, z, recalcAll) : la case, reliée à son morceau de carte (enregistrée avec lui)
+            createNewGridSquare = function(_, x, y, z, recalc)
+                check(recalc == true, "createNewGridSquare(x, y, z, true), comme ISBuildIsoEntity.lua")
+                check(p.kind ~= "client", "createNewGridSquare chez un joueur : case fantôme")
+                local k = key(x, y, z)
+                p.world.squares[k] = p.world.squares[k] or newSquare(p, x, y, z)
+                return p.world.squares[k]
+            end,
             -- IsoCell.getProcessIsoObjects (Coeur du Visiteur : générateurs chargés) ; aucun générateur ici
             getProcessIsoObjects = function() return list(p.processObjects or {}) end,
             addLamppost = function() end, removeLamppost = function() end,
@@ -1089,11 +1151,18 @@ end
 local function applyToClient(cl, m)
     local sq = m.x and cl.world.squares[key(m.x, m.y, m.z or 0)]
     if m.kind == "addObject" then
+        if not sq and (m.z or 0) > 0 then
+            -- IsoObject.loadFromRemoteBuffer : IsoCell.EnsureSurroundNotNull(x, y, z) crée les cases du niveau
+            sq = newSquare(cl, m.x, m.y, m.z)
+            cl.world.squares[key(m.x, m.y, m.z)] = sq
+        end
         if not sq then return end
         local o = newObject(cl, sq, m.data.sprite)
         o._id = m.id
         o._spriteModel = m.data.spriteModel   -- IsoObject.save/load : nom du modèle (drapeau 8192) et ModData
         o._md = deepcopy(m.data.md or {})
+        o._anims = deepcopy(m.data.anims)     -- sprites accrochés (IsoObject.save)
+        o._floor = m.data.floor
         for _, cd in ipairs(m.data.containers) do
             local c = newContainer(cl, cd.type, o)
             c._id = cd.id
@@ -1103,7 +1172,12 @@ local function applyToClient(cl, m)
             end
             table.insert(o._containers, c)
         end
-        table.insert(sq._objects, o)
+        if o._floor then
+            if sq._objects[1] and sq._objects[1]._floor then table.remove(sq._objects, 1) end
+            table.insert(sq._objects, 1, o)
+        else
+            table.insert(sq._objects, o)
+        end
     elseif m.kind == "sprite" then
         if not sq then return end
         for _, o in ipairs(sq._objects) do
@@ -1218,6 +1292,42 @@ local function marked(proc, plan)
     end
     return n
 end
+-- Le toit de la baraque (0.1.2) : les tuiles de sol posées à z > 0 sur la carte d'un processus, et leur nombre par case.
+local ROOF_TILE = "industry_trucks_01_38"
+local function roofTiles(proc)
+    local out, perSquare = {}, 0
+    for _, sq in pairs(proc.world.squares) do
+        if sq._z > 0 then
+            local n = 0
+            for _, o in ipairs(sq._objects) do
+                if o._sprite._name == ROOF_TILE then table.insert(out, o); n = n + 1 end
+            end
+            perSquare = math.max(perSquare, n)
+        end
+    end
+    return out, perSquare
+end
+-- Contrôle du toit : n tuiles, à z = 1, chacune en sol (1er objet) au-dessus d'une case intérieure, salie de suie.
+local function checkRoof(proc, plan, n, tag)
+    local tiles, perSquare = roofTiles(proc)
+    check(#tiles == n and perSquare <= 1, tag .. " : toit de " .. n .. " tuiles, une par case (" .. #tiles .. ")")
+    local roof
+    for _, u in ipairs(plan.units) do if u.kind == "roof" then roof = u end end
+    local keys, soot = {}, 0
+    for _, k in ipairs(roof.keys) do keys[k] = true end
+    for _, o in ipairs(tiles) do
+        local sq = o._sq
+        local k = sq._x .. "," .. sq._y
+        check(sq._z == 1 and keys[k] and sq._objects[1] == o, tag .. " : toit hors de l'intérieur ou pas en sol (" .. k .. "," .. sq._z .. ")")
+        local want = roof.grime[k]
+        check(#(o._anims or {}) == #want, tag .. " : suie du toit en " .. k)
+        for i, a in ipairs(o._anims or {}) do check(a == want[i], tag .. " : suie du toit en " .. k) end
+        if #want > 0 then soot = soot + 1 end
+    end
+    check(n == 0 or soot >= 10, tag .. " : toit sali de suie (" .. soot .. " tuiles)")
+    return tiles
+end
+
 local function k7Container(proc)
     local d = SERVER and siteOf(SERVER) or siteOf(proc)
     local sq = proc.world.squares[key(d.k7.x, d.k7.y, d.k7.z)]
@@ -1279,6 +1389,131 @@ local n = 0
 local function ok(msg) n = n + 1; print("  ok " .. n .. " : " .. msg) end
 
 ---------------------------------------------------------------------------------------------------
+-- Les sols de la 0.1.2 : cratère « terre retournée », glissade, aire « plaques d'atterrissage ».
+-- Côtés d'un fondu : propriétés FloorAttachmentN/W/E/S des tuiles du jeu (repli sans le jeu : les mêmes, relevées
+-- avec dev/pz_tiles.py dans media/tile_definitions 42.22.2).
+local BURNT_SIDES = { [16] = "N", [20] = "N", [29] = "N", [17] = "W", [21] = "W", [28] = "W", [18] = "E", [22] = "E",
+                      [30] = "E", [19] = "S", [23] = "S", [31] = "S", [24] = "ES", [25] = "NW", [26] = "SW", [27] = "EN" }
+local function attachSides(name)
+    local out, pr = {}, TILE_PROPS[name]
+    if pr then
+        for _, sd in ipairs({ "N", "W", "E", "S" }) do if pr["FloorAttachment" .. sd] then out[sd] = true end end
+        return out
+    end
+    for c in (BURNT_SIDES[tonumber(name:match("^floors_burnt_01_(%d+)$") or "") or -1] or ""):gmatch(".") do out[c] = true end
+    return out
+end
+local NB4 = { N = { 0, -1 }, W = { -1, 0 }, E = { 1, 0 }, S = { 0, 1 } }
+local CRATER_MAT = { halo = 0, clay = 1, dirt = 2, burnt = 3 }
+local STRONG_FLOOR = { road = true, berm = true, helipad = true, interior = true, skid = true }
+local function floorKind(plan, x, y)
+    local op = plan.squares[x .. "," .. y]
+    return op and op.floor and op.floor.kind
+end
+-- matière du cratère d'une case (0 herbe, 1 argile, 2 terre, 3 brûlé) ; nil : la piste, l'aire, le poste
+local function craterMat(plan, x, y)
+    local k = floorKind(plan, x, y)
+    if STRONG_FLOOR[k] then return nil end
+    return CRATER_MAT[k] or 0
+end
+-- Contrôles d'un plan : brûlé jamais tourné vers une case non brûlée, brûlé plein sur terre, aucune case isolée, au
+-- plus 8 fondus par case, herbe en décalages, plus de gravier ni de sol brûlé plein de la 0.1.1, décor hors des cases
+-- réservées. Rend les comptes par sorte de sol.
+local function checkPlanFloors(plan, tag)
+    local n = { mud = 0, blobs = 0, decor = 0, grate = 0, haloBlobs = 0, craterGrass = 0 }
+    local CLAY = { blends_natural_01_96 = true, blends_natural_01_101 = true, blends_natural_01_102 = true, blends_natural_01_103 = true }
+    local function burntAt(x, y) local k = floorKind(plan, x, y); return k == "burnt" or k == "skid" end
+    for _, op in pairs(plan.squares) do
+        local f = op.floor
+        if f then
+            n[f.kind] = (n[f.kind] or 0) + 1
+            check(#f.overlays + #f.grass <= 8, tag .. " : plus de 8 fondus sur une case (" .. op.x .. "," .. op.y .. ")")
+            check(f.base == nil or not f.base:find("^blends_street_01_") and not f.base:find("^floors_burnt_01_"),
+                tag .. " : sol de la 0.1.1 (gravier ou brûlé plein) " .. tostring(f.base))
+            for _, g in ipairs(f.grass) do
+                check(math.type(g) == "integer" and g >= 1 and g <= 15 and g ~= 5 and g ~= 6 and g ~= 7, tag .. " : herbe en décalage attendue")
+            end
+            for _, o in ipairs(f.overlays) do
+                if o:find("^floors_burnt_01_") and f.kind ~= "burnt" and f.kind ~= "skid" then
+                    local sides = attachSides(o)
+                    local any = false
+                    for sd in pairs(sides) do
+                        any = true
+                        check(burntAt(op.x + NB4[sd][1], op.y + NB4[sd][2]),
+                            tag .. " : brûlé tourné vers une case non brûlée (" .. o .. " en " .. op.x .. "," .. op.y .. ", côté " .. sd .. ")")
+                    end
+                    check(any, tag .. " : morceau de brûlé sans côté " .. o)
+                end
+                if o:find("^blends_natural_01_12%d$") then
+                    n.blobs = n.blobs + 1
+                    if f.kind == "halo" then n.haloBlobs = n.haloBlobs + 1 end
+                end
+                if o == "industry_01_38" then n.grate = n.grate + 1 end
+                for _, m in ipairs({ 27, 32, 33, 40, 41, 42, 44 }) do
+                    if o == "overlay_grime_floor_01_" .. m then n.mud = n.mud + 1 end
+                end
+            end
+            if (f.kind == "clay" or f.kind == "dirt") and #f.grass > 0 then n.craterGrass = n.craterGrass + 1 end
+            check(f.kind ~= "clay" or CLAY[f.base], tag .. " : argile = blends_natural_01_96/101/102/103")
+            check(f.kind ~= "dirt" or f.base:find("^blends_natural_01_[67]%d$"), tag .. " : terre = blends_natural_01_64/69/70/71")
+            if f.kind == "burnt" or f.kind == "skid" then
+                check(f.base and f.base:match("^blends_natural_01_(%d+)$") and tonumber(f.base:match("(%d+)$")) >= 64
+                    and f.overlays[1] == "floors_burnt_01_25" and f.overlays[2] == "floors_burnt_01_24",
+                    tag .. " : brûlé = terre + brûlé plein (25 puis 24)")
+            end
+        end
+        for _, o in ipairs(op.objs or {}) do
+            if o.sprite:find("^d_generic_1_") then
+                n.decor = n.decor + 1
+                check(not op.reserved, tag .. " : décor du cratère sur une case réservée")
+                for _, o2 in ipairs(op.objs) do   -- seul un bord (barbelés) peut partager sa case
+                    check(o2 == o or o2.sprite:find("^fencing_01_2[01]$"), tag .. " : décor du cratère sur un objet du plan " .. o2.sprite)
+                end
+                check(not STRONG_FLOOR[floorKind(plan, op.x, op.y)], tag .. " : décor sur la piste, l'aire ou le poste")
+            end
+        end
+    end
+    -- aucune case isolée (ses 4 voisines d'une même autre matière : un losange net)
+    local bb = plan.bbox
+    for x = bb.x0, bb.x1 do
+        for y = bb.y0, bb.y1 do
+            local m = craterMat(plan, x, y)
+            local a, b, c, d = craterMat(plan, x, y - 1), craterMat(plan, x - 1, y), craterMat(plan, x + 1, y), craterMat(plan, x, y + 1)
+            check(not (m and a and a == b and b == c and c == d and a ~= m), tag .. " : case isolée en " .. x .. "," .. y)
+        end
+    end
+    return n
+end
+-- La forme du cratère dans le repère local (u, v) : la même pour les quatre côtés et à chaque endroit.
+local function craterSignature(plan)
+    local t = {}
+    for v = -plan.half, plan.half do
+        for u = -plan.half, plan.half do
+            local x, y = plan.world(u, v)
+            local m = craterMat(plan, x, y)
+            t[#t + 1] = m and tostring(m) or "x"
+        end
+    end
+    return table.concat(t)
+end
+-- Un plan en texte (pour comparer deux constructions : même résultat sur chaque machine, à chaque chargement).
+local function planText(plan)
+    local keys = {}
+    for k in pairs(plan.squares) do keys[#keys + 1] = k end
+    table.sort(keys)
+    local out = {}
+    for _, k in ipairs(keys) do
+        local op = plan.squares[k]
+        local f = op.floor
+        out[#out + 1] = k .. (f and (":" .. f.kind .. ":" .. tostring(f.base) .. ":" .. table.concat(f.overlays, ",") .. ":" ..
+            table.concat(f.grass, ",")) or "")
+        for _, o in ipairs(op.objs or {}) do out[#out + 1] = o.sprite end
+    end
+    for _, u in ipairs(plan.units) do out[#out + 1] = u.id .. ":" .. table.concat(u.keys, ";") end
+    return table.concat(out, "\n")
+end
+
+---------------------------------------------------------------------------------------------------
 -- Scénarios
 local SCENARIOS = {}
 local function scenario(name, f) table.insert(SCENARIOS, { name = name, f = f }) end
@@ -1296,6 +1531,7 @@ scenario("plan : 9 endroits x 3 tailles, rotation, sols sans damier, piste, rés
     check(e("W", 3, 4, "N") == "-3,3W" and e("W", 3, 4, "W") == "-4,3N", "bord, côté W")
     check(P.rotDir("E", "N") == "W" and P.rotDir("W", "N") == "E" and P.rotDir("N", "N") == "S", "directions tournées")
     local parts = {}
+    local shapes, sides, craterSize = {}, {}, {}
     for _, spot in ipairs(Site.SPOTS) do
         for _, size in ipairs({ "S", "M", "L" }) do
             local want = P.DEFAULT_ZOMBIES[size]
@@ -1322,21 +1558,13 @@ scenario("plan : 9 endroits x 3 tailles, rotation, sols sans damier, piste, rés
                     check(op and op.floor and op.floor.base, tag .. " : la piste a un trou")
                 end
             end
-            -- sol brûlé : cases paires ET impaires (plus de damier), chaque case de cendre touche le brûlé par un côté
+            -- les sols de la 0.1.2 (cratère, aire) : contrôles communs ; cases paires ET impaires (pas de damier)
+            local nf = checkPlanFloors(plan, tag)
             local even, odd = 0, 0
             for k2, op in pairs(plan.squares) do
                 local f = op.floor
-                if f and (f.kind == "ash" or f.kind == "scorch") then
+                if f and CRATER_MAT[f.kind] and f.kind ~= "halo" then
                     if (op.x + op.y) % 2 == 0 then even = even + 1 else odd = odd + 1 end
-                end
-                if f and f.kind == "ash" then
-                    local touch = 0
-                    for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
-                        local nb = plan.squares[(op.x + d[1]) .. "," .. (op.y + d[2])]
-                        if nb and nb.floor and (nb.floor.kind == "ash" or nb.floor.kind == "scorch") then touch = touch + 1 end
-                    end
-                    check(touch >= 1, tag .. " : case de cendre isolée (damier)")
-                    check(#f.overlays == 4 and f.base:find("^blends_natural_01_"), tag .. " : cendre = terre + 4 fondus de brûlé")
                 end
                 -- rien d'autre qu'un objet du site sur une case réservée ; pas de zombie dessus
                 if op.reserved then
@@ -1353,7 +1581,51 @@ scenario("plan : 9 endroits x 3 tailles, rotation, sols sans damier, piste, rés
                     check(f.base == nil or GAME_TILES == nil or GAME_TILES[f.base], tag .. " : sol inconnu")
                 end
             end
-            check(even > 0.4 * (even + odd) and odd > 0.4 * (even + odd), tag .. " : brûlé sur les deux parités")
+            check(even > 0.4 * (even + odd) and odd > 0.4 * (even + odd), tag .. " : cratère sur les deux parités")
+            -- le cratère : un petit coeur brûlé, de l'argile, de la terre, des mottes et des objets ; plus grand en M, en L
+            check((nf.burnt or 0) >= 8 and (nf.clay or 0) >= 25 and (nf.dirt or 0) >= 80 and nf.blobs >= 20 and nf.decor >= 20
+                and nf.haloBlobs >= 10 and nf.craterGrass >= 20,
+                tag .. " : cratère (brûlé " .. tostring(nf.burnt) .. ", argile " .. tostring(nf.clay) .. ", terre " ..
+                tostring(nf.dirt) .. ", mottes " .. nf.blobs .. " dont " .. nf.haloBlobs .. " sur l'herbe, objets " .. nf.decor ..
+                ", herbe d'origine sur " .. nf.craterGrass .. ")")
+            craterSize[size] = math.max(craterSize[size] or 0, (nf.burnt or 0) + (nf.clay or 0) + (nf.dirt or 0))
+            -- la forme dans le repère du plan : la même aux 9 endroits (4 côtés, miroir du poste compris)
+            local sig = craterSignature(plan)
+            shapes[size] = shapes[size] or sig
+            check(shapes[size] == sig, tag .. " : forme du cratère différente selon l'endroit ou le côté")
+            sides[size] = sides[size] or {}
+            sides[size][route.side] = true
+            -- l'aire (M et L) : 7 x 7 cases ; grille au milieu (5 x 5), anneau de terre au bord, coins coupés en biais
+            local pad = layout.floor.helipad
+            if pad then
+                local corners = 0
+                for i = 1, #pad - 1, 2 do
+                    local x, y = plan.world(pad[i], pad[i + 1])
+                    local f = plan.squares[x .. "," .. y].floor
+                    check(f and f.kind == "helipad" and f.base:find("^blends_natural_01_") and tonumber(f.base:match("(%d+)$")) >= 64,
+                        tag .. " : aire = terre")
+                    local inner = true
+                    for _, d in pairs(NB4) do
+                        if floorKind(plan, x + d[1], y + d[2]) ~= "helipad" then inner = false end
+                    end
+                    local grate = false
+                    for _, o in ipairs(f.overlays) do if o == "industry_01_38" then grate = true end end
+                    check(grate == inner, tag .. " : grille au milieu seulement (" .. pad[i] .. "," .. pad[i + 1] .. ")")
+                    check(inner == (#f.grass == 0), tag .. " : herbe au bord de l'aire seulement")
+                    for _, g in ipairs(f.grass) do if g >= 1 and g <= 4 then corners = corners + 1 end end
+                end
+                check(#pad == 98 and nf.grate == 25 and corners == 4 and nf.mud >= 8,
+                    tag .. " : aire 7 x 7, grille 5 x 5, 4 coins en biais, boue (" .. nf.grate .. "/" .. corners .. "/" .. nf.mud .. ")")
+            end
+            -- les sols des listes du plan (piste du camp, aire) : chaque case a son sol (pas de damier)
+            for kind, list in pairs(layout.floor) do
+                for i = 1, #list - 1, 2 do
+                    local x, y = plan.world(list[i], list[i + 1])
+                    check(kind == "roadedge" or floorKind(plan, x, y), tag .. " : case du plan sans sol (" .. kind .. ")")
+                end
+            end
+            -- même plan si on le refait (même machine) : rien d'aléatoire
+            if spot.id == "I" then check(planText(plan) == planText(P.build(spot.id, size, want, {})), tag .. " : plan refait différent") end
             -- barbelés : pas deux fois le même bord
             local seen = {}
             for k2, op in pairs(plan.squares) do
@@ -1391,24 +1663,79 @@ scenario("plan : 9 endroits x 3 tailles, rotation, sols sans damier, piste, rés
         check(pl.post and pl.post.mirror == (spot.id == "A"), tag .. " : miroir seulement à A")
         check(pl.zombiePlaced == 120 and pl.postZombiePlaced == 60, tag .. " : 120 + 60 zombies")
         local zo, vehicles, walls, fence, propSq = {}, 0, 0, 0, 0
+        local pillars, interior = {}, {}
         for _, op in pairs(pl.squares) do
             for _, z in ipairs(op.zombies or {}) do zo[z[1]] = (zo[z[1]] or 0) + 1 end
             for _, o in ipairs(op.objs or {}) do
                 check(GAME_TILES == nil or GAME_TILES[o.sprite], tag .. " : tuile inconnue " .. o.sprite)
-                if o.sprite:find("^industry_trucks_01_") then walls = walls + 1 end
+                check(not o.sprite:find("^industry_trucks_01_"), tag .. " : paroi blanche de remorque (0.1.1) " .. o.sprite)
+                if o.sprite:find("^location_military_tent_01_") then
+                    if o.sprite == "location_military_tent_01_3" then pillars[#pillars + 1] = op else walls = walls + 1 end
+                end
                 if o.sprite:find("^fencing_01_5") or o.sprite:find("^fencing_01_6") then fence = fence + 1 end
             end
+            if op.floor and op.floor.kind == "interior" then interior[op.x .. "," .. op.y] = op end
             if op.reserved == "convoy" then propSq = propSq + 1; check(not op.objs and not op.zombies, tag .. " : place du convoi occupée") end
             if op.floor then check(op.floor.base == nil or GAME_TILES == nil or GAME_TILES[op.floor.base], tag .. " : sol inconnu") end
         end
         for _, u in ipairs(pl.units) do if u.kind == "vehicle" then vehicles = vehicles + 1 end end
         check(vehicles == 7, tag .. " : 4 + 3 véhicules (" .. vehicles .. ")")
         check(walls == 19 and fence >= 70 and propSq >= 60, tag .. " : baraque (19 murs), grillage, place du camion (" .. walls .. "/" .. fence .. "/" .. propSq .. ")")
+        -- la baraque (0.1.2, B) : panneaux olive, fenêtre et porte ; pilier au coin sud-est DU MONDE ; toit sur l'intérieur
+        local nIn, xmax, ymax = 0, -math.huge, -math.huge
+        for _, op in pairs(interior) do nIn = nIn + 1; xmax = math.max(xmax, op.x); ymax = math.max(ymax, op.y) end
+        check(nIn == 25 and #pillars == 1 and pillars[1].x == xmax + 1 and pillars[1].y == ymax + 1,
+            tag .. " : pilier WallSE au coin sud-est de l'intérieur (" .. #pillars .. ", côté " .. pl.side .. ")")
+        local wins, doors = 0, 0
+        for _, op in pairs(pl.squares) do
+            for _, o in ipairs(op.objs or {}) do
+                if o.sprite == "location_military_tent_01_8" or o.sprite == "location_military_tent_01_9" then wins = wins + 1 end
+                if o.sprite == "location_military_tent_01_10" or o.sprite == "location_military_tent_01_11" then doors = doors + 1 end
+            end
+        end
+        check(wins == 1 and doors == 1, tag .. " : une fenêtre et une porte de tente militaire")
+        local roofs = {}
+        for _, u in ipairs(pl.units) do if u.kind == "roof" then roofs[#roofs + 1] = u end end
+        local roof = roofs[1]
+        check(#roofs == 1 and roof.z == 1 and roof.sprite == "industry_trucks_01_38" and #roof.keys == 25,
+            tag .. " : une unité « toit », à z = 1, 25 cases")
+        check(TILE_PROPS[roof.sprite] == nil or TILE_PROPS[roof.sprite].solidfloor, tag .. " : toit en tuile de sol (solidfloor)")
+        local xmin, ymin = xmax - 4, ymax - 4
+        for _, k in ipairs(roof.keys) do
+            check(interior[k], tag .. " : toit hors de l'intérieur en " .. k)
+            local x, y = interior[k].x, interior[k].y
+            for _, g in ipairs(roof.grime[k]) do
+                check(g:find("^overlay_grime_floor_01_%d+$") and (GAME_TILES == nil or GAME_TILES[g]), tag .. " : suie du toit " .. g)
+                local SOOT = { overlay_grime_floor_01_0 = x == xmin, overlay_grime_floor_01_1 = y == ymin,
+                               overlay_grime_floor_01_8 = y == ymax, overlay_grime_floor_01_9 = x == xmax }
+                check(SOOT[g] ~= false, tag .. " : suie de bord loin du bord (" .. g .. " en " .. k .. ")")
+            end
+        end
+        -- la glissade et le dortoir : le brûlé du cratère, ses voisines tournées vers lui
+        local nf = checkPlanFloors(pl, tag)
+        check(nf.skid == 38 and (nf.fringe or 0) >= 15, tag .. " : glissade et dortoir brûlés, voisines (" ..
+            tostring(nf.skid) .. "/" .. tostring(nf.fringe) .. ")")
         check((zo.KV_ArmyCombat or 0) >= 100 and (zo.ArmyCamoGreen or 0) >= 1 and (zo.ArmyServiceUniform or 0) >= 4 and zo.Ghillie,
             tag .. " : soldats en tenue de combat, opérateurs radio, officiers")
         check(pl.truck == "debris", tag .. " : sans convoi ni soucoupe, des débris à la place du camion")
     end
     check(P.build("B", "M", 80, { post = false }).postZombiePlaced == 0, "pas de poste hors de la taille L")
+    -- le cratère : 4 côtés vus, même forme (repère du plan), plus grand de S à L
+    for _, size in ipairs({ "S", "M", "L" }) do
+        check(sides[size].N and sides[size].E and sides[size].S and sides[size].W, size .. " : les 4 rotations essayées")
+    end
+    check(craterSize.S < craterSize.M and craterSize.M < craterSize.L, "cratère S < M < L (" .. craterSize.S .. "/" ..
+        craterSize.M .. "/" .. craterSize.L .. ")")
+    check(shapes.S ~= shapes.M, "S et M : formes différentes")
+    -- même plan sur une autre machine (un autre processus : le serveur, ou un serveur redémarré)
+    local other = newProcess("server", "autre machine"):boot()
+    local P2 = other.env.KnoxVisitor.Site.Plan
+    for _, spot in ipairs({ "A", "D", "I" }) do
+        for _, size in ipairs({ "S", "L" }) do
+            local opt = { post = size == "L", postZombies = 60 }
+            check(planText(P.build(spot, size, 0, opt)) == planText(P2.build(spot, size, 0, opt)), spot .. size .. " : plan différent sur une autre machine")
+        end
+    end
     -- I en L : piste redressée par l'étude du poste (elle ne traverse plus le poste)
     local rI = Site.ROUTES.I.L.road
     check(#rI == 4 and rI[2][1] == 7661 and rI[3][2] == 10816, "I : piste redressée")
@@ -1429,8 +1756,14 @@ scenario("plan : 9 endroits x 3 tailles, rotation, sols sans damier, piste, rés
     local combat = 0
     for _, op in pairs(p300.squares) do for _, z in ipairs(op.zombies or {}) do if z[1] == "KV_ArmyCombat" then combat = combat + 1 end end end
     check(combat >= 150, "les soldats portent la tenue de combat (" .. combat .. "/300)")
-    ok("plan : 27 plans (9 endroits x S/M/L) : emprise nettoyée, piste continue, brûlé plein sans damier, barbelés sans " ..
+    ok("plan : 27 plans (9 endroits x S/M/L) : emprise nettoyée, piste continue, cratère sans damier, barbelés sans " ..
         "doublon, K-7 et camions, zombies 40/80/120 (60 % armée) ; bords tournés ; D décalé ; " .. parts.S .. "/" .. parts.M .. "/" .. parts.L .. " cases")
+    ok("cratère « terre retournée » (0.1.2) : même forme aux 9 endroits et dans les 4 rotations (repère du plan), S < M < L (" ..
+        craterSize.S .. "/" .. craterSize.M .. "/" .. craterSize.L .. " cases) ; brûlé jamais tourné vers une case non brûlée ; " ..
+        "aucune case isolée ; brûlé = terre + brûlé plein ; mottes, objets hors des cases réservées ; 8 fondus au plus")
+    ok("aire « plaques d'atterrissage » (M, L) : terre, grille 5 x 5 au milieu, anneau de terre, coins en biais, boue ; " ..
+        "baraque « panneaux olive » : 19 murs, fenêtre, porte, pilier au coin sud-est du monde (9 endroits, miroir à A), " ..
+        "unité toit à z = 1 sur les 25 cases intérieures, suie de bord au bord ; glissade et dortoir brûlés avec leurs voisines")
 end)
 
 scenario("solo L : construit au fil du chargement, case par case, jamais deux fois", function()
@@ -1519,15 +1852,31 @@ scenario("solo L : construit au fil du chargement, case par case, jamais deux fo
     local cropLeft = false
     for _, o in ipairs(csq._objects) do if o == crop then cropLeft = true end end
     check(cropLeft, "culture du joueur laissée")
-    -- sols : cendre = terre + brûlé doux ; piste en terre ; route existante intacte ; érosion coupée
-    local ashOk, roadOk, tasCendre = 0, 0, 0
+    -- sols (0.1.2) : brûlé = terre + brûlé plein ; argile ; herbe d'origine en décalages de son bloc (16 ici) ; aire :
+    -- terre et grille ; piste en terre ; route existante intacte ; érosion coupée
+    local burntOk, clayOk, grassOk, grateOk, roadOk, tasCendre = 0, 0, 0, 0, 0, 0
     for _, op in pairs(plan.squares) do
         local sq = sqAt(solo, op.x, op.y)
         local fl = sq._objects[1]
-        if op.floor and op.floor.kind == "ash" and sq._md.KV_sq == 1 then
-            check(fl._sprite._name:find("^blends_natural_01_") and #(fl._anims or {}) == 4 and fl._anims[1]:find("^floors_burnt_01_2"),
-                "case de cendre : terre + fondus de brûlé")
-            ashOk = ashOk + 1
+        local f = op.floor
+        if f and (f.kind == "burnt" or f.kind == "skid") and sq._md.KV_sq == 1 then
+            check(fl._sprite._name == f.base and fl._sprite._name:find("^blends_natural_01_") and fl._anims[1] == "floors_burnt_01_25"
+                and fl._anims[2] == "floors_burnt_01_24", "case brûlée : terre + brûlé plein")
+            burntOk = burntOk + 1
+        end
+        if f and f.kind == "clay" and sq._md.KV_sq == 1 then
+            check(fl._sprite._name == f.base, "argile posée")
+            clayOk = clayOk + 1
+        end
+        if f and f.base and #f.grass > 0 and sq._md.KV_sq == 1 and not (op.x == rx and op.y == ry) then
+            local a = fl._anims or {}
+            for i, g in ipairs(f.grass) do
+                check(a[#a - #f.grass + i] == "blends_natural_01_" .. (16 + g), "herbe d'origine (bloc 16) + décalage " .. g)
+            end
+            grassOk = grassOk + 1
+        end
+        if f and f.kind == "helipad" and sq._md.KV_sq == 1 then
+            for _, a in ipairs(fl._anims or {}) do if a == "industry_01_38" then grateOk = grateOk + 1 end end
         end
         if op.floor and op.floor.kind == "road" and sq._md.KV_sq == 1 and not (op.x == rx and op.y == ry) then
             check(fl._sprite._name:match("^blends_natural_01_(%d+)$") and tonumber(fl._sprite._name:match("(%d+)$")) >= 64, "piste en terre")
@@ -1543,7 +1892,20 @@ scenario("solo L : construit au fil du chargement, case par case, jamais deux fo
             end
         end
     end
-    check(ashOk >= 100 and roadOk >= 60 and tasCendre <= 5, "cendre " .. ashOk .. ", piste " .. roadOk .. ", tas de cendres " .. tasCendre)
+    check(burntOk >= 50 and clayOk >= 50 and grassOk >= 100 and grateOk == 25 and roadOk >= 60 and tasCendre <= 5,
+        "brûlé " .. burntOk .. ", argile " .. clayOk .. ", herbe " .. grassOk .. ", grille " .. grateOk .. ", piste " .. roadOk ..
+        ", tas de cendres " .. tasCendre)
+    -- le toit de la baraque : 25 tuiles à z = 1, posées après la baraque (caisse J-07 dedans, cases du dessous plus dehors)
+    checkRoof(solo, plan, 25, "solo")
+    for _, u in ipairs(plan.units) do
+        if u.kind == "roof" then
+            for _, k in ipairs(u.keys) do
+                local op = plan.squares[k]
+                local below = sqAt(solo, op.x, op.y)
+                check(below._md.KV_sq == 1 and below._md.KV_roof and below._outside == false, "case sous le toit : construite, marquée, couverte")
+            end
+        end
+    end
     check(sqAt(solo, rx, ry)._objects[1]._sprite._name == "blends_street_01_80", "la chaussée de la route existante reste")
     -- bandes d'herbe au bord de la piste (bloc d'herbe du sol d'origine)
     local edges = 0
@@ -1558,10 +1920,10 @@ scenario("solo L : construit au fil du chargement, case par case, jamais deux fo
     local nObj, nZ, nV = #siteObjects(solo, plan), #solo.zombies, #solo.vehicles
     -- encore 40 minutes : rien de plus
     solo:advance(40)
-    check(#siteObjects(solo, plan) == nObj and #solo.zombies == nZ and #solo.vehicles == nV, "rien de reposé")
+    check(#siteObjects(solo, plan) == nObj and #solo.zombies == nZ and #solo.vehicles == nV and #roofTiles(solo) == 25, "rien de reposé")
     ok("solo L : construit au fil du chargement (centre, puis tout) : " .. plan.count .. " cases, " .. nObj ..
         " objets, 120 + 60 zombies, 7 véhicules, poste d'écoute ; forêt rasée dans l'emprise ; objet et culture du joueur " ..
-        "laissés ; cendre, piste, route existante intacte ; rien de reposé")
+        "laissés ; cratère (brûlé, argile, herbe d'origine), aire, piste, route existante intacte ; toit de 25 tuiles ; rien de reposé")
 
     -- rechargement : même ModData, même carte (et ses véhicules), tout a été pris ou cassé
     local saved = deepcopy(solo.moddata)
@@ -1581,7 +1943,8 @@ scenario("solo L : construit au fil du chargement, case par case, jamais deux fo
     for _, sq in pairs(world.squares) do again:fire("LoadGridsquare", sq) end
     again:advance(10)
     check(#siteObjects(again, planOf(again)) == 0 and #again.zombies == 0, "cases rechargées : pas reconstruites (marque)")
-    ok("rechargement : rien ne se recrée (marque de chaque case, camions vus sur place)")
+    check(#roofTiles(again) == 25, "toit : pas reposé après rechargement")
+    ok("rechargement : rien ne se recrée (marque de chaque case, camions vus sur place, toit une fois)")
 end)
 
 scenario("arrêt brutal : la carte enregistrée, pas le ModData global", function()
@@ -2480,10 +2843,11 @@ local function checkFullL(proc, plan, tag)
     local walls, fence = 0, 0
     for _, o in ipairs(siteObjects(proc, plan)) do
         local nm = o._sprite._name
-        if nm:find("^industry_trucks_01_") then walls = walls + 1 end
+        if nm:find("^location_military_tent_01_") then walls = walls + 1 end
         if nm:find("^fencing_01_5") or nm:find("^fencing_01_6") then fence = fence + 1 end
     end
-    check(walls == 19 and fence >= 70, tag .. " : le poste (baraque " .. walls .. ", grillage " .. fence .. ")")
+    check(walls == 20 and fence >= 70, tag .. " : le poste (baraque " .. walls .. " = 19 murs + pilier, grillage " .. fence .. ")")
+    checkRoof(proc, plan, 25, tag)
     local vehicles = 0
     for _, v in ipairs(proc.vehicles or {}) do if v._md.KV_site then vehicles = vehicles + 1 end end
     check(vehicles == 7, tag .. " : 7 véhicules (" .. vehicles .. ")")
@@ -2586,7 +2950,25 @@ scenario("intégration 0.1.0 : site L entier, soucoupe A + D, camion avec la moi
             local sq = sqAt(cl, op.x, op.y)
             check(sq and not sq._md.KV_sq, cl.name .. " : le joueur ne construit rien lui-même")
         end
+        checkRoof(cl, splan, 25, cl.name .. " (connecté)")
     end
+    -- un joueur qui arrive plus tard : le serveur lui envoie les morceaux de carte (tous les niveaux, objets, fondus,
+    -- ModData), comme le jeu ; il voit le même toit
+    local late = newProcess("client", "joueur C (arrivé plus tard)"); late.user = "carol"
+    table.insert(CLIENTS, late)
+    late:boot()
+    for k, ssq in pairs(server.world.squares) do
+        local csq = newSquare(late, ssq._x, ssq._y, ssq._z)
+        csq._outside, csq._md = ssq._outside, deepcopy(ssq._md)
+        for _, o in ipairs(ssq._objects) do
+            local c = newObject(late, csq, o._sprite._name)
+            c._id, c._md, c._anims, c._floor, c._spriteModel = o._id, deepcopy(o._md), deepcopy(o._anims), o._floor, o._spriteModel
+            table.insert(csq._objects, c)
+        end
+        late.world.squares[k] = csq
+    end
+    flush()
+    checkRoof(late, splan, 25, "joueur arrivé plus tard")
     local sd = siteOf(server)
     sa._x, sa._y = sd.k7.x + 0.5, sd.k7.y + 2.5
     server:advance(1); flush()
@@ -2606,6 +2988,8 @@ scenario("intégration 0.1.0 : site L entier, soucoupe A + D, camion avec la moi
     noErrorLogged(a, "joueur A")
     ok("intégration (serveur + 2 joueurs) : le serveur seul construit ; les joueurs reçoivent soucoupe A + D, camion et " ..
         "moitié B avec leurs modèles ; un Rayon et une Lame par compte, un seul Coeur")
+    ok("toit de la baraque (0.1.2) en multijoueur : posé par le serveur à z = 1 et envoyé (fondus de suie compris) ; vu par " ..
+        "les deux joueurs connectés et par un joueur arrivé après la construction")
 end)
 
 scenario("intégration 0.1.0 : infobulles Rayon + Lame enchaînées une fois, menu [KV debug] unique, rechargement", function()
@@ -2902,6 +3286,54 @@ scenario("caisse K-7 (revue M-7) : toutes ses cases prises par un joueur : nouve
     ok("caisse K-7 sans case libre : réessayée toutes les 10 minutes, posée dès qu'une case se libère")
 end)
 
+scenario("toit de la baraque (0.1.2) : après la baraque, une seule fois, le plancher d'un joueur reste, arrêt brutal", function()
+    resetWorld()
+    local solo = newProcess("solo", "toit")
+    solo:boot()
+    local plan = planOf(solo)
+    check(plan.spot == "B" and plan.side == "N" and plan.size == "L", "endroit B (graine du banc), entrée au nord : plan tourné")
+    local roof
+    for _, u in ipairs(plan.units) do if u.kind == "roof" then roof = u end end
+    -- un joueur a déjà un plancher à l'étage, au-dessus d'une case de la baraque
+    local op1 = plan.squares[roof.keys[1]]
+    local up = newSquare(solo, op1.x, op1.y, 1)
+    local mine = newObject(solo, up, "carpentry_02_57")
+    mine._floor = true
+    up._objects[1] = mine
+    solo.world.squares[key(op1.x, op1.y, 1)] = up
+    -- la baraque chargée en partie seulement : ses cases chargées se construisent, le toit attend
+    local op2 = plan.squares[roof.keys[25]]
+    loadRect(solo, op2.x - 1, op2.y - 1, op2.x + 1, op2.y + 1)
+    solo:advance(5)
+    check(sqAt(solo, op2.x, op2.y)._md.KV_sq == 1 and #roofTiles(solo) == 0, "baraque pas toute construite : pas encore de toit")
+    loadPlan(solo, plan, 3)
+    solo:advance(12)
+    checkRoof(solo, plan, 24, "toit")
+    check(up._objects[1] == mine and #up._objects == 1, "le plancher du joueur reste, rien par-dessus")
+    for _, k in ipairs(roof.keys) do
+        local below = sqAt(solo, plan.squares[k].x, plan.squares[k].y)
+        check(below._md.KV_roof, "case du bas marquée KV_roof")
+    end
+    local rebuilt = 0
+    for _, sq in pairs(solo.world.squares) do if sq._z == 1 and sq._recalc then rebuilt = rebuilt + 1 end end
+    check(rebuilt == 24, "voisins recalculés après chaque tuile (RecalcAllWithNeighbours)")
+    -- le joueur démonte une tuile ; arrêt brutal : le ModData global est perdu, la carte (et ses marques) reste
+    local tiles = roofTiles(solo)
+    table.remove(tiles[1]._sq._objects, 1)
+    local world, vehicles = solo.world, solo.vehicles
+    local again = newProcess("solo", "après un arrêt brutal")
+    again.world, again.vehicles = world, vehicles
+    for _, sq in pairs(world.squares) do sq._proc = again end
+    again:boot()
+    for _, sq in pairs(world.squares) do again:fire("LoadGridsquare", sq) end
+    again:advance(15)
+    local after, perSquare = roofTiles(again)
+    check(siteOf(again).units.roof1 and #after == 23 and perSquare == 1, "arrêt brutal : rien de reposé, la tuile démontée " ..
+        "ne revient pas (" .. #after .. ")")
+    ok("toit (0.1.2) : posé quand toute la baraque est construite (pas avant), à z = 1, une tuile par case ; le plancher " ..
+        "d'un joueur à l'étage reste ; après un arrêt brutal (ModData global perdu), rien de reposé (marque KV_roof)")
+end)
+
 scenario("piste libre (revue M-6) : 3 cases pour les véhicules, 9 endroits, en miroir ou non, taille L", function()
     resetWorld()
     local solo = newProcess("solo", "piste"):boot()
@@ -2955,7 +3387,7 @@ scenario("piste libre (revue M-6) : 3 cases pour les véhicules, 9 endroits, en 
                 local objs, fence, gate = 0, 0, 0
                 for _, op in pairs(plan.squares) do
                     for _, o in ipairs(op.objs or {}) do
-                        objs = objs + 1
+                        if not o.sprite:find("^d_generic_1_") then objs = objs + 1 end   -- décor du cratère : selon l'endroit
                         if o.sprite:find("^fencing_01_") then fence = fence + 1 end
                         if o.sprite:find("^fixtures_doors_fences_01_") then gate = gate + 1 end
                     end
@@ -3254,7 +3686,7 @@ local MUTATIONS = {
     { "chargement des cases ignoré (balayage seulement)", "server/KnoxVisitor/KV_SiteServer.lua", "Events.LoadGridsquare.Add(S.onLoadGridsquare)", "" },
     { "site déjà construit pas reconnu après un arrêt brutal", "server/KnoxVisitor/KV_SiteServer.lua", "        if not d.started then S.markStarted(d, true) end\n        return false", "        return false" },
     { "emprise nettoyée en partie seulement (l'arbre de la 0.3.0)", "shared/KnoxVisitor/KV_SitePlan.lua", "    for u = -half, half do", "    for u = -10, 10 do" },
-    { "sol brûlé une case sur deux (damier)", "shared/KnoxVisitor/KV_SitePlan.lua", "            for i = 1, #list - 1, 2 do\n                local x, y = world(list[i], list[i + 1])", "            for i = 1, #list - 1, 4 do\n                local x, y = world(list[i], list[i + 1])" },
+    { "sols du plan une case sur deux (damier)", "shared/KnoxVisitor/KV_SitePlan.lua", "            for i = 1, #list - 1, 2 do\n                local x, y = world(list[i], list[i + 1])", "            for i = 1, #list - 1, 4 do\n                local x, y = world(list[i], list[i + 1])" },
     { "piste trouée", "shared/KnoxVisitor/KV_SitePlan.lua", "        for s = 0, steps do", "        for s = 0, steps, 2 do" },
     { "la route existante change de sol", "server/KnoxVisitor/KV_SiteServer.lua", "if not name or string.sub(name, 1, 18) ~= \"blends_natural_01_\" then return false end", "if not name then return false end" },
     { "sol jamais changé (brûlé posé par-dessus)", "server/KnoxVisitor/KV_SiteServer.lua", "        floor:setSprite(s)\n", "" },
@@ -3348,6 +3780,42 @@ local MUTATIONS = {
     { "caisse K-7 jamais réessayée (revue M-7)", "server/KnoxVisitor/KV_SiteServer.lua", "                d.units[unit.id] = nil                   -- pas posée", "                -- pas posée" },
     { "caisse K-7 réessayée à chaque minute", "server/KnoxVisitor/KV_SiteServer.lua", "S.k7Wait = S.K7_RETRY_MINUTES - 1", "S.k7Wait = 0" },
     { "case de la K-7 bloquée à la construction jamais revue", "server/KnoxVisitor/KV_SiteServer.lua", "    if md.KV_sq == 2 then\n        if sq:getFloor()", "    if md.KV_sq == 2 then\n        if true or sq:getFloor()" },
+    -- 0.1.2 : cratère « terre retournée », glissade, aire « plaques d'atterrissage », baraque « panneaux olive » et son toit
+    { "cratère : bruit tiré au hasard (pas le même à chaque chargement)", "shared/KnoxVisitor/KV_SitePlan.lua", "local D = d + (craterNoise(a, b, 31) - 0.5) * st.edgeNoise", "local D = d + (ZombRand(1000) / 1000 - 0.5) * st.edgeNoise" },
+    { "cratère : forme dans le repère du monde (ne tourne pas avec le site)", "shared/KnoxVisitor/KV_SitePlan.lua", "local a, b = u + 0.5, v + 0.5", "local a, b = P.rot(B.side, u, v)" },
+    { "cratère : cases isolées pas nettoyées (losanges)", "shared/KnoxVisitor/KV_SitePlan.lua", "P.CRATER_PASSES = 2", "P.CRATER_PASSES = 0" },
+    { "cratère : brûlé tourné vers la terre (dents noires de la 0.1.1)", "shared/KnoxVisitor/KV_SitePlan.lua", "elseif any and k == 3 then", "elseif any and k >= 2 then" },
+    { "cratère : brûlé plein de la 0.1.1 (quatre moitiés)", "shared/KnoxVisitor/KV_SitePlan.lua", "P.BURNT_FULL = { \"floors_burnt_01_25\", \"floors_burnt_01_24\" }", "P.BURNT_FULL = { \"floors_burnt_01_24\", \"floors_burnt_01_25\", \"floors_burnt_01_26\", \"floors_burnt_01_27\" }" },
+    { "cratère : la même taille en S, M et L", "shared/KnoxVisitor/KV_SitePlan.lua", "local cr = B.layout.crater", "local cr = Site.LAYOUTS.L.crater" },
+    { "cratère : pas de mottes d'argile sur l'herbe", "shared/KnoxVisitor/KV_SitePlan.lua", "            clayBlobs(sides, h2, f.overlays)                       -- mottes d'argile projetées sur l'herbe\n", "" },
+    { "cratère : l'herbe d'origine ne mord plus sur l'argile ni la terre", "shared/KnoxVisitor/KV_SitePlan.lua", "            blendOffsets(sides, h4, f.grass)                       -- l'herbe d'origine mord sur l'argile, la terre\n", "" },
+    { "cratère : bourrelet en terre (pas d'argile)", "shared/KnoxVisitor/KV_SitePlan.lua", "if m == 1 then f.base = P.CLAY[h1 % 4 + 1]", "if m == 1 then f.base = P.DIRT[h1 % 4 + 1]" },
+    { "cratère : objets sur une case réservée (soucoupe, véhicules)", "shared/KnoxVisitor/KV_SitePlan.lua", "if c.decor and B.free(c.x, c.y) then", "if c.decor then" },
+    { "cratère : objets jamais posés", "shared/KnoxVisitor/KV_SitePlan.lua", "    stepCraterDecor(B)   -- 6b\n", "" },
+    { "cratère : la piste recouverte par le cratère", "shared/KnoxVisitor/KV_SitePlan.lua", "if kind == nil or kind == \"roadedge\" then\n            local f = craterSquare(B, c)", "if true then\n            local f = craterSquare(B, c)" },
+    { "glissade : pas de brûlé du cratère (dalle de la 0.1.1)", "shared/KnoxVisitor/KV_SitePlan.lua", "if kind == \"skid\" then\n        -- glissade", "if false then\n        -- glissade" },
+    { "glissade : voisines sans brûlé tourné vers elle", "shared/KnoxVisitor/KV_SitePlan.lua", "                    todo[nk] = \"fringe\"\n", "" },
+    { "aire : gravier clair de la 0.1.1", "shared/KnoxVisitor/KV_SitePlan.lua", "    f.base = P.DIRT[h % 4 + 1]\n    if nGrass == 0 then table.insert(f.overlays, P.HELIPAD_GRATE) end", "    f.base = \"blends_street_01_48\"\n    if nGrass == 0 then table.insert(f.overlays, P.HELIPAD_GRATE) end" },
+    { "aire : grille posée en sol (noir sous la maille)", "shared/KnoxVisitor/KV_SitePlan.lua", "if nGrass == 0 then table.insert(f.overlays, P.HELIPAD_GRATE) end", "if nGrass == 0 then f.base = P.HELIPAD_GRATE end" },
+    { "aire : grille aussi sur l'anneau de terre", "shared/KnoxVisitor/KV_SitePlan.lua", "if nGrass == 0 then table.insert(f.overlays, P.HELIPAD_GRATE) end", "table.insert(f.overlays, P.HELIPAD_GRATE)" },
+    { "aire : coins carrés (pas de moitiés d'herbe)", "shared/KnoxVisitor/KV_SitePlan.lua", "    for _, hf in ipairs(P.BLEND_HALF) do                             -- coins coupés en biais", "    for _, hf in ipairs({}) do                             -- coins coupés en biais" },
+    { "aire : sans boue", "shared/KnoxVisitor/KV_SitePlan.lua", "        table.insert(f.overlays, P.MUD[h2 % #P.MUD + 1])            -- boue\n", "" },
+    { "aire : carré net sans herbe au bord (0.1.1)", "shared/KnoxVisitor/KV_SitePlan.lua", "\n        helipadFloor(f, x, y, h, grassSides, nGrass)", "\n        helipadFloor(f, x, y, h, {}, nGrass)" },
+    { "baraque : parois blanches de remorque (0.1.1)", "shared/KnoxVisitor/KV_SitePlan.lua", "wall_canvas = { N = { \"location_military_tent_01_1\" }", "wall_canvas = { N = { \"industry_trucks_01_5\" }" },
+    { "baraque : pas de pilier au coin sud-est", "shared/KnoxVisitor/KV_SitePlan.lua", "            table.insert(op.objs, 1, { sprite = fam.se })\n", "" },
+    { "baraque : pilier au coin sud-est du plan, pas du monde", "shared/KnoxVisitor/KV_SitePlan.lua", "local px, py = x0 + w, y0 + h", "local px, py = B.world(hut.u + hut.w, hut.v + hut.h)" },
+    { "toit : jamais posé", "server/KnoxVisitor/KV_SiteServer.lua", "    if unit.kind == \"roof\" then\n        return S.placeRoof(p, unit)", "    if false then\n        return S.placeRoof(p, unit)" },
+    { "toit : au niveau du sol (plan)", "shared/KnoxVisitor/KV_SitePlan.lua", "z = B.plan.z + 1", "z = B.plan.z" },
+    { "toit : au niveau du sol (serveur)", "server/KnoxVisitor/KV_SiteServer.lua", "local z = unit.z or (p.z + 1)", "local z = p.z" },
+    { "toit : une rangée de trop (sur le mur sud)", "shared/KnoxVisitor/KV_SitePlan.lua", "            for iy = 0, h - 1 do\n                for ix = 0, w - 1 do\n                    local k = B.key(x0 + ix, y0 + iy)", "            for iy = 0, h do\n                for ix = 0, w - 1 do\n                    local k = B.key(x0 + ix, y0 + iy)" },
+    { "toit : pas envoyé aux joueurs", "server/KnoxVisitor/KV_SiteServer.lua", "                    roof:transmitCompleteItemToClients()\n", "" },
+    { "toit : reposé après un arrêt brutal", "server/KnoxVisitor/KV_SiteServer.lua", "if md and md.KV_sq == 1 and not md.KV_roof then", "if md and md.KV_sq == 1 then" },
+    { "toit : posé par-dessus le plancher d'un joueur", "server/KnoxVisitor/KV_SiteServer.lua", "if up and up:getFloor() == nil then", "if up then" },
+    { "toit : case de l'étage jamais créée", "server/KnoxVisitor/KV_SiteServer.lua", "if up == nil and getWorld():isValidSquare(op.x, op.y, z) then up = cell:createNewGridSquare(op.x, op.y, z, true) end", "" },
+    { "toit : posé avant que la baraque soit construite", "server/KnoxVisitor/KV_SiteServer.lua", "if not d.units[unit.id] and S.unitReady(p, unit) and not waiting(unit) then", "if not d.units[unit.id] and (unit.kind == \"roof\" or S.unitReady(p, unit)) and not waiting(unit) then" },
+    { "toit : sans suie", "server/KnoxVisitor/KV_SiteServer.lua", "                        if s then roof:AttachExistingAnim(s, 0, 0, false, 0, false, 0.0) end\n", "" },
+    { "toit : voisins pas recalculés", "server/KnoxVisitor/KV_SiteServer.lua", "                    up:RecalcAllWithNeighbours(true)\n", "" },
+    { "herbe notée en côtés comme en 0.1.1 (le serveur plante)", "server/KnoxVisitor/KV_SiteServer.lua", "getSprite(\"blends_natural_01_\" .. (grassBase + off))", "getSprite(\"blends_natural_01_\" .. (grassBase + Plan.GRASS_BAND[off]))" },
 }
 
 print("== mutations : chaque version cassée doit faire échouer le banc")

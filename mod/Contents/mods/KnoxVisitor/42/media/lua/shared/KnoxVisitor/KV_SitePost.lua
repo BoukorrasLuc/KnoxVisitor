@@ -5,6 +5,9 @@
 -- route existante gêne (étude : seulement à A).
 --   clear = { u0, v0, u1, v1 } : rectangles nettoyés ; floors.<sorte> = { u1, v1, ... } ;
 --   objects = { kind, u, v, w, h, facing } ; fences = { sorte, u, v, côté } (N = bord nord, W = bord ouest) ;
+--   la baraque radio (kind = "hut") : walls = famille de ses murs dans P.EDGES (« canvas » : panneaux militaires olive de
+--   la grande tente du jeu, version B choisie par le joueur le 01/12/2026), roof = tuile de sol de son toit plat, posée
+--   à z = 1 sur ses cases intérieures (KV_SitePlan.lua, unité « roof ») ;
 --   truck = le camion à remorque (accessoire 3D du lot « soucoupe », avec la moitié B sur le plateau) : front = milieu
 --   du pare-chocs avant, heading = sens de la marche, length = longueur en cases ;
 --   zones = { tenue, u0, v0, u1, v1, n, rôle } (n = part de la zone pour 60 zombies).
@@ -29,7 +32,7 @@ KnoxVisitor.Site.POST = {
         skid_edge = { 13,27,13,28,14,29,14,30,15,26,15,27,15,31,16,28,16,29,16,33,17,30,17,31,17,35,18,33,18,34,19,35 },
     },
     objects = {
-        { kind = "hut", u = 9, v = 29, w = 5, h = 5, facing = "S" },
+        { kind = "hut", u = 9, v = 29, w = 5, h = 5, facing = "S", walls = "canvas", roof = "industry_trucks_01_38" },
         { kind = "table", u = 10, v = 30, w = 1, h = 3, facing = "E" },
         { kind = "radio", u = 11, v = 31, w = 1, h = 1, facing = "" },
         { kind = "locker", u = 13, v = 30, w = 1, h = 1, facing = "W" },
