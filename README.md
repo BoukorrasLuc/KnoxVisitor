@@ -130,14 +130,15 @@ l'option « Site du crash » est coupée, il dit « Les coordonnées de ce rappo
   toujours le même endroit, même après un arrêt brutal. Les 9 endroits sont dans le [spoiler plus bas](#spoiler--les-9-endroits-possibles-du-site).
 - **Il se construit quand on s'en approche**, au fur et à mesure que le jeu charge la carte autour, et chaque case
   une seule fois. Il ne casse jamais une base : une case où un joueur a construit quelque chose reste telle quelle.
-- **Une piste de terre de 3 cases** relie la route la plus proche à l'entrée du site : une voiture y passe.
+- **Une piste de terre de 3 cases** relie la route la plus proche à l'entrée du site : une voiture y passe, et un
+  couloir libre la prolonge jusqu'au cratère.
 - **Trois tailles** (option de partie, **L par défaut**) :
 
 | Taille | Cases | Zombies (défaut) | Ce qu'on y trouve |
 |---|---|---|---|
-| **S** « le cordon » | 27 × 27 | 40 | la soucoupe entière (les deux moitiés) et les débris, 3 tentes, barbelés, caisses, projecteurs éteints, 2 véhicules de l'armée |
+| **S** « le cordon » | 27 × 27 | 40 | la soucoupe entière (les deux moitiés) et les débris, 3 tentes, grillage de chantier, nids de sacs de sable, caisses, projecteurs éteints, 2 véhicules de l'armée |
 | **M** « le camp de crise » | 37 × 37 | 80 | en plus : une épave brûlée (à côté des 2 véhicules de l'armée), une tente de décontamination, une aire pour hélicoptère |
-| **L** « le camp de campagne » | 51 × 51 | 120 + 60 au poste | deux lignes de barbelés, réfectoire, latrines, point de carburant ; au cratère, la grande moitié et les débris ; à côté, **le poste d'écoute de l'armée** |
+| **L** « le camp de campagne » | 51 × 51 | 120 + 60 au poste | en plus : un barbelé sur piquets autour du cratère, coin repas, deux cabines de WC, point de carburant ; au cratère, la grande moitié et les débris ; à côté, **le poste d'écoute de l'armée** |
 
 - **Le poste d'écoute** (taille L seulement) : grillage haut et portail, salle radio en panneaux militaires olive avec
   un toit plat, paraboles, tentes, dortoir brûlé, parc à véhicules, et la caisse **J-07** de la salle radio. Au bord de la piste, sur le bas-côté,
@@ -164,6 +165,40 @@ entrée au sud ; en jeu, le plan tourne avec la piste. Places calculées par le 
 <img src="docs/images/plan_site_m.png" width="700" alt="Plan vu de dessus du site M">
 
 *Plan M « le camp de crise » (37 × 37 cases), 80 zombies.*
+</details>
+
+**Le camp, version B « Grillage de Louisville »** (0.1.2, choisie par le joueur le 01/12/2026 après les vidéos du
+premier essai en jeu ; modèle : le camp de l'armée du barrage de la Dixie Highway, à l'entrée sud de Louisville, sur la
+carte du jeu) :
+
+- **Le cordon** est un grillage de chantier gris à concertina, sans trou ; on ne l'escalade pas. Sur la face de
+  l'entrée, un muret de sacs de sable court une rangée derrière, avec un gabion toutes les 3 cases, comme à Louisville ;
+  un gabion à chaque coin.
+- **L'entrée est une porte de chantier grande ouverte** : 7 cases de large, dans l'axe de la piste, les battants
+  rabattus le long du grillage, dehors. Un tracteur avec sa remorque surbaissée et la moitié de la soucoupe (environ
+  3,5 cases de large) y passe. Les nids de sacs, les gabions, les cônes et les panneaux restent **de part et d'autre**,
+  jamais dans le passage ; il n'y a pas de chicane.
+- **Un couloir libre** d'au moins 5 cases va de la piste jusqu'au cratère, à travers la porte : rien dedans (ni tente,
+  ni caisse, ni projecteur, ni clôture, ni véhicule). Des **ornières de terre** aux bords irréguliers, avec de la
+  boue, montrent que de gros véhicules sont venus jusqu'au cratère. En L, le barbelé autour du cratère s'ouvre aussi
+  sur 7 cases, dans l'axe. Le camion du poste est garé dehors, au bord de la piste.
+- **Ce qui faisait faux** dans la 0.1.1 est corrigé : chaque clôture a ses poteaux, ses coins et ses bouts ; les sacs
+  de sable font des murets et des nids, plus des tas ; les panneaux sont accrochés au grillage, du bon côté ; plus de
+  blocs de béton ni de cônes seuls ; les WC sont dans des cabines bleues ; tables et chaises pliantes au coin repas ;
+  la radio est **sur** sa table ; un peu de désordre (déchets, cartons, palettes, pneus) contre les tentes, les caisses
+  et les véhicules ; caisses grises usées et fûts vert foncé ; plus de zombie coincé dans un véhicule.
+
+<img src="docs/images/zone_entree.png" width="760" alt="La porte du camp grande ouverte et le couloir en ornières jusqu'au cratère">
+
+*La porte grande ouverte du site L à l'endroit I (entrée au nord, en haut à droite) et le couloir en ornières jusqu'au
+cratère, posés par le code du mod avec les tuiles du jeu. Les véhicules, le camion du poste et la soucoupe (des
+modèles 3D) sont dessinés en volumes simples ; sans la lumière du jeu.*
+
+<details><summary>Tout le camp</summary>
+
+<img src="docs/images/zone_camp.png" width="760" alt="Tout le camp du crash et le poste d'écoute, vus de loin">
+
+*Le camp entier et le poste d'écoute (site L, endroit I), réduit 4 fois.*
 </details>
 
 **Le cratère, l'aire et la baraque radio** (0.1.2, choisis par le joueur le 01/12/2026 après le premier essai en jeu) :
@@ -438,8 +473,29 @@ le jar avec `dev/jdis.py`, ou en jeu). ⏳ = pas encore vu en jeu.
   repousse pas.
 - **Objets du site** : `IsoObject.new` + `AddTileObject` + `transmitCompleteItemToClients` (comme `MOCampfire.lua`) ;
   les caisses sont remplies avant l'envoi et marquées « fouillées » : pas de butin au hasard en plus.
+- **La finition du camp** (0.1.2, `KV_SitePlan.lua`, en-tête § 4 et étape 7 `stepEdges`) : les clôtures, murets de
+  sacs, cabines de WC et murs sont des **tuiles de bord** posées sur le bord nord ou ouest d'une case (le bord tourne
+  avec le plan) ; deux bords d'une même famille sur une case prennent la tuile de coin. **Règle des points** : à chaque
+  coin de case, on compte les bords d'une famille qui y arrivent ; un bout de ligne ou un coin reçoit un poteau (la
+  tuile « avec poteau » si le point est le coin nord-ouest de sa case, sinon le poteau seul, jamais sur une case
+  occupée), et le barbelé a un poteau toutes les 3 cases, comme sur la carte. Les panneaux sont des objets muraux
+  (`MoveType = WallObject`) : posés seulement sur un bord, `Facing S` sur un bord nord, `Facing E` sur un bord ouest.
+  Sur une case, le serveur pose les bords, puis les objets, puis les panneaux : l'ordre des tuiles de la carte du jeu.
+  Tout se calcule avec `KnoxVisitor.hash` : le même camp à chaque chargement et chez chacun. (vérifié : propriétés des
+  tuiles dans `media/tile_definitions` avec `dev/pz_tiles.py` ; carte du jeu lue dans les `.lotheader`/`.lotpack`)
+  ⏳ en jeu (collision du grillage, sacs enjambés, cabines).
+- **La porte et le couloir** (demande du joueur) : `KV_SiteLayouts.lua` donne à chaque taille un couloir
+  `corridor = { u0, v0, u1, v1 }` de 5 cases, dans l'axe de la piste, de la piste au bord du cratère ; ses cases
+  deviennent des ornières (sol de terre, sorte `ruts`, boue une case sur cinq, bords irréguliers tirés dans le repère du
+  plan) et ses abords sont nettoyés. Le banc `dev/test_site.lua` contrôle, sur les 27 plans (9 endroits × S, M, L), en
+  L avec et sans miroir du poste, avec le camion en accessoire ou en véhicules, et dans les 4 rotations de chaque
+  taille : aucun objet, aucune clôture et aucun véhicule dans le couloir ni en travers de la piste devant la porte,
+  porte de 7 cases dans l'axe, battants rabattus, cordon complet ailleurs, piste du monde alignée sur le couloir.
 - **Zombies** : `addZombiesInOutfit` côté serveur ; les soldats portent `KV_ArmyCombat` (`clothing.xml`), une copie
-  de la tenue du jeu `ArmyCamoGreen` avec casque et gilet toujours présents.
+  de la tenue du jeu `ArmyCamoGreen` avec casque et gilet toujours présents. Aucun ne naît sur une case qui touche un
+  véhicule, le camion ou la soucoupe (8 voisines : le modèle 3D déborde de ses cases), sauf si toute sa zone y touche
+  (32 zombies sur 2 700 aux 27 plans, avec les nombres par défaut ; en 0.1.1, 11 % des zombies naissaient contre un
+  véhicule).
 - **Véhicules** : `addVehicleDebug` côté serveur ; `Base.KV_PickUpTruckCamo` et `Base.KV_PickUpVanCamo` sont des
   copies des pick-up camouflés du jeu avec `neverSpawnKey = true`, donc sans clé (vérifié :
   `BaseVehicle.trySpawnKey` @15-18). Sans clé, le jeu propose « Faire les fils » à Électricité 1 et Mécanique 2, ou
@@ -553,7 +609,7 @@ locales en tout, boucles comprises (`dev/kahlua_limits.py`) : au-delà, Kahlua r
   que dans les meubles pas encore fouillés.
 - **Retirer le mod** (faire d'abord une copie de la sauvegarde) : les objets `KnoxVisitor.*` disparaissent ⏳ ; les
   morceaux de soucoupe et de camion restent en tuiles plates (des rochers qui bloquent, des débris) ; un Cœur posé
-  perd sa tuile ⏳ ; tentes, barbelés, caisses et sols restent (tuiles du jeu) ; les véhicules `Base.KV_*` n'ont plus
+  perd sa tuile ⏳ ; tentes, clôtures, caisses et sols restent (tuiles du jeu) ; les véhicules `Base.KV_*` n'ont plus
   de script ⏳ ; la note de la carte risque d'afficher sa clé brute ⏳.
 - **Ce que le mod change dans le jeu de base** : aucun fichier du jeu remplacé. Fonctions du jeu enveloppées (pour tout
   objet qui n'est pas à nous, la fonction d'origine est appelée ; pour nos objets, elle est remplacée : refus ou
@@ -634,7 +690,7 @@ a la marque sur sa propre carte.
 
 | Quoi | Qui l'exécute |
 |---|---|
-| Endroit, construction du site, sols, toit de la baraque, zombies, soucoupe, camion, véhicules | le **serveur**, qui envoie tout aux joueurs |
+| Endroit, construction du site, sols, clôtures et panneaux, toit de la baraque, zombies, soucoupe, camion, véhicules | le **serveur**, qui envoie tout aux joueurs |
 | Dons de la caisse K-7 | le **serveur** (message chez ce joueur seul) |
 | Mort d'un zombie (Rayon, Lame), squelette | le **serveur** décide de la mort ; chaque joueur applique le même effet |
 | Charges du Rayon, charge de la Lame | le **serveur** (envoyées au joueur, même arme dans un sac) |
@@ -668,8 +724,14 @@ joueurs connectés et par un joueur arrivé après la construction).
 ## Limites connues
 
 - **Un site commencé avec la 0.1.1** garde les cases déjà construites (elles ne sont jamais refaites) : le cratère, l'aire
-  ou le poste peuvent mélanger l'ancien et le nouveau sol, et une baraque construite en 0.1.1 garde ses parois blanches.
-  Le toit, lui, se pose quand même au-dessus de la baraque. Un nouveau monde a tout en 0.1.2.
+  ou le poste peuvent mélanger l'ancien et le nouveau sol, une baraque construite en 0.1.1 garde ses parois blanches, et
+  le camp peut mélanger l'ancien barbelé et le nouveau grillage. Le toit, lui, se pose quand même au-dessus de la
+  baraque. Un nouveau monde a tout en 0.1.2.
+- ⏳ **Le grillage du cordon ferme le camp** : on ne l'escalade pas (`CantClimb`, comme le grillage de Louisville). On
+  entre et on sort par la porte, les zombies du site aussi ; les murets de sacs s'enjambent. On peut démonter le
+  grillage (`CanScrap`).
+- **Deux lignes au sud du poste** : le grillage du poste et le cordon courent côte à côte, à 2 cases l'un de l'autre,
+  sur 18 cases. Laissé tel quel en 0.1.2 (on le lit comme un double périmètre).
 - ⏳ **Le toit de la baraque** disparaît aussi quand le joueur passe juste derrière elle (au nord-ouest), car il serait
   devant lui : c'est le comportement du jeu pour un étage construit par un joueur.
 
@@ -702,6 +764,10 @@ joueurs connectés et par un joueur arrivé après la construction).
   cratère était une dalle de brûlé uni, avec des dents noires sur l'herbe et des bords en escalier ; la baraque radio
   était faite de parois blanches de remorque, sans toit. Refait en 0.1.2 (cratère « terre retournée », aire
   « plaques d'atterrissage », baraque « panneaux militaires olive » avec un toit plat) : ⏳.
+- ❌ **Le camp de la 0.1.1** (vidéos du joueur du 01/12/2026, solo, taille L, endroit I) : barbelé couché sans poteau
+  et en tirets, sacs de sable en tas, panneaux qui flottent, blocs de béton isolés, WC nus dans l'herbe, radio par
+  terre, comptoir et évier dehors, un zombie coincé dans un pick-up, une entrée sans forme. Refait en 0.1.2 (version B
+  « Grillage de Louisville », porte grande ouverte, couloir libre jusqu'au cratère) : ⏳.
 - ⏳ **La soucoupe actuelle « Sous la bâche »** (108 morceaux, repeinte après cet essai) : pas encore vue en jeu.
 - ⏳ **Tout le reste** : site, zombies, camion, caisse K-7, Rayon, Lame, Cœur, papiers, carte, en solo et en
   multijoueur. La liste des essais (étapes 1 à 33) est dans « À essayer en jeu » du [CHANGELOG](CHANGELOG.md).
@@ -711,7 +777,7 @@ chaque banc doit attraper) :
 
 | Banc | Cas | Mutations |
 |---|---|---|
-| `lua dev/test_site.lua` (site, cratère, aire, baraque et toit, poste, soucoupe, camion, K-7, Rayon, infobulles, menu, intégration) | 34 cas | 173 tuées sur 173 |
+| `lua dev/test_site.lua` (site, cratère, aire, baraque et toit, finition du camp, porte et couloir, poste, soucoupe, camion, K-7, Rayon, infobulles, menu, intégration) | 36 cas | 210 tuées sur 210 |
 | `lua dev/test_lore.lua mod/Contents/mods/KnoxVisitor/42/media` (papiers, histoire) | 1 998 vérifications | 10 tuées sur 10 |
 | `lua dev/test_effect.lua` (effet du rayon) | 9 cas | 9 tuées sur 9 |
 | `lua dev/test_blade.lua` (Lame du Visiteur) | 11 cas | 40 tuées sur 40 |
@@ -761,7 +827,7 @@ Donner : la version du jeu, la version du mod, la liste des mods actifs, et les 
 | `docs/outils/visuels/` | Rayon, charge, papiers (mode d'emploi dans son [README](docs/outils/visuels/README.md)) |
 | `docs/outils/lame/` | la Lame : modèles, texture, icône, sons (`assets_lame.py`) |
 | `docs/outils/readme/` | images du README, affiche, icône et aperçu du mod, carte des 9 endroits |
-| `docs/outils/zone/` | aperçus de la zone du crash vue comme dans le jeu (cratère, aire, baraque), tirés du vrai plan du mod |
+| `docs/outils/zone/` | aperçus de la zone du crash vue comme dans le jeu (cratère, aire, baraque, porte et couloir, camp entier), tirés du vrai plan du mod |
 | `dev/jdis.py`, `dev/pz_tiles.py` | lecture du code du jeu (jar) et des tuiles, sans décompilateur |
 | `dev/kahlua_limits.py` | compte les variables locales de chaque fonction comme Kahlua (plus de 200 : fichier refusé en mode debug) |
 | `dev/cartes/mods_de_carte.py`, `docs/mods_de_carte.md` | mods de carte connus et les endroits du site qu'ils recouvrent (recherche du 01/12/2026) |
@@ -800,6 +866,8 @@ python3 -I -B $K/png_tools.py sheet docs/images/icones.png $M/textures/Item_KV_{
 python3 -I -B $K/png_tools.py sheet docs/images/icones_papiers.png $M/textures/Item_KV_{TVListing1954,PawnTicket,ArmyMemo,JulietReport,VisitorJournal,NameBadge}.png --cols 6
 # zone du crash vue comme dans le jeu (zone_cratere.png, zone_aire.png, zone_baraque.png ; sprites des .pack du jeu)
 python3 -I -B docs/outils/zone/zone_apercus.py $M docs/images
+# la porte grande ouverte et le couloir (zone_entree.png), le camp entier (zone_camp.png) ; véhicules en volumes
+python3 -I -B docs/outils/zone/zone_camp.py $M docs/images
 # carte des 9 endroits (site_endroits.png) et plan de chaque endroit (site_endroits_A.png … _I.png)
 python3 -I -B docs/outils/readme/site_map.py $M $K docs/images/site_endroits
 # carte et plans du butin : pz_where.py --loot $M/lua/server/KnoxVisitor/KV_LoreLoot.lua --json, puis
@@ -839,6 +907,8 @@ dessinés avec les tuiles du jeu installé, comme une capture d'écran : ils son
 | Aire : grille rouillée accrochée sur la terre | `industry_01_38` (`solidfloor`, `transparentFloor`, `FootstepMaterial = Metal`) ; taches `overlay_grime_floor_01_27`, `32`, `33`, `40`-`42`, `44` ; `IsoObject.renderAttachedSprites`, paquet `UpdateItemSprite` |
 | Baraque : panneaux militaires olive | `location_military_tent_01_0` (`WallW`), `_1` (`WallN`), `_2` (`WallNW`), `_3` (`WallSE`, le pilier), `_8`/`_9` (fenêtres), `_10`/`_11` (portes) |
 | Toit plat posé par le serveur à z = 1, caché quand on entre | tuile de sol `industry_trucks_01_38` (`solidfloor`) ; `ISBuildIsoEntity.lua:528-537`, `ISWoodenFloor.lua:6-8`, `buildRecipeCode.lua:282-299` ; `FBORenderCutaways$OrphanStructures.calculateOrphanStructureSquare`, `shouldCutaway`, `FBORenderCutaways.shouldRenderBuildingSquare`, `IsoGridSquare.getPlayerBuiltFloor`, `IsoCell.GetBuildingsInFrontOfCharacter`, `IsoGridOcclusionData` ; chez le joueur `IsoObject.loadFromRemoteBuffer` (`IsoCell.EnsureSurroundNotNull`), `AddItemToMapPacket.processClient` ; Umbrella : `IsoGridSquare.addFloor`, `EnsureSurroundNotNull`, `RecalcAllWithNeighbours`, `IsoCell.createNewGridSquare`, `IsoWorld.isValidSquare` |
+| Finition du camp (0.1.2) : la référence | le camp de l'armée du barrage de la Dixie Highway (Route 31W) à l'entrée sud de Louisville, x 12455-12605, y 4165-4362 (cellules 48-49 × 16-17 ; `.lotheader`, `.lotpack`, `streets.xml` de `media/maps/Muldraugh, KY`) : grillage de chantier doublé d'un muret de sacs, gabion toutes les 3 cases, panneaux accrochés au grillage, petits cônes toutes les 3 cases le long de l'approche, désordre contre les structures (7,5 objets pour 1 000 cases), aucun bloc de béton ; ordre des tuiles d'une case (12504,4238 : grillage puis gabion) ; barbelé sur piquets (13985,4707 : poteau toutes les 3 ou 4 cases, coin, bout) ; cabine de WC (12458,4227) ; panneaux sur un grillage ou un mur (2542,10948 ; 1483,5518 ; 12217,1311) |
+| Finition du camp : les tuiles | grillage de chantier `fencing_01_88`/`_89` (`WallNTrans`), `_90`/`_91` (`WallWTrans`), coin `_92`, tous `CantClimb` ; barbelé sur piquets `fencing_01_20`/`_21`, avec poteau `_16`/`_17`, coin `_18` (`HoppableN`/`W`), poteau seul `_19` ; muret de sacs `carpentry_02_13` (`HoppableN`), `_12` (`HoppableW`), coin `_14`, `IsLow` ; gabion `fencing_01_96`/`_97`/`_100` (« Military Barrier », `solidtrans`) ; montant du grillage du poste `fencing_01_61`, `fencing_burnt_01_53` ; cabine de WC `fixtures_bathroom_02_20` (`WallW`), `_21` (`WallN`), `_22` (`WallNW`), `_23` (`WallSE`), encadrement `_10`/`_11` (`DoorWallW`/`N`), WC chimique `_4`/`_5`/`_14`/`_15` (`Facing` S, E, W, N) ; panneaux `location_military_generic_01_16`-`_21` (`Facing S`) et `_24`-`_29` (`Facing E`), `MoveType = WallObject` ; tables pliantes `furniture_tables_high_01_48`-`_51`, chaises pliantes `furniture_seating_indoor_01_60`-`_63` ; caisses `location_military_generic_01_0`/`_1`/`_8`/`_9` (`militarycrate`), fûts `_6`/`_14`/`_15` ; fût de balisage `street_decoration_01_27`, petit cône `_26` ; désordre `trash_01_*`, cartons `trashcontainers_01_24`/`_26`/`_27`, palettes `construction_01_5`, `location_military_knox_01_0`, pneus `location_business_machinery_01_40`/`_48`, petit groupe électrogène `appliances_misc_01_0` (`media/tile_definitions`, `dev/pz_tiles.py`) |
 | Caisse K-7 : « déjà donné » enregistré vite | `IsoObject.transmitModData` → `flagForHotSave` → `IsoChunkMap.updateInternal` @400-424, `ServerMap$ServerCell.update` @67-76 |
 | ModData global enregistré seulement aux sauvegardes complètes | `GlobalModData.save` (`GameWindow.save` @417, `ServerMap.QueuedSaveAll` @146) |
 | Graine du monde lue avant `OnInitGlobalModData` | `WorldGenParams` `getSeed`, `getSeedString` ; `IsoWorld.init` @1949, @1970-2018, @2863 |
@@ -890,7 +960,7 @@ Rien n'a été copié de ces mods.
 | `dev/coeur/fabrique_coeur.py` | le Cœur (modèle, texture, icône, image 2D, sons) |
 | `docs/outils/visuels/`, `docs/outils/lame/assets_lame.py` | Rayon, charge, papiers ; la Lame |
 | `docs/outils/readme/images_readme.py`, `plan_site_dump.lua`, `site_map.py` | images du README, affiche, icône, aperçu ; plans S/M/L ; carte des 9 endroits |
-| `docs/outils/zone/zone_apercus.py`, `zone_dump.lua`, `rendu_iso.py`, `spr.py` | aperçus de la zone du crash (cratère, aire, baraque) : le vrai plan du mod, posé comme le serveur, dessiné en vue du jeu avec les sprites des `.pack` du jeu installé |
+| `docs/outils/zone/zone_apercus.py`, `zone_camp.py`, `zone_dump.lua`, `rendu_iso.py`, `spr.py` | aperçus de la zone du crash (cratère, aire, baraque ; porte et couloir, camp entier, avec les véhicules en volumes simples repris des outils de l'étude de la finition) : le vrai plan du mod, posé comme le serveur, dessiné en vue du jeu avec les sprites des `.pack` du jeu installé |
 | `pz_where.py`, `loot_chance.py` (skill pz-mod-docs) | pièces de la carte qui tirent chaque liste de butin ; chance exacte par meuble |
 | `pz_map.py` (skill pz-mod-docs) | cartes du README, dessinées à partir des fichiers de carte du jeu (`worldmap.xml`, `streets.xml`, `forest.pyramid.zip`) |
 | `render_x.py`, `png_tools.py`, `pz_style.py`, `anim_check.swift` (skill pz-mod-docs) | rendus 3D, icônes agrandies, planches, contrôle de l'esprit graphique du jeu, contrôle de l'animation |
@@ -903,14 +973,19 @@ Les preuves publiées sont dans [docs/soucoupe.md](docs/soucoupe.md) (soucoupe e
 [docs/coeur.md](docs/coeur.md) (le Cœur, sa tuile, le feu). La zone du crash de la 0.1.2 (cratère, aire, baraque et
 toit) vient de deux études du 01/12/2026 (trois versions de chaque, aperçus et mesures de l'esprit graphique du jeu avec
 `pz_style.py`) : les tuiles et les preuves retenues sont dans le tableau du code du jeu ci-dessus, et le prototype de la
-forme du cratère est porté dans `KV_SitePlan.lua`. Les mods de carte qui recouvrent un endroit du site (pages et commentaires du Workshop, API publique de Steam, 01/12/2026) : [docs/mods_de_carte.md](docs/mods_de_carte.md). Le cahier des charges de la version :
+forme du cratère est porté dans `KV_SitePlan.lua`. La finition du camp vient d'une troisième étude du 01/12/2026
+(18 défauts relevés dans les vidéos du joueur, la référence vanilla de Louisville, 14 corrections et trois versions du
+cordon et de l'entrée : A « Barbelé de campagne », B « Grillage de Louisville », C « Enceinte militaire ») : le joueur a
+choisi B, en demandant une entrée grande ouverte et un couloir libre jusqu'au cratère pour le camion ; les données des
+plans viennent de son générateur, repris avec cette demande. Les mods de carte qui recouvrent un endroit du site (pages et commentaires du Workshop, API publique de Steam, 01/12/2026) : [docs/mods_de_carte.md](docs/mods_de_carte.md). Le cahier des charges de la version :
 [docs/plan_0.1.md](docs/plan_0.1.md).
 
 ### Tests en jeu
 
 Fichier lu après les essais du 30/11/2026 et du 01/12/2026 : `~/Zomboid/console.txt` (jeu 42.22.2, lignes
 `[KnoxVisitor] saucer:`, erreur de chargement de `KV_SitePlan.lua`) ; captures du site de la 0.1.1 prises par le joueur
-le 01/12/2026 (aire, cratère, baraque). État de chaque essai : [CHANGELOG.md](CHANGELOG.md).
+le 01/12/2026 (aire, cratère, baraque) ; deux vidéos du camp de la 0.1.1 filmées par le joueur le 01/12/2026 (défauts du
+cordon, de l'entrée, des sacs, des panneaux, des WC, zombie dans un pick-up). État de chaque essai : [CHANGELOG.md](CHANGELOG.md).
 
 ### Droits
 

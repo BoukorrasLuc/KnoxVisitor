@@ -48,6 +48,10 @@ def load_plan(media, spot="I", size="L"):
             plan["objs"].setdefault((int(a[1]), int(a[2])), []).append(a[3])
         elif a[0] == "R":
             plan["res"][(int(a[1]), int(a[2]))] = a[3]
+        elif a[0] in ("S", "K", "C"):
+            plan.setdefault(a[0], set()).add((int(a[1]), int(a[2])))
+        elif a[0] == "V":
+            plan.setdefault("V", []).append((int(a[1]), int(a[2]), a[3], a[4]))
         elif a[0] == "U":
             x, y = (int(v) for v in a[5].split(","))
             plan["roof"][(x, y)] = [a[3]] + ([] if a[6] == "-" else a[6].split(","))
