@@ -82,9 +82,11 @@ trois objets, et les humains les ont copiés.
 
 | Original du Visiteur (Knox Visitor) | Copie humaine | Mod de la copie (dépôts privés) | Comment on obtient la copie |
 |---|---|---|---|
-| **Rayon du Visiteur** | un pistolet à rayons rouge et chromé des années 50 | **Retro Ray Gun** ([fb1cc8d3/KnoxVisitor-RayGun](https://github.com/fb1cc8d3/KnoxVisitor-RayGun)) | à trouver ou à fabriquer ; marche avec des cellules d'énergie fabriquées avec une pile ou une batterie de voiture |
-| **Lame du Visiteur** | un sabre à lame d'énergie | **Ray Saber**, autrefois Plasma Saber ([fb1cc8d3/KnoxVisitor-RaySaber](https://github.com/fb1cc8d3/KnoxVisitor-RaySaber)) | à trouver ou à fabriquer ; marche avec une cellule rechargée sur le chargeur de batterie du jeu |
-| **Cœur du Visiteur** | un générateur fait maison, rouge et chrome | **Ray Generator** ([fb1cc8d3/KnoxVisitor-RayGenerator](https://github.com/fb1cc8d3/KnoxVisitor-RayGenerator)) | à fabriquer (recette apprise dans une revue rare, ou d'office à Électricité 8) ; marche avec des cellules à rayons |
+| **Rayon du Visiteur** | un pistolet à rayons rouge et chromé des années 50 | **Knox Retro Ray Gun** ([fb1cc8d3/KnoxVisitor-RayGun](https://github.com/fb1cc8d3/KnoxVisitor-RayGun)) | à trouver ou à fabriquer ; marche avec des cellules d'énergie fabriquées avec une pile ou une batterie de voiture |
+| **Lame du Visiteur** | un sabre à lame d'énergie | **Knox Ray Saber**, autrefois Plasma Saber ([fb1cc8d3/KnoxVisitor-RaySaber](https://github.com/fb1cc8d3/KnoxVisitor-RaySaber)) | à trouver ou à fabriquer ; marche avec une cellule rechargée sur le chargeur de batterie du jeu |
+| **Cœur du Visiteur** | un générateur fait maison, rouge et chrome | **Knox Ray Generator** ([fb1cc8d3/KnoxVisitor-RayGenerator](https://github.com/fb1cc8d3/KnoxVisitor-RayGenerator)) | à fabriquer (recette apprise dans une revue rare, ou d'office à Électricité 8) ; marche avec des cellules à rayons |
+
+Dans la liste des mods du jeu, les trois copies s'appellent « Knox Retro Ray Gun », « Knox Ray Saber » et « Knox Ray Generator » (depuis le 01/12/2026, pour coller à la série). Leurs Mod ID ne changent pas.
 
 L'original et sa copie : l'original ne s'use pas, se recharge tout seul et ne se trouve qu'au site du crash ; la copie
 se trouve ou se fabrique, et demande des cellules.
@@ -562,7 +564,9 @@ le jar avec `dev/jdis.py`, ou en jeu). ⏳ = pas encore vu en jeu.
   statique (rien n'est posé par-dessus, rien ne plante).
 
 **Contrôles du code** : seulement les fonctions Lua que Kahlua possède (ni `next`, ni `math.random`, ni `goto`) ;
-environ 65 méthodes et les 20 événements utilisés contrôlés dans Umbrella ; aucune clé de script obsolète.
+environ 65 méthodes et les 20 événements utilisés contrôlés dans Umbrella ; aucune clé de script obsolète. Chaque
+fonction déclare moins de 200 variables locales en tout, boucles comprises (`dev/kahlua_limits.py`) : au-delà, Kahlua
+refuse le fichier en mode debug. La 0.1.0 dépassait (le plan du site), la 0.1.1 corrige.
 
 ## Compatibilité
 
@@ -593,6 +597,58 @@ environ 65 méthodes et les 20 événements utilisés contrôlés dans Umbrella 
   - **Ray Saber** a la même touche par défaut que la Lame (apostrophe), exprès : chaque mod n'allume que l'arme tenue
     en main (la touche de la Lame ne fait rien sans Lame du Visiteur en main) ;
   - Ray Generator : Knox Visitor n'utilise jamais sa tuile `appliances_misc_01_1`.
+
+### Mods de carte
+
+Le site du crash tombe à **un de 9 endroits fixes** de la carte du jeu, dans les bois et les champs du comté de Knox.
+Un mod de carte remplace des **cellules entières** de la carte (256 × 256 cases en B42 : `map.info` du jeu). Si un
+mod de carte actif a remplacé la cellule de l'endroit choisi, le site se construit **au milieu de ce que le mod a
+posé** (une ville, une base).
+
+Ce qui se passe alors, d'après le code du site (`KV_SiteServer.lua`, `clearSquare` et `setFloor`) :
+- le site **n'abîme rien** du mod de carte : il n'enlève que la végétation (arbres, buissons, herbes, rochers), ne
+  change que les sols d'herbe et de terre (`blends_natural_01_*` : routes, trottoirs, eau et planchers restent), et
+  ne pose rien dans un bâtiment ni sur une case qui porte déjà un objet (mur, clôture, meuble…) ;
+- mais le camp est **en morceaux** : tentes, caisses, zombies, soucoupe et camion vont sur les cases libres qui
+  restent (rues, jardins, parkings), et la marque de la carte peut tomber sur une ville.
+
+⚠️ **Le mod ne détecte pas encore les mods de carte** : il peut choisir un endroit recouvert. Les mods de carte
+« B41 seulement » ne comptent pas : ils ne se chargent pas en B42 (le jeu refuse leurs cellules de 300 × 300 cases),
+seuls leurs portages B42 comptent.
+
+Les mods de carte B42 qui recouvrent un endroit (zone du site : centre ± 110 cases, avec le poste et la piste ;
+recherche du 01/12/2026 sur les ~90 mods de carte les plus abonnés du Workshop, détails et sources dans
+[docs/mods_de_carte.md](docs/mods_de_carte.md)) :
+
+<details><summary><b>⚠️ Spoiler : les mods de carte et les endroits qu'ils recouvrent</b> (les lettres renvoient au tableau des 9 endroits)</summary>
+
+| Mod de carte (B42) | Workshop | Abonnés | Endroits recouverts | Certitude |
+|---|---|---|---|---|
+| Grapeseed [B42 Unstable Remake] | [2463499011](https://steamcommunity.com/sharedfiles/filedetails/?id=2463499011) | 1,2 M | **E** et **I** (cellule du centre) | cellules publiées par l'auteur |
+| Tikitown & Powerplant | [3037854728](https://steamcommunity.com/sharedfiles/filedetails/?id=3037854728) | 274 k | **D** (cellule du centre) | fil « Map Cells » de l'auteur |
+| Constown (B42) | [3480990544](https://steamcommunity.com/sharedfiles/filedetails/?id=3480990544) | 286 k | **E** (bord ouest) | cellules publiées |
+| RaccoonCityB42 | [3388468313](https://steamcommunity.com/sharedfiles/filedetails/?id=3388468313) | 274 k | **C** (bord nord, pas le centre) | cellules publiées |
+| Greenleaf B42 version | [3602388131](https://steamcommunity.com/sharedfiles/filedetails/?id=3602388131) | 220 k | **E** (bord nord) | cellules publiées |
+| Chinatown B42 version | [3703704021](https://steamcommunity.com/sharedfiles/filedetails/?id=3703704021) | 122 k | **B** (bord sud) | cellules publiées |
+| New Hartburg | [3741334453](https://steamcommunity.com/sharedfiles/filedetails/?id=3741334453) | 89 k | **E** (cellule du centre) | cellules publiées |
+| Fort Waterfront B42 | [3486814612](https://steamcommunity.com/sharedfiles/filedetails/?id=3486814612) | 85 k | **A** (coin sud-est seulement) | cellules publiées |
+| VaultTec B42 version | [3697082724](https://steamcommunity.com/sharedfiles/filedetails/?id=3697082724) | 65 k | **E** | liste partielle d'un joueur |
+| Fort JadeLake | [3537326669](https://steamcommunity.com/sharedfiles/filedetails/?id=3537326669) | 46 k | **B** (bord sud) | cellules publiées |
+| Erika's Furniture Store [B41/B42] | [3363546437](https://steamcommunity.com/sharedfiles/filedetails/?id=3363546437) | 37 k | **B** (cellule du centre) | cellules publiées |
+| Blackwood [B42] (portage) | [3820667986](https://steamcommunity.com/sharedfiles/filedetails/?id=3820667986) | 2 k | **I** (bord est) | liste partielle d'un joueur |
+| Big Bear Lake / Tiki Town Expanded [B42] | [3840538944](https://steamcommunity.com/sharedfiles/filedetails/?id=3840538944) | 1 k | **D** (cellule du centre) | cellules publiées |
+
+</details>
+
+Aucun mod connu ne touche **F, G et H** : ce sont les endroits les plus sûrs. Les plus exposés sont **E** (5 mods),
+**B**, **D** et **I**. Des mods proches (moins de 300 cases, sans recouvrir) sont listés dans le document. Un petit mod
+de carte inconnu peut toujours tomber sur un endroit : l'outil du Workshop
+[Map Mod Manager](https://steamcommunity.com/sharedfiles/filedetails/?id=3360392628) montre les cellules prises par
+les mods de carte abonnés.
+
+Pour savoir quel endroit a été choisi : ligne `[KnoxVisitor] site: chosen spot X at x,y` dans `console.txt` (le
+tableau des endroits est dans le spoiler de [Comment l'obtenir](#spoiler--les-9-endroits-possibles-du-site)). Si ton
+site est recouvert, une nouvelle partie avec une autre graine choisit souvent un autre endroit.
 
 ## Multijoueur
 
@@ -664,6 +720,10 @@ l'inventaire de leur propriétaire). ⏳ Après un redémarrage du serveur, l'at
 - ✅ **La première soucoupe, d'avant la bâche** (30/11/2026, solo, `-debug`, menu de debug, 62 morceaux) : elle
   s'affichait comme le rendu, sans raccord, la coque bloquait, les 4 rotations marchaient (`console.txt` : « saucer
   placed … (62 pieces) »).
+- ❌ **Chargement de la 0.1.0 en mode debug** (01/12/2026, solo, `-debug`) : `KV_SitePlan.lua` refusé au chargement
+  (`ArrayIndexOutOfBoundsException: Index 200 out of bounds for length 200` dans `LexState.new_localvar`) : la
+  fonction du plan du site déclarait 496 variables locales. Corrigé en 0.1.1 (le plan est construit en étapes, 82 au
+  plus par fonction). ⏳ chargement de la 0.1.1.
 - ⏳ **La soucoupe actuelle « Sous la bâche »** (108 morceaux, repeinte après cet essai) : pas encore vue en jeu.
 - ⏳ **Le convoi qui roule (0.2.0)** : tracteur seul, conduite, attelage et dételage, convoi du site après une
   sauvegarde, collisions de la moitié B, nuit et feux, sens gauche/droite et échelle des modèles Blender, multijoueur
@@ -682,6 +742,7 @@ chaque banc doit attraper) :
 | `lua dev/test_blade.lua` (Lame du Visiteur) | 11 cas | 40 tuées sur 40 |
 | `lua dev/test_saucer.lua` (soucoupe et camion) | 18 cas | 69 tuées sur 69 |
 | `lua dev/test_core.lua` (Cœur du Visiteur) | 16 cas | 68 tuées sur 68 |
+| `python3 -I dev/kahlua_limits.py mod` (limite de 200 variables locales par fonction de Kahlua) | 28 fichiers | — |
 
 ## Langues
 
@@ -728,6 +789,8 @@ Donner : la version du jeu, la version du mod, la liste des mods actifs, et les 
 | `docs/outils/lame/` | la Lame : modèles, texture, icône, sons (`assets_lame.py`) |
 | `docs/outils/readme/` | images du README, affiche, icône et aperçu du mod, carte des 9 endroits |
 | `dev/jdis.py`, `dev/pz_tiles.py` | lecture du code du jeu (jar) et des tuiles, sans décompilateur |
+| `dev/kahlua_limits.py` | compte les variables locales de chaque fonction comme Kahlua (plus de 200 : fichier refusé en mode debug) |
+| `dev/cartes/mods_de_carte.py`, `docs/mods_de_carte.md` | mods de carte connus et les endroits du site qu'ils recouvrent (recherche du 01/12/2026) |
 | `docs/soucoupe.md`, `docs/coeur.md`, `docs/convoi.md` | fonctionnement et preuves de la soucoupe, du Cœur et du convoi (avec la fiche du modèle Blender) |
 | `docs/plan_0.1.md` | cahier des charges de la 0.1.0 (historique : les nombres de zombies ont changé depuis) |
 
@@ -736,6 +799,7 @@ Installer pour tester : lien symbolique `~/Zomboid/Workshop/KnoxVisitor` → `mo
 Tests : `lua dev/test_site.lua`, `lua dev/test_lore.lua mod/Contents/mods/KnoxVisitor/42/media`,
 `lua dev/test_blade.lua`, `lua dev/test_saucer.lua`, `lua dev/test_core.lua`,
 `lua dev/test_effect.lua mod/Contents/mods/KnoxVisitor/42/media/lua/shared/KnoxVisitor` ; ajouter `--mutations`.
+Avant chaque version : `python3 -I dev/kahlua_limits.py mod` (doit finir sans ❌).
 
 Régénérer les ressources :
 
@@ -821,6 +885,8 @@ de moteur et des calques de rouille, de bosses et de sang des véhicules du jeu.
 | Sauvegarde du monde sur un serveur | `ServerOptions` : `SaveWorldEveryMinutes`, 0 par défaut |
 | Date de l'histoire : 4 juillet 1993 | radio du jeu « This thing began July 4th. Independence Day. » (`Translate/EN/RadioData.json:2889`) |
 | Les 9 endroits | fichiers de carte `media/maps/Muldraugh, KY` (`.lotheader`, `.lotpack`, `worldmap-annotations.lua`, `streets.xml`) |
+| Cellules de 256 × 256 cases en B42 (un mod de carte remplace des cellules entières) | `media/maps/Muldraugh, KY/map.info` (« Cell size is 256x256 »), noms des 4 065 `X_Y.lotheader` |
+| Au plus 200 variables locales déclarées par fonction en mode debug (boucle `for i` = 4, `for k, v in` = 3 + 2) | `org.luaj.kahluafork.compiler.LexState.new_localvar`, `fornum`, `forlist` ; `FuncState.actvarline` (200 cases, indexé par `registerlocalvar`) |
 
 ### Documentation et outils de la communauté
 
@@ -845,6 +911,8 @@ Rien n'a été copié de ces mods.
 |---|---|
 | `dev/test_*.lua` (Lua 5.5), `luac -p` | bancs d'essai hors jeu avec mutations ; syntaxe de tout le Lua |
 | `dev/jdis.py` | lire le code du jeu (jar) sans décompilateur (copie de celui de Retro Ray Gun) |
+| `dev/kahlua_limits.py` (avec `luac` 5.5) | limite de 200 variables locales par fonction de Kahlua en mode debug |
+| `dev/cartes/mods_de_carte.py` | chevauchement des cellules des mods de carte connus avec les 9 endroits |
 | `dev/pz_tiles.py` | contrôler les tuiles du jeu utilisées par le site |
 | `dev/soucoupe/refaire.py`, `make_saucer.py`, `make_camion.py`, `demi_b.py` | soucoupe et camion : modèles, textures, découpe, contrôles |
 | [Blender](https://www.blender.org/) 5.3.0 (logiciel libre, GPL ; lancé sans fenêtre : `blender -b --factory-startup`) | modèles 3D du convoi : modélisation par script, dépliage des uv, cuisson Cycles (occlusion ambiante, usure des arêtes), export FBX, rendus à la caméra du jeu |
@@ -863,13 +931,13 @@ Rien n'a été copié de ces mods.
 
 Les preuves publiées sont dans [docs/soucoupe.md](docs/soucoupe.md) (soucoupe et camion en modèles de sprite),
 [docs/coeur.md](docs/coeur.md) (le Cœur, sa tuile, le feu) et [docs/convoi.md](docs/convoi.md) (le convoi qui roule,
-l'attelage, le multijoueur, les modèles Blender, le calibrage de l'export FBX, la fiche du modèle). Le cahier des charges de la version :
+l'attelage, le multijoueur, les modèles Blender, le calibrage de l'export FBX, la fiche du modèle). Les mods de carte qui recouvrent un endroit du site (pages et commentaires du Workshop, API publique de Steam, 01/12/2026) : [docs/mods_de_carte.md](docs/mods_de_carte.md). Le cahier des charges de la version :
 [docs/plan_0.1.md](docs/plan_0.1.md).
 
 ### Tests en jeu
 
-Fichier lu après l'essai du 30/11/2026 : `~/Zomboid/console.txt` (jeu 42.22.2, lignes `[KnoxVisitor] saucer:`). État de
-chaque essai : [CHANGELOG.md](CHANGELOG.md).
+Fichier lu après les essais du 30/11/2026 et du 01/12/2026 : `~/Zomboid/console.txt` (jeu 42.22.2, lignes
+`[KnoxVisitor] saucer:`, erreur de chargement de `KV_SitePlan.lua`). État de chaque essai : [CHANGELOG.md](CHANGELOG.md).
 
 ### Droits
 

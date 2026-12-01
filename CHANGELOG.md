@@ -1,6 +1,10 @@
 # Journal des versions
 
+Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
+
 ## 0.2.0 — 01/12/2026 (pas encore essayée en jeu)
+
+Contient la correction de la 0.1.1 (le mod se charge en mode debug : plan du site découpé en étapes, 85 variables locales au plus par fonction ; `test_site` 34 cas, 165 mutations tuées sur 165).
 
 **Le convoi de l'armée qui roule.** Au poste d'écoute (site L), le camion statique de la 0.1.0 devient un vrai convoi
 (design B « Le lourd », choisi par le joueur) :
@@ -160,6 +164,48 @@ Lancer avec `-debug` ; garder `~/Zomboid/console.txt` (lignes `[KnoxVisitor] sit
 9. **La lecture des journaux** : `console.txt` du solo et `DebugLog-server` / `console.txt` du serveur après chaque
    essai : lignes `[KnoxVisitor]`, erreurs de chargement de modèle ou de texture, `not hitched`, `not added to the
    world`.
+## 0.1.1 — 01/12/2026
+
+**Correction : le mod ne se chargeait pas en mode debug.** Premier lancement de la 0.1.0 par le joueur, le 01/12/2026
+(solo, `-debug`, avec Retro Ray Gun, Ray Saber, Ray Generator, Dragon Bloodline et Knox Parachute) : le jeu signalait
+une erreur à chaque chargement des mods.
+
+- ❌ 0.1.0 : `console.txt` : `Error found in LUA file: …/KV_SitePlan.lua`,
+  `java.lang.ArrayIndexOutOfBoundsException: Index 200 out of bounds for length 200 at LexState.new_localvar`.
+  Le fichier du plan du site n'était pas chargé, donc le site du crash ne pouvait pas se construire.
+- **Cause**, lue dans le code du jeu (`projectzomboid.jar`, `org.luaj.kahluafork.compiler`, avec `dev/jdis.py`) : en
+  mode debug, Kahlua note la ligne de chaque variable locale dans `FuncState.actvarline`, un tableau de 200 cases
+  indexé par le numéro de la locale dans la fonction (`registerlocalvar`). Ce numéro compte **toutes** les locales
+  déclarées dans la fonction, boucles comprises (`for i` = 4, `for k, v in` = 3 + 2), et pas seulement celles
+  actives en même temps. `P.build` en déclarait 496 d'un seul bloc ; la 201e (`fdx`, ligne 545) faisait planter.
+  Le vrai Lua n'a pas ce défaut : les bancs (Lua 5.5) ne pouvaient pas le voir.
+- **Correction** : `P.build` est découpée en étapes, une fonction par étape (sols, fondus, soucoupe, convoi,
+  véhicules et K-7, objets, bords, zombies, zombies du poste), qui partagent l'état du plan. Le texte de chaque étape
+  ne change pas. La plus grosse fonction déclare maintenant 82 locales. Le fichier lit les mêmes variables globales
+  qu'avant (contrôlé avec `luac -l`).
+- **Nouveau contrôle** `dev/kahlua_limits.py` : il compte les locales de chaque fonction comme Kahlua (avec
+  `luac` 5.5) et signale celles qui dépassent 200. Son compte tombe pile sur l'erreur du jeu (la 201e locale est
+  bien `fdx`, ligne 545, dans un `if` lui-même dans un `if`, comme la pile d'appels du journal). Tous les mods de la
+  série ont été contrôlés : aucun autre fichier ne dépasse (99 au plus, Dragon Bloodline).
+- Les autres lignes rouges du même journal viennent du jeu lui-même (polices `mainfont_0.png`, icône
+  `Build_AnvilStone`, son `CorpseDrop`, `require` de fichiers vanilla) : elles étaient là avant les mods.
+
+### Bancs d'essai (hors jeu, Lua 5.5)
+
+| Banc | Résultat |
+|---|---|
+| `test_site` | 30 cas ✅, 138 mutations tuées sur 138 ✅ |
+| `test_lore` | 1 998 vérifications ✅ |
+| `test_effect` | 9 cas ✅ |
+| `test_blade` | 11 cas ✅ |
+| `test_saucer` | 18 cas ✅ |
+| `test_core` | 16 cas ✅ |
+| `kahlua_limits.py mod` | 28 fichiers, 82 locales au plus ✅ |
+
+### En jeu
+
+- ❌ 0.1.0 : chargement en mode debug (erreur ci-dessus).
+- ⏳ 0.1.1 : chargement sans erreur en mode debug, puis la liste « À essayer en jeu » de la 0.1.0 ci-dessous.
 
 ## 0.1.0 — 30/11/2026 (pas encore essayée en jeu)
 
