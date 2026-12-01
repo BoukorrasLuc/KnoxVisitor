@@ -37,7 +37,7 @@ le push.
 - **Route de terre** de 3 cases entre la route la plus proche et l'entrée du site. Tracés : `scratchpad/crash_v2/site/routes.lua`.
 - **Sol brûlé sans damier** : `scratchpad/crash_v2/technique/T_technique.md` § 4.
 
-`scratchpad` = `/private/tmp/claude-501/-Users-user-Documents-Dev-Repo-Projet/8a486827-f003-4893-819b-1dbb9eebb3dd/scratchpad`.
+`scratchpad` = le dossier de travail temporaire de la session Claude (non conservé ; les rapports utiles sont résumés dans docs/ et le CHANGELOG).
 Le rapport technique `crash_v2/technique/T_technique.md` donne les preuves pour : la soucoupe en modèles de sprite,
 la route, les véhicules et le sol brûlé.
 
