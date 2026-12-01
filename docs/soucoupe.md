@@ -54,7 +54,7 @@ sources restent dans le repère des rendus.
 | `mod/.../42/media/lua/server/KnoxVisitor/KV_SaucerData.lua`, `KV_PropsData.lua` | générés : cases, collision, place des groupes, pare-chocs et sens de marche |
 | `mod/.../42/media/lua/client/KnoxVisitor/KV_SaucerClient.lua` | sous-menu « Saucer » du menu commun [KV debug] (`KV_DebugMenu.lua`), curseur de la masse, réponse du serveur |
 | `mod/.../42/media/scripts/KnoxVisitor/KV_Saucer{A,B,D}.txt`, `KV_PropTruckV1.txt` | générés : un `model` et quatre `spriteModel` (0, 90, 180, 270) par morceau |
-| `mod/.../42/media/models_X/KnoxVisitor/Saucer/*.x` | générés : 62 morceaux (A 25, B 24, débris D 13) |
+| `mod/.../42/media/models_X/KnoxVisitor/Saucer/*.x` | générés : 108 morceaux (A 26, B 26, débris D 56) |
 | `mod/.../42/media/models_X/KnoxVisitor/Props/TruckV1/*.x` | générés : 85 morceaux (camion 58, moitié B 27) sur 62 cases |
 | `mod/.../42/media/textures/KnoxVisitor/Saucer.png`, `TruckV1.png` | copiées des sources |
 | `dev/soucoupe/refaire.py` | **la commande** |

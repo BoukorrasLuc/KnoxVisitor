@@ -28,8 +28,14 @@ météores. Elle était en train d'emporter l'épave quand les morts se sont rel
 - construit petit à petit, au fur et à mesure que le jeu charge la carte autour ; **chaque case une seule fois**, même
   après un arrêt brutal.
 
-**La soucoupe cassée en 3D.** Au cratère : la grande moitié au dôme fendu et les débris. Chaque morceau est un objet
-du monde avec son modèle 3D, posé case par case ; on ne passe pas à travers la coque ; la masse ne la casse pas.
+**La soucoupe cassée en 3D.** Au cratère : la grande moitié au dôme fendu, sous une bâche de l'armée, et les débris.
+Chaque morceau est un objet du monde avec son modèle 3D, posé case par case ; on ne passe pas à travers la coque ; la
+masse ne la casse pas.
+
+**Tous les visuels dans l'esprit graphique du jeu** (couleurs sourdes, métal usé, rien qui brille sauf une vraie
+lumière) : la soucoupe, repeinte en version « Sous la bâche » (choix du joueur parmi plusieurs versions), le camion de
+l'armée, le Rayon « la Goutte » et sa charge, la Lame (poignée de métal patiné), le Cœur « l'Orbe » et les six
+papiers.
 
 **Le poste d'écoute de l'armée** (site L seulement), à côté du cratère : grillage haut et portail, salle radio en
 tôle, paraboles, tentes, dortoir brûlé, parc à véhicules, caisse J-07 avec une note de l'armée, et 60 zombies de plus
@@ -42,9 +48,9 @@ la caisse K-7 », et le Cœur reste dans la caisse) :
 - **le Rayon du Visiteur** : un tir qui porte tue le zombie et laisse un squelette (parfois une désintégration) ;
   6 charges qui reviennent seules (une toutes les 20 minutes de jeu, option) ; ni cellule, ni usure ; l'infobulle
   montre les charges et les minutes avant la prochaine ;
-- **la Lame du Visiteur** : une poignée de nacre qui s'allume en lame, avec lumière et bourdonnement discret ; un coup
-  allumé tue un zombie (option) ; la charge baisse quand elle est allumée et revient seule quand elle est éteinte,
-  même dans un sac ; ni cellule, ni usure ; l'infobulle montre la charge ; touche réglable dans Options > Mods ;
+- **la Lame du Visiteur** : une poignée de métal patiné qui s'allume en lame, avec lumière et bourdonnement discret ;
+  un coup allumé tue un zombie (option) ; la charge baisse quand elle est allumée et revient seule quand elle est
+  éteinte, même dans un sac ; ni cellule, ni usure ; l'infobulle montre la charge ; touche réglable dans Options > Mods ;
 - **le Cœur du Visiteur** : un orbe d'énergie à poser chez soi et à brancher comme un générateur ; énergie sans fin,
   sans essence, sans fumée, presque silencieux ; il revient après un incendie (après avoir explosé comme un
   générateur plein : voir « Limites connues ») ; la masse ne le casse pas.
@@ -129,6 +135,10 @@ Une revue faite avec des yeux neufs a trouvé 3 problèmes importants et 7 mineu
   (`KV_ClientFX.lua:59`), que le jeu relaie aux autres joueurs proches (`FMODSoundEmitter.playSound` →
   `PlaySoundPacket.processServer`) : on l'entend sans doute une fois par joueur proche. Correction prévue dans une
   prochaine version : jouer le son seulement chez soi (`playSoundImpl`). Code inchangé en 0.1.0.
+- ⏳ **Lame sans l'option « un coup tue »** : en multijoueur, juste après l'allumage, la copie de la lame sur le
+  serveur peut garder ses dégâts « éteinte » jusqu'à la minute de jeu suivante (quelques secondes réelles), car le
+  serveur ne remet l'état de la lame qu'à son passage de chaque minute (`KV_BladeServer.lua:76`). Avec l'option (par
+  défaut), le coup tue quand même.
 
 ### Textes corrigés en écrivant le README (01/12/2026)
 
@@ -182,9 +192,10 @@ existe ; `python3 -I -B dev/soucoupe/refaire.py` redonne les mêmes fichiers, 0 
 
 ### ⏳ À essayer en jeu
 
-Rien de cette version n'a encore été essayé en jeu, sauf la soucoupe seule (posée par le menu de debug le 30/11 :
-elle s'affiche bien, la coque bloque, les 4 rotations marchent). Lancer le jeu avec `-debug` pour avoir le menu
-« [KV debug] ». À chaque essai, garder `~/Zomboid/console.txt` (lignes `[KnoxVisitor]`).
+Rien de cette version n'a encore été essayé en jeu, sauf la première soucoupe, d'avant la bâche (62 morceaux, posée
+par le menu de debug le 30/11 : elle s'affichait bien, la coque bloquait, les 4 rotations marchaient). La soucoupe
+actuelle « Sous la bâche » (108 morceaux) n'a pas encore été vue en jeu (étape 5). Lancer le jeu avec `-debug` pour
+avoir le menu « [KV debug] ». À chaque essai, garder `~/Zomboid/console.txt` (lignes `[KnoxVisitor]`).
 
 **Démarrage**
 1. Nouvelle partie solo avec le mod seul : pas d'erreur au chargement ; la page d'options « Knox Visitor » montre ses
@@ -200,7 +211,9 @@ elle s'affiche bien, la coque bloque, les 4 rotations marchent). Lancer le jeu a
 4. *Place army truck with half B here, rotation 0* : le camion vert olive et sa remorque, l'avant vers le bas à
    gauche de l'écran (le sud), la moitié B sanglée sur le plateau ; le personnage dit « … (85 pieces) » ; on ne passe
    pas à travers le camion. Puis les rotations 90, 180 et 270 (le camion tourne dans le sens des aiguilles).
-5. *Place crater (half A + debris) here* : la moitié au dôme fendu et les débris, sans l'autre moitié.
+5. *Place saucer here, rotation 0* (puis 90, 180 et 270) : la soucoupe « Sous la bâche » entière ; le personnage dit
+   « … (108 pieces) » ; on ne passe pas à travers la coque. *Place crater (half A + debris) here* : la moitié au dôme
+   fendu sous la bâche et les débris, sans l'autre moitié.
 6. *Remove saucer pieces near here* enlève tout (soucoupe et camion) dans un rayon de 16 cases.
 7. À signaler : rochers (`boulders_0`) ou panneaux à la place d'un morceau (modèle non trouvé), raccords visibles,
    sangles jaunes qui clignotent sur la coque, haut du camion coupé, lignes `[KnoxVisitor] saucer:` et `props:`.
@@ -216,7 +229,8 @@ elle s'affiche bien, la coque bloque, les 4 rotations marchent). Lancer le jeu a
     dortoir brûlé, parc) ; au bord de la piste, sur le bas-côté opposé au poste, le camion avec la moitié B, **l'avant
     tourné vers la route** ; il ne touche ni le grillage ni le portail. **Une voiture passe sur la piste** à côté du
     camion, de la route jusqu'à l'entrée du site, et un camion du site peut ressortir par la piste.
-11. Les camions de l'armée du site et du poste démarrent sans clé.
+11. Les camions de l'armée du site et du poste n'ont pas de clé : « Faire les fils » est proposé avec Électricité 1 et
+    Mécanique 2 (ou le trait Cambrioleur), puis le camion démarre.
 12. Les zombies : 120 au site et 60 au poste par défaut, surtout des soldats en casque et gilet ; ils viennent avec
     les cases chargées.
 13. Quitter et revenir, puis quitter brutalement et revenir : rien n'est reconstruit ni posé deux fois (ni morceau de

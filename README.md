@@ -11,7 +11,7 @@ en 3D**, **six papiers à lire** qui racontent l'histoire, et les trois objets d
 le Cœur du Visiteur**.
 
 Version **0.1.0** · jeu 42.22 et plus (écrit pour 42.22.2) · solo et multijoueur (écrit pour les deux ; en jeu, seule
-la soucoupe a été essayée, en solo : voir [Essais en jeu](#essais-en-jeu)).
+la première soucoupe, d'avant la bâche, a été essayée, en solo : voir [Essais en jeu](#essais-en-jeu)).
 Identifiants : Mod ID `KnoxVisitor` · Workshop ID : pas encore publié.
 L'état des tests en jeu de chaque version est dans [CHANGELOG.md](CHANGELOG.md).
 
@@ -70,20 +70,24 @@ lumière.
 Knox Visitor est le cœur d'une série de **quatre mods liés par la même histoire** : les visiteurs sont arrivés avec
 trois objets, et les humains les ont copiés.
 
-| Original du Visiteur (Knox Visitor) | Copie humaine | Mod de la copie (dépôt) | Comment on obtient la copie |
+| Original du Visiteur (Knox Visitor) | Copie humaine | Mod de la copie (dépôts privés) | Comment on obtient la copie |
 |---|---|---|---|
 | **Rayon du Visiteur** | un pistolet à rayons rouge et chromé des années 50 | **Retro Ray Gun** ([fb1cc8d3/KnoxVisitor-RayGun](https://github.com/fb1cc8d3/KnoxVisitor-RayGun)) | à trouver ou à fabriquer ; marche avec des cellules d'énergie fabriquées avec une pile ou une batterie de voiture |
-| **Lame du Visiteur** | un sabre à lame de plasma | **Ray Saber**, autrefois Plasma Saber ([fb1cc8d3/KnoxVisitor-RaySaber](https://github.com/fb1cc8d3/KnoxVisitor-RaySaber)) | à trouver ou à fabriquer ; marche avec une cellule rechargée sur le chargeur de batterie du jeu |
-| **Cœur du Visiteur** | un générateur fait maison, rouge et chrome | **Ray Generator** ([fb1cc8d3/KnoxVisitor-RayGenerator](https://github.com/fb1cc8d3/KnoxVisitor-RayGenerator)) | à fabriquer (recette apprise dans une revue rare) ; marche avec des cellules à rayons |
+| **Lame du Visiteur** | un sabre à lame d'énergie | **Ray Saber**, autrefois Plasma Saber ([fb1cc8d3/KnoxVisitor-RaySaber](https://github.com/fb1cc8d3/KnoxVisitor-RaySaber)) | à trouver ou à fabriquer ; marche avec une cellule rechargée sur le chargeur de batterie du jeu |
+| **Cœur du Visiteur** | un générateur fait maison, rouge et chrome | **Ray Generator** ([fb1cc8d3/KnoxVisitor-RayGenerator](https://github.com/fb1cc8d3/KnoxVisitor-RayGenerator)) | à fabriquer (recette apprise dans une revue rare, ou d'office à Électricité 8) ; marche avec des cellules à rayons |
 
 L'original et sa copie : l'original ne s'use pas, se recharge tout seul et ne se trouve qu'au site du crash ; la copie
 se trouve ou se fabrique, et demande des cellules.
 
 **Chaque mod marche seul** : aucun n'a besoin d'un autre. En installer plusieurs ajoute des liens :
-- **la caisse K-7 du site du crash** donne aussi des cellules pour les mods installés : 3 à 5 cellules d'énergie de
-  Retro Ray Gun (`RetroRayGun.EnergyCell`), 1 à 2 cellules de Ray Saber (`PlasmaSaber.SaberCell` : le mod a changé
-  de nom, pas ses objets), 1 à 2 cellules à rayons de Ray Generator (`RayGenerator.RayCell`) ;
-- **Ray Generator accepte les cellules de Retro Ray Gun** (option de Ray Generator, activée par défaut) ;
+- **la caisse « pièce à conviction K-7 »** du site du crash donne un Rayon et une Lame du Visiteur **par compte** en
+  multijoueur, directement dans l'inventaire (un de chaque par monde en solo), et **un seul Cœur par monde** ; elle
+  donne aussi des cellules pour les autres mods de la série installés : 3 à 5 cellules d'énergie de Retro Ray Gun
+  (`RetroRayGun.EnergyCell`), 1 à 2 cellules de Ray Saber (`PlasmaSaber.SaberCell` : le mod a changé de nom, pas
+  ses objets), 1 à 2 cellules à rayons de Ray Generator (`RayGenerator.RayCell`) ;
+- **Ray Generator accepte les cellules d'énergie de Retro Ray Gun**, une cellule chacune (option de Ray Generator
+  `RayGunCells`, activée par défaut) ; il **refuse la cellule de Ray Saber**, qui se recharge sur le chargeur de
+  batterie du jeu : Ray Generator peut alimenter le chargeur, et l'accepter en ferait un générateur sans fin ;
 - **les papiers de l'histoire**, dans Knox Visitor, expliquent d'où viennent les copies : la revue de 1954 qui
   apprend à monter un pistolet à rayons, le jouet rouge « de l'armée » laissé chez un prêteur sur gages, les
   projecteurs XM-58 de l'armée, « copies de l'objet 57-E ».
@@ -94,8 +98,8 @@ fusionnée), le crash est dans Knox Visitor et Retro Ray Gun garde seulement le 
 
 ## Installer
 
-1. Copier le dossier `mod/` dans `~/Zomboid/Workshop/KnoxVisitor` (ou faire un lien symbolique vers lui). Pas encore
-   sur le Workshop.
+1. Copier le contenu de `mod/` dans `~/Zomboid/Workshop/KnoxVisitor/` (ou faire un lien symbolique vers `mod/`).
+   Pas encore sur le Workshop.
 2. Menu principal > Mods : cocher **Knox Visitor**. Pour une partie existante : Charger > choisir la partie >
    « Choisir les mods ». Le mod peut s'ajouter à une partie commencée.
 3. Dépendances : aucune. Ordre de chargement : aucun. Va bien avec Retro Ray Gun, Ray Saber et Ray Generator, sans
@@ -120,7 +124,7 @@ l'option « Site du crash » est coupée, il dit « Les coordonnées de ce rappo
 ### Où ça se passe : le site du crash
 
 - **Un seul site par monde**, choisi au début du monde parmi **9 endroits possibles** du comté de Knox, toujours
-  dans les bois ou au bord d'un champ, loin des villes, à moins de 110 cases d'une route. Le même monde garde
+  dans les bois ou dans les champs, loin des villes, à moins de 110 cases d'une route. Le même monde garde
   toujours le même endroit, même après un arrêt brutal. Les 9 endroits sont dans le [spoiler plus bas](#spoiler--les-9-endroits-possibles-du-site).
 - **Il se construit quand on s'en approche**, au fur et à mesure que le jeu charge la carte autour, et chaque case
   une seule fois. Il ne casse jamais une base : une case où un joueur a construit quelque chose reste telle quelle.
@@ -129,8 +133,8 @@ l'option « Site du crash » est coupée, il dit « Les coordonnées de ce rappo
 
 | Taille | Cases | Zombies (défaut) | Ce qu'on y trouve |
 |---|---|---|---|
-| **S** « le cordon » | 27 × 27 | 40 | la soucoupe entière (les deux moitiés) et les débris, 3 tentes, barbelés, caisses, projecteurs éteints, véhicules de l'armée |
-| **M** « le camp de crise » | 37 × 37 | 80 | en plus : 3 camions, une tente de décontamination, une aire en gravier |
+| **S** « le cordon » | 27 × 27 | 40 | la soucoupe entière (les deux moitiés) et les débris, 3 tentes, barbelés, caisses, projecteurs éteints, 2 véhicules de l'armée |
+| **M** « le camp de crise » | 37 × 37 | 80 | en plus : une épave brûlée (à côté des 2 véhicules de l'armée), une tente de décontamination, une aire en gravier |
 | **L** « le camp de campagne » | 51 × 51 | 120 + 60 au poste | deux lignes de barbelés, réfectoire, latrines, point de carburant ; au cratère, la grande moitié et les débris ; à côté, **le poste d'écoute de l'armée** |
 
 - **Le poste d'écoute** (taille L seulement) : grillage haut et portail, salle radio en tôle, paraboles, tentes,
@@ -140,7 +144,8 @@ l'option « Site du crash » est coupée, il dit « Les coordonnées de ce rappo
   combinaison de protection autour de la soucoupe, quelques scientifiques, médecins, infirmières, cuisiniers et
   mécaniciens. Au poste : presque tous des soldats, avec des opérateurs radio et des officiers.
 - **Les véhicules de l'armée** du site (pick-up et camionnette camouflés, « Chevalier D6 » et « Dash Bulldriver »)
-  démarrent **sans clé** ⏳ ; à côté, des épaves brûlées.
+  n'ont **pas de clé** : il faut **faire les fils** (Électricité 1 et Mécanique 2, ou le trait Cambrioleur) ⏳ ; à
+  côté, des épaves brûlées.
 - **La soucoupe et le camion** bloquent le passage comme un mur ; la masse ne les casse pas.
 
 <img src="docs/images/plan_site_l.png" width="760" alt="Plan vu de dessus du site L et du poste d'écoute">
@@ -177,7 +182,7 @@ fois, dans les données du site et dans la caisse elle-même.
 **Les autres caisses du site** : matériel ordinaire de l'armée (masque à gaz et filtres, pansements, corde,
 barbelés, ruban adhésif, piles, eau, conserves, lampe torche) ; **tente médicale** : 2 pansements, des lingettes
 alcoolisées, une aiguille de suture, des gants chirurgicaux ; **caisse J-07** du poste (L) : la **Note de l'armée du
-6 juillet 1993**, 2 piles et une lampe torche.
+6 juillet 1993**, 2 piles et une lampe torche ; **casiers du poste** (L) : 2 pansements et une bouteille d'eau.
 
 ### Les papiers dans le butin
 
@@ -189,7 +194,7 @@ alcoolisées, une aiguille de suture, des gants chirurgicaux ; **caisse J-07** d
 | **Note de l'armée du 6 juillet 1993** (`KnoxVisitor.ArmyMemo`) | comptoirs des réserves de l'armée et des salles de contrôle ; casiers militaires des réserves ; casiers des tentes | mêmes lieux de l'armée ; **toujours une** dans la caisse J-07 du poste d'écoute (site L) | ≈ 2,4 % par comptoir ; ≈ 1,2 % par casier militaire ; ≈ 0,7 % par casier de tente |
 | **Programme télé du 14 mars 1954** (`KnoxVisitor.TVListing1954`) | comptoirs des cinémas et de leur snack ; vitrines, présentoirs et réserve des magasins de BD ; 1re vitrine des prêteurs sur gages | cinémas : Louisville, March Ridge, Riverside, Crossroads Mall (sud de Valley Station), snack du ciné-parc de Rosewood ; magasins de BD : Louisville (7e étage), Muldraugh (Perrine St), West Point (6th St), au sud-ouest d'Irvington | ≈ 2,4 % par comptoir de snack et pour le 1er comptoir d'un cinéma (puis ≈ 0,4 %) ; ≈ 1,2 % par vitrine de BD ; ≈ 0,5 à 1 % par présentoir ; ≈ 0,6 % pour la 1re vitrine d'un prêteur |
 | **Reçu de prêteur sur gages (1984)** (`KnoxVisitor.PawnTicket`) | casiers à armes du bureau du prêteur de Louisville ; étagères des prêteurs | le bureau : Louisville, Scholars Lane (le seul de la carte) ; prêteurs de Louisville, Rosewood, Brandenburg, Muldraugh | **≈ 4,7 % par casier à armes du bureau** ; ≈ 0,2 % par étagère |
-| **Journal de bord miniature** (`KnoxVisitor.VisitorJournal`) | bureaux et meubles des laboratoires ; **toujours un** dans la caisse K-7 | 13 laboratoires : Louisville (5), près de l'aéroport de Louisville, Echo Creek (2, dont un complexe souterrain), Fallas Lake, Riverside, Rosewood, West Point (sous-sol), à l'est d'Irvington | ≈ 0,08 % par meuble (presque introuvable ainsi) |
+| **Journal de bord miniature** (`KnoxVisitor.VisitorJournal`) | bureaux et meubles des laboratoires ; **toujours un** dans la caisse K-7 | 13 laboratoires : Louisville (5), près de l'aéroport de Louisville, hors de la ville à environ 2,5 km au sud-est d'Echo Creek (2, dont un complexe souterrain), Fallas Lake, Riverside, Rosewood, West Point (sous-sol), à l'est d'Irvington | ≈ 0,08 % par meuble (presque introuvable ainsi) |
 | **Badge « Bonjour, je m'appelle »** (`KnoxVisitor.NameBadge`) | seulement dans la caisse K-7 | — | — |
 
 La chance est celle qu'**un** meuble de ce type contienne le papier quand on le fouille, avec le préréglage
@@ -243,15 +248,16 @@ site de Retro Ray Gun 0.3.0, cet endroit-là est évité.*
 | A | dans les bois, à un peu plus d'un kilomètre au sud-ouest de Muldraugh | 9904, 10672 | Inferno Road, entrée à l'est (24 cases) | 9907, 10658 | [ZAP](https://zap-hosting.com/en/tools/project-zomboid/map?m=9904:10672:Site%20A&v=9904,10672,1000) |
 | B | en pleine forêt, à 1,5 km au sud de West Point | 11440, 8416 | Riverside Road, entrée au nord (59) | 11426, 8413 | [ZAP](https://zap-hosting.com/en/tools/project-zomboid/map?m=11440:8416:Site%20B&v=11440,8416,1000) |
 | C | à la lisière d'un champ, à 1,5 km au sud-est de Fallas Lake | 8656, 8992 | Pony Trot Road, entrée à l'est (70) | 8659, 8978 | [ZAP](https://zap-hosting.com/en/tools/project-zomboid/map?m=8656:8992:Site%20C&v=8656,8992,1000) |
-| D | dans les bois près d'un étang, à un kilomètre au nord-ouest de Fallas Lake | 6821, 7360 (S : 6832, 7360) | KY-163, entrée à l'ouest (55) | 6818, 7374 | [ZAP](https://zap-hosting.com/en/tools/project-zomboid/map?m=6821:7360:Site%20D&v=6821,7360,1000) |
+| D | dans les bois près d'un étang, à un kilomètre au nord-ouest de Fallas Lake | 6821, 7360 (M : 6830, 7358 ; S : 6832, 7360) | KY-163, entrée à l'ouest (55) | 6818, 7374 | [ZAP](https://zap-hosting.com/en/tools/project-zomboid/map?m=6821:7360:Site%20D&v=6821,7360,1000) |
 | E | en pleine forêt, à 2 km à l'ouest de Rosewood | 6400, 11008 | Deer Trail Road, entrée à l'ouest (77) | 6397, 11022 | [ZAP](https://zap-hosting.com/en/tools/project-zomboid/map?m=6400:11008:Site%20E&v=6400,11008,1000) |
 | F | à la lisière d'un grand champ, à 1,5 km à l'ouest de Riverside | 4864, 5920 | KY-163, entrée à l'est (61) | 4867, 5906 | [ZAP](https://zap-hosting.com/en/tools/project-zomboid/map?m=4864:5920:Site%20F&v=4864,5920,1000) |
 | G | dans les bois, à un kilomètre au sud-ouest d'Echo Creek | 2944, 11776 | Echo Creek Road, entrée au sud (63) | 2958, 11779 | [ZAP](https://zap-hosting.com/en/tools/project-zomboid/map?m=2944:11776:Site%20G&v=2944,11776,1000) |
 | H | en pleine forêt, à un peu plus d'un kilomètre au sud de March Ridge | 10192, 14032 | KY-79, entrée au sud (54) | 10206, 14035 | [ZAP](https://zap-hosting.com/en/tools/project-zomboid/map?m=10192:14032:Site%20H&v=10192,14032,1000) |
 | I | au milieu d'un champ, à un kilomètre au nord-ouest de Rosewood | 7648, 10864 | un chemin de terre sans nom, entrée au nord (72, coudée) | 7634, 10861 | [ZAP](https://zap-hosting.com/en/tools/project-zomboid/map?m=7648:10864:Site%20I&v=7648,10864,1000) |
 
-La longueur de piste est celle du site L ; en S et M, même départ, piste un peu plus longue. Le journal du jeu dit
-quel endroit a été choisi : ligne `[KnoxVisitor] site: chosen spot X at x,y (from seed)` dans `console.txt`. Un
+La longueur de piste est celle du site L ; en S et M, même départ, piste un peu plus longue (sauf I : 54 cases). Le journal du jeu dit
+quel endroit a été choisi : ligne `[KnoxVisitor] site: chosen spot X at x,y (from seed)` dans `console.txt`, avec le
+centre du site S (pour D : 6832,7360 ; en M et L, le site D est un peu décalé à l'ouest, à cause d'un étang). Un
 administrateur peut s'y rendre avec `/teleportto x,y,0`.
 
 <details><summary>Plan de chaque endroit (piste, carrés S, M et L, poste d'écoute)</summary>
@@ -283,7 +289,7 @@ autres mods de la [série](#la-série-knox-visitor).
 - Arme à feu à une main (1,2 kg, portée 16 cases) : viser et tirer comme un pistolet. Chaque tir fait un bref éclair
   vert autour du tireur.
 - **Un tir qui porte tue le zombie**, où qu'il touche, et son cadavre devient un **squelette**, avec un crépitement et
-  un éclair vert. Parfois (10 % par défaut), une **désintégration** : éclair et crépitement plus longs (simple effet :
+  un éclair vert. Parfois (10 % par défaut), une **désintégration** : même crépitement, éclair plus long (simple effet :
   il serait mort de toute façon).
 - **6 charges qui reviennent seules** : une toutes les 20 minutes de jeu par défaut (environ 1 min 15 s réelle avec
   la journée de 1 h 30 des préréglages), même dans un sac. Rien à recharger : les options du jeu pour décharger
@@ -349,7 +355,7 @@ Aucune autre touche.
 | Zombies du site du crash | -1 (selon la taille : S 40, M 80, L 120) | -1 à 300 | figée dès la première case construite |
 | Zombies du poste d'écoute | 60 | 0 à 100 | taille L seulement ; figée dès la première case construite |
 | Recharge du Rayon du Visiteur (minutes) | 20 | 5 à 240 | minutes de jeu pour qu'une charge revienne, même dans un sac |
-| Chance de désintégration du rayon (%) | 10 | 0 à 100 | effet visuel seulement : le tir tue de toute façon |
+| Chance de désintégration du rayon (%) | 10 | 0 à 100 | éclair plus long, même crépitement ; effet visuel seulement : le tir tue de toute façon |
 | Papiers de l'histoire dans le butin | 1 | 0 à 5 | multiplie la fréquence des papiers dans le butin ; meubles pas encore fouillés seulement ; ne change pas les caisses du site |
 | Lame du Visiteur : un coup allumée tue un zombie | oui | oui / non | non : la lame allumée fait ses dégâts normaux |
 | Lame du Visiteur : durée allumée (minutes de jeu) | 60 | 5 à 1440 | de pleine à vide |
@@ -363,7 +369,7 @@ Une partie créée avant une option prend sa valeur par défaut.
 | Option | Défaut | Effet |
 |---|---|---|
 | Allumer / éteindre la lame | `'` / `ù` | la touche ci-dessus |
-| Volume du bourdonnement de la lame | 100 (0 à 300) | ne change que ce que vous entendez, pas les autres joueurs |
+| Volume du bourdonnement de la lame | 100 (0 à 300) | ne change que le bourdonnement de votre propre lame ; à 0, personne ne l'entend (en multijoueur, seul votre jeu le joue et le jeu le relaie aux joueurs proches ⏳) |
 
 ### Menu de debug (administrateur)
 
@@ -406,17 +412,20 @@ le jar avec `dev/jdis.py`, ou en jeu). ⏳ = pas encore vu en jeu.
   de la tenue du jeu `ArmyCamoGreen` avec casque et gilet toujours présents.
 - **Véhicules** : `addVehicleDebug` côté serveur ; `Base.KV_PickUpTruckCamo` et `Base.KV_PickUpVanCamo` sont des
   copies des pick-up camouflés du jeu avec `neverSpawnKey = true`, donc sans clé (vérifié :
-  `BaseVehicle.trySpawnKey` @15-18). ⏳ en jeu.
+  `BaseVehicle.trySpawnKey` @15-18). Sans clé, le jeu propose « Faire les fils » à Électricité 1 et Mécanique 2, ou
+  avec le trait Cambrioleur (`ISVehicleMenu.lua:94-118`). ⏳ en jeu.
 - **Ce qui prend plusieurs cases** (caisse K-7, véhicules, camion) est posé quand toutes ses cases sont construites, et
   noté « fait » avant la pose. Une caisse K-7 sans case libre est réessayée toutes les 10 minutes de jeu.
 
 **La soucoupe et le camion en 3D**
-- Un objet du monde par case : une tuile du jeu pour la collision (`boulders_0` qui bloque, ou
+- Un objet du monde par morceau : une tuile du jeu pour la collision (`boulders_0` qui bloque, ou
   `street_decoration_01_48` qui laisse passer) et un modèle 3D donné par
-  `setSpriteModelName("KnoxVisitor.<morceau>_r<rotation>")`. 62 morceaux pour la soucoupe, 85 pour le camion et sa
-  moitié B. Au cratère : moitié A + débris avec le poste (L), A + B + débris sans. (vérifié : `IsoObject.getSpriteModel`,
-  `IsoObject.render`, `SpriteModel.Load` ; repère et preuves dans [docs/soucoupe.md](docs/soucoupe.md)) ✅ en jeu le
-  30/11 pour la soucoupe (affichage, blocage, 4 rotations) ; camion ⏳.
+  `setSpriteModelName("KnoxVisitor.<morceau>_r<rotation>")`. Soucoupe : 108 morceaux (moitié A 26, moitié B 26,
+  débris 56). Camion : 85 morceaux (camion 58, moitié B 27) sur 62 cases, 1 ou 2 morceaux par case. Au cratère :
+  moitié A + débris avec le poste (L), A + B + débris sans. (vérifié : `IsoObject.getSpriteModel`, `IsoObject.render`,
+  `SpriteModel.Load` ; repère et preuves dans [docs/soucoupe.md](docs/soucoupe.md)) ✅ en jeu le 30/11 pour la
+  première soucoupe, d'avant la bâche (62 morceaux : affichage, blocage, 4 rotations) ; soucoupe actuelle « Sous la
+  bâche » et camion ⏳.
 - La masse ne les casse pas : `ISDestroyCursor.canDestroy` (joueur) et `ISDestroyStuffAction.isValid` (serveur)
   refusent les objets marqués.
 
@@ -486,19 +495,24 @@ environ 65 méthodes et les 20 événements utilisés contrôlés dans Umbrella 
   morceaux de soucoupe et de camion restent en tuiles plates (des rochers qui bloquent, des débris) ; un Cœur posé
   perd sa tuile ⏳ ; tentes, barbelés, caisses et sols restent (tuiles du jeu) ; les véhicules `Base.KV_*` n'ont plus
   de script ⏳ ; la note de la carte risque d'afficher sa clé brute ⏳.
-- **Ce que le mod change dans le jeu de base** : aucun fichier du jeu remplacé. Fonctions du jeu enveloppées (la
-  fonction d'origine est toujours appelée, une seule fois) : `ISUnloadBulletsFromFirearm.isValid`,
+- **Ce que le mod change dans le jeu de base** : aucun fichier du jeu remplacé. Fonctions du jeu enveloppées (pour tout
+  objet qui n'est pas à nous, la fonction d'origine est appelée ; pour nos objets, elle est remplacée : refus ou
+  notre texte ; le ramassage du Cœur appelle quand même celle du jeu) : `ISUnloadBulletsFromFirearm.isValid`,
   `ISRackFirearm.isValid`, `ISToolTipInv.render`, `ISInventoryPaneContextMenu.onActivateItem`,
   `ISTakeGenerator.complete`, `ISDestroyStuffAction.isValid`, `ISDestroyCursor.canDestroy`,
   `ISGeneratorInfoWindow.getRichText` et `setObject`, `ISWorldObjectContextMenu.onAddFuelGenerator`,
   `ISReadABook.start` et `displayPrintMedia` (le temps d'afficher un de nos papiers, `getText` est remplacé). Ajouts :
   des lignes dans 11 listes de butin du jeu, une icône de conteneur (`KV_K7`), une valeur `KV_Core` pour `GeneratorSound`, la
-  tuile du Cœur.
+  tuile du Cœur, deux scripts de véhicules dans le module Base (`KV_PickUpTruckCamo`, `KV_PickUpVanCamo` :
+  `KV_Vehicles.txt:15-17`), la tenue `KV_ArmyCombat` (`clothing.xml`) et un type de munition
+  (`AmmoType.register`, `registries.lua:7`).
 - **Mods en conflit connus** :
-  - **Ray Saber** a la même touche par défaut que la Lame (apostrophe) : changer l'une des deux dans Options > Mods ;
   - **Retro Ray Gun 0.3.0** construit son propre site du crash : avec Knox Visitor, prendre Retro Ray Gun **0.4.0 ou
-    plus**. Si une sauvegarde a déjà le site de la 0.3.0, Knox Visitor choisit un autre endroit ;
-  - Ray Generator : aucun conflit (Knox Visitor n'utilise jamais sa tuile `appliances_misc_01_1`).
+    plus**. Si une sauvegarde a déjà le site de la 0.3.0, Knox Visitor choisit un autre endroit.
+- **Pas de conflit** :
+  - **Ray Saber** a la même touche par défaut que la Lame (apostrophe), exprès : chaque mod n'allume que l'arme tenue
+    en main (la touche de la Lame ne fait rien sans Lame du Visiteur en main) ;
+  - Ray Generator : Knox Visitor n'utilise jamais sa tuile `appliances_misc_01_1`.
 
 ## Multijoueur
 
@@ -513,7 +527,8 @@ a la marque sur sa propre carte.
 | Mort d'un zombie (Rayon, Lame), squelette | le **serveur** décide de la mort ; chaque joueur applique le même effet |
 | Charges du Rayon, charge de la Lame | le **serveur** (envoyées au joueur, même arme dans un sac) |
 | Allumer / éteindre la Lame | le joueur, relayé par le serveur aux voisins |
-| Bourdonnement, éclairs, lumière de la lame | chaque joueur (volume du bourdonnement pour soi seul) |
+| Bourdonnement de la lame | le jeu du porteur seul (`emitter:playSound`), que le jeu relaie aux joueurs proches ⏳ ; volume réglé par le porteur, 0 = personne ne l'entend |
+| Éclairs, lumière de la lame | chaque joueur |
 | Cœur : plein, fumées, rallumage, retour après un incendie | le **serveur** |
 | Fenêtre d'infos du Cœur, infobulles, curseur de la masse | chaque joueur, affichage seulement ; la masse est aussi refusée par le serveur |
 | Marque sur la carte | le joueur demande, le serveur répond seulement s'il a le rapport |
@@ -529,11 +544,12 @@ a la marque sur sa propre carte.
 - Le menu « [KV debug] » demande les droits d'administrateur, même sur un serveur lancé en `-debug`.
 
 **Tester à plusieurs** : « Héberger » depuis le menu (vrai serveur ; l'hôte est administrateur et l'anti-triche est
-coupé), puis un **deuxième ordinateur** qui rejoint la partie (le mod copié dans son `Zomboid/mods/`). Suivre les
+coupé), puis un **deuxième ordinateur** qui rejoint la partie (copier `mod/Contents/mods/KnoxVisitor` dans son
+`Zomboid/mods/`). Suivre les
 étapes 28 à 33 de « À essayer en jeu » dans le [CHANGELOG](CHANGELOG.md) et lire le `console.txt` de chaque
 ordinateur.
 
-**État** : ⏳ jamais essayé en multijoueur. Hors jeu, le banc `dev/test_site.lua` simule un serveur et 2 joueurs
+**État** : ⏳ 0.1.0 (01/12/2026) : jamais essayé. Hors jeu, le banc `dev/test_site.lua` simule un serveur et 2 joueurs
 (site L entier, caisse K-7, objets dans l'inventaire de leur propriétaire).
 
 ## Limites connues
@@ -555,8 +571,10 @@ ordinateur.
 
 ## Essais en jeu
 
-- ✅ **La soucoupe seule** (30/11/2026, solo, `-debug`, menu de debug) : elle s'affiche comme le rendu, sans raccord,
-  la coque bloque, les 4 rotations marchent (`console.txt` : « saucer placed … (62 pieces) »).
+- ✅ **La première soucoupe, d'avant la bâche** (30/11/2026, solo, `-debug`, menu de debug, 62 morceaux) : elle
+  s'affichait comme le rendu, sans raccord, la coque bloquait, les 4 rotations marchaient (`console.txt` : « saucer
+  placed … (62 pieces) »).
+- ⏳ **La soucoupe actuelle « Sous la bâche »** (108 morceaux, repeinte après cet essai) : pas encore vue en jeu.
 - ⏳ **Tout le reste** : site, zombies, camion, caisse K-7, Rayon, Lame, Cœur, papiers, carte, en solo et en
   multijoueur. La liste des essais (étapes 1 à 33) est dans « À essayer en jeu » du [CHANGELOG](CHANGELOG.md).
 
@@ -678,7 +696,7 @@ des objets du jeu, sans livrer aucun fichier du jeu.
 | Feu : le générateur est retiré, puis le Cœur revient | `IsoGridSquare.BurnWalls` @751-845 ; `OnObjectAboutToBeRemoved` (`RemoveTileObject` @191-195, `RemoveItemFromSquarePacket.removeItemFromMap` @344-349) ; explosion seulement à état ≤ 20 (`update` @548-616) |
 | Fenêtre d'infos, option de carburant | `ISGeneratorInfoWindow.getRichText`, `setObject` ; `ISWorldObjectContextMenu.lua:565-646` |
 | Piste de terre, érosion coupée | `Commands.object.shovelGround` (`ClientCommands.lua:183-216`), `transmitUpdatedSpriteToClients` ; `Commands.erosion.disableForSquare` (`ServerCommands.lua:62-67`) |
-| Camions posés par le serveur, sans clé | `addVehicleDebug` (usage serveur : `ProfessionVehicles.lua:26`) ; `BaseVehicle.trySpawnKey` @15-18 |
+| Camions posés par le serveur, sans clé ; faire les fils | `addVehicleDebug` (usage serveur : `ProfessionVehicles.lua:26`) ; `BaseVehicle.trySpawnKey` @15-18 ; `ISVehicleMenu.lua:94-118` |
 | Construction au chargement, marque par case | événement `LoadGridsquare` (`IsoChunk.doLoadGridsquare`) ; `IsoGridSquare.save` @577-608, `load` @1083-1105 |
 | Caisse K-7 : « déjà donné » enregistré vite | `IsoObject.transmitModData` → `flagForHotSave` → `IsoChunkMap.updateInternal` @400-424, `ServerMap$ServerCell.update` @67-76 |
 | ModData global enregistré seulement aux sauvegardes complètes | `GlobalModData.save` (`GameWindow.save` @417, `ServerMap.QueuedSaveAll` @146) |
@@ -687,7 +705,7 @@ des objets du jeu, sans livrer aucun fichier du jeu.
 | Un tir du Rayon tue, squelette, mort décidée par le serveur | `IsoGameCharacter.Hit` @115-125, `processHitDamage` @261, `IsoZombie.hitConsequences` @275 ; `IsoZombie.resetForReuse` ; `CombatManager.applyRangeHitLocationDamage` ; `DeadCharacterPacket.processClient` |
 | Charges envoyées au joueur | `SyncHandWeaponFieldsPacket.setData` @196-212, `processClient` @197-256 |
 | Lame : menu, touche, état envoyé, sons | `ISInventoryPaneContextMenu.lua:866-872` ; `PZAPI.ModOptions` ; `SyncItemActivatedPacket` ; `SyncItemModDataPacket` ; `FMODSoundEmitter.stopSound` |
-| Son d'un joueur relayé aux voisins (crépitement en double) | `CharacterSoundEmitter.playSound` → `FMODSoundEmitter.playSound` ; `PlaySoundPacket.processServer` |
+| Son d'un joueur relayé aux voisins (crépitement en double, bourdonnement de la lame) | `CharacterSoundEmitter.playSound` → `FMODSoundEmitter.playSound` ; `PlaySoundPacket.processServer` |
 | Infobulles du Rayon et de la Lame | `ISToolTipInv.render` (`ISUI/ISToolTipInv.lua:65` et `:105`) ; mise en page de `Farming/CFarmingSystem.lua` |
 | Papiers : menu « Inspecter », fenêtre d'imprimé | `ISInventoryPaneContextMenu.doPrintMediaMenu` ; `ISReadABook.start`, `displayPrintMedia` ; `PZAPI.UI.PrintMedia` |
 | Papiers dans le butin | `ProceduralDistributions.lua`, `Distributions.lua` (`PoliceDesk` : `forceForRooms="policestorage"`, l. 12140 ; `PawnShopGunsSpecial` : `forceForTiles`, l. 12583) ; préréglage `Sandbox/Apocalypse.lua` |
@@ -731,7 +749,7 @@ Rien n'a été copié de ces mods.
 | `pz_map.py` (skill pz-mod-docs) | cartes du README, dessinées à partir des fichiers de carte du jeu (`worldmap.xml`, `streets.xml`, `forest.pyramid.zip`) |
 | `render_x.py`, `png_tools.py`, `pz_style.py`, `anim_check.swift` (skill pz-mod-docs) | rendus 3D, icônes agrandies, planches, contrôle de l'esprit graphique du jeu, contrôle de l'animation |
 | `check_readme.py` (skill pz-mod-docs) | contrôle de ce README |
-| `find_sites.py`, `make_assets.py` (dépôt [KnoxVisitor-RayGun](https://github.com/fb1cc8d3/KnoxVisitor-RayGun)) ; `make_assets.py` ([KnoxVisitor-RaySaber](https://github.com/fb1cc8d3/KnoxVisitor-RaySaber)) | choix des 9 endroits ; sons du Rayon ; sons de la Lame |
+| [`find_sites.py`](https://github.com/fb1cc8d3/KnoxVisitor-RayGun/blob/v0.3.0/dev/find_sites.py) (Retro Ray Gun 0.3.0) et `make_assets.py` (dépôt [KnoxVisitor-RayGun](https://github.com/fb1cc8d3/KnoxVisitor-RayGun)) ; `make_assets.py` ([KnoxVisitor-RaySaber](https://github.com/fb1cc8d3/KnoxVisitor-RaySaber)) (dépôts privés) | choix des 9 endroits ; sons du Rayon ; sons de la Lame |
 
 ### Recherches
 
