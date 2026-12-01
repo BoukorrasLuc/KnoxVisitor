@@ -72,9 +72,11 @@ trois objets, et les humains les ont copiés.
 
 | Original du Visiteur (Knox Visitor) | Copie humaine | Mod de la copie (dépôts privés) | Comment on obtient la copie |
 |---|---|---|---|
-| **Rayon du Visiteur** | un pistolet à rayons rouge et chromé des années 50 | **Retro Ray Gun** ([fb1cc8d3/KnoxVisitor-RayGun](https://github.com/fb1cc8d3/KnoxVisitor-RayGun)) | à trouver ou à fabriquer ; marche avec des cellules d'énergie fabriquées avec une pile ou une batterie de voiture |
-| **Lame du Visiteur** | un sabre à lame d'énergie | **Ray Saber**, autrefois Plasma Saber ([fb1cc8d3/KnoxVisitor-RaySaber](https://github.com/fb1cc8d3/KnoxVisitor-RaySaber)) | à trouver ou à fabriquer ; marche avec une cellule rechargée sur le chargeur de batterie du jeu |
-| **Cœur du Visiteur** | un générateur fait maison, rouge et chrome | **Ray Generator** ([fb1cc8d3/KnoxVisitor-RayGenerator](https://github.com/fb1cc8d3/KnoxVisitor-RayGenerator)) | à fabriquer (recette apprise dans une revue rare, ou d'office à Électricité 8) ; marche avec des cellules à rayons |
+| **Rayon du Visiteur** | un pistolet à rayons rouge et chromé des années 50 | **Knox Retro Ray Gun** ([fb1cc8d3/KnoxVisitor-RayGun](https://github.com/fb1cc8d3/KnoxVisitor-RayGun)) | à trouver ou à fabriquer ; marche avec des cellules d'énergie fabriquées avec une pile ou une batterie de voiture |
+| **Lame du Visiteur** | un sabre à lame d'énergie | **Knox Ray Saber**, autrefois Plasma Saber ([fb1cc8d3/KnoxVisitor-RaySaber](https://github.com/fb1cc8d3/KnoxVisitor-RaySaber)) | à trouver ou à fabriquer ; marche avec une cellule rechargée sur le chargeur de batterie du jeu |
+| **Cœur du Visiteur** | un générateur fait maison, rouge et chrome | **Knox Ray Generator** ([fb1cc8d3/KnoxVisitor-RayGenerator](https://github.com/fb1cc8d3/KnoxVisitor-RayGenerator)) | à fabriquer (recette apprise dans une revue rare, ou d'office à Électricité 8) ; marche avec des cellules à rayons |
+
+Dans la liste des mods du jeu, les trois copies s'appellent « Knox Retro Ray Gun », « Knox Ray Saber » et « Knox Ray Generator » (depuis le 01/12/2026, pour coller à la série). Leurs Mod ID ne changent pas.
 
 L'original et sa copie : l'original ne s'use pas, se recharge tout seul et ne se trouve qu'au site du crash ; la copie
 se trouve ou se fabrique, et demande des cellules.
