@@ -1,9 +1,11 @@
 """Pistolet d'origine « Nacre et verre » (pistolet de politesse, pièce à conviction K-7) : modèle DirectX .x et
 texture palette, en trois variantes. Python standard seulement.
 
-Usage : python3 -I -B make_origin_model.py <1|2|3> <dossier .../42> [NomDuModele]
+Usage : python3 -I -B make_origin_model.py <1|1n|2|3> <dossier .../42> [NomDuModele]
   écrit <42>/media/models_X/KnoxVisitor/<Nom>.x et <42>/media/textures/KnoxVisitor/<Nom>.png
   (nom par défaut : VisitorRay).
+  1 = la Goutte du mod, texture « esprit du jeu » (alliage terne, cuivre oxydé, verre fumé) ; 1n = la même Goutte
+  avec la nacre d'origine (page de choix) ; les deux ont le même .x, octet pour octet.
 
 Mêmes contraintes que make_model.py (pistolet actuel), pour reprendre les mêmes points d'attache :
   - repère du pistolet M9 du jeu : +Y = avant (canon), +Z = BAS (crosse), X = côtés ; unités du jeu ;
@@ -384,8 +386,81 @@ def window_patch(b, body, yc, thc, ay, ath, bulge, glass_mat, rim_mat, rim_r, K=
 
 
 # ================================================================ les trois variantes
+# ---------------------------------------------------------------- style « esprit du jeu » (2026-12-01)
+# Même dépliage que la Goutte (mêmes colonnes, mêmes uv), repeinte comme la soucoupe style C « Sous la bâche » :
+# alliage terne au lieu de la nacre (pas d'irisation, pas de blanc), cuivre oxydé avec du vert-de-gris, verre fumé,
+# bobine verte à peine visible derrière le verre (saturation < 30 %), cristal éteint ; grain de ±5 niveaux par texel,
+# marbrure lente, rayures claires, suie et terre sur les faces tournées vers le bas.
+# Règles : ~/.claude/skills/pz-mod-docs/references/style-pz.md.
+def vnoise(x, y, seed=0):
+    """Bruit de valeur lissé (0..1)."""
+    xi, yi = math.floor(x), math.floor(y)
+    fx, fy = x - xi, y - yi
+    fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+    a, b = hsh(xi, yi, seed), hsh(xi + 1, yi, seed)
+    c, d = hsh(xi, yi + 1, seed), hsh(xi + 1, yi + 1, seed)
+    return lerp(lerp(a, b, fx), lerp(c, d, fx), fy)
+
+
+def fbm(x, y, seed=0):
+    return 0.55 * vnoise(x, y, seed) + 0.30 * vnoise(x * 2.1, y * 2.1, seed + 7) + 0.15 * vnoise(x * 4.3, y * 4.3, seed + 13)
+
+
+def smooth(e0, e1, x):
+    t = min(1.0, max(0.0, (x - e0) / (e1 - e0)))
+    return t * t * (3 - 2 * t)
+
+
+def shade(c, k):
+    return (c[0] * k, c[1] * k, c[2] * k)
+
+
+SOOT, DIRT = (40, 37, 34), (98, 84, 64)
+
+
+def worn(fn, seed, grain=5.0, mottle=0.12, scr=0.0, soot=0.0, dirt=0.0):
+    """Usure peinte d'une colonne (u, v dans 0..1 ; 12 x 123 texels utiles) : marbrure lente, rayures claires
+    courtes, suie, terre sur les faces tournées vers le bas (v grand), grain par texel."""
+    def f(u, v):
+        c = fn(u, v)
+        tx, ty = int(u * 12 + 0.5), int(v * 123 + 0.5)
+        c = shade(c, 1.0 + mottle * (fbm(u * 2.5, v * 9.0, seed) - 0.5) * 2)
+        if scr and hsh(ty, 3, seed) < scr and abs(u - hsh(ty, 5, seed)) < 0.25:
+            c = mixc(c, shade(c, 1.20), 0.6)
+        if soot:
+            c = mixc(c, SOOT, soot * smooth(0.45, 0.80, fbm(u * 3.0, v * 6.0, seed + 1)))
+        if dirt:
+            c = mixc(c, DIRT, dirt * smooth(0.45, 0.95, v) * (0.4 + 0.6 * fbm(u * 4.0, v * 12.0, seed + 2)))
+        g = (hsh(tx, ty, seed + 3) - 0.5) * 2 * grain
+        return (c[0] + g, c[1] + g, c[2] + g * 0.9)
+    return f
+
+
 def materials_v1():
-    """V1 « Goutte » : nacre rosée, cuivre clair, verre vert sombre ; fidèle au croquis."""
+    """V1 « Goutte », style « esprit du jeu » (celle du mod) : alliage terne, cuivre oxydé, verre fumé."""
+    def glass(u, v):
+        c = window_paint(glass=(48, 56, 52), glass_edge=(26, 30, 28), coil=(86, 104, 82), coil_core=(100, 116, 94),
+                         between=(38, 44, 40), turns=7, hi=(96, 102, 98), hi_k=0.32)(u, v)
+        return mixc(c, (92, 86, 72), 0.18 * smooth(0.5, 0.8, fbm(u * 3.0, v * 5.0, 41)))    # poussière sur le verre
+    def copper(u, v):
+        c = grad([(0, (146, 116, 84)), (0.40, (116, 90, 66)), (0.70, (84, 66, 50)), (1, (54, 42, 34))], v)
+        return mixc(c, (96, 114, 98), 0.55 * smooth(0.48, 0.72, fbm(u * 3.0, v * 8.0, 31)))   # vert-de-gris
+    return {
+        "nacre": worn(lambda u, v: grad([(0, (164, 160, 150)), (0.30, (150, 146, 136)), (0.52, (122, 118, 110)),
+                                         (0.62, (128, 124, 115)), (1, (64, 62, 58))], v), 11, scr=0.10, soot=0.30, dirt=0.35),
+        "nacre_d": worn(lambda u, v: grad([(0, (88, 84, 78)), (1, (42, 40, 38))], v), 12),
+        "cuivre": worn(copper, 13, mottle=0.10),
+        "fenetre": worn(glass, 14, grain=4.0, mottle=0.06),
+        "lueur": worn(lambda u, v: grad([(0, (128, 140, 124)), (0.5, (94, 108, 92)), (1, (52, 60, 52))], v), 15, grain=4.0),
+        "verre": worn(lambda u, v: grad([(0, (116, 122, 116)), (0.45, (86, 92, 88)), (1, (40, 46, 44))], v), 16, soot=0.25),
+        "sombre": worn(lambda u, v: grad([(0, (72, 71, 68)), (1, (26, 26, 26))], v), 17, grain=4.0),
+        "cuivre_d": worn(lambda u, v: grad([(0, (104, 80, 60)), (1, (50, 38, 30))], v), 18),
+    }
+
+
+def materials_v1_nacre():
+    """V1 « Goutte » d'origine (page de choix de Retro Ray Gun 0.3.0) : nacre rosée, cuivre clair, verre vert sombre ;
+    fidèle au croquis. Gardée pour mémoire (variante « 1n ») ; le mod utilise materials_v1 (esprit du jeu)."""
     m = {
         "nacre": nacre_paint([(0, (232, 226, 222)), (0.30, (214, 206, 204)), (0.52, (178, 170, 174)), (0.62, (192, 182, 182)), (1, (110, 102, 110))],
                              tints=[(16, -6, 2), (2, -2, 14), (-10, 10, 4), (8, 6, -10)], amp=1.0),
@@ -557,6 +632,7 @@ def build_v3(b):
 
 VARIANTS = {
     "1": ("Goutte", materials_v1, build_v1),
+    "1n": ("Goutte nacre", materials_v1_nacre, build_v1),
     "2": ("Comete", materials_v2, build_v2),
     "3": ("Fuseau", materials_v3, build_v3),
 }
