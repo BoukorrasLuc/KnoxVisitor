@@ -1,12 +1,16 @@
 """Icône 32 x 32 « retouchée » d'un pistolet du mod : même vue que make_assets.py (gun_view), mais chaque pixel est
 reconstruit par matière (passe d'identifiants à 4x) avec des aplats en quelques tons, comme les icônes du jeu
 (5 à 25 couleurs, contour sombre 1 px). Les petites pièces importantes (cuivre, vitre, cristal) gagnent sur la nacre.
-    python3 -I -B icone_propre.py <modele.x> <texture.png> <sortie.png> <palette: actuel|v1|v2|v3>"""
+    python3 -I -B icone_propre.py <modele.x> <texture.png> <sortie.png> <palette: style|v1|v2|v3>
+Palette « style » (celle du mod, 2026-12-01) : les tons de la Goutte « esprit du jeu » (alliage terne, cuivre oxydé,
+verre fumé, bobine à peine verte), contour brun très sombre comme les icônes du jeu. v1, v2, v3 : les tons nacrés
+de la page de choix de Retro Ray Gun 0.3.0 (contour gris-bleu)."""
 import os, sys, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rendu3d import Mesh, render, rot, mul, apply, write_png
 
 OUT = (40, 44, 58, 255)
+OUT_STYLE = (34, 29, 24, 255)       # contour des icônes « esprit du jeu » (#221d18, dans la plage #151515-#2a1d13)
 
 
 def gun_view(angle=-32.0, pitch=18.0, yaw=-14.0):
@@ -18,6 +22,10 @@ def gun_view(angle=-32.0, pitch=18.0, yaw=-14.0):
 # tons par matière (du plus clair au plus sombre) ; les colonnes de la texture : 0 nacre, 1 nacre_d, 2 cuivre,
 # 3 fenetre, 4 lueur, 5 verre, 6 sombre, 7 cuivre_d
 PAL = {
+    "style": {0: [(178, 174, 162), (148, 144, 134), (116, 112, 104), (82, 80, 74)], 1: [(92, 88, 82), (56, 54, 50)],
+              2: [(150, 118, 84), (112, 88, 64), (70, 56, 42)], 3: [(104, 122, 96), (54, 62, 56), (30, 34, 32)],
+              4: [(140, 152, 134), (96, 110, 94)], 5: [(128, 134, 128), (96, 102, 98), (66, 72, 70)],
+              6: [(66, 66, 64), (34, 34, 34)], 7: [(108, 84, 62), (60, 46, 36)]},
     "v1": {0: [(238, 232, 228), (214, 204, 204), (178, 166, 172), (128, 118, 128)], 1: [(150, 138, 146), (100, 90, 100)],
            2: [(232, 160, 104), (186, 104, 58), (120, 62, 36)], 3: [(150, 240, 130), (52, 150, 84), (24, 70, 46)],
            4: [(220, 255, 200), (120, 240, 100)], 5: [(214, 230, 218), (160, 184, 170), (110, 128, 120)],
@@ -105,7 +113,7 @@ def main():
                 for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                     xx, yy = x + dx, y + dy
                     if 0 <= xx < N and 0 <= yy < N and img[yy][xx][3]:
-                        o[y][x] = OUT; break
+                        o[y][x] = OUT_STYLE if pal == "style" else OUT; break
     write_png(out, o)
     print("ok", out, len(set(c for r in o for c in r if c[3])), "couleurs")
 

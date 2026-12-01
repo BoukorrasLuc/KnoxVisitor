@@ -6,7 +6,9 @@ Dessin original : un tracteur 6x6 générique « années 1990 » (capot plat, ca
 échappement verticaux, roue de secours derrière la cabine), vert olive mat, et une semi-remorque porte-engins
 surbaissée (col de cygne, puits bas, essieux arrière). Aucune forme ni marque reprise d'un vrai constructeur.
 
-Usage : python3 -I -B make_camion.py <1|2|3> [dossier]
+Usage : python3 -I -B make_camion.py <1|2|3> [dossier] [--texture]
+  --texture : écrit seulement camion_vN.png (même dépliage ; le .x ne bouge pas). La texture du mod se refait par
+  « make_camion.py 1 dev/soucoupe/sources --texture » puis « refaire.py ».
   écrit <dossier>/camion_vN.x + camion_vN.png (le camion) et demi_b_vN.x (la moitié B de la soucoupe V2 posée sur
   le plateau, même repère, texture soucoupe_v2.png inchangée).
 
@@ -702,6 +704,11 @@ def centre_all(V, extra):
 
 
 # ================================================================ texture
+# Style « esprit du jeu » (2026-12-01, guide pz-mod-docs/references/style-pz.md) : peinture olive mate passée et
+# usée comme les véhicules militaires du jeu (Vehicles/vehicle_pickupshell_camo.png, Canteen_Military_*) : délavé
+# sur les dessus, éclats d'apprêt, rouille aux arêtes et en bas, boue sur le tiers bas et les roues, AO peinte dans
+# les creux (joints, pied de cabine, passages de roue), grain fin par texel. Pochoirs ternis, vitres sales, feux
+# éteints, fanions rouge sombre, sangles moutarde passée, bandes de balisage salies : aucun pixel vif, aucun blanc.
 def grad(stops, t):
     t = clamp01(t)
     for (t0, c0), (t1, c1) in zip(stops, stops[1:]):
@@ -711,27 +718,61 @@ def grad(stops, t):
     return stops[-1][1]
 
 
-OD = (92, 98, 62)          # vert olive mat (« olive drab »)
-OD_D = (60, 64, 42)
-BLACK = (34, 34, 32)
-STEN = (214, 210, 190)     # pochoir blanc cassé
-GLASS_T, GLASS_B = (128, 148, 158), (36, 46, 54)
+OD = (88, 94, 64)          # vert olive mat (« olive drab »), passé
+OD_D = (58, 61, 44)
+OD_FADE = (124, 124, 98)   # délavé par le soleil
+OD_EDGE = (118, 122, 92)   # arête usée, plus claire
+PRIMER = (78, 74, 64)      # apprêt sous les éclats
+RUST = (112, 74, 48)
+RUST_D = (80, 54, 38)
+MUD = (100, 86, 64)        # terre du Kentucky (#62543f éclairci)
+MUD_D = (70, 60, 46)
+DUST = (136, 128, 106)
+BLACK = (36, 35, 33)
+STEN = (172, 168, 150)     # pochoir blanc cassé, terni
+GLASS_T, GLASS_B = (104, 112, 112), (38, 44, 46)
+STRIPE_R, STRIPE_W = (132, 50, 42), (178, 172, 156)   # bande de balisage salie
+
+
+mixc = MS.mixc
 
 
 def noise(x, y, seed=0):
     return MS.fbm(x, y, seed)
 
 
-def paint_od(x, y, dirt=0.0, seed=3):
-    """Peinture olive mate, un peu de grain et de poussière."""
-    n = noise(x * 2.2, y * 2.2, seed)
-    m = noise(x * 9.0, y * 9.0, seed + 5)
-    k = 0.90 + 0.14 * n + 0.05 * (m - 0.5)
-    c = (OD[0] * k, OD[1] * k, OD[2] * k)
+def shade(c, k):
+    return (c[0] * k, c[1] * k, c[2] * k)
+
+
+def wear(c, x, y, seed, dirt=0.0, rust=0.0, chips=1.0, fade=1.0):
+    """Usure commune d'une surface peinte (x, y en mètres) : marbrure, délavé, éclats d'apprêt et de rouille,
+    traînées de rouille, boue (dirt 0..1) avec éclaboussures."""
+    c = shade(c, 0.92 + 0.15 * noise(x * 2.2, y * 2.2, seed) + 0.06 * (noise(x * 9.0, y * 9.0, seed + 5) - 0.5))
+    c = mixc(c, OD_FADE, fade * 0.32 * smooth(0.52, 0.78, noise(x * 1.1, y * 1.1, seed + 21)))
+    # éclats groupés par plaques (là où la tôle a été cognée) et plus nombreux en bas, près de la rouille
+    m = smooth(0.50, 0.72, noise(x * 1.4, y * 1.4, seed + 33))
+    ch = noise(x * 13.0, y * 13.0, seed + 31)
+    lim = 0.84 - 0.12 * m * chips - 0.08 * rust
+    if ch > lim:
+        c = mixc(c, PRIMER, 0.70)
+        if ch > lim + 0.05:
+            c = mixc(c, RUST, 0.75)
+    if rust > 0:
+        r = clamp01(rust * (0.25 + 1.0 * smooth(0.42, 0.72, noise(x * 4.0, y * 2.0, seed + 41))))
+        streak = 0.6 + 0.4 * math.sin(x * 23.0 + 4.0 * noise(x, y, seed + 43))
+        c = mixc(c, RUST_D, r * streak)
     if dirt > 0:
-        d = clamp01(dirt * (0.6 + 0.8 * noise(x * 3.0, y * 1.2, seed + 9)))
-        c = MS.mixc(c, (128, 112, 84), d * 0.7)
+        d = clamp01(dirt * (0.45 + 0.9 * noise(x * 3.0, y * 1.3, seed + 9)))
+        c = mixc(c, MUD, d * 0.85)
+        if noise(x * 17.0, y * 17.0, seed + 13) > 0.72 - 0.18 * dirt:
+            c = mixc(c, MUD_D, 0.55 * min(1.0, dirt * 1.6))
     return c
+
+
+def paint_od(x, y, dirt=0.0, seed=3, rust=0.0):
+    """Peinture olive mate usée."""
+    return wear(OD, x, y, seed, dirt, rust)
 
 
 def rect_in(x, y, x0, y0, x1, y1):
@@ -746,50 +787,82 @@ def edge_line(x, y, x0, y0, x1, y1, w):
     return 1.0 if d < w else 0.0
 
 
+def ao(d, w, k=0.32):
+    """Facteur d'AO peinte : 1 - k au contact (d = 0), 1 au-delà de w."""
+    return 1.0 - k * smooth(w, 0.0, d)
+
+
+def glass(t, x, y, seed, lit=0.0):
+    """Vitre sale : dégradé ciel -> sol terne, poussière et coulures, reflet doux."""
+    g = mixc(GLASS_T, GLASS_B, clamp01(t) ** 0.85)
+    g = mixc(g, DUST, 0.22 * noise(x * 6.0, y * 6.0, seed) + 0.18 * smooth(0.6, 1.0, t))
+    if lit:
+        g = mixc(g, (150, 156, 152), 0.30 * lit)
+    return g
+
+
 def paint_side(s, y, mirrored):
     """Côté du tracteur (capot + cabine), s le long du camion, y hauteur (mètres)."""
-    dirt = smooth(1.5, 0.7, y)
-    c = paint_od(s, y, dirt, seed=7 if mirrored else 3)
-    # capot : arête haute éclairée, persiennes, charnière
+    seed = 7 if mirrored else 3
+    dirt = smooth(1.45, 0.55, y)
+    c = wear(OD, s, y, seed, dirt, rust=0.8 * smooth(0.85, 0.50, y))
+    # capot : arête haute usée, persiennes, charnière
     if 0.28 <= s <= 2.34 and y <= 1.86:
         top = 1.66 + 0.10 * (s - 0.28) / 2.06
         if y > top - 0.035:
-            c = MS.mixc(c, (130, 136, 96), 0.6)
+            c = mixc(c, OD_EDGE, 0.55)
+        elif y > top - 0.10:
+            c = shade(c, ao(top - 0.035 - y, 0.06, 0.12))
         for k in range(6):
             yy = 1.30 + k * 0.055
             if 1.35 <= s <= 2.05 and abs(y - yy) < 0.012:
-                c = MS.mixc(c, (30, 32, 24), 0.85)
+                c = mixc(c, (34, 34, 28), 0.8)
+            elif 1.35 <= s <= 2.05 and 0 < y - yy < 0.03:
+                c = shade(c, 0.86)
         if abs(y - 1.12) < 0.012 and s < 2.3:
-            c = MS.mixc(c, OD_D, 0.7)
+            c = mixc(c, OD_D, 0.7)
+        # passage de roue avant : AO, boue projetée, rouille
+        d = math.hypot(s - AX_F, y - 0.55)
+        if d < 0.95:
+            c = shade(c, ao(abs(d - 0.66), 0.30, 0.30))
+            c = mixc(c, MUD, 0.55 * smooth(0.95, 0.62, d) * (0.5 + noise(s * 9, y * 9, seed + 61)))
+    # joint capot / cabine
+    c = shade(c, ao(abs(s - 2.32), 0.07, 0.30))
     # cabine : porte, vitre, poignée, joint
     if 2.32 <= s <= 4.10 and y >= 1.0:
         ds0, ds1 = (2.47, 3.52)
         if edge_line(s, y, ds0, 1.06, ds1, 2.72, 0.012):
-            c = MS.mixc(c, (34, 36, 26), 0.9)
+            c = mixc(c, (36, 36, 28), 0.85)
+        elif edge_line(s, y, ds0, 1.06, ds1, 2.72, 0.04):
+            c = shade(c, 0.84)
         if rect_in(s, y, 2.56, 1.98, 3.44, 2.64):
             t = (2.64 - y) / 0.66
-            g = MS.mixc(GLASS_T, GLASS_B, t)
-            if abs((s - 2.56) - (2.64 - y) * 0.9 - 0.25) < 0.06:
-                g = MS.mixc(g, (190, 206, 212), 0.45)
-            c = g
+            c = glass(t, s, y, seed + 71, lit=smooth(0.08, 0.0, abs((s - 2.56) - (2.64 - y) * 0.9 - 0.25)))
         elif edge_line(s, y, 2.56, 1.98, 3.44, 2.64, 0.025):
-            c = (40, 40, 38)
-        hx = 3.40 if not mirrored else 3.40
+            c = (44, 44, 40)
+        hx = 3.40
         if rect_in(s, y, hx - 0.07, 1.80, hx + 0.02, 1.84):
-            c = (30, 30, 28)
-        # petite vitre arrière de cabine
+            c = (58, 56, 50)
+        elif rect_in(s, y, hx - 0.08, 1.76, hx + 0.03, 1.80):
+            c = shade(c, 0.78)
         if rect_in(s, y, 3.66, 2.10, 3.98, 2.62):
-            c = MS.mixc(GLASS_T, GLASS_B, (2.62 - y) / 0.52)
+            c = glass((2.62 - y) / 0.52, s, y, seed + 73)
         if y > 2.90:
-            c = MS.mixc(c, (124, 130, 90), 0.5)
+            c = mixc(c, OD_EDGE, 0.45)
+        # bas de porte : rouille et terre
+        if y < 1.25:
+            c = mixc(c, RUST_D, 0.45 * smooth(1.25, 1.06, y) * noise(s * 6, y * 6, seed + 81))
     if y < 1.0 and s > 2.3:
-        c = MS.mixc(c, (40, 42, 30), 0.6)
+        c = mixc(c, (46, 46, 36), 0.55)
+    # coulures sous le bas de la vitre et des persiennes
+    if 2.56 <= s <= 3.44 and 1.30 < y < 1.98:
+        c = mixc(c, RUST_D, 0.20 * smooth(0.55, 0.85, noise(s * 30, 0.5, seed + 91)) * smooth(1.3, 1.98, y))
     return c
 
 
 def stamp(img, region, text, u0, v0, h_px, color, mirror_box=None):
     """Pochoir : texte en majuscules (police 5x7) posé dans la zone, coin haut gauche (u0, v0) en fraction de zone,
-    hauteur de lettre h_px pixels."""
+    hauteur de lettre h_px pixels. Peinture usée : un pixel sur six manque, le reste est fondu à 70 %."""
     x0, y0, w, h = REG[region]
     k = max(1, int(round(h_px / 7)))
     px, tw, th = text_pixels(text, k)
@@ -797,74 +870,81 @@ def stamp(img, region, text, u0, v0, h_px, color, mirror_box=None):
     for dx, dy in px:
         xx, yy = X + dx, Y + dy
         if x0 <= xx < x0 + w and y0 <= yy < y0 + h:
+            if MS.h2(xx, yy, 1201) < 0.16:
+                continue
             o = img[yy][xx]
-            img[yy][xx] = tuple(int(o[i] * 0.15 + color[i] * 0.85) for i in range(3)) + (255,)
+            img[yy][xx] = tuple(int(o[i] * 0.30 + color[i] * 0.70) for i in range(3)) + (255,)
     return tw / w
 
 
 def paint_front(z, y, var):
-    c = paint_od(z + 7, y, smooth(1.2, 0.5, y) * 0.8, seed=11)
-    # pare-chocs
+    c = wear(OD, z + 7, y, 11, smooth(1.2, 0.5, y) * 0.8, rust=0.5 * smooth(1.0, 0.5, y))
+    # pare-chocs : boue, rouille, arête usée
     if 0.50 <= y <= 0.88:
-        c = paint_od(z + 3, y * 2, 0.4, seed=13)
+        c = wear(OD, z + 3, y * 2, 13, 0.55, rust=0.6)
         if abs(y - 0.87) < 0.012:
-            c = MS.mixc(c, (130, 136, 96), 0.6)
+            c = mixc(c, OD_EDGE, 0.55)
         for zc in (-0.88, 0.88):                  # manilles de remorquage
             d = math.hypot(z - zc, y - 0.66)
             if 0.045 < d < 0.075:
-                c = (28, 28, 26)
-    # calandre et phares
+                c = mixc((40, 38, 34), RUST_D, 0.4)
+    # calandre et phares (éteints)
     if abs(z) <= HOOD_W and 0.90 <= y <= 1.72:
-        c = (40, 42, 34)
+        c = (44, 45, 38)
         if 1.00 <= y <= 1.62 and abs(z) < 0.46:
             if (int((z + 0.46) / 0.046) % 2) == 0:
-                c = (22, 22, 20)
+                c = (30, 30, 27)
             else:
-                c = (62, 66, 48)
+                c = wear((64, 67, 50), z * 3, y * 3, 15, 0.25)
         for zc in (-0.62, 0.62):
             d = math.hypot(z - zc, y - 1.18)
             if d < 0.105:
-                c = MS.mixc((236, 232, 200), (150, 150, 130), d / 0.105)
+                c = mixc((150, 148, 130), (88, 88, 78), d / 0.105)
+                c = mixc(c, DUST, 0.25 * noise(z * 30, y * 30, 17))
             elif d < 0.13:
-                c = (20, 20, 18)
+                c = (34, 33, 30)
         for zc in (-0.62, 0.62):                   # feux de black-out
             if rect_in(z, y, zc - 0.05, 1.40, zc + 0.05, 1.46):
-                c = (200, 80, 40)
+                c = (118, 66, 46)
         if y > 1.68:
-            c = MS.mixc(c, OD, 0.6)
+            c = mixc(c, OD, 0.6)
+        c = shade(c, ao(min(abs(abs(z) - HOOD_W), abs(y - 0.90), abs(y - 1.72)), 0.05, 0.25))
     # pare-brise en deux glaces
     if abs(z) <= 1.16 and 1.96 <= y <= 2.78:
         if abs(z) < 0.05:
-            c = (52, 56, 40)
+            c = (56, 58, 44)
         else:
             t = (2.78 - y) / 0.82
-            c = MS.mixc((150, 170, 178), (30, 40, 48), t ** 0.8)
-            if abs((z + 1.2) * 0.35 - (2.78 - y) - 0.1) < 0.05:
-                c = MS.mixc(c, (210, 222, 226), 0.35)
-            for zc in (-0.55, 0.55):               # essuie-glaces
+            lit = smooth(0.08, 0.0, abs((z + 1.2) * 0.35 - (2.78 - y) - 0.1))
+            c = glass(t, z, y, 19, lit)
+            for zc in (-0.55, 0.55):               # essuie-glaces, et l'arc qu'ils ont nettoyé
                 if abs(y - 2.0 - (z - zc) * 0.25) < 0.012 and abs(z - zc) < 0.42:
-                    c = (20, 20, 20)
-    # feux de gabarit orange en haut de cabine
+                    c = (34, 33, 30)
+                elif math.hypot(z - zc, y - 1.96) > 0.48:
+                    c = mixc(c, DUST, 0.10)
+    # feux de gabarit orange en haut de cabine (éteints)
     for zc in (-0.35, 0.0, 0.35):
         if rect_in(z, y, zc - 0.05, 2.86, zc + 0.05, 2.92):
-            c = (236, 150, 40)
+            c = (146, 106, 58)
     return c
 
 
 def paint_back(u, y):
-    c = paint_od(u * 3, y, 0.0, seed=17)
+    c = wear(OD, u * 3, y, 17, smooth(1.4, 1.0, y) * 0.5, rust=0.3 * smooth(1.3, 1.0, y))
     if rect_in(u, y, 0.30, 2.20, 0.70, 2.62):
-        c = MS.mixc(GLASS_T, GLASS_B, (2.62 - y) / 0.42)
+        c = glass((2.62 - y) / 0.42, u * 3, y, 23)
     return c
 
 
 def paint_top(s, z):
-    c = paint_od(s, z, 0.0, seed=19)
-    c = MS.mixc(c, (124, 130, 92), 0.25)
+    c = wear(OD, s, z, 19, 0.0, fade=1.6)
+    c = mixc(c, DUST, 0.22 + 0.18 * noise(s * 1.7, z * 1.7, 27))        # poussière posée
     if rect_in(s, z, 2.97, -0.38, 3.73, 0.38) and edge_line(s, z, 2.97, -0.38, 3.73, 0.38, 0.02):
-        c = (40, 42, 30)
+        c = (44, 45, 36)
     if 0.3 < s < 2.3 and abs(abs(z) - 0.62) < 0.012:   # charnières du capot
-        c = MS.mixc(c, OD_D, 0.7)
+        c = mixc(c, OD_D, 0.7)
+    c = shade(c, ao(abs(s - 2.32), 0.08, 0.22))         # pied du pare-brise
+    c = shade(c, ao(1.25 - abs(z), 0.05, 0.12))         # bords
     return c
 
 
@@ -872,130 +952,151 @@ def paint_wheel(u, v):
     x, y = (u - 0.5) * 2, (v - 0.5) * 2
     r = math.hypot(x, y)
     if r > 0.97:
-        return (24, 24, 24)
-    if r > 0.66:          # flanc de pneu
-        k = 0.85 + 0.15 * math.sin(r * 40)
-        return (46 * k, 46 * k, 44 * k)
+        return (34, 33, 31)
+    if r > 0.66:          # flanc de pneu, boue sur le bas
+        k = 0.88 + 0.12 * math.sin(r * 40)
+        c = (52 * k, 51 * k, 48 * k)
+        return mixc(c, MUD_D, 0.55 * smooth(-0.1, 0.8, y) * noise(x * 6, y * 6, 21))
     if r > 0.62:
-        return (30, 30, 28)
-    c = paint_od(x * 3, y * 3, 0.15, seed=23)
-    a = math.atan2(y, x)
-    for k in range(8):                     # écrous
+        return (38, 37, 34)
+    c = wear(OD, x * 3, y * 3, 23, 0.35 + 0.3 * smooth(-0.2, 0.9, y), rust=0.3)
+    for k in range(8):                     # écrous rouillés
         aa = TAU * k / 8
         if math.hypot(x - 0.40 * math.cos(aa), y - 0.40 * math.sin(aa)) < 0.05:
-            c = (40, 42, 32)
+            c = mixc((48, 48, 38), RUST, 0.45)
     if r < 0.18:
-        c = MS.mixc(OD_D, (30, 30, 24), 0.5)
+        c = mixc(OD_D, (38, 38, 30), 0.5)
     if 0.58 < r < 0.62:
-        c = MS.mixc(c, (40, 40, 30), 0.6)
+        c = mixc(c, (44, 44, 34), 0.6)
     return c
 
 
 def paint_tread(u, v):
-    # crampons en chevrons
-    c = (38, 38, 36)
+    # crampons en chevrons, terre dans les creux
+    c = (48, 47, 44)
     ph = (u * 24 + abs(v - 0.5) * 2.2) % 1.0
     if ph < 0.45 and abs(v - 0.5) > 0.06:
-        c = (24, 24, 22)
+        c = mixc((34, 33, 31), MUD_D, 0.6 * noise(u * 40, v * 6, 25))
     if v < 0.06 or v > 0.94:
-        c = (30, 30, 28)
+        c = (38, 37, 34)
     return c
 
 
 def paint_banner(u, v):
-    c = (236, 196, 30)
+    """Banderole OVERSIZE LOAD : jaune passé et sali, bords effilochés."""
+    c = mixc((178, 152, 72), (150, 126, 60), noise(u * 8, v * 2, 31))
+    c = mixc(c, MUD, 0.30 * smooth(0.4, 1.0, v) * noise(u * 12, v * 4, 33))
     if v < 0.08 or v > 0.92 or u < 0.02 or u > 0.98:
-        c = (20, 20, 20)
+        c = (40, 38, 32)
     return c
 
 
 def paint_rear(u, v):
-    """Panneau arrière de la remorque : bandes rouges et blanches, feux."""
-    c = paint_od(u * 3, v, 0.2, seed=29)
+    """Panneau arrière de la remorque : bandes rouges et blanches salies, feux éteints."""
+    c = wear(OD, u * 3, v, 29, 0.35, rust=0.4)
     if 0.55 < v < 0.95:
         k = int((u * 2.6 + v * 0.7) / 0.18) % 2
-        c = (190, 40, 36) if k else (226, 222, 210)
+        c = mixc(STRIPE_R if k else STRIPE_W, MUD, 0.30 * noise(u * 9, v * 9, 35))
     for uc in (0.08, 0.92):
         if abs(u - uc) < 0.05 and 0.15 < v < 0.45:
-            c = (200, 30, 28)
+            c = (110, 40, 34)
     return c
 
 
+def stripe(s, period=0.30):
+    return STRIPE_R if int(s / period) % 2 else STRIPE_W
+
+
 def paint_goose(s, y, mirrored):
-    c = paint_od(s, y, smooth(1.2, 0.6, y) * 0.6, seed=31 if mirrored else 37)
+    seed = 31 if mirrored else 37
+    c = wear(OD, s, y, seed, smooth(1.2, 0.6, y) * 0.7, rust=0.5 * smooth(1.0, 0.62, y))
     if 0.70 <= y <= 0.80 and s > 7.3:     # bande réfléchissante rouge et blanche
-        c = (190, 40, 36) if int(s / 0.30) % 2 else (226, 222, 210)
+        c = mixc(stripe(s), MUD, 0.35 * noise(s * 8, y * 8, seed + 3))
     if 1.40 <= y <= 1.48:
-        c = (190, 40, 36) if int(s / 0.30) % 2 else (226, 222, 210)
+        c = mixc(stripe(s), MUD, 0.20 * noise(s * 8, y * 8, seed + 5))
     if abs(y - 1.73) < 0.02:
-        c = MS.mixc(c, (130, 136, 96), 0.6)
+        c = mixc(c, OD_EDGE, 0.55)
     return c
 
 
 def paint_rail(u, v):
     s = RAIL_S[0] + u * (RAIL_S[1] - RAIL_S[0])
-    c = paint_od(s, v, 0.3 * v, seed=41)
+    c = wear(OD, s, v, 41, 0.25 + 0.45 * v, rust=0.5 * v)
     if v < 0.12:
-        c = MS.mixc(c, (130, 136, 96), 0.5)
+        c = mixc(c, OD_EDGE, 0.45)
     if (s % 0.62) < 0.10 and 0.15 < v < 0.7:          # poches à ranchers
-        c = (34, 36, 28)
+        c = mixc((40, 40, 32), RUST_D, 0.35)
     if (s % 1.55) < 0.08 and 0.25 < v < 0.55:          # catadioptres
-        c = (226, 140, 30)
+        c = (140, 98, 50)
     if v > 0.82:
-        c = (190, 40, 36) if int(s / 0.3) % 2 else (226, 222, 210)
+        c = mixc(stripe(s), MUD, 0.35 * noise(s * 6, v * 6, 45))
     return c
 
 
 def paint_deck(u, v):
+    """Plancher de bois : planches grisées par les intempéries, joints sombres, clous, taches d'huile, terre."""
     s = DECK_S[0] + u * (DECK_S[1] - DECK_S[0])
     z = -TR_W + v * 2 * TR_W
     plank = int((z + TR_W) / 0.18)
-    base = (118, 92, 62) if plank % 3 else (104, 80, 54)
+    base = (112, 92, 68) if plank % 3 else (98, 80, 58)
+    base = mixc(base, (110, 104, 92), 0.25 * noise(s * 0.8, plank * 1.7, 42))     # bois grisé
     n = noise(s * 4.0, plank * 3.1, 43)
     g = 0.86 + 0.22 * n + 0.06 * math.sin(s * 23 + plank)
     c = tuple(base[i] * g for i in range(3))
     if ((z + TR_W) % 0.18) < 0.012:
-        c = (52, 40, 28)
+        c = (56, 44, 32)
     if (s % 1.2) < 0.03:                         # bouts de planches
-        c = MS.mixc(c, (60, 46, 30), 0.7)
+        c = mixc(c, (64, 50, 34), 0.7)
+    if (s % 1.2) < 0.06 and abs(((z + TR_W) % 0.18) - 0.09) < 0.012:      # clous
+        c = (60, 56, 50)
     if noise(s * 1.3, z * 1.3, 47) > 0.66:       # taches d'huile
-        c = MS.mixc(c, (46, 40, 34), 0.55)
+        c = mixc(c, (50, 44, 38), 0.55)
+    c = mixc(c, MUD, 0.30 * smooth(0.55, 0.8, noise(s * 2.1, z * 2.1, 48)))   # terre des bottes
     if abs(z) > TR_W - 0.06:
-        c = paint_od(s, z, 0.4, seed=49)
+        c = paint_od(s, z, 0.4, seed=49, rust=0.4)
     return c
 
 
 def paint_tarp(u, v):
-    c = (98, 102, 70)
+    c = (96, 94, 68)
     n = noise(u * 6, v * 9, 51)
     fold = 0.5 + 0.5 * math.sin(v * 38 + 3 * n)
     k = 0.82 + 0.22 * fold + 0.08 * (noise(u * 20, v * 20, 53) - 0.5)
     c = (c[0] * k, c[1] * k, c[2] * k)
+    c = mixc(c, (70, 62, 46), 0.40 * smooth(0.55, 0.8, noise(u * 4, v * 4, 55)))
     if u < 0.04 or u > 0.96:
-        c = MS.mixc(c, (70, 72, 50), 0.6)
+        c = mixc(c, (70, 72, 50), 0.6)
     return c
 
 
+COLUMNS = {
+    # haut (face vers le ciel) -> bas (face vers le sol) ; dessus poussiéreux, dessous boueux
+    "od": [(0, (104, 105, 80)), (0.45, (86, 90, 64)), (0.8, (60, 61, 44)), (1, (58, 53, 42))],
+    "od_sombre": [(0, (86, 88, 66)), (0.7, (50, 51, 40)), (1, (52, 47, 38))],
+    "noir": [(0, (70, 68, 64)), (1, (32, 31, 29))],
+    "acier": [(0, (142, 142, 136)), (0.5, (104, 103, 98)), (1, (54, 53, 50))],
+    "bois": [(0, (138, 112, 82)), (1, (72, 56, 40))],
+    "sangle": [(0, (160, 142, 92)), (1, (96, 84, 54))],
+    "rouge": [(0, (128, 50, 42)), (1, (70, 30, 26))],
+    "ambre": [(0, (150, 112, 66)), (1, (100, 68, 38))],
+    "vitre": [(0, (110, 118, 118)), (1, (38, 42, 44))],
+    "chaine": [(0, (112, 106, 96)), (1, (38, 36, 33))],
+    "toile": [(0, (118, 114, 84)), (1, (60, 58, 42))],
+    "blanc": [(0, (184, 180, 166)), (1, (116, 114, 106))],
+    "jaune": [(0, (172, 148, 80)), (1, (106, 88, 44))],
+}
+
+
 def column_paint(name):
-    G = {
-        "od": [(0, (140, 148, 100)), (0.45, (98, 104, 66)), (1, (52, 56, 36))],
-        "od_sombre": [(0, (96, 100, 70)), (1, (40, 42, 30))],
-        "noir": [(0, (70, 70, 68)), (1, (20, 20, 20))],
-        "acier": [(0, (190, 192, 188)), (0.5, (128, 130, 128)), (1, (60, 62, 62))],
-        "bois": [(0, (172, 134, 90)), (1, (86, 62, 40))],
-        "sangle": [(0, (250, 214, 60)), (1, (176, 132, 20))],
-        "rouge": [(0, (226, 60, 50)), (1, (120, 20, 20))],
-        "ambre": [(0, (255, 200, 90)), (1, (200, 110, 20))],
-        "vitre": [(0, (150, 170, 178)), (1, (30, 40, 48))],
-        "chaine": [(0, (120, 118, 112)), (1, (34, 34, 34))],
-        "toile": [(0, (132, 136, 96)), (1, (62, 64, 44))],
-        "blanc": [(0, (236, 234, 226)), (1, (150, 150, 146))],
-        "jaune": [(0, (250, 210, 50)), (1, (170, 120, 10))],
-    }[name]
+    G = COLUMNS[name]
     def f(u, v):
         c = grad(G, v)
         if name == "bois":
             c = mulv(c, 0.9 + 0.1 * math.sin(u * 14))
+        elif name in ("acier", "chaine"):
+            c = mixc(c, RUST_D, 0.25 * smooth(0.4, 0.9, noise(u * 3, v * 12, 57)))
+        elif name in ("od", "od_sombre"):
+            c = mixc(c, RUST_D, 0.18 * smooth(0.55, 0.85, noise(u * 4, v * 10, 59)))
         return c
     return f
 
@@ -1062,11 +1163,21 @@ def texture(var):
         px, tw, th = text_pixels("OVERSIZE LOAD", k)
         X = x0 + (w - tw) // 2; Y = y0 + (h - th) // 2
     for dx, dy in px:
-        img[Y + dy][X + dx] = (16, 16, 16, 255)
+        if MS.h2(X + dx, Y + dy, 1203) < 0.10:
+            continue
+        img[Y + dy][X + dx] = (40, 38, 33, 255)
     # remorque : pochoir de capacité sur le col de cygne
     for reg, mir in (("col_g", False), ("col_d", True)):
         uu = nrm(5.0, *GOOSE_S)
         stamp(img, reg, "J-07  60T", (1 - uu - 0.32) if mir else uu, nrm(GOOSE_Y[1] - 1.30 + GOOSE_Y[0], *GOOSE_Y), 7, STEN)
+    # grain fin par texel (±5 niveaux) sur tout ce qui est peint (le bourrage noir reste noir)
+    for y in range(TEX):
+        row = img[y]
+        for x in range(TEX):
+            p = row[x]
+            if p[0] or p[1] or p[2]:
+                g = (MS.h2(x, y, 1207) - 0.5) * 10.0
+                row[x] = clamp_rgb((p[0] + g, p[1] + g, p[2] + g * 0.9)) + (255,)
     return img
 
 
@@ -1095,6 +1206,11 @@ def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     var = int(args[0])
     out = args[1] if len(args) > 1 else HERE
+    if "--texture" in sys.argv[1:]:
+        os.makedirs(out, exist_ok=True)
+        MS.write_png(os.path.join(out, "camion_v%d.png" % var), texture(var))
+        print("camion_v%d.png écrite (texture seule)" % var)
+        return
     write_files(var, out)
 
 

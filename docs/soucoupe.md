@@ -33,6 +33,10 @@ les mêmes octets.
 - faces vers l'extérieur (normale du fichier = sens des sommets, volume signé positif, comme les .x vanilla) ;
   les surfaces fines (sangles, fanions, éclats) en double face ; uv dans 0..1, v = 0 en haut de la texture ;
 - **nouvelle texture**, même dépliage : remplacer le `.png` dans `sources/`, puis `refaire.py` ;
+- **texture du camion** : elle est peinte par `make_camion.py` (style « esprit du jeu » du 2026-12-01 : olive mat
+  passé, délavé, éclats d'apprêt, rouille aux arêtes et en bas, boue, AO peinte, grain ; pochoirs ternis, feux
+  éteints, fanions rouge sombre) ; `python3 -I -B dev/soucoupe/make_camion.py 1 dev/soucoupe/sources --texture`
+  réécrit `camion_v1.png` seule (le `.x` ne bouge pas), puis `refaire.py` ;
 - **nouveau maillage** : remplacer le `.x` (soucoupe : un fichier par groupe, mêmes places dans la scène) ;
 - **un constructeur Python a changé** (`make_saucer.py`, `make_camion.py`) : `refaire.py --depuis-constructeurs`
   réécrit les sources (contrôle : A + B + D = le modèle entier de `make_saucer.py 2 --sans-sol`) ;

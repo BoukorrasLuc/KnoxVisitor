@@ -30,12 +30,14 @@ RED = (236, 110, 100)
 
 
 # ---------------------------------------------------------------- chargement
-def load(kind, var, fat=1.0):
+def load(kind, var, fat=1.0, tex=None, glow=True):
+    """tex : autre texture (même dépliage) ; glow=False : aucune matière lumineuse (tout est éclairé par la scène,
+    comme un modèle 3D dans le jeu, qui n'émet pas de lumière)."""
     name = f"{kind}_v{var}"
-    m = Mesh.from_x(os.path.join(D, name + ".x"), os.path.join(D, "tex_" + name + ".png")).transformed(FILE_TO_WORLD)
+    m = Mesh.from_x(os.path.join(D, name + ".x"), tex or os.path.join(D, "tex_" + name + ".png")).transformed(FILE_TO_WORLD)
     if fat != 1.0:
         m.P = [(x * fat, y * fat, z * fat) for x, y, z in m.P]
-    cols = ME.emissive_columns(kind, var)
+    cols = ME.emissive_columns(kind, var) if glow else set()
     m.emis = [int(min(0.999, m.UV[t[0]][0]) * ME.TEX / ME.COLW) in cols for t in m.T]
     return m
 
@@ -316,8 +318,11 @@ def rendu(kind, var, ss=3):
 OUTLINE = (34, 36, 46, 255)
 
 
-def icon_img(kind, var, size=32, k=4, fill=0.92):
-    m = load(kind, var)
+def icon_img(kind, var, size=32, k=4, fill=0.92, tex=None, glow=True, outline=None, gain=1.0, hg=0.0):
+    """tex, glow : voir load() ; outline : couleur du contour de 1 px (OUTLINE par défaut) ; gain : éclaircit tout ;
+    hg : lumière peinte venant du haut à gauche (+hg en haut à gauche, -hg en bas à droite), comme les icônes du jeu."""
+    m = load(kind, var, tex=tex, glow=glow)
+    outline = outline or OUTLINE
     view = iso_view(225.0, 32.0)
     Lw = world_light(view)
     S = size * k
@@ -346,6 +351,9 @@ def icon_img(kind, var, size=32, k=4, fill=0.92):
                 c = [acc[q] // al for q in range(3)]
                 # contraste un peu renforcé (lisible en 32 px)
                 c = [max(0, min(255, int((v - 128) * 1.12 + 132))) for v in c]
+                if gain != 1.0 or hg:
+                    f = gain * (1.0 + hg * (1.0 - (x + y) / (size - 1.0)))
+                    c = [max(0, min(255, int(v * f))) for v in c]
                 row.append(tuple(c) + (255,))
             mrow.append(e / (k * k))
         small.append(row); mask.append(mrow)
@@ -356,7 +364,7 @@ def icon_img(kind, var, size=32, k=4, fill=0.92):
                 for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                     xx, yy = x + dx, y + dy
                     if 0 <= xx < size and 0 <= yy < size and small[yy][xx][3] == 255:
-                        out[y][x] = OUTLINE
+                        out[y][x] = outline
                         break
     # petit halo vert autour des parties lumineuses (sur le fond seulement)
     em_px = [(x, y) for y in range(size) for x in range(size) if mask[y][x] > 0.35 and small[y][x][3]]

@@ -7,7 +7,8 @@ Python standard seulement.
 Écrit (chemins sous mod/Contents/mods/KnoxVisitor/42/media/) :
   - models_X/KnoxVisitor/KV_Core.x        le modèle de l'Orbe, dans le repère des .x du jeu (+X ouest, +Y haut,
                                            +Z sud ; 1 unité = 1 case = 1 m ; origine au sol, au centre de la case) ;
-  - textures/KnoxVisitor/KV_Core.png      sa texture 256 x 256 ;
+  - textures/KnoxVisitor/KV_Core.png      sa texture 256 x 256, dans l'esprit du jeu (make_energie.texture_style :
+                                           métal terne, cuivre oxydé, verre fumé, même dépliage que la page) ;
   - textures/KnoxVisitor/KV_CoreTile.png  l'image 2D de la tuile (128 x 256, cadre d'une tuile du jeu en 2x), vue
                                            seulement si le modèle 3D ne s'affiche pas ;
   - textures/Item_KV_VisitorCore.png      l'icône 32 x 32 ;
@@ -19,7 +20,8 @@ Python standard seulement.
 2. Tourne l'objet d'un quart de tour, comme la soucoupe (dev/soucoupe/decoupe_soucoupe.py sur la branche
    v0.1/soucoupe) : les rendus choisis sont vus du sud-ouest, la caméra du jeu regarde du sud-est. Puis miroir en X
    (repère .x du jeu : +X = ouest) et ordre des sommets inversé. Fichier (x, y, z) -> .x du jeu (-z, y, -x).
-3. Images : icône et tuile par rendus_energie.py (même moteur que la page de choix). La tuile est dessinée à
+3. Images : icône et tuile par rendus_energie.py (même moteur que la page de choix), avec la texture du style du
+   jeu et sans matière lumineuse (pas de halo : un modèle du jeu n'émet pas de lumière). La tuile est dessinée à
    l'échelle d'une tuile 2x : losange du sol de 128 x 64 px en bas du cadre (centre de la case en (64, 224)),
    90,5 px par mètre en largeur, 78,4 px par mètre en hauteur (un étage = 192 px).
 4. Sons : 44 100 Hz, 16 bits, mono. La boucle dure un nombre entier de périodes de chaque composante (raccord
@@ -38,6 +40,7 @@ from rendu3d import write_png  # noqa: E402
 from scene import world_light  # noqa: E402
 
 RATE = 44100
+ICON_OUTLINE = (36, 31, 26, 255)   # contour de l'icône : brun-gris très foncé, comme les icônes du jeu
 
 
 def build():
@@ -69,9 +72,9 @@ def write_model(b, N, UV, out_x):
     return V, F
 
 
-def render_tile(tmp):
+def render_tile(tmp, tex=None, glow=True):
     RE.D = tmp
-    m = RE.load("coeur", "1")
+    m = RE.load("coeur", "1", tex=tex, glow=glow)
     view = RE.iso_view(225.0, 30.0)
     Lw = world_light(view)
     scale = 64.0 * math.sqrt(2.0)                  # 128 px pour la diagonale d'une case (racine de 2 m)
@@ -151,10 +154,14 @@ def main():
         os.makedirs(os.path.join(MEDIA, "textures", "KnoxVisitor"), exist_ok=True)
         os.makedirs(os.path.join(MEDIA, "sound"), exist_ok=True)
         V, F = write_model(b, N, UV, os.path.join(MEDIA, "models_X", "KnoxVisitor", "KV_Core.x"))
-        ME.write_png(os.path.join(MEDIA, "textures", "KnoxVisitor", "KV_Core.png"), ME.texture(b))
+        # texture du mod : l'Orbe dans l'esprit du jeu (même dépliage que la page de choix)
+        tex_style = os.path.join(tmp, "tex_coeur_v1_style.png")
+        ME.write_png(tex_style, ME.texture_style(b))
+        ME.write_png(os.path.join(MEDIA, "textures", "KnoxVisitor", "KV_Core.png"), ME.texture_style(b))
         RE.D = tmp
-        write_png(os.path.join(MEDIA, "textures", "Item_KV_VisitorCore.png"), RE.icon_img("coeur", "1"))
-        write_png(os.path.join(MEDIA, "textures", "KnoxVisitor", "KV_CoreTile.png"), render_tile(tmp))
+        write_png(os.path.join(MEDIA, "textures", "Item_KV_VisitorCore.png"),
+                  RE.icon_img("coeur", "1", tex=tex_style, glow=False, outline=ICON_OUTLINE, gain=1.12, hg=0.12))
+        write_png(os.path.join(MEDIA, "textures", "KnoxVisitor", "KV_CoreTile.png"), render_tile(tmp, tex_style, glow=False))
     sounds(os.path.join(MEDIA, "sound"))
     xs = [p[0] for p in V]; ys = [p[1] for p in V]; zs = [p[2] for p in V]
     print("KV_Core.x : %d sommets, %d triangles ; x %+.3f..%+.3f  y %+.3f..%+.3f  z %+.3f..%+.3f"
