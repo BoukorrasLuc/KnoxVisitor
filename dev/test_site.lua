@@ -288,7 +288,10 @@ local HITCH_REFUSED = false    -- banc : canAttachTrailer répond non (repli « 
 local INVALID_PLACE = {}       -- banc : [script] = vrai : le jeu ne met pas ce véhicule dans le monde (place non valide)
 
 function Vehicle.methods:getModData() return self._md end
-function Vehicle.methods:getSquare() return self._inWorld and self._sq or nil end
+-- BaseVehicle.getSquare : la case sous le véhicule (getCell():getGridSquare(x, y, z)), même hors du monde ;
+-- BaseVehicle.getId : le numéro donné par addToWorld -> createPhysics, -1 avant (et hors du monde)
+function Vehicle.methods:getSquare() return self._sq end
+function Vehicle.methods:getId() return self._inWorld and self._id or -1 end
 function Vehicle.methods:getX() return self._x end
 function Vehicle.methods:getY() return self._y end
 function Vehicle.methods:getAngleY() return self._yaw end
@@ -3924,7 +3927,7 @@ local MUTATIONS = {
     { "convoi : état des pièces pas envoyé", "server/KnoxVisitor/KV_SiteServer.lua", "            v:transmitPartCondition(part)\n", "" },
     { "convoi : camion statique en plus des véhicules", "server/KnoxVisitor/KV_SiteServer.lua", "        if res == \"failed\" and S.propsReady()", "        if res ~= \"none\" and S.propsReady()" },
     { "convoi : pas de repli si la remorque ne peut pas être posée", "server/KnoxVisitor/KV_SiteServer.lua", "        if res == \"failed\" and S.propsReady()", "        if false and S.propsReady()" },
-    { "convoi : place non valide pas vue", "server/KnoxVisitor/KV_SiteServer.lua", "    if v:getSquare() == nil then\n", "    if false then\n" },
+    { "convoi : place non valide pas vue", "server/KnoxVisitor/KV_SiteServer.lua", "    if v:getId() < 0 or v:getSquare() == nil then\n", "    if v:getSquare() == nil then\n" },
     { "convoi : monde de la 0.1.0 passé aux véhicules", "server/KnoxVisitor/KV_SiteServer.lua", "    local frozen = d.convoy or \"props\"", "    local frozen = d.convoy or \"vehicles\"" },
     { "convoi : mode pas figé au début du site", "server/KnoxVisitor/KV_SiteServer.lua", "    d.convoy = S.convoyMode()            -- 0.2.0", "    -- d.convoy = S.convoyMode()            -- 0.2.0" },
     { "convoi : angle du sud faux", "server/KnoxVisitor/KV_SiteServer.lua", "S = { 0, 1, \"S\", 0 }", "S = { 0, 1, \"S\", 180 }" },

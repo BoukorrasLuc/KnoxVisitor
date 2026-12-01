@@ -917,7 +917,10 @@ end
 
 -- Pose un véhicule du convoi à l'origine (x, y). nil si le script manque (addVehicleDebug prendrait alors un véhicule
 -- au hasard : BaseVehicle.setScript -> chooseRandomScript), si la case n'est pas chargée, ou si le jeu ne l'a pas mis
--- dans le monde (place non valide : IsoChunk.doSpawnedVehiclesInInvalidPosition, le véhicule n'a pas de case).
+-- dans le monde (place non valide : IsoChunk.doSpawnedVehiclesInInvalidPosition). Dans ce dernier cas, le véhicule
+-- n'a pas de numéro : il n'en reçoit un que dans addToWorld -> createPhysics (BaseVehicle.<init> @68-70 : -1 ;
+-- createPhysics @0-51). getSquare ne suffit pas : il rend la case sous le véhicule, même hors du monde
+-- (BaseVehicle.getSquare : getCell():getGridSquare(x, y, z)).
 function S.spawnConvoyVehicle(script, x, y, z, h)
     if not getScriptManager():getVehicle(script) then
         log("convoy: vehicle script not found: " .. tostring(script))
@@ -930,7 +933,7 @@ function S.spawnConvoyVehicle(script, x, y, z, h)
     end
     local v = addVehicleDebug(script, IsoDirections[h[3]], nil, sq)
     if v == nil then return nil end
-    if v:getSquare() == nil then
+    if v:getId() < 0 or v:getSquare() == nil then
         log("convoy: " .. script .. " not added to the world at " .. x .. "," .. y .. " (place not valid)")
         return nil
     end
