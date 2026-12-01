@@ -761,7 +761,8 @@ case("modèles .x : chaque morceau tient dans sa case, faces dans le bon sens", 
         check(counted == 0 or good >= 0.9 * counted, full .. " : faces à l'envers (" .. good .. "/" .. counted .. ")")
         if m.group then tris = tris + #x.F else ptris = ptris + #x.F end
     end
-    check(tris >= 3000 and tris <= 8000, "soucoupe : nombre total de triangles inattendu : " .. tris)
+    -- Style C « Sous la bâche » (choix du joueur, 01/12/2026) : la bâche ajoute ~1 100 triangles (8 385 au total après découpe).
+    check(tris >= 3000 and tris <= 10000, "soucoupe : nombre total de triangles inattendu : " .. tris)
     check(ptris >= 3000 and ptris <= 9000, "props : nombre total de triangles inattendu : " .. ptris)
     ok()
 end)

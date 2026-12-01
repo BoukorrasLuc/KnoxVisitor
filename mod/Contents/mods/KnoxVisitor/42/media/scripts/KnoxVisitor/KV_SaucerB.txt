@@ -10,46 +10,6 @@ module KnoxVisitor
         Base
     }
 
-    model SaucerB_W2N2
-    {
-        mesh = KnoxVisitor/Saucer/SaucerB_W2N2,
-        texture = KnoxVisitor/Saucer,
-        static = true,
-        undoCoreScale = true,
-    }
-
-    spriteModel SaucerB_W2N2_r0
-    {
-        modelScript = KnoxVisitor.SaucerB_W2N2,
-        translate = 0.0 0.0 0.0,
-        rotate = 0.0 0.0 0.0,
-        scale = 1.0,
-    }
-
-    spriteModel SaucerB_W2N2_r90
-    {
-        modelScript = KnoxVisitor.SaucerB_W2N2,
-        translate = 0.0 0.0 0.0,
-        rotate = 0.0 270.0 0.0,
-        scale = 1.0,
-    }
-
-    spriteModel SaucerB_W2N2_r180
-    {
-        modelScript = KnoxVisitor.SaucerB_W2N2,
-        translate = 0.0 0.0 0.0,
-        rotate = 0.0 180.0 0.0,
-        scale = 1.0,
-    }
-
-    spriteModel SaucerB_W2N2_r270
-    {
-        modelScript = KnoxVisitor.SaucerB_W2N2,
-        translate = 0.0 0.0 0.0,
-        rotate = 0.0 90.0 0.0,
-        scale = 1.0,
-    }
-
     model SaucerB_W1N2
     {
         mesh = KnoxVisitor/Saucer/SaucerB_W1N2,
@@ -165,46 +125,6 @@ module KnoxVisitor
     spriteModel SaucerB_E1N2_r270
     {
         modelScript = KnoxVisitor.SaucerB_E1N2,
-        translate = 0.0 0.0 0.0,
-        rotate = 0.0 90.0 0.0,
-        scale = 1.0,
-    }
-
-    model SaucerB_E2N2
-    {
-        mesh = KnoxVisitor/Saucer/SaucerB_E2N2,
-        texture = KnoxVisitor/Saucer,
-        static = true,
-        undoCoreScale = true,
-    }
-
-    spriteModel SaucerB_E2N2_r0
-    {
-        modelScript = KnoxVisitor.SaucerB_E2N2,
-        translate = 0.0 0.0 0.0,
-        rotate = 0.0 0.0 0.0,
-        scale = 1.0,
-    }
-
-    spriteModel SaucerB_E2N2_r90
-    {
-        modelScript = KnoxVisitor.SaucerB_E2N2,
-        translate = 0.0 0.0 0.0,
-        rotate = 0.0 270.0 0.0,
-        scale = 1.0,
-    }
-
-    spriteModel SaucerB_E2N2_r180
-    {
-        modelScript = KnoxVisitor.SaucerB_E2N2,
-        translate = 0.0 0.0 0.0,
-        rotate = 0.0 180.0 0.0,
-        scale = 1.0,
-    }
-
-    spriteModel SaucerB_E2N2_r270
-    {
-        modelScript = KnoxVisitor.SaucerB_E2N2,
         translate = 0.0 0.0 0.0,
         rotate = 0.0 90.0 0.0,
         scale = 1.0,
@@ -450,46 +370,6 @@ module KnoxVisitor
         scale = 1.0,
     }
 
-    model SaucerB_E3N1
-    {
-        mesh = KnoxVisitor/Saucer/SaucerB_E3N1,
-        texture = KnoxVisitor/Saucer,
-        static = true,
-        undoCoreScale = true,
-    }
-
-    spriteModel SaucerB_E3N1_r0
-    {
-        modelScript = KnoxVisitor.SaucerB_E3N1,
-        translate = 0.0 0.0 0.0,
-        rotate = 0.0 0.0 0.0,
-        scale = 1.0,
-    }
-
-    spriteModel SaucerB_E3N1_r90
-    {
-        modelScript = KnoxVisitor.SaucerB_E3N1,
-        translate = 0.0 0.0 0.0,
-        rotate = 0.0 270.0 0.0,
-        scale = 1.0,
-    }
-
-    spriteModel SaucerB_E3N1_r180
-    {
-        modelScript = KnoxVisitor.SaucerB_E3N1,
-        translate = 0.0 0.0 0.0,
-        rotate = 0.0 180.0 0.0,
-        scale = 1.0,
-    }
-
-    spriteModel SaucerB_E3N1_r270
-    {
-        modelScript = KnoxVisitor.SaucerB_E3N1,
-        translate = 0.0 0.0 0.0,
-        rotate = 0.0 90.0 0.0,
-        scale = 1.0,
-    }
-
     model SaucerB_W3S0
     {
         mesh = KnoxVisitor/Saucer/SaucerB_W3S0,
@@ -730,6 +610,46 @@ module KnoxVisitor
         scale = 1.0,
     }
 
+    model SaucerB_E3S0
+    {
+        mesh = KnoxVisitor/Saucer/SaucerB_E3S0,
+        texture = KnoxVisitor/Saucer,
+        static = true,
+        undoCoreScale = true,
+    }
+
+    spriteModel SaucerB_E3S0_r0
+    {
+        modelScript = KnoxVisitor.SaucerB_E3S0,
+        translate = 0.0 0.0 0.0,
+        rotate = 0.0 0.0 0.0,
+        scale = 1.0,
+    }
+
+    spriteModel SaucerB_E3S0_r90
+    {
+        modelScript = KnoxVisitor.SaucerB_E3S0,
+        translate = 0.0 0.0 0.0,
+        rotate = 0.0 270.0 0.0,
+        scale = 1.0,
+    }
+
+    spriteModel SaucerB_E3S0_r180
+    {
+        modelScript = KnoxVisitor.SaucerB_E3S0,
+        translate = 0.0 0.0 0.0,
+        rotate = 0.0 180.0 0.0,
+        scale = 1.0,
+    }
+
+    spriteModel SaucerB_E3S0_r270
+    {
+        modelScript = KnoxVisitor.SaucerB_E3S0,
+        translate = 0.0 0.0 0.0,
+        rotate = 0.0 90.0 0.0,
+        scale = 1.0,
+    }
+
     model SaucerB_W3S1
     {
         mesh = KnoxVisitor/Saucer/SaucerB_W3S1,
@@ -890,6 +810,86 @@ module KnoxVisitor
         scale = 1.0,
     }
 
+    model SaucerB_E1S1
+    {
+        mesh = KnoxVisitor/Saucer/SaucerB_E1S1,
+        texture = KnoxVisitor/Saucer,
+        static = true,
+        undoCoreScale = true,
+    }
+
+    spriteModel SaucerB_E1S1_r0
+    {
+        modelScript = KnoxVisitor.SaucerB_E1S1,
+        translate = 0.0 0.0 0.0,
+        rotate = 0.0 0.0 0.0,
+        scale = 1.0,
+    }
+
+    spriteModel SaucerB_E1S1_r90
+    {
+        modelScript = KnoxVisitor.SaucerB_E1S1,
+        translate = 0.0 0.0 0.0,
+        rotate = 0.0 270.0 0.0,
+        scale = 1.0,
+    }
+
+    spriteModel SaucerB_E1S1_r180
+    {
+        modelScript = KnoxVisitor.SaucerB_E1S1,
+        translate = 0.0 0.0 0.0,
+        rotate = 0.0 180.0 0.0,
+        scale = 1.0,
+    }
+
+    spriteModel SaucerB_E1S1_r270
+    {
+        modelScript = KnoxVisitor.SaucerB_E1S1,
+        translate = 0.0 0.0 0.0,
+        rotate = 0.0 90.0 0.0,
+        scale = 1.0,
+    }
+
+    model SaucerB_E2S1
+    {
+        mesh = KnoxVisitor/Saucer/SaucerB_E2S1,
+        texture = KnoxVisitor/Saucer,
+        static = true,
+        undoCoreScale = true,
+    }
+
+    spriteModel SaucerB_E2S1_r0
+    {
+        modelScript = KnoxVisitor.SaucerB_E2S1,
+        translate = 0.0 0.0 0.0,
+        rotate = 0.0 0.0 0.0,
+        scale = 1.0,
+    }
+
+    spriteModel SaucerB_E2S1_r90
+    {
+        modelScript = KnoxVisitor.SaucerB_E2S1,
+        translate = 0.0 0.0 0.0,
+        rotate = 0.0 270.0 0.0,
+        scale = 1.0,
+    }
+
+    spriteModel SaucerB_E2S1_r180
+    {
+        modelScript = KnoxVisitor.SaucerB_E2S1,
+        translate = 0.0 0.0 0.0,
+        rotate = 0.0 180.0 0.0,
+        scale = 1.0,
+    }
+
+    spriteModel SaucerB_E2S1_r270
+    {
+        modelScript = KnoxVisitor.SaucerB_E2S1,
+        translate = 0.0 0.0 0.0,
+        rotate = 0.0 90.0 0.0,
+        scale = 1.0,
+    }
+
     model SaucerB_W3S2
     {
         mesh = KnoxVisitor/Saucer/SaucerB_W3S2,
@@ -965,6 +965,86 @@ module KnoxVisitor
     spriteModel SaucerB_W2S2_r270
     {
         modelScript = KnoxVisitor.SaucerB_W2S2,
+        translate = 0.0 0.0 0.0,
+        rotate = 0.0 90.0 0.0,
+        scale = 1.0,
+    }
+
+    model SaucerB_W1S2
+    {
+        mesh = KnoxVisitor/Saucer/SaucerB_W1S2,
+        texture = KnoxVisitor/Saucer,
+        static = true,
+        undoCoreScale = true,
+    }
+
+    spriteModel SaucerB_W1S2_r0
+    {
+        modelScript = KnoxVisitor.SaucerB_W1S2,
+        translate = 0.0 0.0 0.0,
+        rotate = 0.0 0.0 0.0,
+        scale = 1.0,
+    }
+
+    spriteModel SaucerB_W1S2_r90
+    {
+        modelScript = KnoxVisitor.SaucerB_W1S2,
+        translate = 0.0 0.0 0.0,
+        rotate = 0.0 270.0 0.0,
+        scale = 1.0,
+    }
+
+    spriteModel SaucerB_W1S2_r180
+    {
+        modelScript = KnoxVisitor.SaucerB_W1S2,
+        translate = 0.0 0.0 0.0,
+        rotate = 0.0 180.0 0.0,
+        scale = 1.0,
+    }
+
+    spriteModel SaucerB_W1S2_r270
+    {
+        modelScript = KnoxVisitor.SaucerB_W1S2,
+        translate = 0.0 0.0 0.0,
+        rotate = 0.0 90.0 0.0,
+        scale = 1.0,
+    }
+
+    model SaucerB_E0S2
+    {
+        mesh = KnoxVisitor/Saucer/SaucerB_E0S2,
+        texture = KnoxVisitor/Saucer,
+        static = true,
+        undoCoreScale = true,
+    }
+
+    spriteModel SaucerB_E0S2_r0
+    {
+        modelScript = KnoxVisitor.SaucerB_E0S2,
+        translate = 0.0 0.0 0.0,
+        rotate = 0.0 0.0 0.0,
+        scale = 1.0,
+    }
+
+    spriteModel SaucerB_E0S2_r90
+    {
+        modelScript = KnoxVisitor.SaucerB_E0S2,
+        translate = 0.0 0.0 0.0,
+        rotate = 0.0 270.0 0.0,
+        scale = 1.0,
+    }
+
+    spriteModel SaucerB_E0S2_r180
+    {
+        modelScript = KnoxVisitor.SaucerB_E0S2,
+        translate = 0.0 0.0 0.0,
+        rotate = 0.0 180.0 0.0,
+        scale = 1.0,
+    }
+
+    spriteModel SaucerB_E0S2_r270
+    {
+        modelScript = KnoxVisitor.SaucerB_E0S2,
         translate = 0.0 0.0 0.0,
         rotate = 0.0 90.0 0.0,
         scale = 1.0,
