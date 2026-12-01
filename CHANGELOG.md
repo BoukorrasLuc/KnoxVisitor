@@ -16,11 +16,13 @@ dans les bois du comté de Knox et se casse en deux. L'armée boucle la « Zone 
 météores. Elle était en train d'emporter l'épave quand les morts se sont relevés.
 
 **Le site du crash** (un par monde) :
-- tiré une fois parmi 9 endroits des bois et des champs du comté de Knox ;
+- choisi une fois parmi 9 endroits des bois et des champs du comté de Knox, à partir de la graine du monde : le même
+  endroit à chaque chargement de ce monde, même après un arrêt brutal ;
 - trois tailles au choix (option de partie) : S « le cordon » (27 × 27 cases), M « le camp de crise » (37 × 37),
   L « le camp de campagne » (51 × 51, par défaut) ;
 - un camp de l'armée abandonné : barbelés, tentes, caisses, projecteurs, camions de l'armée **sans clé**, sol brûlé
-  (sans damier), une piste de terre de 3 cases jusqu'à la route la plus proche ;
+  (sans damier), une tente médicale avec un peu de matériel de soins, une piste de terre de 3 cases jusqu'à la route
+  la plus proche ;
 - beaucoup de zombies : S 40, M 80, L 120 par défaut (jusqu'à 300), surtout des soldats en casque et gilet
   pare-balles ;
 - construit petit à petit, au fur et à mesure que le jeu charge la carte autour ; **chaque case une seule fois**, même
@@ -31,10 +33,12 @@ du monde avec son modèle 3D, posé case par case ; on ne passe pas à travers l
 
 **Le poste d'écoute de l'armée** (site L seulement), à côté du cratère : grillage haut et portail, salle radio en
 tôle, paraboles, tentes, dortoir brûlé, parc à véhicules, caisse J-07 avec une note de l'armée, et 60 zombies de plus
-(option). Sur la route du poste, **le camion remorque** de l'armée, en 3D, avec **l'autre moitié de la soucoupe**
-sanglée sur le plateau.
+(option). Au bord de la piste, devant le poste, **le camion remorque** de l'armée, en 3D, avec **l'autre moitié de la
+soucoupe** sanglée sur le plateau. Il est garé sur le bas-côté : la piste reste libre sur 3 cases, une voiture passe.
 
-**La caisse « pièce à conviction K-7 »**, au site. Quand un joueur arrive à 3 cases d'elle, elle reçoit :
+**La caisse « pièce à conviction K-7 »**, au site. Quand un joueur arrive à 3 cases d'elle, il trouve (en solo, dans la
+caisse ; en multijoueur, le Rayon et la Lame vont directement dans son inventaire, avec le message « Vous trouvez … dans
+la caisse K-7 », et le Cœur reste dans la caisse) :
 - **le Rayon du Visiteur** : un tir qui porte tue le zombie et laisse un squelette (parfois une désintégration) ;
   6 charges qui reviennent seules (une toutes les 20 minutes de jeu, option) ; ni cellule, ni usure ; l'infobulle
   montre les charges et les minutes avant la prochaine ;
@@ -42,9 +46,11 @@ sanglée sur le plateau.
   allumé tue un zombie (option) ; la charge baisse quand elle est allumée et revient seule quand elle est éteinte,
   même dans un sac ; ni cellule, ni usure ; l'infobulle montre la charge ; touche réglable dans Options > Mods ;
 - **le Cœur du Visiteur** : un orbe d'énergie à poser chez soi et à brancher comme un générateur ; énergie sans fin,
-  sans essence, sans fumée, presque silencieux ; il revient après un incendie ; la masse ne le casse pas.
+  sans essence, sans fumée, presque silencieux ; il revient après un incendie (après avoir explosé comme un
+  générateur plein : voir « Limites connues ») ; la masse ne le casse pas.
 
-Un Rayon et une Lame **par compte** en multijoueur (un de chaque par monde en solo) ; un seul Cœur **par monde**.
+Un Rayon et une Lame **par compte** en multijoueur (un de chaque par monde en solo) ; un seul Cœur **par monde** : en
+multijoueur, le premier joueur qui le prend dans la caisse le garde (c'est voulu).
 Avec Retro Ray Gun, Ray Saber ou Ray Generator actif, la caisse donne aussi quelques cellules pour leur objet.
 
 **Six papiers à lire** racontent l'histoire : un programme télé de 1954, un reçu de prêteur sur gages, une note de
@@ -57,7 +63,8 @@ la Lame, énergie sans fin du Cœur.
 
 **Menu de debug** : un seul menu « [KV debug] » au clic droit sur le sol, en mode `-debug` ou pour un administrateur,
 avec les sous-menus « Saucer » (poser la soucoupe, le cratère, une moitié, le camion, tout enlever) et
-« Visitor's Core » (un Cœur dans l'inventaire, entretien immédiat). Le serveur vérifie les droits.
+« Visitor's Core » (un Cœur dans l'inventaire, entretien immédiat). Le serveur vérifie les droits : en multijoueur, il
+faut être administrateur, même si le serveur tourne en `-debug` ; en solo, le mode `-debug` suffit.
 
 Textes en français et en anglais.
 
@@ -77,6 +84,47 @@ Textes en français et en anglais.
 - **Ordre de chargement** : aucun fichier n'a besoin d'un autre au chargement (vérifié aussi dans l'ordre inverse).
 - La tuile `appliances_misc_01_1` est laissée au générateur de Ray Generator : Knox Visitor ne s'en sert jamais.
 
+### Corrigé après la revue de code (01/12/2026)
+
+Une revue faite avec des yeux neufs a trouvé 3 problèmes importants et 7 mineurs. Les voici, avec ce qui a changé :
+
+- **I-1, un deuxième site après un arrêt brutal.** Le ModData global du jeu n'est enregistré qu'aux sauvegardes
+  complètes ; après un plantage, l'endroit pouvait être tiré de nouveau, ailleurs : deux sites et de nouvelles armes.
+  Maintenant l'endroit est **calculé** à partir de la graine du monde (`WorldGenParams.INSTANCE:getSeed()`, lue dans la
+  sauvegarde avant `OnInitGlobalModData`), ou à défaut du nom de la sauvegarde : toujours le même pour un monde. Les
+  marques par case restent.
+- **I-2, « un par compte » et « un Cœur par monde » perdus dans un arrêt brutal.** Ces listes sont maintenant écrites
+  aussi dans la caisse K-7 elle-même ; la caisse est enregistrée avec son morceau de carte, qui est marqué pour être
+  enregistré sans attendre dès que sa liste change. Si l'une des deux listes
+  dit « donné », c'est donné, et les deux sont remises d'accord. Les contrôles « il en a déjà un » restent.
+- **I-3, multijoueur : un joueur pouvait prendre dans la caisse le Rayon ou la Lame d'un autre.** En multijoueur, le
+  Rayon et la Lame vont directement dans l'inventaire de leur propriétaire (envoyés à son jeu), avec un message
+  « Vous trouvez … dans la caisse K-7 » (français et anglais). En solo, rien ne change : ils apparaissent dans la caisse.
+  Le Cœur reste un seul objet dans la caisse : premier arrivé, premier servi (voulu).
+- **M-3, saccades possibles** quand des milliers de cases attendent d'être construites : la file utilise un indice de
+  tête au lieu de `table.remove(file, 1)`.
+- **M-4, la tente médicale restait vide** : elle contient maintenant 2 bandages, des lingettes alcoolisées, une aiguille
+  de suture et des gants chirurgicaux (objets du jeu).
+- **M-5, serveur lancé en `-debug`** : n'importe quel joueur pouvait se donner des Cœurs ou poser des soucoupes. Sur un
+  serveur, les commandes de debug demandent toujours les droits d'administrateur.
+- **M-6, le camion du poste bouchait la piste** (54 cases) : il est garé sur le bas-côté ouest (en miroir à A) ; le
+  pick-up camouflé du poste et les deux caisses tombées passent de l'autre côté ; le contrôle de l'entrée (barrières, cône,
+  camionnette brûlée) suit le miroir du poste. Une voie de 3 cases reste libre de la route à l'entrée du site, aux
+  9 endroits, en miroir ou non (vérifié par le banc, 54 plans L).
+- **M-7, la caisse K-7 jamais posée** si toutes ses cases étaient prises par un objet de joueur : nouvel essai toutes
+  les 10 minutes de jeu, dès qu'une case est libre.
+
+### Limites connues
+
+- **Le Cœur dans un incendie** (M-1) : le jeu le traite comme un générateur plein. Il **explose** donc comme un
+  générateur avec de l'essence (le feu peut s'étendre dans la base), puis il revient tout seul une fois le feu éteint.
+  Le mod ne peut pas l'éviter simplement : sans essence, le jeu éteint le générateur.
+- **Le retour du Cœur après un incendie** (M-2) : il est noté seulement dans le ModData global. Si le jeu plante entre
+  l'incendie et le retour (ou avant la sauvegarde suivante du serveur), le Cœur est perdu, et on n'en reçoit pas
+  d'autre (un seul par monde). De plus, si un administrateur supprime le Cœur (outil « Supprimer », debug), il revient
+  tout seul comme après un incendie.
+- **Plusieurs comptes** : un joueur qui a plusieurs comptes reçoit un Rayon et une Lame par compte.
+
 ### Bancs d'essai (hors jeu, Lua 5.5)
 
 Chaque banc remplace le jeu par un jeu simulé strict : un appel que le jeu n'a pas fait échouer le banc. Les
@@ -84,12 +132,12 @@ Chaque banc remplace le jeu par un jeu simulé strict : un appel que le jeu n'a 
 
 | Banc | Cas | Mutations |
 |---|---|---|
-| `lua dev/test_site.lua` (site, poste, soucoupe, camion, K-7, Rayon, infobulles, menu, intégration) | 25 cas | 114 tuées sur 114 |
-| `lua dev/test_lore.lua mod/Contents/mods/KnoxVisitor/42/media` (papiers, histoire) | 1 986 vérifications | 10 tuées sur 10 |
+| `lua dev/test_site.lua` (site, poste, soucoupe, camion, K-7, Rayon, infobulles, menu, intégration) | 30 cas | 138 tuées sur 138 |
+| `lua dev/test_lore.lua mod/Contents/mods/KnoxVisitor/42/media` (papiers, histoire) | 1 998 vérifications | 10 tuées sur 10 |
 | `lua dev/test_effect.lua` (effet du rayon) | 9 cas | 9 tuées sur 9 |
 | `lua dev/test_blade.lua` (Lame du Visiteur) | 11 cas | 40 tuées sur 40 |
-| `lua dev/test_saucer.lua` (soucoupe et camion) | 18 cas | 68 tuées sur 68 |
-| `lua dev/test_core.lua` (Cœur du Visiteur) | 16 cas | 67 tuées sur 67 |
+| `lua dev/test_saucer.lua` (soucoupe et camion) | 18 cas | 69 tuées sur 69 |
+| `lua dev/test_core.lua` (Cœur du Visiteur) | 16 cas | 68 tuées sur 68 |
 
 Mutations : ajouter `--mutations` à la commande (pour `test_effect.lua`, donner d'abord le dossier :
 `lua dev/test_effect.lua mod/Contents/mods/KnoxVisitor/42/media/lua/shared/KnoxVisitor --mutations`).
@@ -100,6 +148,19 @@ d'intégration :
   caisse K-7 avec le Rayon, la Lame et le Cœur ; chaque case construite une fois, chaque morceau posé une fois, les
   joueurs reçoivent les morceaux avec leur modèle 3D ; même résultat avec les fichiers chargés dans l'ordre inverse ;
 - les infobulles du Rayon et de la Lame ensemble, le rechargement des fichiers, le menu « [KV debug] ».
+
+Après la revue de code, chaque correction a son cas et ses mutations (24 de plus dans `test_site.lua`, une de plus
+dans `test_core.lua` et `test_saucer.lua`) :
+- arrêt brutal sans ModData global, 4 fois avec un autre hasard : même endroit, rien de reconstruit, une seule caisse ;
+  la graine (puis le nom de la sauvegarde) fait varier l'endroit d'un monde à l'autre (I-1) ;
+- « déjà donné » retrouvé dans la caisse, en solo (Cœur posé, armes rangées ailleurs) et sur un serveur qui plante (I-2) ;
+- multijoueur : Rayon et Lame dans l'inventaire de leur propriétaire et chez son jeu, message chez lui seul, Cœur
+  dans la caisse (I-3) ;
+- file des cases vidée sans `table.remove(file, 1)` (M-3) ; matériel de la tente médicale (M-4) ;
+- serveur en `-debug` : un joueur sans droit est refusé pour le Cœur et la soucoupe, l'administrateur passe (M-5) ;
+- piste libre sur 3 cases, de la route à l'entrée, dans 54 plans L (9 endroits, miroir ou non, camion en accessoire,
+  en véhicules ou moitié B au sol), avec grillage, portail et objets au complet (M-6) ;
+- caisse K-7 sans case libre : nouvel essai toutes les 10 minutes, posée dès qu'une case se libère (M-7).
 
 Autres contrôles : `luac -p` sur tout le Lua ; JSON valides, sans doublon, mêmes clés en FR et en EN ; aucun caractère
 non ASCII dans les chaînes Lua ; chaque objet, modèle, modèle de sprite, son, texture et clé de traduction cité
@@ -115,7 +176,7 @@ elle s'affiche bien, la coque bloque, les 4 rotations marchent). Lancer le jeu a
 1. Nouvelle partie solo avec le mod seul : pas d'erreur au chargement ; la page d'options « Knox Visitor » montre ses
    11 options en français et en anglais.
 2. Dans `console.txt` : `[KnoxVisitor] core: tile knoxvisitor_core_01_0 id 2076704256` et
-   `[KnoxVisitor] site: chosen spot …`.
+   `[KnoxVisitor] site: chosen spot … (from seed)` (l'endroit vient de la graine du monde).
 
 **Menu de debug**
 3. Clic droit au sol : un seul menu « [KV debug] », avec « Saucer » et « Visitor's Core ». Sans `-debug` (et pas
@@ -134,20 +195,26 @@ elle s'affiche bien, la coque bloque, les 4 rotations marchent). Lancer le jeu a
 8. Lire le rapport de la Zone Juliette (debug : le faire apparaître) : la marque « Zone Juliette » au centre du site
    sur la carte du monde ; sans carte du monde (option du serveur), le personnage décrit l'endroit.
 9. Aller au site : il se construit en arrivant, sans saccade forte ; plus d'arbres dans le cordon ; sol brûlé sans
-   damier ; piste de terre de 3 cases jusqu'à la route ; barbelés, tentes, caisses, projecteurs à leur place.
+   damier ; piste de terre de 3 cases jusqu'à la route ; barbelés, tentes, caisses, projecteurs à leur place. La tente
+   médicale (près des brancards) contient des bandages, des lingettes, une aiguille de suture et des gants. Arriver
+   aussi au site par téléportation (debug) dans une partie déjà commencée : pas de longue saccade.
 10. Taille L : le cratère avec la moitié A et les débris ; le poste à côté (grillage, salle radio, paraboles, tentes,
-    dortoir brûlé, parc) ; sur sa route, le camion avec la moitié B, **l'avant tourné vers la route** ; aux 9 endroits
-    possibles, le camion ne doit pas sortir de la route du poste ni toucher le grillage.
+    dortoir brûlé, parc) ; au bord de la piste, sur le bas-côté opposé au poste, le camion avec la moitié B, **l'avant
+    tourné vers la route** ; il ne touche ni le grillage ni le portail. **Une voiture passe sur la piste** à côté du
+    camion, de la route jusqu'à l'entrée du site, et un camion du site peut ressortir par la piste.
 11. Les camions de l'armée du site et du poste démarrent sans clé.
 12. Les zombies : 120 au site et 60 au poste par défaut, surtout des soldats en casque et gilet ; ils viennent avec
     les cases chargées.
 13. Quitter et revenir, puis quitter brutalement et revenir : rien n'est reconstruit ni posé deux fois (ni morceau de
-    soucoupe, ni camion, ni caisse).
+    soucoupe, ni camion, ni caisse). Ajouter le mod à une partie déjà commencée, aller voir le site, s'éloigner, puis
+    quitter brutalement (sans dormir ni sauvegarder) : au retour, le site est **au même endroit**, et il n'y a pas de
+    second site ailleurs (la marque de la carte mène au même endroit).
 14. Essayer les tailles S et M (option, nouvelle partie) : soucoupe entière (A + B + débris) au cratère, pas de poste.
 
 **La caisse K-7**
 15. Arriver à 3 cases de la caisse : elle reçoit le Rayon, la Lame et le Cœur, avec les papiers. Revenir plus tard :
-    pas de second Rayon, ni de seconde Lame, ni de second Cœur.
+    pas de second Rayon, ni de seconde Lame, ni de second Cœur. Puis : ranger le Rayon et la Lame dans un coffre, poser
+    le Cœur chez soi, quitter brutalement avant toute sauvegarde, revenir à la caisse : toujours rien de nouveau.
 16. Avec Retro Ray Gun, Ray Saber et Ray Generator actifs (nouvelle partie) : leurs cellules sont dans la caisse
     (`RetroRayGun.EnergyCell`, `PlasmaSaber.SaberCell`, `RayGenerator.RayCell`).
 
@@ -179,12 +246,15 @@ elle s'affiche bien, la coque bloque, les 4 rotations marchent). Lancer le jeu a
 **Multijoueur** (serveur avec `-debug`, ou administrateur ; deux joueurs)
 28. Le serveur construit le site ; les deux joueurs voient la même chose : soucoupe, camion avec la moitié B, poste,
     camions, zombies (pas de zombie fantôme), sol brûlé.
-29. Chaque joueur reçoit son Rayon et sa Lame à la caisse ; un seul Cœur pour tout le serveur.
+29. Chaque joueur qui arrive près de la caisse reçoit son Rayon et sa Lame **directement dans son inventaire**, avec le
+    message « Vous trouvez le Rayon du Visiteur dans la caisse K-7 » (puis la Lame) au-dessus de lui ; l'autre joueur ne
+    voit rien de nouveau dans la caisse. Un seul Cœur pour tout le serveur, dans la caisse : le premier qui le prend.
 30. Les charges du Rayon et de la Lame sont tenues par le serveur : l'infobulle de chaque joueur est juste ; un joueur
     voit la lame allumée ou éteinte d'un autre.
 31. Le Cœur : un second joueur voit l'Orbe et entend son bourdonnement.
 32. Menu « [KV debug] » d'un administrateur : poser le cratère et le camion, faire apparaître un Cœur ; un joueur
-    ordinaire n'a pas le menu, et le serveur refuse sa demande.
+    ordinaire n'a pas le menu, et le serveur refuse sa demande, **même si le serveur tourne en `-debug`** (ligne
+    `debug command refused for …` dans le journal du serveur).
 
 **À signaler** : texte des fenêtres et des infobulles, volumes des sons, un Orbe ou un morceau tourné ou en miroir,
 toute ligne d'erreur `[KnoxVisitor]` dans `console.txt`.
