@@ -2099,6 +2099,7 @@ scenario("soucoupe : lot « soucoupe » case par case, groupes au choix ; repli 
         local e, n2 = expectedPieces(KVp.PropsData.truckV1.pieces, pp.convoy.x, pp.convoy.y, pp.convoy.rot, "KnoxVisitor.")
         local got2, twice2 = pieces(sp, "KV_prop")
         check(#got2 == n2 and twice2 == 0, spot .. " : camion et moitié B posés, chaque morceau une fois (" .. #got2 .. "/" .. n2 .. ")")
+        check(srvOf(sp).stats.props == n2, spot .. " : chaque morceau posé par un seul appel (" .. tostring(srvOf(sp).stats.props) .. "/" .. n2 .. ")")
         local bumper = false
         for _, o in ipairs(got2) do
             local k = o._sq._x .. "," .. o._sq._y
