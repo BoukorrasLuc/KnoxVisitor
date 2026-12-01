@@ -182,12 +182,39 @@ do
     end
     p:close()
 end
--- véhicules du mod (KV_Vehicles.txt, module Base) et tenues du mod (media/clothing/clothing.xml)
+-- véhicules du mod (KV_Vehicles.txt, KV_Convoy.txt : module Base) et tenues du mod (media/clothing/clothing.xml).
+-- 0.2.0 : la géométrie des véhicules du convoi (KV_Convoy.txt, scale = 1.0 : en cases) sert au jeu simulé : boîte
+-- extents centrée sur centerOfMassOffset (BaseVehicle.testCollisionWithVehicle, IsoGridSquare.getVehicleContainer),
+-- attaches (BaseVehicle.canAttachTrailer), neverSpawnKey, roues (pièces des pneus).
 local MOD_VEHICLES = {}
+local VEHICLE_GEOM = {}
+local function numbers(s)
+    local t = {}
+    for v in (s or ""):gmatch("[-%d%.]+") do table.insert(t, tonumber(v)) end
+    return t
+end
 do
-    local t = readFile(MEDIA .. "/scripts/KnoxVisitor/KV_Vehicles.txt") or ""
-    local module = t:gsub("/%*.-%*/", ""):match("module%s+([%w_]+)") or "?"
-    for name, body in t:gmatch("\n%s*vehicle%s+([%w_]+)%s*(%b{})") do MOD_VEHICLES[module .. "." .. name] = body end
+    local p = io.popen('find "' .. MEDIA .. '/scripts" -type f -name "*.txt" 2>/dev/null | sort')
+    for path in p:lines() do
+        local t = (readFile(path) or ""):gsub("/%*.-%*/", "")
+        local module = t:match("module%s+([%w_]+)") or "?"
+        for name, body in t:gmatch("\n%s*vehicle%s+([%w_]+)%s*(%b{})") do
+            local full = module .. "." .. name
+            MOD_VEHICLES[full] = body
+            if path:find("KV_Convoy%.txt$") then
+                local flat = body:sub(2, -2):gsub("%b{}", "")       -- clés du véhicule seulement (pas des sous-blocs)
+                local g = { extents = numbers(flat:match("\n%s*extents%s*=%s*([^,\n]+),")),
+                            com = numbers(flat:match("centerOfMassOffset%s*=%s*([^,\n]+),")),
+                            neverSpawnKey = flat:find("neverSpawnKey%s*=%s*true") ~= nil, att = {}, wheels = {} }
+                for an, ab in body:gmatch("attachment%s+([%w_]+)%s*(%b{})") do
+                    g.att[an] = { offset = numbers(ab:match("offset%s*=%s*([^,\n]+),")), canAttach = ab:match("canAttach%s*=%s*([%w_]+)") }
+                end
+                for wn in body:gmatch("wheel%s+([%w_]+)%s*%b{}") do table.insert(g.wheels, wn) end
+                VEHICLE_GEOM[full] = g
+            end
+        end
+    end
+    p:close()
 end
 local MOD_OUTFITS = {}
 do
@@ -243,11 +270,185 @@ end
 function ArrayList.methods:isEmpty() return #self.t == 0 end
 local function list(t) return ArrayList.make({ t = t or {} }) end
 
----------------------------------------------------------------------------------------------------
--- Le jeu simulé : processus, réseau, carte, objets.
+-- Réseau du jeu simulé (déclaré ici : les véhicules simulés envoient aussi aux joueurs).
 local NET = { toServer = {}, toClient = {} }
 local SERVER = nil      -- processus serveur courant (multijoueur)
 local CLIENTS = {}      -- processus joueurs connectés
+
+---------------------------------------------------------------------------------------------------
+-- Véhicules simulés (0.2.0, le convoi) : seulement les appels vérifiés dans le jeu 42.22.2 (Umbrella BaseVehicle.lua,
+-- VehiclePart.lua, VehicleDoor.lua, DrainableComboItem.lua ; jar : addVehicleDebug, setAngles, canAttachTrailer,
+-- addPointConstraint, VehicleManager.attachTowing). Les autres véhicules (camions du site) n'ont que getModData.
+local Vehicle = Class("BaseVehicle")
+local VPart = Class("VehiclePart")
+local VDoor = Class("VehicleDoor")
+local PartItem = Class("DrainableComboItem")
+local VEHICLE_ERRORS = {}      -- appels interdits vus (véhicule fantôme, attelage chez un joueur...)
+local HITCH_REFUSED = false    -- banc : canAttachTrailer répond non (repli « dételés, alignés »)
+local INVALID_PLACE = {}       -- banc : [script] = vrai : le jeu ne met pas ce véhicule dans le monde (place non valide)
+
+function Vehicle.methods:getModData() return self._md end
+function Vehicle.methods:getSquare() return self._inWorld and self._sq or nil end
+function Vehicle.methods:getX() return self._x end
+function Vehicle.methods:getY() return self._y end
+function Vehicle.methods:getAngleY() return self._yaw end
+-- BaseVehicle.setAngles(x, y, z) : degrés ; ne fait rien si les angles entiers sont déjà les mêmes (@0-31)
+function Vehicle.methods:setAngles(ax, ay, az)
+    check(type(ax) == "number" and type(ay) == "number" and type(az) == "number", "setAngles(x, y, z) en degrés")
+    if not self._inWorld then table.insert(VEHICLE_ERRORS, "setAngles sur un véhicule hors du monde") end
+    self._yaw = ay % 360; self._pitch = ax; self._roll = az
+    self._setAngles = (self._setAngles or 0) + 1
+end
+function Vehicle.methods:getPartCount() return #self._parts end
+function Vehicle.methods:getPartByIndex(i) return self._parts[i + 1] end
+function Vehicle.methods:getPartById(id)
+    for _, part in ipairs(self._parts) do if part._id == id then return part end end
+    return nil
+end
+local function vehicleTransmit(v, what)
+    v._transmits = v._transmits or {}
+    v._transmits[what] = (v._transmits[what] or 0) + 1
+end
+function Vehicle.methods:transmitPartCondition(part) vehicleTransmit(self, "condition") end
+function Vehicle.methods:transmitPartModData(part) vehicleTransmit(self, "modData") end
+function Vehicle.methods:transmitPartUsedDelta(part) vehicleTransmit(self, "usedDelta") end
+function Vehicle.methods:transmitPartDoor(part) vehicleTransmit(self, "door") end
+function Vehicle.methods:transmitRust() vehicleTransmit(self, "rust") end
+function Vehicle.methods:setRust(r) check(type(r) == "number" and r >= 0 and r <= 1, "setRust(0 à 1)"); self._rust = r end
+function Vehicle.methods:setAlarmed(b) self._alarmed = b == true end
+function Vehicle.methods:getVehicleTowing() return self._towing end
+function Vehicle.methods:getVehicleTowedBy() return self._towedBy end
+
+-- Point d'une attache dans le monde : origine + attache tournée du lacet (lacet 0 : +Z du véhicule vers le sud ;
+-- +X du véhicule = gauche).
+local function attachWorld(v, name)
+    local g = VEHICLE_GEOM[v._script]
+    local a = g and g.att[name]
+    if not a then return nil end
+    local t = math.rad(v._yaw)
+    local ax, az = a.offset[1], a.offset[3]
+    return v._x + ax * math.cos(t) + az * math.sin(t), v._y - ax * math.sin(t) + az * math.cos(t), a.offset[2]
+end
+-- Coins de la boîte extents (centrée sur centerOfMassOffset), dans le monde.
+local function vehicleCorners(v)
+    local g = VEHICLE_GEOM[v._script]
+    local t = math.rad(v._yaw)
+    local out = {}
+    for _, c in ipairs({ { 1, 1 }, { -1, 1 }, { -1, -1 }, { 1, -1 } }) do
+        local lx = g.com[1] + c[1] * g.extents[1] / 2
+        local lz = g.com[3] + c[2] * g.extents[3] / 2
+        table.insert(out, { v._x + lx * math.cos(t) + lz * math.sin(t), v._y - lx * math.sin(t) + lz * math.cos(t) })
+    end
+    return out
+end
+local function polysOverlap(a, b)   -- séparation sur les axes des côtés (deux rectangles)
+    for _, poly in ipairs({ a, b }) do
+        for i = 1, 4 do
+            local p1, p2 = poly[i], poly[i % 4 + 1]
+            local nx, ny = p2[2] - p1[2], p1[1] - p2[1]
+            local amin, amax, bmin, bmax = math.huge, -math.huge, math.huge, -math.huge
+            for _, q in ipairs(a) do local d = q[1] * nx + q[2] * ny; amin = math.min(amin, d); amax = math.max(amax, d) end
+            for _, q in ipairs(b) do local d = q[1] * nx + q[2] * ny; bmin = math.min(bmin, d); bmax = math.max(bmax, d) end
+            if amax <= bmin or bmax <= amin then return false end
+        end
+    end
+    return true
+end
+local function insidePoly(poly, x, y)
+    local sgn = nil
+    for i = 1, 4 do
+        local p1, p2 = poly[i], poly[i % 4 + 1]
+        local c = (p2[1] - p1[1]) * (y - p1[2]) - (p2[2] - p1[2]) * (x - p1[1])
+        if sgn == nil then sgn = c >= 0 elseif (c >= 0) ~= sgn then return false end
+    end
+    return true
+end
+-- BaseVehicle.canAttachTrailer(@0-446) : pas déjà attelés, attaches présentes, canAttach des deux côtés, à peu près
+-- alignés (|cos| >= 0,6), distance des attaches < 1 case si un des noms contient « Trailer » (sinon < 2).
+function Vehicle.methods:canAttachTrailer(other, a, b)
+    check(other and other.__class == Vehicle and type(a) == "string" and type(b) == "string", "canAttachTrailer(véhicule, attache, attache)")
+    if HITCH_REFUSED then return false end
+    if self._towing or self._towedBy or other._towing or other._towedBy then return false end
+    local ga, gb = VEHICLE_GEOM[self._script], VEHICLE_GEOM[other._script]
+    if not (ga and gb and ga.att[a] and gb.att[b]) then return false end
+    if ga.att[a].canAttach and ga.att[a].canAttach ~= b then return false end
+    if gb.att[b].canAttach and gb.att[b].canAttach ~= a then return false end
+    if math.abs(math.cos(math.rad(self._yaw - other._yaw))) < 0.6 then return false end
+    local x1, y1, h1 = attachWorld(self, a)
+    local x2, y2, h2 = attachWorld(other, b)
+    local d2 = (x1 - x2) ^ 2 + (y1 - y2) ^ 2 + (h1 - h2) ^ 2
+    local trailer = self._script:find("Trailer") or other._script:find("Trailer")
+    return d2 < (trailer and 1 or 4)
+end
+-- BaseVehicle.addPointConstraint(joueur, véhicule, attache, attache) : ne vérifie PAS canAttachTrailer ; avec un
+-- joueur, il doit être à 10 cases au plus ; sur le serveur, VehicleManager.attachTowing note l'attelage et envoie
+-- VehicleTowingAttach à tous les joueurs connectés.
+function Vehicle.methods:addPointConstraint(player, other, a, b)
+    check(other and other.__class == Vehicle and type(a) == "string" and type(b) == "string", "addPointConstraint(joueur, véhicule, attache, attache)")
+    local proc = self._proc
+    if proc.kind == "client" then table.insert(VEHICLE_ERRORS, "attelage fait chez un joueur") end
+    if player ~= nil then table.insert(VEHICLE_ERRORS, "attelage avec un joueur (contrôle de distance)") end
+    self._towing, other._towedBy = other, self
+    self._towAtt = { a, b }
+    if proc.kind == "server" then
+        proc.towed = proc.towed or {}
+        proc.towed[self._id] = other._id
+        for _, cl in ipairs(CLIENTS) do table.insert(cl.inbox, { kind = "towing", a = self._id, b = other._id }) end
+    end
+end
+
+function VPart.methods:getId() return self._id end
+function VPart.methods:getInventoryItem() return self._item end
+function VPart.methods:getCondition() return self._cond end
+function VPart.methods:setCondition(n)
+    check(type(n) == "number" and n >= 0 and n <= 100, "VehiclePart:setCondition(0 à 100)")
+    self._cond = n
+end
+function VPart.methods:getContainerCapacity() return self._capacity end
+function VPart.methods:getContainerContentAmount() return self._amount end
+function VPart.methods:setContainerContentAmount(n)
+    check(type(n) == "number" and n >= 0 and n <= self._capacity, "setContainerContentAmount(0 à la capacité)")
+    self._amount = n
+end
+function VPart.methods:getDoor() return self._door end
+function VDoor.methods:setOpen(b) self._open = b == true end
+function VDoor.methods:setLocked(b) self._locked = b == true end
+function VDoor.methods:setLockBroken(b) self._broken = b == true end
+function VDoor.methods:isLocked() return self._locked end
+function PartItem.methods:setUsedDelta(d) check(type(d) == "number" and d >= 0 and d <= 1, "setUsedDelta(0 à 1)"); self._delta = d end
+function PartItem.methods:getUsedDelta() return self._delta end
+
+-- Pièces d'un véhicule du convoi à sa création (briques vanilla de KV_Convoy.txt) ; addVehicleDebug les met en bon
+-- état (setGeneralPartCondition(1.3, 10)), essence et batterie au hasard, portes verrouillées une fois sur deux
+-- (Vehicles.Create.Door, LockedCar par défaut), alarme possible.
+local function makeParts(proc, full)
+    local g = VEHICLE_GEOM[full]
+    local parts = {}
+    local function add(id, extra)
+        local part = VPart.make({ _id = id, _cond = 100, _item = PartItem.make({ _delta = 1 }) })
+        for k, v in pairs(extra or {}) do part[k] = v end
+        table.insert(parts, part)
+        return part
+    end
+    if not g then return parts end
+    for _, w in ipairs(g.wheels) do add("Tire" .. w); add("Suspension" .. w) end
+    if full:find("Tractor") then
+        for _, w in ipairs(g.wheels) do add("Brake" .. w) end
+        for _, id in ipairs({ "Engine", "Muffler", "EngineDoor", "Heater", "GloveBox", "SeatFrontLeft", "SeatFrontRight",
+                              "Windshield", "WindowFrontLeft", "WindowFrontRight", "Radio", "HeadlightLeft", "HeadlightRight",
+                              "HeadlightRearLeft", "HeadlightRearRight", "TruckBed" }) do add(id) end
+        add("GasTank", { _capacity = 100, _amount = proc:rand(100) })
+        add("Battery", { _item = PartItem.make({ _delta = proc:rand(100) / 100 }) })
+        local locked = true      -- le pire cas de Vehicles.Create.Door : verrouillées
+        add("DoorFrontLeft", { _door = VDoor.make({ _locked = locked, _open = false }) })
+        add("DoorFrontRight", { _door = VDoor.make({ _locked = locked, _open = false }) })
+        table.insert(parts, VPart.make({ _id = "PassengerCompartment", _cond = 100 }))   -- sans objet
+    end
+    return parts
+end
+
+---------------------------------------------------------------------------------------------------
+-- Le jeu simulé : processus, réseau, carte, objets.
 local NEXT_ID = 0
 local newMenu   -- menus du clic droit (plus bas)
 local function newId() NEXT_ID = NEXT_ID + 1; return NEXT_ID end
@@ -462,7 +663,9 @@ function Square.methods:hasModData() return next(self._md) ~= nil end -- IsoGrid
 function Square.methods:disableErosion() self._erosionOff = true end
 function Square.methods:getVehicleContainer()
     for _, v in ipairs(self._proc.vehicles or {}) do
-        if self._x >= v._x0 and self._x <= v._x1 and self._y >= v._y0 and self._y <= v._y1 then return v end
+        if v._geom then
+            if v._inWorld ~= false and insidePoly(v._corners or vehicleCorners(v), self._x + 0.5, self._y + 0.5) then return v end
+        elseif self._x >= v._x0 and self._x <= v._x1 and self._y >= v._y0 and self._y <= v._y1 then return v end
     end
     return nil
 end
@@ -825,13 +1028,38 @@ function Process:makeEnv()
             "addVehicleDebug(script, IsoDirections.X, nil, case) attendu")
         local full = script:find("%.") and script or ("Base." .. script)
         check(MOD_VEHICLES[full] or GAME_VEHICLES == nil or GAME_VEHICLES[full], "véhicule inconnu du jeu : " .. script)
+        p.vehicles = p.vehicles or {}
+        local g = VEHICLE_GEOM[full]
+        if g then
+            -- véhicule du convoi (0.2.0) : au coin nord-ouest de la case, tourné vers la direction + pi, plus un écart au
+            -- hasard de +-0,2 radian (LuaManager.GlobalObject.addVehicleDebug @54-159) ; dans le monde seulement si sa
+            -- boîte ne touche pas celle d'un véhicule déjà posé (IsoChunk.doSpawnedVehiclesInInvalidPosition) ; pièces
+            -- en bon état, rouille 0 (@212-226)
+            local base = ({ N = 180, W = 270, S = 0, E = 90 })[dir._dir]
+            local v = Vehicle.make({ _proc = p, _script = full, _dir = dir._dir, _md = {}, _id = newId(), _geom = true,
+                                     _x = sq._x, _y = sq._y, _sq = sq, _yaw = (base + p:rand(-11, 12)) % 360, _rust = 0,
+                                     _alarmed = true })      -- le pire cas : alarme posée
+            v._parts = makeParts(p, full)
+            local mine = vehicleCorners(v)
+            v._inWorld = not INVALID_PLACE[full]
+            for _, o in ipairs(p.vehicles) do
+                if o._geom and o._inWorld and polysOverlap(mine, vehicleCorners(o)) then v._inWorld = false end
+            end
+            if v._inWorld then table.insert(p.vehicles, v) end
+            p.spawned = p.spawned or {}
+            table.insert(p.spawned, v)
+            if p.kind == "server" and v._inWorld then
+                -- VehicleManager.sendVehicles : paquet complet (BaseVehicle.save) au passage suivant : état de ce moment-là
+                for _, cl in ipairs(CLIENTS) do table.insert(cl.inbox, { kind = "vehicle", script = full, ref = v }) end
+            end
+            return v
+        end
         -- PickUp : environ 2 x 5 cases, dans l'axe de la direction
         local ns = dir._dir == "N" or dir._dir == "S"
         local v = { _script = full, _dir = dir._dir, _md = {}, _id = newId(),
                     _x0 = sq._x - (ns and 0 or 2), _x1 = sq._x + (ns and 1 or 2),
                     _y0 = sq._y - (ns and 2 or 0), _y1 = sq._y + (ns and 2 or 1) }
         function v.getModData(self) return self._md end
-        p.vehicles = p.vehicles or {}
         table.insert(p.vehicles, v)
         if p.kind == "server" then
             for _, cl in ipairs(CLIENTS) do table.insert(cl.inbox, { kind = "vehicle", script = full, x0 = v._x0, y0 = v._y0, x1 = v._x1, y1 = v._y1 }) end
@@ -1111,7 +1339,25 @@ local function applyToClient(cl, m)
         end
     elseif m.kind == "vehicle" then
         cl.vehicles = cl.vehicles or {}
-        table.insert(cl.vehicles, { _script = m.script, _x0 = m.x0, _y0 = m.y0, _x1 = m.x1, _y1 = m.y1 })
+        if m.ref then
+            -- VehicleFullUpdate : BaseVehicle.save au moment de l'envoi (position, lacet, ModData, attelage, pièces)
+            local v = m.ref
+            local copy = { _script = v._script, _id = v._id, _x = v._x, _y = v._y, _yaw = v._yaw, _md = deepcopy(v._md),
+                           _geom = true, _inWorld = true, _towingId = v._towing and v._towing._id or nil }
+            for _, o in ipairs(cl.vehicles) do if o._id == v._id then return end end
+            copy._corners = vehicleCorners(copy)
+            table.insert(cl.vehicles, copy)
+        else
+            table.insert(cl.vehicles, { _script = m.script, _x0 = m.x0, _y0 = m.y0, _x1 = m.x1, _y1 = m.y1 })
+        end
+    elseif m.kind == "towing" then
+        -- VehicleTowingAttach (processClient : la paire dans VehicleManager.towedVehicleMap, puis addPointConstraint)
+        cl.towed = cl.towed or {}
+        cl.towed[m.a] = m.b
+    elseif m.kind == "towingState" then
+        -- VehicleTowingState, envoyé à la connexion (GameServer.sendInitialWorldState) : toute la table du serveur
+        cl.towed = cl.towed or {}
+        for k, v in pairs(m.map) do cl.towed[k] = v end
     elseif m.kind == "objModData" then
         if not sq then return end
         for _, o in ipairs(sq._objects) do if o._id == m.id then o._md = deepcopy(m.md) end end
@@ -1483,7 +1729,7 @@ scenario("solo L : construit au fil du chargement, case par case, jamais deux fo
     check((outfits.KV_ArmyCombat or 0) + (outfits.ArmyServiceUniform or 0) >= 120 and (outfits.HazardSuit or 0) >= 24
         and outfits.MadScientist and outfits.Doctor, "surtout des soldats en tenue de combat, des combinaisons, des scientifiques, des médecins")
     -- véhicules : 4 au site, 3 au poste, sans clé (scripts)
-    check(solo.vehicles and #solo.vehicles == 7, "7 véhicules")
+    check(solo.vehicles and #solo.vehicles == 9, "9 véhicules : 4 du site, 3 du poste et le convoi")
     local scripts = {}
     for _, v in ipairs(solo.vehicles) do scripts[v._script] = (scripts[v._script] or 0) + 1; check(v._md.KV_site, "camion marqué") end
     check(scripts["Base.KV_PickUpVanCamo"] == 2 and scripts["Base.KV_PickUpTruckCamo"] == 3 and scripts["Base.PickUpVanBurnt"] == 1
@@ -1560,7 +1806,7 @@ scenario("solo L : construit au fil du chargement, case par case, jamais deux fo
     solo:advance(40)
     check(#siteObjects(solo, plan) == nObj and #solo.zombies == nZ and #solo.vehicles == nV, "rien de reposé")
     ok("solo L : construit au fil du chargement (centre, puis tout) : " .. plan.count .. " cases, " .. nObj ..
-        " objets, 120 + 60 zombies, 7 véhicules, poste d'écoute ; forêt rasée dans l'emprise ; objet et culture du joueur " ..
+        " objets, 120 + 60 zombies, 9 véhicules (convoi compris), poste d'écoute ; forêt rasée dans l'emprise ; objet et culture du joueur " ..
         "laissés ; cendre, piste, route existante intacte ; rien de reposé")
 
     -- rechargement : même ModData, même carte (et ses véhicules), tout a été pris ou cassé
@@ -1575,7 +1821,7 @@ scenario("solo L : construit au fil du chargement, case par case, jamais deux fo
     for _, sq in pairs(world.squares) do sq._proc = again end
     again:boot()
     again:advance(30)
-    check(#siteObjects(again, planOf(again)) == 0 and #again.zombies == 0 and #again.vehicles == 7,
+    check(#siteObjects(again, planOf(again)) == 0 and #again.zombies == 0 and #again.vehicles == 9,
         "rien ne se recrée après rechargement")
     -- une case déchargée puis rechargée (LoadGridsquare à nouveau) : pas reconstruite
     for _, sq in pairs(world.squares) do again:fire("LoadGridsquare", sq) end
@@ -1721,6 +1967,46 @@ local function pieces(proc, mark)
     end
     return out, twice
 end
+-- 0.2.0 : sans les scripts du convoi (KV_Convoy.txt absent) : le repli, l'accessoire statique « truckV1 ».
+local CONVOY_SCRIPTS = { "Base.KV_ArmyTractor", "Base.KV_ArmyLowboyTrailer" }
+local function withoutConvoyScripts(f)
+    local saved = {}
+    for _, n in ipairs(CONVOY_SCRIPTS) do saved[n] = MOD_VEHICLES[n]; MOD_VEHICLES[n] = nil end
+    local ok2, err = pcall(f)
+    for _, n in ipairs(CONVOY_SCRIPTS) do MOD_VEHICLES[n] = saved[n] end
+    if not ok2 then error(err, 0) end
+end
+-- Les véhicules du convoi d'un processus (posés dans le monde) : tracteur, remorque.
+local function convoyOf(proc)
+    local tr, tl = {}, {}
+    for _, v in ipairs(proc.vehicles or {}) do
+        if v._script == "Base.KV_ArmyTractor" then table.insert(tr, v) end
+        if v._script == "Base.KV_ArmyLowboyTrailer" then table.insert(tl, v) end
+    end
+    return tr, tl
+end
+-- Un joueur voit-il le convoi attelé ? Les deux véhicules reçus (paquet complet), et la paire dans sa table des
+-- attelages (VehicleTowingAttach, ou VehicleTowingState à la connexion) : son jeu refait alors la liaison
+-- (BaseVehicle.update -> tryReconnectToTowedVehicle, branche joueur : VehicleManager.getTowedVehicleID).
+local function clientSeesHitched(cl)
+    local tr, tl = convoyOf(cl)
+    if #tr ~= 1 or #tl ~= 1 then return false, #tr .. " tracteur(s), " .. #tl .. " remorque(s)" end
+    local ok2 = cl.towed ~= nil and cl.towed[tr[1]._id] == tl[1]._id and tr[1]._towingId == tl[1]._id
+    return ok2, ok2 and "attelés" or ("pas attelés : table " .. tostring(cl.towed and cl.towed[tr[1]._id]) .. ", paquet " ..
+        tostring(tr[1]._towingId) .. ", remorque " .. tostring(tl[1]._id))
+end
+-- Connexion d'un joueur qui arrive plus tard : GameServer.sendInitialWorldState (VehicleTowingState : la table des
+-- attelages du serveur) puis VehicleManager.sendVehicles (paquet complet de chaque véhicule proche).
+local function connectLate(server, cl)
+    table.insert(CLIENTS, cl)
+    local map = {}
+    for k, v in pairs(server.towed or {}) do map[k] = v end
+    table.insert(cl.inbox, { kind = "towingState", map = map })
+    for _, v in ipairs(server.vehicles or {}) do
+        if v._geom then table.insert(cl.inbox, { kind = "vehicle", script = v._script, ref = v }) end
+    end
+end
+
 -- Morceaux attendus d'un groupe de soucoupe ou d'un prop (données du lot « soucoupe ») : { « x,y » = { modèles } }.
 local function expectedPieces(list, x, y, r, prefix)
     local out, n = {}, 0
@@ -1772,10 +2058,13 @@ scenario("soucoupe : lot « soucoupe » case par case, groupes au choix ; repli 
     forceSpot(sl, "G")
     sl:boot()
     sl.env.KnoxVisitor.Props = nil      -- comme si KV_Props.lua manquait : repli
-    local pl = planOf(sl)
-    check(pl.truck == "saucerB", "sans accessoire : la moitié B posée au sol à la place du camion")
-    loadPlan(sl, pl)
-    sl:advance(12)
+    local pl
+    withoutConvoyScripts(function()     -- et sans les scripts du convoi
+        pl = planOf(sl)
+        check(pl.truck == "saucerB", "sans accessoire : la moitié B posée au sol à la place du camion")
+        loadPlan(sl, pl)
+        sl:advance(12)
+    end)
     local bPost, bCrater = 0, 0
     for _, o in ipairs((pieces(sl, "KV_saucer"))) do
         if o._md.KV_saucer == "B" then
@@ -1784,7 +2073,9 @@ scenario("soucoupe : lot « soucoupe » case par case, groupes au choix ; repli 
     end
     check(bPost == #sl.env.KnoxVisitor.SaucerData.groups.B and bCrater == 0,
         "la moitié B est au poste, pas au cratère (" .. bPost .. "/" .. bCrater .. ")")
-    -- taille L avec l'accessoire (KV_Props.lua) : le camion du poste, son pare-chocs sur la case du poste, case par case
+    -- taille L avec l'accessoire (KV_Props.lua), sans les scripts du convoi (0.2.0 : le repli) : le camion du poste,
+    -- son pare-chocs sur la case du poste, case par case
+    withoutConvoyScripts(function()
     for _, spot in ipairs({ "A", "G" }) do
         resetWorld()
         local sp = newProcess("solo", "L : camion " .. spot)
@@ -1830,10 +2121,9 @@ scenario("soucoupe : lot « soucoupe » case par case, groupes au choix ; repli 
             check(#got3 == n2 and twice3 == 0, "accessoire déjà là : pas reposé")
         end
     end
-    -- avec nos véhicules (scripts à venir) : tracteur et remorque conduisibles, sans accessoire
+    end)
+    -- 0.2.0 : avec nos véhicules (KV_Convoy.txt) : tracteur et remorque conduisibles, sans accessoire
     resetWorld()
-    MOD_VEHICLES["KnoxVisitor.ArmyTractor"] = "{ neverSpawnKey = true, }"
-    MOD_VEHICLES["KnoxVisitor.ArmyLowboy"] = "{ neverSpawnKey = true, }"
     local sv = newProcess("solo", "L : convoi conduisible")
     forceSpot(sv, "G")
     sv:boot()
@@ -1847,17 +2137,14 @@ scenario("soucoupe : lot « soucoupe » case par case, groupes au choix ; repli 
     for _, sq in pairs(sv.world.squares) do sq._proc = sv2 end
     sv2:boot()
     sv2:advance(12)
-    local nConv = 0
-    for _, v in ipairs(sv2.vehicles or {}) do if v._script:find("^KnoxVisitor%.") then nConv = nConv + 1 end end
-    check(nConv == 2, "convoi conduisible pas reposé après un arrêt brutal (" .. nConv .. ")")
+    local tr2, tl2 = convoyOf(sv2)
+    check(#tr2 == 1 and #tl2 == 1, "convoi conduisible pas reposé après un arrêt brutal (" .. #tr2 .. " + " .. #tl2 .. ")")
     for _, sq in pairs(sv.world.squares) do sq._proc = sv end
-    MOD_VEHICLES["KnoxVisitor.ArmyTractor"] = nil
-    MOD_VEHICLES["KnoxVisitor.ArmyLowboy"] = nil
-    local conv = {}
-    for _, v in ipairs(sv.vehicles or {}) do if v._script:find("^KnoxVisitor%.") then conv[v._script] = v end end
+    local tr, tl = convoyOf(sv)
     check(pv.truck == "vehicles" and #(pieces(sv, "KV_prop")) == 0, "véhicules du mod : pas d'accessoire")
-    check(conv["KnoxVisitor.ArmyTractor"] and conv["KnoxVisitor.ArmyLowboy"] and conv["KnoxVisitor.ArmyTractor"]._dir == "S"
-        and conv["KnoxVisitor.ArmyTractor"]._y0 > conv["KnoxVisitor.ArmyLowboy"]._y0, "tracteur devant (vers la route), remorque derrière")
+    local hS = sv.env.KnoxVisitor.Site.server.HEADINGS[pv.convoy.heading]
+    check(#tr == 1 and #tl == 1 and (tr[1]._x - tl[1]._x) * hS[1] + (tr[1]._y - tl[1]._y) * hS[2] == 5,
+        "tracteur devant (vers la route), remorque 5 cases derrière")
     -- la moitié B ailleurs : seulement A et D au cratère (CRATER_GROUPS)
     resetWorld()
     SANDBOX.SiteSize = 1
@@ -2441,7 +2728,7 @@ end
 local function checkFullL(proc, plan, tag)
     local KVp = proc.env.KnoxVisitor
     local S = srvOf(proc)
-    check(plan.size == "L" and plan.saucer == "model" and plan.truck == "props" and plan.post, tag .. " : plan L avec la soucoupe, le camion et le poste")
+    check(plan.size == "L" and plan.saucer == "model" and plan.truck == "vehicles" and plan.post, tag .. " : plan L avec la soucoupe, le convoi et le poste")
     check(marked(proc, plan) == plan.count and S.stats.squares == plan.count,
         tag .. " : chaque case construite une seule fois (" .. S.stats.squares .. "/" .. plan.count .. ")")
     -- cratère : A + D, chaque morceau à sa place, une fois ; pas de B au cratère
@@ -2458,18 +2745,13 @@ local function checkFullL(proc, plan, tag)
         check(o._md.KV_saucer ~= "B", tag .. " : pas de moitié B au cratère")
         check(want[o._sq._x .. "," .. o._sq._y][o._spriteModel], tag .. " : morceau de soucoupe à sa place")
     end
-    -- camion du poste : tous ses morceaux (camion et moitié B sanglée), une fois chacun
-    local c = plan.convoy
-    local e, n2 = expectedPieces(KVp.PropsData.truckV1.pieces, c.x, c.y, c.rot, "KnoxVisitor.")
-    local pp, twice2 = pieces(proc, "KV_prop")
-    local halfB = 0
-    for _, o in ipairs(pp) do
-        check(e[o._sq._x .. "," .. o._sq._y][o._spriteModel], tag .. " : morceau du camion à sa place")
-        if o._spriteModel:find("TruckV1B_", 1, true) then halfB = halfB + 1 end
-    end
-    check(#pp == n2 and twice2 == 0 and halfB > 0, tag .. " : camion et moitié B (" .. #pp .. "/" .. n2 .. ", B " .. halfB .. ")")
-    check(S.stats.props == n2 and S.stats.saucer == wantN, tag .. " : chaque morceau posé par un seul appel (" ..
-        tostring(S.stats.props) .. "/" .. n2 .. ", " .. tostring(S.stats.saucer) .. "/" .. wantN .. ")")
+    -- 0.2.0 : le convoi du poste en véhicules (tracteur + remorque avec la moitié B), attelé ; plus d'accessoire statique
+    local pp = pieces(proc, "KV_prop")
+    local tr, tl = convoyOf(proc)
+    check(#pp == 0 and #tr == 1 and #tl == 1 and tr[1]:getVehicleTowing() == tl[1],
+        tag .. " : convoi attelé, pas de camion statique (" .. #pp .. " morceaux, " .. #tr .. " + " .. #tl .. " véhicules)")
+    check(S.stats.props == nil and S.stats.saucer == wantN, tag .. " : chaque morceau posé par un seul appel (" ..
+        tostring(S.stats.props) .. ", " .. tostring(S.stats.saucer) .. "/" .. wantN .. ")")
     -- la tuile appliances_misc_01_1 est réservée au générateur de Ray Generator : jamais posée par Knox Visitor
     for _, sq in pairs(proc.world.squares) do
         for _, o in ipairs(sq._objects) do
@@ -2486,7 +2768,7 @@ local function checkFullL(proc, plan, tag)
     check(walls == 19 and fence >= 70, tag .. " : le poste (baraque " .. walls .. ", grillage " .. fence .. ")")
     local vehicles = 0
     for _, v in ipairs(proc.vehicles or {}) do if v._md.KV_site then vehicles = vehicles + 1 end end
-    check(vehicles == 7, tag .. " : 7 véhicules (" .. vehicles .. ")")
+    check(vehicles == 9, tag .. " : 9 véhicules : 4 du site, 3 du poste, le convoi (" .. vehicles .. ")")
     check(#proc.zombies == 180, tag .. " : 120 + 60 zombies (" .. #proc.zombies .. ")")
 end
 
@@ -2582,6 +2864,8 @@ scenario("intégration 0.1.0 : site L entier, soucoupe A + D, camion avec la moi
         for _, o in ipairs(cPr) do check(o._spriteModel and o._spriteModel:find("^KnoxVisitor%.TruckV1"), cl.name .. " : modèle du camion reçu") end
         for _, o in ipairs(cSa) do check(o._spriteModel and o._spriteModel:find("^KnoxVisitor%.Saucer[AD]_"), cl.name .. " : modèle de la soucoupe reçu") end
         check(#cl.zombies == 180, cl.name .. " : les zombies du serveur (" .. #cl.zombies .. ")")
+        local seen, why = clientSeesHitched(cl)
+        check(seen, cl.name .. " : voit le convoi attelé du serveur (" .. why .. ")")
         for _, op in pairs(splan.squares) do
             local sq = sqAt(cl, op.x, op.y)
             check(sq and not sq._md.KV_sq, cl.name .. " : le joueur ne construit rien lui-même")
@@ -2644,7 +2928,7 @@ scenario("intégration 0.1.0 : infobulles Rayon + Lame enchaînées une fois, me
     local activate = env.ISInventoryPaneContextMenu.onActivateItem
     -- rechargement des fichiers (debug) : pas de seconde enveloppe
     for _, k in ipairs({ "client/KnoxVisitor/KV_RayTooltip.lua", "client/KnoxVisitor/KV_BladeClient.lua", "client/KnoxVisitor/KV_DebugMenu.lua",
-                         "client/KnoxVisitor/KV_SaucerClient.lua" }) do
+                         "client/KnoxVisitor/KV_SaucerClient.lua", "client/KnoxVisitor/KV_ConvoyClient.lua" }) do
         solo.loaded[k] = nil
         solo:loadFile(k)
     end
@@ -2662,9 +2946,10 @@ scenario("intégration 0.1.0 : infobulles Rayon + Lame enchaînées une fois, me
     local m = fill(solo)
     check(#m._options == 1 and m._options[1].name == "[KV debug]" and m._options[1].subMenu, "-debug : un seul menu [KV debug]")
     local sub = m._options[1].subMenu._options
-    check(#sub == 2 and sub[1].name == "Saucer" and sub[2].name == "Visitor's Core" and sub[1].subMenu and sub[2].subMenu,
-        "[KV debug] > Saucer, Visitor's Core")
-    check(#sub[1].subMenu._options == 12 and #sub[2].subMenu._options == 2, "options de la soucoupe (12) et du Coeur (2)")
+    check(#sub == 3 and sub[1].name == "Saucer" and sub[2].name == "Convoy" and sub[3].name == "Visitor's Core"
+        and sub[1].subMenu and sub[2].subMenu and sub[3].subMenu, "[KV debug] > Saucer, Convoy, Visitor's Core")
+    check(#sub[1].subMenu._options == 12 and #sub[2].subMenu._options == 4 and #sub[3].subMenu._options == 2,
+        "options de la soucoupe (12), du convoi (4) et du Coeur (2)")
     -- multijoueur : un administrateur (sans -debug) demande, le serveur vérifie et agit
     resetWorld()
     local server = newProcess("server", "serveur")
@@ -2703,7 +2988,7 @@ scenario("intégration 0.1.0 : infobulles Rayon + Lame enchaînées une fois, me
     check(#sp == #KVs.SaucerData.groups.A + #KVs.SaucerData.groups.D and #cp == #sp, "cratère de debug posé par le serveur, vu par le joueur (" .. #sp .. ")")
     check(#c.players[1]._said == 1, "réponse du serveur dite par le personnage")
     ok("intégration : infobulles du Rayon et de la Lame enchaînées, une série de lignes chacune, rien en double après " ..
-        "un rechargement ; un seul menu [KV debug] (Saucer, Visitor's Core) pour -debug ou administrateur")
+        "un rechargement ; un seul menu [KV debug] (Saucer, Convoy, Visitor's Core) pour -debug ou administrateur")
 end)
 
 scenario("arrêt brutal (revue I-1) : l'endroit vient du monde (graine, sinon nom de la sauvegarde), jamais d'un nouveau tirage", function()
@@ -2902,6 +3187,235 @@ scenario("caisse K-7 (revue M-7) : toutes ses cases prises par un joueur : nouve
     ok("caisse K-7 sans case libre : réessayée toutes les 10 minutes, posée dès qu'une case se libère")
 end)
 
+-- 0.2.0 : le convoi qui roule (KV_Convoy.txt, S.placeConvoy). Le jeu simulé suit le jeu : addVehicleDebug pose au coin
+-- de la case avec un écart de lacet au hasard et refuse une place où la boîte touche un autre véhicule ;
+-- canAttachTrailer contrôle attaches, alignement, distance ; addPointConstraint sur le serveur envoie l'attelage aux
+-- joueurs ; un joueur qui arrive plus tard reçoit la table des attelages à sa connexion.
+local function convoyUnit(plan)
+    for _, u in ipairs(plan.units) do if u.kind == "convoy" then return u end end
+end
+local function convoyState(tag, T, R)
+    local function inRange(v, a, b) return type(v) == "number" and v >= a - 1e-9 and v <= b + 1e-9 end
+    local tank, bat = T:getPartById("GasTank"), T:getPartById("Battery")
+    check(inRange(tank._amount / tank._capacity, 0.10, 0.25), tag .. " : essence du tracteur entre 10 et 25 % (" .. tank._amount .. ")")
+    check(inRange(bat._item._delta, 0.55, 0.80), tag .. " : batterie qui marche (" .. bat._item._delta .. ")")
+    for _, v in ipairs({ T, R }) do
+        local n = 0
+        for _, part in ipairs(v._parts) do
+            if part._item then
+                n = n + 1
+                check(inRange(part._cond, 55, 80), tag .. " : pièce " .. part._id .. " usée mais utilisable (" .. part._cond .. ")")
+            end
+        end
+        check(n > 0 and inRange(v._rust, 0.20, 0.40), tag .. " : " .. v._script .. " : pièces et rouille réglées")
+        check(v._transmits and v._transmits.condition == n and v._transmits.rust == 1, tag .. " : changements envoyés aux joueurs")
+    end
+    for _, id in ipairs({ "DoorFrontLeft", "DoorFrontRight" }) do
+        local d = T:getPartById(id)._door
+        check(d._locked == false and d._open == false and d._broken == false, tag .. " : " .. id .. " fermée, pas verrouillée")
+    end
+    check(T._alarmed == false and T._transmits.modData == 1 and T._transmits.usedDelta == 1 and T._transmits.door == 2,
+        tag .. " : pas d'alarme ; essence, batterie et portes envoyées")
+end
+local function footprintInLane(tag, proc, unit, vehicles)
+    local lane = {}
+    for _, k in ipairs(unit.keys) do lane[k] = true end
+    for _, v in ipairs(vehicles) do
+        local c = vehicleCorners(v)
+        local x0, y0, x1, y1 = math.huge, math.huge, -math.huge, -math.huge
+        for _, q in ipairs(c) do x0 = math.min(x0, q[1]); y0 = math.min(y0, q[2]); x1 = math.max(x1, q[1]); y1 = math.max(y1, q[2]) end
+        for x = math.floor(x0), math.floor(x1) do
+            for y = math.floor(y0), math.floor(y1) do
+                if insidePoly(c, x + 0.5, y + 0.5) then
+                    check(lane[x .. "," .. y], tag .. " : " .. v._script .. " hors de la voie réservée en " .. x .. "," .. y)
+                end
+            end
+        end
+    end
+end
+
+scenario("convoi 0.2.0 : posé, tourné juste, attelé par le serveur, état de départ ; replis ; multijoueur, joueur en retard ; menu de debug", function()
+    -- 1. solo, site L : le convoi du poste
+    for k in pairs(VEHICLE_ERRORS) do VEHICLE_ERRORS[k] = nil end
+    for _, spot in ipairs({ "A", "G" }) do        -- A : poste en miroir
+        resetWorld()
+        local solo = newProcess("solo", "convoi " .. spot)
+        forceSpot(solo, spot)
+        solo:boot()
+        local S = srvOf(solo)
+        local plan = planOf(solo)
+        local unit = convoyUnit(plan)
+        check(plan.truck == "vehicles" and unit and unit.fx == math.floor(unit.fx) and unit.fy == math.floor(unit.fy)
+            and S.HEADINGS[unit.heading], spot .. " : unité convoy, pare-chocs sur un coin de case, sens de marche")
+        loadPlan(solo, plan)
+        solo:advance(12)
+        local tr, tl = convoyOf(solo)
+        check(#tr == 1 and #tl == 1, spot .. " : un tracteur et une remorque (" .. #tr .. " + " .. #tl .. ")")
+        local T, R = tr[1], tl[1]
+        local h = S.HEADINGS[unit.heading]
+        local L = S.convoyLayout(unit.fx, unit.fy, unit.heading)
+        check(T._x == L.tractor[1] and T._y == L.tractor[2] and R._x == L.trailer[1] and R._y == L.trailer[2], spot .. " : posés aux coins prévus")
+        check(T._yaw == h[4] and R._yaw == h[4] and T._setAngles == 1 and R._setAngles == 1, spot .. " : lacet exact (setAngles)")
+        check(T:getVehicleTowing() == R and R:getVehicleTowedBy() == T and T._towAtt[1] == "trailer" and T._towAtt[2] == "trailer",
+            spot .. " : attelés par le serveur, sellette sur pivot")
+        check(T._md.KV_site and R._md.KV_site and logged(solo, "hitched"), spot .. " : marqués KV_site ; « hitched » dans le journal")
+        local front = (T._x * h[1] + T._y * h[2]) + 3.34
+        local line = unit.fx * h[1] + unit.fy * h[2]
+        check(front <= line + 1e-9 and front > line - 1, spot .. " : l'avant du tracteur au plus sur la ligne du pare-chocs")
+        footprintInLane(spot, solo, unit, { T, R })
+        convoyState(spot, T, R)
+        -- pas d'accessoire statique, pas de seconde moitié B
+        local bPieces = 0
+        for _, o in ipairs((pieces(solo, "KV_saucer"))) do if o._md.KV_saucer == "B" then bPieces = bPieces + 1 end end
+        check(#(pieces(solo, "KV_prop")) == 0 and bPieces == 0, spot .. " : ni camion statique (truckV1) ni moitié B au sol")
+    end
+    check(#VEHICLE_ERRORS == 0, "appels interdits : " .. table.concat(VEHICLE_ERRORS, ", "))
+    ok("convoi (solo, A en miroir et G) : remorque puis tracteur aux coins prévus, lacet exact, attelés par le serveur, " ..
+        "dans la voie réservée ; essence 10-25 %, batterie, pièces usées 55-80 %, portes ouvertes, pas d'alarme ; pas de truckV1")
+
+    -- 2. le jeu refuse l'attelage : dételés, alignés, attaches l'une sur l'autre (un clic dans le menu), journal
+    resetWorld()
+    HITCH_REFUSED = true
+    local sr = newProcess("solo", "attelage refusé")
+    forceSpot(sr, "G")
+    sr:boot()
+    local pr = planOf(sr)
+    loadPlan(sr, pr)
+    local okR, errR = pcall(function() sr:advance(12) end)
+    HITCH_REFUSED = false
+    if not okR then error(errR, 0) end
+    local tr, tl = convoyOf(sr)
+    check(#tr == 1 and #tl == 1 and tr[1]:getVehicleTowing() == nil and logged(sr, "not hitched"),
+        "attelage refusé : les deux véhicules posés, dételés, et le journal le dit")
+    local x1, y1, h1 = attachWorld(tr[1], "trailer")
+    local x2, y2, h2 = attachWorld(tl[1], "trailer")
+    check((x1 - x2) ^ 2 + (y1 - y2) ^ 2 + (h1 - h2) ^ 2 < 1e-9 and tr[1]._yaw == tl[1]._yaw and tr[1]:canAttachTrailer(tl[1], "trailer", "trailer"),
+        "attelage refusé : alignés, attaches l'une sur l'autre : le menu du jeu peut les atteler")
+    -- 3. la remorque ne peut pas être posée (place non valide) : l'accessoire statique à la place, rien en double
+    resetWorld()
+    INVALID_PLACE["Base.KV_ArmyLowboyTrailer"] = true
+    local si = newProcess("solo", "place non valide")
+    forceSpot(si, "G")
+    si:boot()
+    local pi2 = planOf(si)
+    loadPlan(si, pi2)
+    local okI, errI = pcall(function() si:advance(12) end)
+    INVALID_PLACE["Base.KV_ArmyLowboyTrailer"] = nil
+    if not okI then error(errI, 0) end
+    local tr3, tl3 = convoyOf(si)
+    local n85 = 0
+    for _ in pairs(si.env.KnoxVisitor.PropsData.truckV1.pieces) do n85 = n85 + 1 end
+    check(#tr3 == 0 and #tl3 == 0 and #(pieces(si, "KV_prop")) == n85 and logged(si, "static truck instead"),
+        "remorque impossible à poser : le camion statique et sa moitié B à la place (" .. #(pieces(si, "KV_prop")) .. "/" .. n85 .. ")")
+    -- 4. un monde commencé en 0.1.0 (site commencé, sans d.convoy) : il garde son camion statique, même avec les scripts
+    resetWorld()
+    local sl = newProcess("solo", "monde 0.1.0")
+    forceSpot(sl, "G")
+    sl.moddata.KnoxVisitor_Site.started = true
+    sl.moddata.KnoxVisitor_Site.size, sl.moddata.KnoxVisitor_Site.zombies, sl.moddata.KnoxVisitor_Site.postZombies = "L", 120, 60
+    sl:boot()
+    local pl = planOf(sl)
+    loadPlan(sl, pl)
+    sl:advance(12)
+    local trL, tlL = convoyOf(sl)
+    check(pl.truck == "props" and #trL == 0 and #tlL == 0 and #(pieces(sl, "KV_prop")) == n85,
+        "monde commencé en 0.1.0 : le camion statique, pas de véhicules")
+    ok("replis : attelage refusé (dételés, alignés, attaches l'une sur l'autre, journal) ; remorque impossible à poser " ..
+        "(le camion statique) ; monde commencé en 0.1.0 (garde son camion statique) ; scripts absents (voir « soucoupe »)")
+
+    -- 5. serveur + 2 joueurs : le serveur pose et attelle ; les joueurs le voient attelé ; un 3e joueur arrive après
+    resetWorld()
+    local server = newProcess("server", "serveur convoi")
+    SERVER = server
+    forceSpot(server, "G")
+    server:boot()
+    local sp = planOf(server)
+    local a = newProcess("client", "joueur A"); a.user = "alice"
+    local b = newProcess("client", "joueur B"); b.user = "bob"
+    CLIENTS = { a, b }
+    a:boot(); b:boot()
+    loadPlan(server, sp); loadPlan(a, sp); loadPlan(b, sp)
+    server:advance(12)
+    flush()
+    local trS, tlS = convoyOf(server)
+    check(#trS == 1 and #tlS == 1 and trS[1]:getVehicleTowing() == tlS[1] and server.towed[trS[1]._id] == tlS[1]._id,
+        "serveur : convoi posé et attelé (table des attelages du serveur)")
+    for _, cl in ipairs({ a, b }) do
+        local seen, why = clientSeesHitched(cl)
+        check(seen, cl.name .. " : voit le convoi attelé (" .. why .. ")")
+        check(#(convoyOf(cl)) == 1 and #(pieces(cl, "KV_prop")) == 0, cl.name .. " : pas de camion statique")
+    end
+    local late = newProcess("client", "joueur C, plus tard"); late.user = "carol"
+    late:boot()
+    loadPlan(late, sp)
+    connectLate(server, late)
+    flush()
+    local seenC, whyC = clientSeesHitched(late)
+    check(seenC, "joueur arrivé plus tard : voit le convoi attelé (" .. whyC .. ")")
+    check(#VEHICLE_ERRORS == 0, "appels interdits : " .. table.concat(VEHICLE_ERRORS, ", "))
+    noErrorLogged(server, "serveur convoi")
+    ok("multijoueur : le serveur seul pose et attelle ; les deux joueurs reçoivent les véhicules et l'attelage ; un joueur " ..
+        "qui arrive plus tard reçoit la table des attelages à sa connexion et voit le convoi attelé")
+
+    -- 6. menu de debug « Convoy » : solo -debug, administrateur sur un serveur, joueur ordinaire refusé
+    resetWorld()
+    local sd = newProcess("solo", "debug convoi")
+    sd:boot()
+    sd.debug = true
+    loadArea(sd, 100, 100, 25)
+    local pd = newPlayer(sd, "solo", 100, 100, 0, 0)
+    sd.players = { pd }
+    -- en solo, la commande va quand même au « serveur » du même jeu (SinglePlayerClient.sendClientCommand ->
+    -- SinglePlayerServer.receiveClientCommand -> OnClientCommand, au passage suivant : comme dev/test_saucer.lua)
+    local queued = {}
+    sd.env.sendClientCommand = function(player, module, cmd, args)
+        table.insert(queued, { player, module, cmd, netcopy(args) })
+    end
+    local menu = newMenu()
+    sd:fire("OnFillWorldObjectContextMenu", 0, menu, { { getSquare = function() return sqAt(sd, 100, 100) end } }, false)
+    local conv
+    for _, o in ipairs(menu._options[1].subMenu._options) do if o.name == "Convoy" then conv = o end end
+    check(conv and #conv.subMenu._options == 4, "[KV debug] > Convoy : 4 sens de marche")
+    local south
+    for _, o in ipairs(conv.subMenu._options) do if o.name:find("south") then south = o end end
+    south.onSelect(south.target, table.unpack(south.params))
+    for _, q in ipairs(queued) do sd:fire("OnClientCommand", q[2], q[3], q[1], q[4]) end
+    sd:advance(1)
+    local trD, tlD = convoyOf(sd)
+    check(#trD == 1 and #tlD == 1 and trD[1]:getVehicleTowing() == tlD[1] and trD[1]._x == 100 and trD[1]._y == 96
+        and tlD[1]._y == 91, "debug (solo) : convoi attelé, l'avant du tracteur à la case visée, vers le sud")
+    check(#pd._said == 1 and pd._said[1]:find("hitched", 1, true), "debug (solo) : le personnage dit le résultat")
+    resetWorld()
+    local srv = newProcess("server", "serveur debug convoi")
+    SERVER = srv
+    srv:boot()
+    srv.debug = true
+    local adm = newProcess("client", "admin"); adm.user = "root"
+    local bobC = newProcess("client", "bob"); bobC.user = "bob"; bobC.debug = true
+    CLIENTS = { adm, bobC }
+    adm:boot(); bobC:boot()
+    loadArea(srv, 100, 100, 25); loadArea(adm, 100, 100, 25); loadArea(bobC, 100, 100, 25)
+    local root = newPlayer(srv, "root", 100, 100, 7)
+    root._caps = { UseBrushToolManager = true }
+    local sBob = newPlayer(srv, "bob", 102, 100, 8)
+    srv.players = { root, sBob }
+    adm.players = { newPlayer(adm, "root", 100, 100, 7) }
+    bobC.players = { newPlayer(bobC, "bob", 102, 100, 8) }
+    bobC.env.sendClientCommand(bobC.players[1], "KnoxVisitor", "convoyDebug", { x = 102, y = 100, heading = "S" })
+    flush()
+    check(#(convoyOf(srv)) == 0 and logged(srv, "debug command refused for bob"), "serveur -debug : un joueur sans droit ne pose pas de convoi")
+    adm.env.sendClientCommand(adm.players[1], "KnoxVisitor", "convoyDebug", { x = 100, y = 100, heading = "E" })
+    flush()
+    local trA, tlA = convoyOf(srv)
+    check(#trA == 1 and #tlA == 1 and trA[1]:getVehicleTowing() == tlA[1] and trA[1]._x == 96 and tlA[1]._x == 91 and trA[1]._yaw == 90,
+        "debug (administrateur) : convoi attelé vers l'est, posé par le serveur")
+    local seenA = clientSeesHitched(adm)
+    check(seenA and #adm.players[1]._said == 1, "debug (administrateur) : son jeu voit le convoi attelé et dit la réponse")
+    check(#VEHICLE_ERRORS == 0, "appels interdits : " .. table.concat(VEHICLE_ERRORS, ", "))
+    ok("menu [KV debug] > Convoy : convoi attelé près du joueur (solo -debug, administrateur), refusé à un joueur ordinaire " ..
+        "même sur un serveur -debug")
+end)
+
 scenario("piste libre (revue M-6) : 3 cases pour les véhicules, 9 endroits, en miroir ou non, taille L", function()
     resetWorld()
     local solo = newProcess("solo", "piste"):boot()
@@ -2965,13 +3479,31 @@ scenario("piste libre (revue M-6) : 3 cases pour les véhicules, 9 endroits, en 
                     tag .. " : grillage, portail et objets au complet (" .. objs .. "/" .. ref.objs .. ", grillage " .. fence .. ", portail " .. gate .. ")")
                 if convoy == "props" then
                     check(plan.truck == "props" and plan.convoy and plan.convoy.squares > 60, tag .. " : camion posé")
+                elseif convoy == "vehicles" then
+                    -- 0.2.0 : les deux véhicules (boîtes des scripts, lacet exact) dans la voie réservée, jamais sur la piste
+                    local unit = convoyUnit(plan)
+                    local S = srvOf(solo)
+                    local L = S.convoyLayout(unit.fx, unit.fy, unit.heading)
+                    local yaw = S.HEADINGS[unit.heading][4]
+                    local fake = { { _script = "Base.KV_ArmyTractor", _x = L.tractor[1], _y = L.tractor[2], _yaw = yaw },
+                                   { _script = "Base.KV_ArmyLowboyTrailer", _x = L.trailer[1], _y = L.trailer[2], _yaw = yaw } }
+                    footprintInLane(tag, solo, unit, fake)
+                    for _, v in ipairs(fake) do
+                        local c = vehicleCorners(v)
+                        for k in pairs(band) do
+                            local bx, by = k:match("^(-?%d+),(-?%d+)$")
+                            bx, by = tonumber(bx), tonumber(by)
+                            check(not insidePoly(c, bx + 0.5, by + 0.5), tag .. " : " .. v._script .. " sur la piste en " .. k)
+                        end
+                    end
                 end
                 combos = combos + 1
             end
         end
     end
     ok("piste libre : 3 cases sans rien dessus de la route à l'entrée, " .. combos .. " plans L (9 endroits, miroir ou non, " ..
-        "camion en accessoire, en véhicules ou moitié B au sol) ; grillage, portail et objets au complet")
+        "camion en accessoire, en véhicules ou moitié B au sol) ; grillage, portail et objets au complet ; le convoi en " ..
+        "véhicules tient dans sa voie, hors de la piste")
 end)
 
 scenario("fichiers : options, traductions FR/EN, chaînes ASCII, syntaxe Kahlua, objets", function()
@@ -3136,10 +3668,38 @@ scenario("fichiers : options, traductions FR/EN, chaînes ASCII, syntaxe Kahlua,
     local nv = 0
     for full, body in pairs(MOD_VEHICLES) do
         nv = nv + 1
-        local t, k = body:find("template!%s*=%s*[%w_]+"), body:find("neverSpawnKey%s*=%s*true")
-        check(full:find("^Base%.KV_") and t and k and k > t, "véhicule " .. full .. " : neverSpawnKey = true après template!")
+        if VEHICLE_GEOM[full] then
+            check(full:find("^Base%.KV_") and VEHICLE_GEOM[full].neverSpawnKey, "véhicule du convoi " .. full .. " : sans clé (neverSpawnKey)")
+        else
+            local t, k = body:find("template!%s*=%s*[%w_]+"), body:find("neverSpawnKey%s*=%s*true")
+            check(full:find("^Base%.KV_") and t and k and k > t, "véhicule " .. full .. " : neverSpawnKey = true après template!")
+        end
     end
-    check(nv == 2 and MOD_VEHICLES["Base.KV_PickUpTruckCamo"] and MOD_VEHICLES["Base.KV_PickUpVanCamo"], "deux camions camouflés sans clé")
+    check(nv == 4 and MOD_VEHICLES["Base.KV_PickUpTruckCamo"] and MOD_VEHICLES["Base.KV_PickUpVanCamo"]
+        and VEHICLE_GEOM["Base.KV_ArmyTractor"] and VEHICLE_GEOM["Base.KV_ArmyLowboyTrailer"], "deux camions camouflés et le convoi, sans clé")
+    -- 0.2.0, le convoi (KV_Convoy.txt) : la remorque a « Trailer » dans son nom, le tracteur non ; les modèles, textures
+    -- et briques de pièces cités existent (mod ou jeu) ; une attache « trailer » de chaque côté, à 5 cases d'écart
+    check(not ("Base.KV_ArmyTractor"):find("Trailer") and ("Base.KV_ArmyLowboyTrailer"):find("Trailer"), "« Trailer » dans le nom de la remorque seulement")
+    local conv = readFile(MEDIA .. "/scripts/KnoxVisitor/KV_Convoy.txt"):gsub("/%*.-%*/", "")
+    for mesh in conv:gmatch("mesh%s*=%s*vehicles/([%w_]+)") do
+        check(readFile(MEDIA .. "/models_X/vehicles/" .. mesh .. ".x"), "modèle du convoi absent : " .. mesh)
+    end
+    for tex in conv:gmatch("Vehicles/([%w_]+)") do
+        local mine = readFile(MEDIA .. "/textures/Vehicles/" .. tex .. ".png")
+        local game = readFile(GAME .. "/textures/Vehicles/" .. tex .. ".png")
+        check(mine or game or GAME_ITEMS == nil, "texture du convoi absente : " .. tex)   -- Veh_* : celles du jeu
+    end
+    local templates = {}
+    do
+        local pt = io.popen('find "' .. GAME .. '/scripts" -type f -name "template_*.txt" 2>/dev/null')
+        for path in pt:lines() do for tn in (readFile(path) or ""):gmatch("template%s+vehicle%s+([%w_]+)") do templates[tn] = true end end
+        pt:close()
+    end
+    for tn in conv:gmatch("\n%s*template%s*=%s*([%w_]+)") do
+        check(next(templates) == nil or templates[tn], "brique de pièces inconnue du jeu : " .. tn)
+    end
+    local gT, gL = VEHICLE_GEOM["Base.KV_ArmyTractor"].att.trailer, VEHICLE_GEOM["Base.KV_ArmyLowboyTrailer"].att.trailer
+    check(gT and gL and gL.offset[3] - gT.offset[3] == 5 and gT.offset[2] == gL.offset[2], "sellette et pivot : même hauteur, 5 cases d'écart")
     for _, sz in ipairs({ "S", "M", "L" }) do
         for _, o in ipairs(q.env.KnoxVisitor.Site.LAYOUTS[sz].objects) do
             if o.script then
@@ -3290,7 +3850,7 @@ local MUTATIONS = {
     { "soldats du poste sans casque ni gilet", "shared/KnoxVisitor/KV_SitePlan.lua", "ArmyCamoGreen = \"KV_ArmyCombat\", ArmyServiceUniform", "ArmyCamoGreen = \"ArmyCamoGreen\", ArmyServiceUniform" },
     { "moitié B au cratère malgré le poste", "shared/KnoxVisitor/KV_SitePlan.lua", "(post and P.CRATER_WITH_POST)", "(false and P.CRATER_WITH_POST)" },
     { "convoi : véhicules du mod ignorés", "server/KnoxVisitor/KV_SiteServer.lua", "    if ok and v then return \"vehicles\" end\n", "" },
-    { "convoi : accessoire ignoré", "server/KnoxVisitor/KV_SiteServer.lua", "        return \"props\"\n", "        return \"none\"\n" },
+    { "convoi : accessoire ignoré", "server/KnoxVisitor/KV_SiteServer.lua", "    if S.propsReady() then return \"props\" end\n", "" },
     { "convoi reposé après un arrêt brutal", "server/KnoxVisitor/KV_SiteServer.lua", "        if hasMarked(squares, \"KV_site\") then\n            log(\"convoy already there\")\n            return false\n        end\n        for _, sq in ipairs(squares) do\n            if sq:getVehicleContainer() then\n                log(\"convoy: a vehicle is already there\")\n                return false\n            end\n        end\n", "" },
     { "un Coeur par compte", "server/KnoxVisitor/KV_SiteServer.lua", "local key = relic.perWorld and \"world\" or accountKey(player)", "local key = accountKey(player)" },
     { "Coeur pas préparé", "server/KnoxVisitor/KV_SiteServer.lua", "if core and type(core.prepareNew) == \"function\" then core.prepareNew(item) end", "" },
@@ -3348,6 +3908,34 @@ local MUTATIONS = {
     { "caisse K-7 jamais réessayée (revue M-7)", "server/KnoxVisitor/KV_SiteServer.lua", "                d.units[unit.id] = nil                   -- pas posée", "                -- pas posée" },
     { "caisse K-7 réessayée à chaque minute", "server/KnoxVisitor/KV_SiteServer.lua", "S.k7Wait = S.K7_RETRY_MINUTES - 1", "S.k7Wait = 0" },
     { "case de la K-7 bloquée à la construction jamais revue", "server/KnoxVisitor/KV_SiteServer.lua", "    if md.KV_sq == 2 then\n        if sq:getFloor()", "    if md.KV_sq == 2 then\n        if true or sq:getFloor()" },
+    -- 0.2.0 : le convoi qui roule (S.placeConvoy, KV_SitePlan, menu de debug « Convoy »)
+    { "convoi : lacet au hasard gardé (pas de setAngles)", "server/KnoxVisitor/KV_SiteServer.lua", "    v:setAngles(0, h[4], 0)", "    -- v:setAngles(0, h[4], 0)" },
+    { "convoi : pas attelé", "server/KnoxVisitor/KV_SiteServer.lua", "    local ok, err = pcall(function() tractor:addPointConstraint(nil, trailer, a, a) end)", "    local ok, err = true, nil" },
+    { "convoi : attelé à l'envers (la remorque tire)", "server/KnoxVisitor/KV_SiteServer.lua", "tractor:addPointConstraint(nil, trailer, a, a)", "trailer:addPointConstraint(nil, tractor, a, a)" },
+    { "convoi : attelé par un joueur", "server/KnoxVisitor/KV_SiteServer.lua", "tractor:addPointConstraint(nil, trailer, a, a)", "tractor:addPointConstraint(tractor, trailer, a, a)" },
+    { "convoi : attelé malgré le refus du jeu", "server/KnoxVisitor/KV_SiteServer.lua", "    if not okCan or not can then\n", "    if false then\n" },
+    { "convoi : 6 cases entre les origines", "server/KnoxVisitor/KV_SiteServer.lua", "    gap = 5,", "    gap = 6," },
+    { "convoi : réservoir plein", "server/KnoxVisitor/KV_SiteServer.lua", "    fuel = { 10, 25 },", "    fuel = { 100, 100 }," },
+    { "convoi : batterie pas réglée", "server/KnoxVisitor/KV_SiteServer.lua", "            battery:getInventoryItem():setUsedDelta(between(C.battery) / 100)\n", "" },
+    { "convoi : portes verrouillées", "server/KnoxVisitor/KV_SiteServer.lua", "                door:setLocked(false)", "                door:setLocked(true)" },
+    { "convoi : portes laissées comme à la création", "server/KnoxVisitor/KV_SiteServer.lua", "                door:setLocked(false)\n", "" },
+    { "convoi : alarme laissée", "server/KnoxVisitor/KV_SiteServer.lua", "        v:setAlarmed(false)\n", "" },
+    { "convoi : pièces neuves", "server/KnoxVisitor/KV_SiteServer.lua", "            part:setCondition(between(C.condition))\n", "" },
+    { "convoi : état des pièces pas envoyé", "server/KnoxVisitor/KV_SiteServer.lua", "            v:transmitPartCondition(part)\n", "" },
+    { "convoi : camion statique en plus des véhicules", "server/KnoxVisitor/KV_SiteServer.lua", "        if res == \"failed\" and S.propsReady()", "        if res ~= \"none\" and S.propsReady()" },
+    { "convoi : pas de repli si la remorque ne peut pas être posée", "server/KnoxVisitor/KV_SiteServer.lua", "        if res == \"failed\" and S.propsReady()", "        if false and S.propsReady()" },
+    { "convoi : place non valide pas vue", "server/KnoxVisitor/KV_SiteServer.lua", "    if v:getSquare() == nil then\n", "    if false then\n" },
+    { "convoi : monde de la 0.1.0 passé aux véhicules", "server/KnoxVisitor/KV_SiteServer.lua", "    local frozen = d.convoy or \"props\"", "    local frozen = d.convoy or \"vehicles\"" },
+    { "convoi : mode pas figé au début du site", "server/KnoxVisitor/KV_SiteServer.lua", "    d.convoy = S.convoyMode()            -- 0.2.0", "    -- d.convoy = S.convoyMode()            -- 0.2.0" },
+    { "convoi : angle du sud faux", "server/KnoxVisitor/KV_SiteServer.lua", "S = { 0, 1, \"S\", 0 }", "S = { 0, 1, \"S\", 180 }" },
+    { "convoi : avant du tracteur au-delà du pare-chocs", "server/KnoxVisitor/KV_SiteServer.lua", "    local back = math.ceil(S.CONVOY.front)", "    local back = math.floor(S.CONVOY.front)" },
+    { "convoi : ModData KV_site oublié", "server/KnoxVisitor/KV_SiteServer.lua", "    v:getModData().KV_site = true          -- même tick", "    -- v:getModData().KV_site = true          -- même tick" },
+    { "convoi : voie décentrée (plan)", "shared/KnoxVisitor/KV_SitePlan.lua", "pu, pv = t.u - 1 + t.width / 2,", "pu, pv = t.u + t.width / 2," },
+    { "convoi : sens de marche du plan, pas du monde", "shared/KnoxVisitor/KV_SitePlan.lua", "heading = heading, pfx = fx", "heading = t.heading, pfx = fx" },
+    { "convoi : debug sans contrôle des droits", "server/KnoxVisitor/KV_SiteServer.lua", "    if player == nil or not debugAllowed(player) then", "    if player == nil then" },
+    { "convoi : commande de debug pas reçue", "server/KnoxVisitor/KV_SiteServer.lua", "    if command == S.DEBUG_CONVOY then\n        S.onConvoyDebug(player, args)\n    elseif", "    if false then\n        S.onConvoyDebug(player, args)\n    elseif" },
+    { "convoi : le menu de debug n'envoie rien", "client/KnoxVisitor/KV_ConvoyClient.lua", "    sendClientCommand(player, Client.MODULE, Client.COMMAND, args)\n", "" },
+    { "convoi : réponse du debug jamais dite (multijoueur)", "client/KnoxVisitor/KV_ConvoyClient.lua", "player:Say(args.text)", "print(args.text)" },
 }
 
 print("== mutations : chaque version cassée doit faire échouer le banc")
