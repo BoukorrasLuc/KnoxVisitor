@@ -1,9 +1,9 @@
 -- Knox Visitor : le site du crash (« Zone Juliette »), partie commune au serveur et aux joueurs. Repris de Retro
 -- Ray Gun 0.3.0 (RRG_Site.lua, « Secteur 7 »).
 --
--- Dans la nuit du 7 au 8 juillet 1993, une soucoupe est abattue au-dessus des bois du comté de Knox ; l'armée boucle
--- la Zone Juliette, monte des tentes et commence à emporter l'épave, puis l'épidémie emporte le cordon. Il reste un
--- seul site par monde, tiré par le serveur parmi les endroits ci-dessous (lua/server/KnoxVisitor/KV_SiteServer.lua).
+-- Le 4 juillet 1993, jour où l'épidémie commence, une soucoupe tombe dans les bois du comté de Knox, juste à côté d'un
+-- poste de l'armée déjà là (pourquoi : mystère), et se casse en deux ; l'armée commence à emporter une moitié, puis
+-- l'épidémie emporte le cordon. Il reste un seul site par monde, choisi par le serveur parmi les endroits ci-dessous (lua/server/KnoxVisitor/KV_SiteServer.lua).
 --
 -- Ce fichier contient :
 --   - la liste des endroits (vérifiés dans les fichiers de carte du jeu 42.22.2, voir plus bas) ;
