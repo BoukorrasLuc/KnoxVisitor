@@ -1,0 +1,123 @@
+/*
+    Knox Visitor : la Lame du Visiteur (KnoxVisitor.VisitorBlade) et ses deux modèles 3D.
+
+    L'original extraterrestre du Ray Saber, calqué sur le katana du jeu (lame longue, à deux mains), comme lui.
+    Les valeurs ci-dessous sont celles de la lame ÉTEINTE : une poignée de nacre qui frappe à peine. Allumée, le Lua
+    (lua/shared/KnoxVisitor/KV_Blade.lua) change le modèle 3D, les dégâts et les sons.
+    ActivatedItem + LightStrength : tenue allumée, elle éclaire autour du joueur. La couleur de la lumière d'un objet
+    tenu en main est fixée par le jeu (blanc chaud, TorchInfo) : seule la lame du modèle est vert d'eau.
+    Pas de cellule, pas de recette, pas de réparation, pas de butin : une seule source, la caisse K-7 du crash.
+    Ne s'use pas : ConditionLowerChanceOneIn énorme, et le serveur remet l'état au maximum (KV_BladeServer.lua).
+    Pas de clé Sharpness (le katana en a une) : la lame ne s'émousse pas.
+
+    Modèles : variante V1 « Goutte » choisie par le joueur, faite par docs/outils/lame/make_alien_saber.py 1 et
+    renommée par docs/outils/lame/assets_lame.py (géométrie identique) :
+      media/models_X/KnoxVisitor/KV_Blade.x       poignée seule (éteinte)
+      media/models_X/KnoxVisitor/KV_BladeLit.x    poignée + lame (allumée)
+      media/textures/KnoxVisitor/KV_Blade.png     texture commune 128 x 128 (8 colonnes, une par matière)
+    Même repère que le katana du jeu (Katana.x) et que le Ray Saber : même point d'attache dans la main
+    (Bip01_Prop2). world = milieu de l'objet posé au sol (poignée V1 de y = -0,104 à 0,162 ; pointe à 0,64).
+*/
+module KnoxVisitor
+{
+    imports { Base }
+
+    item VisitorBlade
+    {
+        DisplayCategory = Weapon,
+        ItemType = base:weapon,
+        Weight = 1.0,
+        Icon = KV_VisitorBlade,
+        Tooltip = Tooltip_KV_VisitorBlade,
+        AttachmentType = Knife,
+
+        /* maniement : celui du katana (comme le Ray Saber) */
+        Categories = base:longblade,
+        SubCategory = Swinging,
+        TwoHandWeapon = true,
+        SwingAnim = Bat,
+        RunAnim = Run_Weapon2,
+        BaseSpeed = 1.1,
+        HitAngleMod = -30.0,
+        MaxRange = 1.45,
+        MinRange = 0.61,
+        MinAngle = 0.8,
+        MaxHitcount = 3,
+        MinimumSwingtime = 3.0,
+        Swingtime = 3.0,
+        SwingAmountBeforeImpact = 0.02,
+        WeaponLength = 0.45,
+        KnockBackOnNoDeath = true,
+        PushBackMod = 0.4,
+        DamageCategory = Slash,
+        DamageMakeHole = true,
+        CritDmgMultiplier = 4.0,
+
+        /* ne s'use pas */
+        ConditionMax = 10,
+        ConditionLowerChanceOneIn = 1000000,
+
+        /* état ÉTEINT (le Lua passe aux valeurs « allumée » quand on l'allume) */
+        WeaponSprite = KnoxVisitor.KV_Blade,
+        MinDamage = 0.2,
+        MaxDamage = 0.4,
+        CriticalChance = 5.0,
+        DoorDamage = 1,
+        TreeDamage = 0,
+        SwingSound = LeadPipeSwing,
+        HitSound = LeadPipeHit,
+        HitFloorSound = LeadPipeHit,
+        DoorHitSound = LeadPipeHit,
+        ImpactSound = LeadPipeHit,
+        DropSound = LeadPipeDrop,
+        EquipSound = LeadPipeEquip,
+        UnequipSound = LeadPipeUnEquip,
+        BreakSound = LeadPipeBreak,
+
+        /* allumage : lumière autour du joueur, sons d'allumage et d'extinction */
+        ActivatedItem = true,
+        LightStrength = 0.8,
+        LightDistance = 5,
+        TorchCone = false,
+        SoundMap = Activate KV_BladeIgnite,
+        SoundMap = Deactivate KV_BladeRetract,
+
+        Tags = base:ignorezombiedensity,
+    }
+
+    model KV_Blade
+    {
+        mesh = KnoxVisitor/KV_Blade,
+        texture = KnoxVisitor/KV_Blade,
+
+        attachment world
+        {
+            offset = 0.0 0.029 0.003,
+            rotate = -180.0 0.0 177.566,
+        }
+
+        attachment Bip01_Prop2
+        {
+            offset = -0.013 0.0001 0.0025,
+            rotate = -23.8537 -86.6222 -22.0887,
+        }
+    }
+
+    model KV_BladeLit
+    {
+        mesh = KnoxVisitor/KV_BladeLit,
+        texture = KnoxVisitor/KV_Blade,
+
+        attachment world
+        {
+            offset = 0.0 0.268 0.003,
+            rotate = -180.0 0.0 177.566,
+        }
+
+        attachment Bip01_Prop2
+        {
+            offset = -0.013 0.0001 0.0025,
+            rotate = -23.8537 -86.6222 -22.0887,
+        }
+    }
+}

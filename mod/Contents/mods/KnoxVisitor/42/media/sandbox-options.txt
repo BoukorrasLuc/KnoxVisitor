@@ -1,0 +1,83 @@
+VERSION = 1,
+/* Knox Visitor : options de partie (page « Knox Visitor » dans les réglages de la sauvegarde).
+   Lues en Lua par KnoxVisitor.sandbox("Nom", défaut) (lua/shared/KnoxVisitor/KV_Core.lua). */
+
+/* Le site du crash (lua/server/KnoxVisitor/KV_SiteServer.lua). Désactivé avant la construction : pas de site, ni
+   Rayon ni Lame du Visiteur (le rapport de la Zone Juliette ne mène nulle part). Un site déjà commencé reste en place
+   et marche comme avant (caisse K-7, marque sur la carte). */
+option KnoxVisitor.SiteEnabled {
+    page = KnoxVisitor, translation = KnoxVisitor_SiteEnabled,
+    type = boolean, default = true,
+}
+/* Taille du site : 1 = S « le cordon » (27 x 27 cases), 2 = M « le camp de crise » (37 x 37), 3 = L « le camp de
+   campagne » (51 x 51, par défaut). Lue tant que rien n'est construit ; un site commencé garde sa taille. */
+option KnoxVisitor.SiteSize {
+    page = KnoxVisitor, translation = KnoxVisitor_SiteSize, valueTranslation = KnoxVisitor_SiteSize,
+    type = enum, numValues = 3, default = 3,
+}
+/* Nombre de zombies du site (surtout des soldats en casque et gilet pare-balles) : -1 = selon la taille (S 40, M 80,
+   L 120) ; sinon 0 à 300. Lu tant que rien n'est construit. */
+option KnoxVisitor.SiteZombies {
+    page = KnoxVisitor, translation = KnoxVisitor_SiteZombies,
+    type = integer, min = -1, max = 300, default = -1,
+}
+/* Zombies du poste d'écoute de l'armée, à côté du site L (presque tous des soldats en casque et gilet pare-balles,
+   quelques opérateurs radio et officiers) : 0 à 100, 60 par défaut. Lu tant que rien n'est construit. */
+option KnoxVisitor.PostZombies {
+    page = KnoxVisitor, translation = KnoxVisitor_PostZombies,
+    type = integer, min = 0, max = 100, default = 60,
+}
+/* Minutes de jeu pour qu'une charge revienne dans le Rayon du Visiteur (6 charges au plus). */
+option KnoxVisitor.VisitorRayRechargeMinutes {
+    page = KnoxVisitor, translation = KnoxVisitor_VisitorRayRechargeMinutes,
+    type = integer, min = 5, max = 240, default = 20,
+}
+/* Chance (en %) qu'un zombie tué par le Rayon du Visiteur tombe avec l'effet de désintégration (même
+   crépitement, éclair plus long). Un tir qui porte tue toujours ; les zombies tués par le rayon deviennent squelettes. */
+option KnoxVisitor.RayDisintegrateChance {
+    page = KnoxVisitor, translation = KnoxVisitor_RayDisintegrateChance,
+    type = integer, min = 0, max = 100, default = 10,
+}
+/* Multiplie la fréquence des papiers de l'histoire dans le butin (programme télé de 1954, reçu du prêteur, note et
+   rapport de l'armée, journal du visiteur ; lua/server/KnoxVisitor/KV_LoreLoot.lua) (0 = jamais). Ne change pas la
+   caisse du site. */
+option KnoxVisitor.LoreLoot {
+    page = KnoxVisitor, translation = KnoxVisitor_LoreLoot,
+    type = double, min = 0.0, max = 5.0, default = 1.0,
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Lot « lame » : la Lame du Visiteur (lua/shared/KnoxVisitor/KV_Blade.lua, lue par KnoxVisitor.Blade.sandbox).
+   Une partie créée avant ces options prend les valeurs par défaut.
+   --------------------------------------------------------------------------------------------------------------- */
+
+/* Un coup porté avec la lame allumée (et chargée) tue le zombie touché, quelle que soit sa santé. Éteinte, la lame
+   reste faible. */
+option KnoxVisitor.BladeOneHitKill {
+    page = KnoxVisitor, translation = KnoxVisitor_BladeOneHitKill,
+    type = boolean, default = true,
+}
+/* Minutes de jeu lame allumée, de pleine à vide. 60 = 1 heure de jeu (3 min 45 s réelles avec la journée par
+   défaut d'1 h 30). */
+option KnoxVisitor.BladeLitMinutes {
+    page = KnoxVisitor, translation = KnoxVisitor_BladeLitMinutes,
+    type = integer, min = 5, max = 1440, default = 60,
+}
+/* Minutes de jeu lame éteinte pour passer de vide à pleine (même dans un sac). */
+option KnoxVisitor.BladeRechargeMinutes {
+    page = KnoxVisitor, translation = KnoxVisitor_BladeRechargeMinutes,
+    type = integer, min = 10, max = 2880, default = 120,
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Lot « coeur » : le Coeur du Visiteur (lua/shared/KnoxVisitor/KV_VisitorCore.lua, lue par KnoxVisitor.Core.sandbox).
+   Une partie créée avant cette option prend la valeur par défaut.
+   --------------------------------------------------------------------------------------------------------------- */
+
+/* Énergie sans fin : le serveur garde le Coeur du Visiteur plein et neuf, le rallume après une longue absence et
+   efface ses fumées. Désactivé : le coeur est un générateur discret (peu de bruit, pas d'usure) qui brûle de
+   l'essence et fume comme les autres. */
+option KnoxVisitor.CoreEnabled {
+    page = KnoxVisitor, translation = KnoxVisitor_CoreEnabled,
+    type = boolean, default = true,
+}

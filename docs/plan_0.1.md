@@ -27,7 +27,8 @@ le push.
   - Nouveau : son infobulle affiche les charges et le temps avant la prochaine charge (le joueur a cru à une panne).
 - **La Lame du Visiteur** (EN « Visitor's Blade »), version **V1 « Goutte »** :
   - modèle `scratchpad/crash_v2/sabre/sabre_v1.x` (éteinte) et `sabre_v1_lit.x` (allumée), texture `sabre_v1.png`,
-    icône `icone_v1.png`, constructeur `make_alien_saber.py 1` ;
+    icône `icone_v1.png`, constructeur `make_alien_saber.py 1` ; repeinte dans l'esprit du jeu le 2026-12-01
+    (texture `texture_style`, icône `icone_lame.py`, les deux par `docs/outils/lame/assets_lame.py --visuels`) ;
   - même logique que le pistolet : trouvée au crash, pas de cellule, des charges qui reviennent seules, pas
     d'usure, un coup allumé tue.
 - **Site taille L par défaut** (51×51), avec une option de partie S / M / L.
@@ -36,7 +37,7 @@ le push.
 - **Route de terre** de 3 cases entre la route la plus proche et l'entrée du site. Tracés : `scratchpad/crash_v2/site/routes.lua`.
 - **Sol brûlé sans damier** : `scratchpad/crash_v2/technique/T_technique.md` § 4.
 
-`scratchpad` = `/private/tmp/claude-501/-Users-user-Documents-Dev-Repo-Projet/8a486827-f003-4893-819b-1dbb9eebb3dd/scratchpad`.
+`scratchpad` = le dossier de travail temporaire de la session Claude (non conservé ; les rapports utiles sont résumés dans docs/ et le CHANGELOG).
 Le rapport technique `crash_v2/technique/T_technique.md` donne les preuves pour : la soucoupe en modèles de sprite,
 la route, les véhicules et le sol brûlé.
 

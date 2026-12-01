@@ -1,0 +1,771 @@
+-- Banc d'essai hors jeu de l'HISTOIRE de Knox Visitor (reprise de Retro Ray Gun 0.3.0) : objets à lire, textes
+-- FR/EN, affichage, marque du site sur la carte (KnoxVisitor.Site.revealOnMap), butin et option, objets de la caisse
+-- du site, chaînes ASCII dans le code, phrases de l'histoire encore à décider (LORE_SENTENCES).
+--
+-- Usage (Lua 5.3 ou plus récent) :
+--   lua dev/test_lore.lua mod/Contents/mods/KnoxVisitor/42/media [dossier media du jeu]
+--   lua dev/test_lore.lua mod/Contents/mods/KnoxVisitor/42/media --mutations
+--       chaque version cassée du mod (copie dans un dossier temporaire) doit faire échouer le banc
+--   Le dossier du jeu (par défaut celui de Steam sur Mac) sert à vérifier que les icônes, modèles 3D, textures et
+--   listes de butin cités existent vraiment dans le jeu ; sans lui, ces vérifications sont sautées.
+--
+-- Parties :
+--   1. scripts des objets (scripts/KnoxVisitor/KV_Lore.txt) : champs connus du jeu, valeurs ;
+--   2. traductions FR/EN : JSON valide, pas de clé en double, mêmes clés dans les deux langues, clés citées
+--      présentes, textes de 4 à 10 lignes, repère {texte}, conseils de chargement, option de partie ;
+--   3. avec les fichiers du jeu : icônes, modèles, textures, listes de butin vraiment tirées par une pièce ;
+--   4. dans un monde simulé (Kahlua : ni next ni math.random) : donnée printMedia, affichage FR/EN, marque du site
+--      (fonction présente, absente, en panne), objets sans OnCreate, butin et options (les deux options de butin
+--      du mod ne se gênent pas), caisse du site, côté joueur du multijoueur ;
+--   5. pas de caractère non ASCII dans les chaînes du code Lua.
+local MEDIA, GAME_ARG, RUN_MUTATIONS = "", nil, false
+for _, a in ipairs(arg) do
+    if a == "--mutations" then RUN_MUTATIONS = true
+    elseif MEDIA == "" then MEDIA = a
+    else GAME_ARG = a end
+end
+MEDIA = MEDIA:gsub("/+$", "")
+local GAME = GAME_ARG or ((os.getenv("HOME") or "") ..
+    "/Library/Application Support/Steam/steamapps/common/ProjectZomboid/Project Zomboid.app/Contents/Java/media")
+if MEDIA == "" then
+    io.stderr:write("usage : lua dev/test_lore.lua <dossier media du mod> [dossier media du jeu]\n"); os.exit(2)
+end
+local ROOT = MEDIA .. "/lua"
+
+-- Mutations : chaque mutation copie le dossier media dans un dossier temporaire, y casse un fichier, relance ce banc
+-- sur la copie (sans --mutations) et attend un échec.
+local LORE_MUTATIONS = {
+    { "OnCreate ne pose plus le texte", "lua/shared/KnoxVisitor/KV_Lore.lua", "    md.printMedia = Lore.mediaKeys(id)\n", "" },
+    { "le rapport ne marque plus la carte", "lua/client/KnoxVisitor/KV_LoreClient.lua", "            Lore.revealSite(self.character)\n", "" },
+    { "getText pas remis", "lua/client/KnoxVisitor/KV_LoreClient.lua", "        getText = realGetText\n", "" },
+    { "l'option du butin ignorée", "lua/server/KnoxVisitor/KV_LoreLoot.lua", "table.insert(list.items, e[1] * multiplier)", "table.insert(list.items, e[1])" },
+    { "le badge dans le butin", "lua/server/KnoxVisitor/KV_LoreLoot.lua", '    ["KnoxVisitor.VisitorJournal"] = {', '    ["KnoxVisitor.NameBadge"] = { { 1, "TestingLab" } },\n    ["KnoxVisitor.VisitorJournal"] = {' },
+    { "le journal hors de la caisse du site", "lua/shared/KnoxVisitor/KV_Lore.lua", '{ "KnoxVisitor.VisitorJournal", "KnoxVisitor.NameBadge" }', '{ "KnoxVisitor.NameBadge" }' },
+    { "revealOnMap en panne fait planter la lecture", "lua/shared/KnoxVisitor/KV_Lore.lua", "local ok, err = pcall(site.revealOnMap, player)", "local ok, err = true, site.revealOnMap(player)" },
+    { "texte du rapport : la phrase LORE retirée", "lua/shared/Translate/FR/Print_Text.json", "Ce rapport n'a pas à dire pourquoi.", "" },
+    { "le rapport explique pourquoi l'armée était là", "lua/shared/Translate/EN/Print_Text.json", "This report has no need to say why.", "The post was there because of the saucer." },
+    { "chaîne accentuée dans le code", "lua/shared/KnoxVisitor/KV_Lore.lua", 'print("[KnoxVisitor] lore: Site.revealOnMap error: "', 'print("[KnoxVisitor] histoire : erreur \195\169 "' },
+}
+if RUN_MUTATIONS then
+    local function readAll(p) local f = io.open(p, "rb"); if not f then return nil end local s = f:read("a"); f:close(); return s end
+    local tmp = io.popen("mktemp -d"):read("l")
+    local alive = 0
+    for i, m in ipairs(LORE_MUTATIONS) do
+        os.execute('rm -rf "' .. tmp .. '/media" && cp -R "' .. MEDIA .. '" "' .. tmp .. '/media"')
+        local path = tmp .. "/media/" .. m[2]
+        local src = readAll(path) or ""
+        local a, b = src:find(m[3], 1, true)
+        if not a then
+            print("  MUTATION " .. i .. " introuvable : " .. m[1]); alive = alive + 1
+        else
+            local f = io.open(path, "wb"); f:write(src:sub(1, a - 1) .. m[4] .. src:sub(b + 1)); f:close()
+            local okRun = os.execute('lua "' .. arg[0] .. '" "' .. tmp .. '/media" > /dev/null 2>&1')
+            if okRun then alive = alive + 1; print("  SURVIT " .. i .. " : " .. m[1])
+            else print("  tuée " .. i .. " : " .. m[1]) end
+        end
+    end
+    os.execute('rm -rf "' .. tmp .. '"')
+    if alive > 0 then print("mutations : " .. alive .. " survivante(s)"); os.exit(1) end
+    print("mutations : " .. #LORE_MUTATIONS .. " tuées sur " .. #LORE_MUTATIONS)
+    os.exit(0)
+end
+
+local failures, passed = 0, 0
+local function check(cond, msg)
+    if not cond then
+        failures = failures + 1
+        print("   ÉCHEC : " .. msg)
+    else
+        passed = passed + 1
+    end
+    return cond
+end
+local function say(fmt, ...) print("   | " .. string.format(fmt, ...)) end
+local function readFile(p)
+    local f = io.open(p, "rb")
+    if not f then return nil end
+    local s = f:read("a"); f:close()
+    return s
+end
+local function exists(p) local f = io.open(p, "rb"); if f then f:close(); return true end return false end
+
+-- Les objets de l'histoire et leurs imprimés (doivent correspondre à KV_Lore.lua et KV_Lore.txt).
+local ITEM_NAMES = { "TVListing1954", "PawnTicket", "ArmyMemo", "JulietReport", "VisitorJournal", "NameBadge" }
+local function mediaId(name) return "KV_" .. name end
+
+-- LORE: phrases de l'histoire encore à décider avec le joueur (30/11/2026). Pourquoi l'armée était déjà là quand la
+-- soucoupe est tombée reste un MYSTÈRE : les papiers ne l'expliquent jamais, ils laissent seulement voir que la soucoupe
+-- et l'épidémie sont arrivées le même soir (le 4 juillet 1993). Une phrase par papier, facile à changer : le banc
+-- vérifie qu'elle est là (FR et EN), et qu'aucun papier ne donne de raison (LORE_FORBIDDEN).
+local LORE_SENTENCES = {
+    -- LORE: le rapport dit que le poste était là avant, sans dire pourquoi.
+    { "Print_Text_KV_JulietReport_info", FR = "Le poste était déjà en place avant la chute. Ce rapport n'a pas à dire pourquoi.",
+      EN = "The post was already in place before the fall. This report has no need to say why." },
+    -- LORE: la note fait remarquer que la soucoupe et les premiers morts relevés sont du même soir.
+    { "Print_Text_KV_ArmyMemo_info", FR = "6. L'appareil est tombé le 4 au soir. Les premiers morts se sont relevés le même soir. N'en tirez aucune conclusion.",
+      EN = "6. The craft came down on the evening of the 4th. The first dead got up the same evening. Draw no conclusions." },
+    -- LORE: les visiteurs tombent « au milieu d'un camp de voisins en vert », sans savoir pourquoi ils sont là.
+    { "Print_Text_KV_VisitorJournal_info", FR = "au milieu d'un camp de voisins en vert", EN = "in the middle of a camp of neighbors in green" },
+}
+-- Mots qui donneraient une raison à la présence de l'armée (à ne jamais écrire dans les papiers).
+local LORE_FORBIDDEN = { FR = { "parce que", "à cause de", "pour surveiller", "pour garder", "pour attendre", "pour une autre affaire" },
+                         EN = { "because", "to watch", "to guard", "waiting for", "on another matter" } }
+
+-- ================================================================== 1. scripts des objets
+print("== 1. scripts des objets (KV_Lore.txt)")
+local function parseScript(src)
+    src = src:gsub("/%*.-%*/", "")
+    local module = src:match("module%s+([%w_]+)")
+    local items = {}
+    for name, body in src:gmatch("item%s+([%w_]+)%s*(%b{})") do
+        local fields = {}
+        for line in body:sub(2, -2):gmatch("[^\n]+") do
+            local k, v = line:match("^%s*([%w_]+)%s*=%s*(.-)%s*,%s*$")
+            if k then
+                check(fields[k] == nil, "champ " .. k .. " deux fois dans " .. name)
+                fields[k] = v
+            elseif line:match("%S") then
+                check(false, "ligne illisible dans l'objet " .. name .. " : " .. line)
+            end
+        end
+        items[name] = fields
+    end
+    return module, items
+end
+local scriptPath = MEDIA .. "/scripts/KnoxVisitor/KV_Lore.txt"
+local scriptSrc = readFile(scriptPath)
+assert(scriptSrc, "introuvable : " .. scriptPath)
+local MODULE, ITEMS = parseScript(scriptSrc)
+check(MODULE == "KnoxVisitor", "module KnoxVisitor attendu")
+-- Champs des objets de littérature acceptés par le jeu (Item.DoParam ; pz-scripts-data blocks/item.yaml).
+local KNOWN = { DisplayCategory = true, ItemType = true, Weight = true, Icon = true, ReadType = true, StaticModel = true,
+                WorldStaticModel = true, Tags = true, Tooltip = true, OnCreate = true }
+local ON_CREATE = {}                       -- nom complet -> fonction OnCreate (pour les objets créés par le banc)
+local nItems = 0
+for name, f in pairs(ITEMS) do
+    nItems = nItems + 1
+    for k in pairs(f) do check(KNOWN[k], name .. " : champ inconnu " .. k) end
+    for _, k in ipairs({ "DisplayCategory", "ItemType", "Weight", "Icon", "ReadType", "StaticModel", "WorldStaticModel",
+                         "Tooltip", "OnCreate" }) do
+        check(f[k] ~= nil, name .. " : champ " .. k .. " manquant")
+    end
+    check(f.ItemType == "base:literature", name .. " : ItemType = base:literature attendu")
+    check(tonumber(f.Weight) and tonumber(f.Weight) > 0 and tonumber(f.Weight) <= 0.5, name .. " : poids d'un papier")
+    check(f.ReadType == "newspaper" or f.ReadType == "book" or f.ReadType == "photo", name .. " : ReadType")
+    check(f.OnCreate == "KnoxVisitor.Lore.onCreate", name .. " : OnCreate = KnoxVisitor.Lore.onCreate attendu")
+    check(f.Tooltip == "Tooltip_KV_" .. name, name .. " : Tooltip = Tooltip_KV_" .. name)
+    check(f.DisplayCategory == "Literature" or f.DisplayCategory == "Memento", name .. " : DisplayCategory")
+    -- le jeu joue le son d'un livre si le type contient « Book » (ISReadABook:isBook) : ce sont des papiers
+    check(not name:find("Book", 1, true), name .. " : « Book » dans le nom changerait le son de lecture")
+    if f.OnCreate then ON_CREATE[MODULE .. "." .. name] = f.OnCreate end
+end
+check(nItems == #ITEM_NAMES, #ITEM_NAMES .. " objets attendus, " .. nItems .. " trouvés")
+for _, n in ipairs(ITEM_NAMES) do check(ITEMS[n] ~= nil, "objet " .. n .. " absent du script") end
+local iconList = {}
+for _, n in ipairs(ITEM_NAMES) do table.insert(iconList, n .. "=" .. tostring(ITEMS[n] and ITEMS[n].Icon)) end
+say("%d objets, champs connus du jeu ; icônes : %s", nItems, table.concat(iconList, ", "))
+
+-- ================================================================== 2. traductions
+print("== 2. traductions FR / EN")
+-- Lecteur JSON strict d'un objet { "clé": "texte", ... } : refuse le JSON invalide et les clés en double.
+local function parseJSON(src, where)
+    local i, n = 1, #src
+    local function ws() while i <= n and src:sub(i, i):match("%s") do i = i + 1 end end
+    local function err(m) error(where .. " : JSON invalide (" .. m .. ") vers l'octet " .. i, 0) end
+    local function str()
+        if src:sub(i, i) ~= '"' then err("chaîne attendue") end
+        i = i + 1
+        local out = {}
+        while true do
+            local c = src:sub(i, i)
+            if c == "" then err("chaîne non fermée") end
+            if c == '"' then i = i + 1; break end
+            if c == "\\" then
+                local e = src:sub(i + 1, i + 1)
+                local map = { ['"'] = '"', ["\\"] = "\\", ["/"] = "/", b = "\b", f = "\f", n = "\n", r = "\r", t = "\t" }
+                if map[e] then table.insert(out, map[e]); i = i + 2
+                elseif e == "u" then
+                    local h = src:sub(i + 2, i + 5)
+                    if not h:match("^%x%x%x%x$") then err("\\u") end
+                    table.insert(out, utf8.char(tonumber(h, 16))); i = i + 6
+                else err("échappement \\" .. e) end
+            else
+                if c:byte() < 32 then err("caractère de contrôle") end
+                table.insert(out, c); i = i + 1
+            end
+        end
+        return table.concat(out)
+    end
+    local obj, dup = {}, {}
+    ws(); if src:sub(i, i) ~= "{" then err("{ attendu") end
+    i = i + 1; ws()
+    if src:sub(i, i) == "}" then i = i + 1
+    else
+        while true do
+            ws(); local k = str(); ws()
+            if src:sub(i, i) ~= ":" then err(": attendu") end
+            i = i + 1; ws()
+            local v = str()
+            if obj[k] ~= nil then table.insert(dup, k) end
+            obj[k] = v
+            ws()
+            local c = src:sub(i, i)
+            if c == "," then i = i + 1
+            elseif c == "}" then i = i + 1; break
+            else err(", ou } attendu") end
+        end
+    end
+    ws(); if i <= n then err("texte après }") end
+    return obj, dup
+end
+local TR = { FR = {}, EN = {} }               -- TR[langue][fichier] = table
+local FILES = { "ItemName.json", "Tooltip.json", "IG_UI.json", "Sandbox.json", "Print_Media.json", "Print_Text.json",
+                "UI.json" }
+for _, lang in ipairs({ "FR", "EN" }) do
+    for _, file in ipairs(FILES) do
+        local p = ROOT .. "/shared/Translate/" .. lang .. "/" .. file
+        local src = readFile(p)
+        if check(src ~= nil, "fichier manquant : " .. lang .. "/" .. file) then
+            local ok, obj, dup = pcall(parseJSON, src, lang .. "/" .. file)
+            if check(ok, tostring(obj)) then
+                check(#dup == 0, lang .. "/" .. file .. " : clé en double " .. table.concat(dup, ", "))
+                TR[lang][file] = obj
+            end
+        end
+    end
+end
+local nKeys = 0
+for _, file in ipairs(FILES) do
+    local fr, en = TR.FR[file] or {}, TR.EN[file] or {}
+    for k in pairs(fr) do nKeys = nKeys + 1; check(en[k] ~= nil, "EN/" .. file .. " : clé manquante " .. k) end
+    for k in pairs(en) do check(fr[k] ~= nil, "FR/" .. file .. " : clé manquante " .. k) end
+    for lang, t in pairs({ FR = fr, EN = en }) do
+        for k, v in pairs(t) do check(v:match("%S"), lang .. "/" .. file .. " : texte vide pour " .. k) end
+    end
+end
+local function need(file, key)
+    for _, lang in ipairs({ "FR", "EN" }) do
+        check(TR[lang][file] and TR[lang][file][key], lang .. "/" .. file .. " : clé " .. tostring(key) .. " manquante")
+    end
+end
+for name, f in pairs(ITEMS) do
+    need("ItemName.json", MODULE .. "." .. name)
+    need("Tooltip.json", f.Tooltip)
+end
+for _, name in ipairs(ITEM_NAMES) do
+    local id = mediaId(name)
+    need("Print_Media.json", "Print_Media_" .. id .. "_title")
+    need("Print_Media.json", "Print_Media_" .. id .. "_info")
+    need("Print_Text.json", "Print_Text_" .. id .. "_info")
+end
+need("ItemName.json", "KnoxVisitor.VisitorRay")
+need("Tooltip.json", "Tooltip_KV_VisitorRay")
+need("Sandbox.json", "Sandbox_KnoxVisitor_LoreLoot")
+need("Sandbox.json", "Sandbox_KnoxVisitor_LoreLoot_tooltip")
+-- l'histoire : 4 juillet 1993, le poste de l'armée déjà là, la soucoupe cassée en deux ; plus de « secteur 7 »
+for _, lang in ipairs({ "FR", "EN" }) do
+    for _, file in ipairs(FILES) do
+        for k, v in pairs(TR[lang][file] or {}) do
+            check(not v:lower():find("secteur 7", 1, true) and not v:lower():find("sector 7", 1, true),
+                  lang .. "/" .. file .. " " .. k .. " : « secteur 7 » est devenu « Zone Juliette »")
+        end
+    end
+    local pt = TR[lang]["Print_Text.json"] or {}
+    for _, ls in ipairs(LORE_SENTENCES) do
+        -- LORE: si le joueur change une de ces phrases, la changer ici et dans le JSON
+        check((pt[ls[1]] or ""):find(ls[lang], 1, true), lang .. " " .. ls[1] .. " : phrase de l'histoire absente : " .. ls[lang])
+    end
+    for _, name in ipairs({ "ArmyMemo", "JulietReport", "VisitorJournal" }) do
+        local text = (pt["Print_Text_KV_" .. name .. "_info"] or ""):lower()
+        for _, w in ipairs(LORE_FORBIDDEN[lang]) do
+            check(not text:find(w, 1, true), lang .. " " .. name .. " : « " .. w .. " » expliquerait pourquoi l'armée était là")
+        end
+    end
+    local memo, report = pt.Print_Text_KV_ArmyMemo_info or "", pt.Print_Text_KV_JulietReport_info or ""
+    check(memo:find(lang == "FR" and "6 juillet 1993" or "July 6, 1993", 1, true), lang .. " : la note est du 6 juillet 1993")
+    check(report:find(lang == "FR" and "5 juillet 1993" or "July 5, 1993", 1, true)
+          and report:find(lang == "FR" and "cassé en deux" or "broke in two", 1, true), lang .. " : le rapport (5 juillet) : soucoupe cassée en deux")
+end
+-- conseils de l'écran de chargement : le jeu prend les clés qui commencent par UI_quick_tip (et UI_quick_tip_joke)
+-- (GameLoadingState : loadQuickTipList, chaînes « UI_quick_tip » et « UI_quick_tip_joke » de la classe)
+for _, lang in ipairs({ "FR", "EN" }) do
+    local n = 0
+    for k, v in pairs(TR[lang]["UI.json"] or {}) do
+        if k:match("^UI_quick_tip") then
+            if k:match("^UI_quick_tip.*KV") then n = n + 1 end
+            check(not v:find("%", 1, true) and #v < 160, lang .. " " .. k .. " : conseil court, sans %")
+        else
+            -- intégration 0.1.0 : les options du joueur de la Lame du Visiteur (lot « lame », UI_KV_Blade*) sont aussi
+            -- dans UI.json ; toute autre clé est inattendue
+            check(k:match("^UI_KV_Blade"), lang .. "/UI.json : clé inattendue " .. k)
+        end
+    end
+    check(n >= 2 and n <= 3, lang .. " : 2 ou 3 conseils d'écran de chargement attendus, " .. n)
+end
+-- textes des imprimés : 4 à 10 lignes, pas de < > ^ (mise en page du jeu), pas de %, repère {texte} à sa place
+local LAYOUT_TEXTURES = {}
+for _, lang in ipairs({ "FR", "EN" }) do
+    for _, name in ipairs(ITEM_NAMES) do
+        local id = mediaId(name)
+        local text = (TR[lang]["Print_Text.json"] or {})["Print_Text_" .. id .. "_info"] or ""
+        local layout = (TR[lang]["Print_Media.json"] or {})["Print_Media_" .. id .. "_info"] or ""
+        local lines = 0
+        for line in (text .. "\\n"):gmatch("(.-)\\n") do if line:match("%S") then lines = lines + 1 end end
+        check(lines >= 4 and lines <= 10, string.format("%s %s : %d lignes (4 à 10 attendues)", lang, id, lines))
+        check(#text <= 900, string.format("%s %s : %d caractères (900 au plus : la feuille a une taille fixe)", lang, id, #text))
+        check(not text:find("[<>%^]"), lang .. " " .. id .. " : < > ^ interdits dans le texte (mise en page du jeu)")
+        check(not text:find("%", 1, true) and not layout:find("%", 1, true), lang .. " " .. id .. " : pas de % (le traducteur du jeu s'en sert)")
+        check(not text:find("\n", 1, true), lang .. " " .. id .. " : retours à la ligne écrits \\\\n comme le jeu")
+        check(not text:find("{", 1, true), lang .. " " .. id .. " : pas de repère { } dans le texte")
+        local _, nTexte = layout:gsub("{texte}", "")
+        check(nTexte == 1, lang .. " " .. id .. " : la mise en page doit avoir un seul repère {texte}")
+        check(layout:match("^<type:parent, width:%d+, height:%d+>"), lang .. " " .. id .. " : la mise en page commence par type:parent")
+        for elem in layout:gmatch("<([^>]*)>") do
+            check(elem:match("^type:"), lang .. " " .. id .. " : élément sans type : " .. elem)
+            for kv in elem:gmatch("[^,]+") do
+                check(kv:find(":", 1, true), lang .. " " .. id .. " : paramètre sans « : » dans la mise en page : " .. kv)
+            end
+            local tex = elem:match("texture:([^,]+)")
+            if tex and tex:find("/", 1, true) then LAYOUT_TEXTURES[tex] = true end
+            local font = elem:match("font:([%w_]+)")
+            if font then
+                check(({ SdfOldRegular = 1, SdfOldBold = 1, SdfCaveat = 1, SdfRegular = 1, SdfBold = 1, SdfRobertoSans = 1 })[font],
+                      lang .. " " .. id .. " : police inconnue " .. font)
+            end
+        end
+    end
+end
+say("%d clés par langue, mêmes clés en FR et en EN, JSON valides sans doublon ; textes de 4 à 10 lignes", nKeys)
+-- option de partie
+local sandboxSrc = readFile(MEDIA .. "/sandbox-options.txt") or ""
+local opt = sandboxSrc:match("option KnoxVisitor%.LoreLoot%s*(%b{})")
+if check(opt, "option KnoxVisitor.LoreLoot absente de sandbox-options.txt") then
+    check(opt:find("type = double", 1, true) and opt:find("min = 0.0", 1, true) and opt:find("default = 1.0", 1, true)
+          and opt:find("translation = KnoxVisitor_LoreLoot", 1, true) and opt:find("page = KnoxVisitor", 1, true),
+          "option LoreLoot : type double, min 0, défaut 1, page et traduction")
+end
+
+-- ================================================================== 3. avec les fichiers du jeu
+print("== 3. icônes, modèles, textures et listes de butin du jeu")
+local LOOT_FILE = ROOT .. "/server/KnoxVisitor/KV_LoreLoot.lua"
+local lootSrc = readFile(LOOT_FILE) or ""
+local LOOT_LISTS = {}
+for _, list in lootSrc:gmatch('{%s*([%d%.]+)%s*,%s*"([%w_]+)"%s*}') do LOOT_LISTS[list] = true end
+local gameOk = exists(GAME .. "/scripts/generated/items/literature.txt")
+if not gameOk then
+    say("fichiers du jeu introuvables (%s) : partie sautée", GAME)
+else
+    -- icônes : celle d'un objet du jeu (Icon = X), ou une image 32 x 32 du mod (media/textures/Item_X.png)
+    local icons = {}
+    local p = io.popen('cat "' .. GAME .. '"/scripts/generated/items/*.txt 2>/dev/null')
+    local allItems = p:read("a"); p:close()
+    for v in allItems:gmatch("Icon%s*=%s*([%w_]+)") do icons[v] = true end
+    for v in allItems:gmatch("IconsForTexture%s*=%s*([%w_;]+)") do for x in v:gmatch("[^;]+") do icons[x] = true end end
+    local models = {}
+    p = io.popen('grep -rhoE "^\\s*model [A-Za-z0-9_]+" "' .. GAME .. '/scripts" 2>/dev/null')
+    for line in p:lines() do models[line:match("model%s+([%w_]+)")] = true end
+    p:close()
+    for name, f in pairs(ITEMS) do
+        local png = readFile(MEDIA .. "/textures/Item_" .. tostring(f.Icon) .. ".png")
+        local w, h
+        if png and #png > 24 and png:sub(2, 4) == "PNG" then
+            w = ((png:byte(17) * 256 + png:byte(18)) * 256 + png:byte(19)) * 256 + png:byte(20)
+            h = ((png:byte(21) * 256 + png:byte(22)) * 256 + png:byte(23)) * 256 + png:byte(24)
+        end
+        check(icons[f.Icon] or (w == 32 and h == 32), name .. " : l'icône " .. tostring(f.Icon)
+            .. " n'est ni celle d'un objet du jeu ni une image 32 x 32 du mod (media/textures/Item_" .. tostring(f.Icon) .. ".png)")
+        check(models[f.StaticModel], name .. " : modèle " .. tostring(f.StaticModel) .. " absent des scripts du jeu")
+        check(models[f.WorldStaticModel], name .. " : modèle " .. tostring(f.WorldStaticModel) .. " absent des scripts du jeu")
+    end
+    local nTex = 0
+    for tex in pairs(LAYOUT_TEXTURES) do
+        nTex = nTex + 1
+        check(exists(GAME .. "/" .. tex:gsub("^media/", "")), "texture de mise en page absente du jeu : " .. tex)
+    end
+    -- listes de butin : définies dans ProceduralDistributions.lua ET tirées par un meuble d'une pièce (Distributions.lua)
+    local proc = readFile(GAME .. "/lua/server/Items/ProceduralDistributions.lua") or ""
+    local dist = readFile(GAME .. "/lua/server/Items/Distributions.lua") or ""
+    local n = 0
+    for list in pairs(LOOT_LISTS) do
+        n = n + 1
+        check(proc:find("\n%s*" .. list .. "%s*=%s*{"), "liste " .. list .. " absente de ProceduralDistributions.lua")
+        check(dist:find('name="' .. list .. '"', 1, true), "liste " .. list .. " tirée par aucune pièce (Distributions.lua)")
+    end
+    -- deux listes connues pour ne (presque) jamais sortir en 42.22.2 (CHANGELOG 0.2.7)
+    check(not LOOT_LISTS.LaboratoryLockers and not LOOT_LISTS.BookstoreMisc, "LaboratoryLockers / BookstoreMisc : listes qui ne sortent pas")
+    say("icônes, modèles et %d textures du jeu trouvés ; %d listes de butin, toutes tirées par une pièce de Distributions.lua", nTex, n)
+    -- Une liste citée par une pièce peut quand même ne jamais sortir : d'autres listes passent avant sur le meuble
+    -- (BookstoreCinema, LibraryCinema : 0 % sur les étagères). loot_chance.py (skill pz-mod-docs) refait le choix
+    -- de la liste du jeu (ItemPickerJava) : chaque liste doit donner une chance > 0 sur au moins un meuble.
+    local LOOT_CHANCE = (os.getenv("HOME") or "") .. "/.claude/skills/pz-mod-docs/scripts/loot_chance.py"
+    if not exists(LOOT_CHANCE) then
+        say("loot_chance.py introuvable (%s) : chance par meuble non vérifiée", LOOT_CHANCE)
+    else
+        local nLive, nPairs = 0, 0
+        for ft, body in lootSrc:gmatch('%["(KnoxVisitor%.[%w_]+)"%]%s*=%s*(%b{})') do
+            local cmd = string.format('python3 -I -B "%s" --item %s --mod-loot "%s" --scripts "%s" 2>&1',
+                LOOT_CHANCE, ft, LOOT_FILE, MEDIA .. "/scripts")
+            local pp = io.popen(cmd)
+            local out = pp:read("a"); pp:close()
+            local live, section = {}, nil
+            for line in out:gmatch("[^\n]+") do
+                local l = line:match("^## liste ([%w_]+)")
+                if l then
+                    section = l; live[l] = live[l] or false
+                elseif section then
+                    local probs = line:match("P%(objet%) = (.+)$")
+                    if probs then
+                        for num in probs:gmatch("([%d%.]+) %%") do
+                            if tonumber(num) and tonumber(num) > 0 then live[section] = true end
+                        end
+                    end
+                end
+            end
+            for _, list in body:gmatch('{%s*([%d%.]+)%s*,%s*"([%w_]+)"%s*}') do
+                nPairs = nPairs + 1
+                if check(live[list] == true, ft .. " : la liste " .. list .. " ne sort jamais (loot_chance.py : 0 % sur tous ses meubles)") then
+                    nLive = nLive + 1
+                end
+            end
+        end
+        say("loot_chance.py : %d couples objet / liste sur %d sortent vraiment sur au moins un meuble", nLive, nPairs)
+    end
+end
+
+-- ================================================================== 4. monde simulé
+print("== 4. monde simulé : printMedia, affichage, marque du site, butin, options, caisse du site")
+local function lua51Env()
+    local env = {}
+    for _, k in ipairs({ "type", "tonumber", "tostring", "pairs", "ipairs", "select", "error", "assert", "pcall",
+                         "xpcall", "setmetatable", "getmetatable", "rawget", "rawset", "rawequal", "print" }) do
+        env[k] = _G[k]
+    end
+    env.unpack = table.unpack
+    env.string, env.table, env.math = {}, {}, {}
+    for k, v in pairs(string) do env.string[k] = v end
+    for k, v in pairs(table) do env.table[k] = v end
+    for k, v in pairs(math) do env.math[k] = v end
+    env.math.random, env.math.randomseed = nil, nil            -- absents de Kahlua (comme next)
+    env._G = env
+    return env
+end
+local ALL_FILES = { "ItemName.json", "Tooltip.json", "IG_UI.json", "Sandbox.json", "Print_Media.json", "Print_Text.json", "UI.json" }
+-- opts.mode : "solo" (défaut) ou "client" (un joueur du multijoueur) ; opts.lang ; opts.loreLoot, opts.lootMult
+local function newWorld(opts)
+    opts = opts or {}
+    local lang = opts.lang or "FR"
+    local env = lua51Env()
+    local W = { env = env, handlers = {}, parses = 0, logs = {}, reveals = {} }
+    env.Events = setmetatable({}, { __index = function(t, k)
+        local e = { Add = function(f) W.handlers[k] = W.handlers[k] or {}; table.insert(W.handlers[k], f) end,
+                    Remove = function() end }
+        rawset(t, k, e); return e end })
+    function W.fire(name, ...) for _, f in ipairs(W.handlers[name] or {}) do f(...) end end
+    env.isClient = function() return opts.mode == "client" end
+    env.isServer = function() return false end
+    env.getDebug = function() return false end
+    env.print = function(s) table.insert(W.logs, tostring(s)) end
+    env.ZombRand = function() return 0 end
+    env.instanceof = function() return false end
+    env.ScriptManager = { instance = { getItem = function() return nil end } }
+    env.SandboxVars = { KnoxVisitor = { LoreLoot = opts.loreLoot or 1.0 } }
+    env.getText = function(k)
+        for _, file in ipairs(ALL_FILES) do
+            local v = (TR[lang][file] or {})[k]
+            if v then return v end
+        end
+        return k
+    end
+    env.ItemPickerJava = { Parse = function() W.parses = W.parses + 1 end }
+    -- listes de butin du jeu (avec un objet du jeu dedans)
+    env.ProceduralDistributions = { list = {} }
+    for list in pairs(LOOT_LISTS) do env.ProceduralDistributions.list[list] = { rolls = 4, items = { "Base.Vanilla", 5 } } end
+    -- objets (opts.noOnCreate : objet créé sans OnCreate)
+    local uid = 0
+    function W.newItem(ft, noOnCreate)
+        uid = uid + 1
+        local it = { ft = ft, md = nil, id = uid }
+        function it:getFullType() return self.ft end
+        function it:getType() return (self.ft:gsub("^[^.]*%.", "")) end
+        function it:getModData() self.md = self.md or {}; return self.md end
+        function it:hasModData()
+            if not self.md then return false end
+            for _ in pairs(self.md) do return true end
+            return false
+        end
+        local fnName = ON_CREATE[ft]
+        if fnName and not noOnCreate then
+            local fn = env
+            for part in fnName:gmatch("[^.]+") do fn = fn and rawget(fn, part) end
+            assert(type(fn) == "function", "OnCreate introuvable : " .. fnName)
+            fn(it)
+        end
+        return it
+    end
+    W.player = { name = "lecteur" }
+    -- la lecture, comme le jeu (ISReadABook.lua) : start (début) et displayPrintMedia (fin, l. 252-264)
+    env.ISReadABook = { shown = {}, starts = 0 }
+    function env.ISReadABook.start(self) env.ISReadABook.starts = env.ISReadABook.starts + 1 end
+    function env.ISReadABook.displayPrintMedia(self)
+        if opts.readerFails then error("panne volontaire du lecteur") end
+        local val = self.item:getModData().printMedia
+        table.insert(env.ISReadABook.shown, { id = val.id, title = env.getText(val.title), data = env.getText(val.info),
+            text = string.gsub(env.getText(val.text), "\\n", "\n") })
+    end
+    -- chargement dans l'ordre du jeu : shared, client (pas sur un serveur), server
+    local loaded = {}
+    env.require = function(name)
+        if loaded[name] then return end
+        loaded[name] = true
+        for _, sub in ipairs({ "shared", "client", "server" }) do
+            local p = ROOT .. "/" .. sub .. "/" .. name .. ".lua"
+            if exists(p) then local chunk = assert(loadfile(p, "t", env)); chunk(); return end
+        end
+        -- module du jeu (Items/ProceduralDistributions, TimedActions/ISReadABook) : déjà là
+    end
+    for _, f in ipairs({ "KnoxVisitor/KV_Core", "KnoxVisitor/KV_Effect", "KnoxVisitor/KV_Lore", "KnoxVisitor/KV_LoreClient",
+                         "KnoxVisitor/KV_LoreLoot" }) do
+        env.require(f)
+    end
+    W.fire("OnPreDistributionMerge")
+    W.fire("OnInitGlobalModData", false)
+    return W
+end
+local function show(W, item, player)
+    W.env.ISReadABook.shown = {}
+    W.env.ISReadABook.displayPrintMedia({ item = item, character = player or W.player, playerNum = 0 })
+    return W.env.ISReadABook.shown[1]
+end
+
+-- 4a. tables et fonctions de l'histoire
+local okW, W = pcall(newWorld, { lang = "FR" })
+if not check(okW, "chargement du mod dans le monde simulé : " .. tostring(W)) then
+    print("ÉCHEC : " .. failures .. " vérification(s)"); os.exit(1)
+end
+local env = W.env
+local KVT = env.KnoxVisitor
+local Lore = KVT and KVT.Lore
+check(Lore and Lore.onCreate and Lore.ensureMedia and Lore.revealSite and Lore.wrapReader and Lore.LOOT, "fonctions de l'histoire chargées")
+check(env.ISReadABook.KV_loreWrapped == true, "lecteur du jeu enveloppé (client)")
+local nMedia = 0
+for t, id in pairs(Lore.MEDIA) do
+    nMedia = nMedia + 1
+    check(ITEMS[t] ~= nil, "Lore.MEDIA : " .. t .. " absent du script")
+    check(id == mediaId(t), "Lore.MEDIA : identifiant " .. id .. " (KV_" .. t .. " attendu)")
+end
+check(nMedia == #ITEM_NAMES, "Lore.MEDIA : " .. #ITEM_NAMES .. " imprimés attendus, " .. nMedia)
+check(Lore.REPORT_ID == "KV_JulietReport", "Lore.REPORT_ID = KV_JulietReport")
+-- objets de la caisse du site : table partagée lue par le code du site
+local site = KVT.SITE_LORE_ITEMS
+if check(type(site) == "table" and #site >= 1 and #site <= 2, "KnoxVisitor.SITE_LORE_ITEMS : 1 ou 2 objets") then
+    for _, ft in ipairs(site) do
+        local t = type(ft) == "string" and ft:match("^KnoxVisitor%.([%w_]+)$")
+        check(t and ITEMS[t] and ON_CREATE[ft], "SITE_LORE_ITEMS : " .. tostring(ft) .. " = objet de l'histoire du mod")
+        check(t ~= "JulietReport", "SITE_LORE_ITEMS : pas le rapport (il sert à trouver le site)")
+    end
+end
+local inSite = {}
+for _, ft in ipairs(site or {}) do inSite[ft] = true end
+check(inSite["KnoxVisitor.VisitorJournal"], "journal du visiteur : dans la caisse du site")
+check(inSite["KnoxVisitor.NameBadge"] and Lore.LOOT["KnoxVisitor.NameBadge"] == nil,
+      "badge de Junior : dans la caisse du site, pas dans le butin")
+for _, name in ipairs(ITEM_NAMES) do
+    local ft = "KnoxVisitor." .. name
+    check(Lore.LOOT[ft] or inSite[ft], name .. " : trouvable (butin ou caisse du site)")
+end
+say("%d imprimés ; caisse du site : %s", nMedia, table.concat(site or {}, ", "))
+
+-- 4b. donnée printMedia posée par OnCreate (comme le jeu pour ses prospectus)
+for _, name in ipairs(ITEM_NAMES) do
+    local it = W.newItem("KnoxVisitor." .. name)
+    local pm = it:getModData().printMedia
+    local id = mediaId(name)
+    check(pm and pm.id == id and pm.title == "Print_Media_" .. id .. "_title" and pm.info == "Print_Media_" .. id .. "_info"
+          and pm.text == "Print_Text_" .. id .. "_info", name .. " : printMedia {id, title, info, text}")
+    check(it:getModData().literatureTitle == "Print_Media_" .. id .. "_title", name .. " : literatureTitle = titre")
+end
+local other = W.newItem("Base.Flier")
+Lore.onCreate(other)
+check(not other:hasModData(), "onCreate sur un objet du jeu : rien")
+Lore.onCreate(nil)
+
+-- 4c. affichage FR : titre, texte, feuille remplie, getText remis
+local realGetText = env.getText
+for _, name in ipairs(ITEM_NAMES) do
+    local id = mediaId(name)
+    local s = show(W, W.newItem("KnoxVisitor." .. name))
+    local wantText = TR.FR["Print_Text.json"]["Print_Text_" .. id .. "_info"]:gsub("\\n", "\n")
+    check(s and s.title == TR.FR["Print_Media.json"]["Print_Media_" .. id .. "_title"], name .. " : titre FR de la fenêtre")
+    check(s and s.text == wantText, name .. " : texte FR (retours à la ligne)")
+    local firstLine = wantText:match("^[^\n]+")
+    check(s and not s.data:find("{texte}", 1, true) and s.data:find(firstLine .. "^", 1, true), name .. " : texte écrit sur la feuille (^ pour les lignes)")
+    check(env.getText == realGetText, name .. " : getText remis tel quel après l'affichage")
+end
+-- un imprimé du jeu ne passe pas par notre remplissage
+local flier = W.newItem("Base.Flier")
+flier:getModData().printMedia = { id = "KnoxKnews_July1", title = "T", info = "I", text = "X" }
+local sf = show(W, flier)
+check(sf and sf.text == "X" and sf.data == "I", "imprimé du jeu : textes du jeu intacts")
+say("6 imprimés affichés en français ; imprimés du jeu intacts ; getText toujours remis")
+
+-- 4d. la marque du site : fonction absente, présente, sans revealOnMap, en panne
+local report = W.newItem("KnoxVisitor.JulietReport")
+env.KnoxVisitor.Site = nil
+local okA = pcall(show, W, report)
+check(okA, "rapport lu sans KnoxVisitor.Site : pas d'erreur")
+local calls = {}
+env.KnoxVisitor.Site = { revealOnMap = function(p) table.insert(calls, p) end }
+local s7 = show(W, report)
+check(#calls == 1 and calls[1] == W.player, "rapport lu : KnoxVisitor.Site.revealOnMap(lecteur) appelée une fois, " .. #calls)
+check(s7 and s7.title == TR.FR["Print_Media.json"]["Print_Media_KV_JulietReport_title"], "rapport : la fenêtre s'ouvre aussi")
+local p2 = { name = "autre" }
+show(W, report, p2)
+check(#calls == 2 and calls[2] == p2, "deuxième lecteur : la marque est faite pour lui (chacun pour soi)")
+for _, name in ipairs(ITEM_NAMES) do
+    if name ~= "JulietReport" then show(W, W.newItem("KnoxVisitor." .. name)) end
+end
+show(W, flier)
+check(#calls == 2, "les autres imprimés (et ceux du jeu) ne marquent rien sur la carte")
+env.KnoxVisitor.Site = {}
+check(pcall(show, W, report), "KnoxVisitor.Site sans revealOnMap : pas d'erreur")
+env.KnoxVisitor.Site = { revealOnMap = "pas une fonction" }
+check(pcall(show, W, report), "revealOnMap qui n'est pas une fonction : pas d'erreur")
+env.KnoxVisitor.Site = { revealOnMap = function() error("panne volontaire du site") end }
+local okB = pcall(show, W, report)
+check(okB and env.getText == realGetText, "revealOnMap en panne : lecture sans plantage, getText remis")
+local logged = false
+for _, l in ipairs(W.logs) do if l:find("revealOnMap error", 1, true) then logged = true end end
+check(logged, "revealOnMap en panne : noté dans le journal")
+check(Lore.revealSite(W.player) == false, "revealSite rend faux si la fonction plante")
+env.KnoxVisitor.Site = { revealOnMap = function() end }
+check(Lore.revealSite(W.player) == true, "revealSite rend vrai si la fonction est appelée")
+env.KnoxVisitor.Site = nil
+check(Lore.revealSite(W.player) == false, "revealSite rend faux sans le site")
+-- le lecteur du jeu plante : getText remis, l'erreur remonte comme avant
+local WF = newWorld({ readerFails = true })
+local realF = WF.env.getText
+local okF = pcall(show, WF, WF.newItem("KnoxVisitor.JulietReport"))
+check(not okF and WF.env.getText == realF, "erreur dans le lecteur du jeu : getText remis quand même, erreur transmise")
+say("revealOnMap : appelée une fois par lecture du rapport, pour le lecteur ; absente, vide ou en panne : rien ne plante")
+
+-- 4e. objet sans OnCreate : la donnée est posée au début de la lecture
+local bare = W.newItem("KnoxVisitor.VisitorJournal", true)
+check(not bare:hasModData(), "objet créé sans OnCreate : pas de donnée")
+local starts = env.ISReadABook.starts
+env.ISReadABook.start({ item = bare, character = W.player })
+check(env.ISReadABook.starts == starts + 1, "ISReadABook.start du jeu toujours appelé")
+check(bare:getModData().printMedia and bare:getModData().printMedia.id == "KV_VisitorJournal", "donnée printMedia posée au début de la lecture")
+local sb = show(W, bare)
+check(sb and sb.title == TR.FR["Print_Media.json"]["Print_Media_KV_VisitorJournal_title"], "objet sans OnCreate : la fenêtre s'ouvre")
+env.ISReadABook.start({ item = W.newItem("Base.Book"), character = W.player })
+check(env.ISReadABook.starts == starts + 2, "un livre du jeu : start du jeu, rien d'autre")
+check(pcall(env.ISReadABook.start, { item = nil, character = W.player }), "start sans objet : pas d'erreur de notre part")
+
+-- 4f. en anglais
+local WE = newWorld({ lang = "EN" })
+for _, name in ipairs(ITEM_NAMES) do
+    local id = mediaId(name)
+    local s = show(WE, WE.newItem("KnoxVisitor." .. name))
+    check(s and s.title == TR.EN["Print_Media.json"]["Print_Media_" .. id .. "_title"]
+          and s.text == TR.EN["Print_Text.json"]["Print_Text_" .. id .. "_info"]:gsub("\\n", "\n"), name .. " : titre et texte EN")
+end
+say("anglais : 6 titres et textes")
+
+-- 4g. butin et option LoreLoot
+local function lootCount(world, fullType)
+    local n, w = 0, 0
+    for _, t in pairs(world.env.ProceduralDistributions.list) do
+        for i = 1, #t.items - 1 do
+            if t.items[i] == fullType then n = n + 1; w = w + t.items[i + 1] end
+        end
+    end
+    return n, w
+end
+local expected = {}
+for ft, entries in pairs(Lore.LOOT) do
+    local n, w = 0, 0
+    for _, e in ipairs(entries) do
+        n = n + 1; w = w + e[1]
+        -- rare : au plus 2 par liste (le pistolet : 1 dans les laboratoires et l'armurerie de l'armée)
+        check(e[1] > 0 and e[1] <= 2, ft .. " : poids " .. tostring(e[1]) .. " dans " .. tostring(e[2]) .. " (0 à 2 attendu)")
+    end
+    expected[ft] = { n = n, w = w }
+    local gn, gw = lootCount(W, ft)
+    check(gn == n and math.abs(gw - w) < 1e-9, ft .. " : " .. n .. " entrées de butin attendues (poids " .. w .. "), " .. gn)
+end
+check(W.env.ProceduralDistributions.list.TestingLab.items[1] == "Base.Vanilla", "objets du jeu gardés dans les listes")
+check(W.parses == 0, "options par défaut : pas de relecture des listes")
+-- LoreLoot = 0 : plus d'objets de l'histoire ; le pistolet suit sa propre option
+W.env.SandboxVars.KnoxVisitor.LoreLoot = 0
+W.fire("OnInitGlobalModData", false)
+local anyLeft = 0
+for ft in pairs(expected) do anyLeft = anyLeft + lootCount(W, ft) end
+check(anyLeft == 0, "LoreLoot = 0 : aucun objet de l'histoire dans le butin")
+check(W.parses >= 1, "solo : ItemPickerJava.Parse après un changement d'option")
+-- LoreLoot = 2 : poids doublés, sans doublon même si l'événement revient
+W.env.SandboxVars.KnoxVisitor.LoreLoot = 2
+W.fire("OnInitGlobalModData", false)
+local parses = W.parses
+W.fire("OnInitGlobalModData", false)
+for ft, e in pairs(expected) do
+    local n, w = lootCount(W, ft)
+    check(n == e.n and math.abs(w - 2 * e.w) < 1e-9, ft .. " : LoreLoot = 2 -> poids doublés, sans doublon")
+end
+check(W.parses == parses, "options inchangées : pas de nouvelle relecture des listes")
+-- partie créée avec LoreLoot = 0 dès le chargement
+local W0 = newWorld({ loreLoot = 0 })
+local left0 = 0
+for ft in pairs(expected) do left0 = left0 + lootCount(W0, ft) end
+check(left0 == 0, "partie avec LoreLoot = 0 : rien de l'histoire")
+-- valeur négative (fichier de réglages modifié à la main) : traitée comme 0
+local Wn = newWorld({ loreLoot = -3 })
+local leftN = 0
+for ft in pairs(expected) do leftN = leftN + lootCount(Wn, ft) end
+check(leftN == 0, "LoreLoot négatif : traité comme 0")
+local nLists = 0
+for _ in pairs(LOOT_LISTS) do nLists = nLists + 1 end
+say("5 objets dans %d listes ; LoreLoot 0 = rien, 2 = poids doublés", nLists)
+
+-- 4h. chez un joueur du multijoueur : l'affichage et la marque se font chez lui ; jamais de relecture des listes
+local WC = newWorld({ mode = "client", loreLoot = 0.5 })
+check(WC.parses == 0, "client : ItemPickerJava.Parse jamais appelé")
+local cc = {}
+WC.env.KnoxVisitor.Site = { revealOnMap = function(p) table.insert(cc, p) end }
+show(WC, WC.newItem("KnoxVisitor.JulietReport"))
+check(#cc == 1 and cc[1] == WC.player, "client : la marque du site est faite chez le lecteur")
+say("joueur du multijoueur : affichage et marque chez lui, pas de relecture des listes")
+
+-- ================================================================== 5. textes écrits dans le code Lua
+-- Un caractère non ASCII dans une chaîne du code Lua s'affiche « ? » en jeu ; les textes accentués passent par les
+-- traductions (JSON). Les commentaires (après --) peuvent en avoir.
+print("== 5. pas de caractère non ASCII dans les chaînes du code Lua")
+do
+    local p = io.popen('find "' .. ROOT .. '" -name "*.lua" -not -path "*/Translate/*"')
+    local nFiles, bad = 0, {}
+    for f in p:lines() do
+        nFiles = nFiles + 1
+        local n, inBlock = 0, false
+        for line in io.lines(f) do
+            n = n + 1
+            local code = line
+            if inBlock then
+                local e = code:find("]]", 1, true)
+                if e then code = code:sub(e + 2); inBlock = false else code = "" end
+            end
+            local b = code:find("--[[", 1, true)
+            if b then
+                local rest = code:sub(b + 4)
+                code = code:sub(1, b - 1)
+                if not rest:find("]]", 1, true) then inBlock = true end
+            end
+            code = code:gsub("%-%-.*$", "")
+            if code:find("[\128-\255]") then table.insert(bad, (f:gsub("^.*/lua/", "")) .. ":" .. n) end
+        end
+    end
+    p:close()
+    check(#bad == 0, "caractères non ASCII dans le code (affichés « ? » en jeu) : " .. table.concat(bad, ", "))
+    say("%d fichiers Lua relus", nFiles)
+end
+
+print(failures == 0 and ("OK : " .. passed .. " vérifications") or ("ÉCHEC : " .. failures .. " vérification(s) sur " .. (passed + failures)))
+os.exit(failures == 0 and 0 or 1)
