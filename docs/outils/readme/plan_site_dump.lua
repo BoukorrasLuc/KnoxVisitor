@@ -45,6 +45,16 @@ local Site = KV.Site
 local P = Site.Plan or KV.SitePlan or KV.Plan
 assert(P and P.build, "constructeur du plan introuvable")
 local half = Site.LAYOUTS[SIZE].half
+-- longueur de la piste (cases) aux 9 vrais endroits, pour cette taille : pour l'étiquette du plan
+local roadMin, roadMax = nil, nil
+for _, id in ipairs({ "A", "B", "C", "D", "E", "F", "G", "H", "I" }) do
+    local r, n = Site.ROUTES[id][SIZE].road, 0
+    for i = 2, #r do
+        n = n + math.max(math.abs(r[i][1] - r[i - 1][1]), math.abs(r[i][2] - r[i - 1][2]))
+    end
+    if not roadMin or n < roadMin then roadMin = n end
+    if not roadMax or n > roadMax then roadMax = n end
+end
 -- endroit fictif « Z » : centre (0, 0), entrée au sud, piste droite de 30 cases vers le sud
 Site.ROUTES.Z = { free = 99, street = "-" }
 Site.ROUTES.Z[SIZE] = { x = 0, y = 0, side = "S", road = { { 0, half + 31 }, { 0, half + 1 } } }
@@ -59,7 +69,8 @@ assert(plan, "plan vide")
 local out = {}
 local function s(v) return '"' .. tostring(v):gsub('"', "'") .. '"' end
 table.insert(out, '{"size":' .. s(SIZE) .. ',"half":' .. half .. ',"saucer":' .. s(plan.saucer) .. ',"truck":' .. s(plan.truck)
-    .. ',"zombies":' .. tostring(plan.zombieTotal) .. ',"squares":[')
+    .. ',"zombies":' .. tostring(plan.zombieTotal) .. ',"roadMin":' .. roadMin .. ',"roadMax":' .. roadMax
+    .. ',"squares":[')
 local first = true
 local keys = {}
 for k in pairs(plan.squares) do table.insert(keys, k) end

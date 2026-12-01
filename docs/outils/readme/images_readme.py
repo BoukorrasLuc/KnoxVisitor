@@ -502,7 +502,7 @@ def draw_plan(size, K=13):
         label("POSTE D'ECOUTE DE L'ARMEE", 9, 27)
         label("CAMION + MOITIE B", -16, 33)
     label("PISTE VERS LA ROUTE", 2, v1 - 2)
-    label("(24 A 89 CASES SELON L'ENDROIT)", 2, v1 - 1)
+    label("(%d A %d CASES SELON L'ENDROIT)" % (d["roadMin"], d["roadMax"]), 2, v1 - 1)  # KV_SiteRoutes.lua
     # nord
     nx, ny = ox + gw - 26, oy + 8
     t.rect(nx - 2, ny - 2, 22, 30, (236, 232, 220), 0.85)
