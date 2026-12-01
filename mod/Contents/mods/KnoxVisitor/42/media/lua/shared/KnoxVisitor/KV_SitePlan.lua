@@ -56,8 +56,11 @@
 --    poste (truck.front, truck.heading de KV_SitePost.lua), rotation donnée par Props.rotFor, case centre = case du
 --    pare-chocs - Props.frontOffset (comme Props.placeFront) ; chaque case de son emprise (Props.footprint) garde ses
 --    morceaux à poser (op.props) et le serveur les pose avec Props.placeOne quand il construit la case, bloc par bloc
---    comme la soucoupe. Si nos véhicules conduisibles existent un jour (options.convoy = "vehicles"), unité
---    « convoy » posée par S.placeConvoy. Sans accessoire ni véhicules, la moitié B est posée au sol à sa place
+--    comme la soucoupe. 0.2.0 : avec nos véhicules conduisibles (options.convoy = "vehicles", scripts de
+--    KV_Convoy.txt), unité « convoy » posée par S.placeConvoy : fx, fy = point du pare-chocs avant du tracteur (un coin
+--    de case : le milieu de la voie réservée, sur le bord avant de la case du pare-chocs), heading = sens de marche
+--    dans le monde ; pfx, pfy, prop = la case du pare-chocs de l'accessoire, pour le repli (véhicules impossibles à
+--    poser). Sans accessoire ni véhicules, la moitié B est posée au sol à sa place
 --    (lot « soucoupe »), ou des débris. Seulement en taille L
 --    (options.post). Mêmes règles que le site : construit case par case, ses zombies (options.postZombies, 60 par
 --    défaut) naissent avec leurs cases, presque tous des soldats en tenue de combat, quelques opérateurs radio et
@@ -162,6 +165,13 @@ function P.rotDir(side, facing)
         if v[1] == x and v[2] == y then return k end
     end
     return facing
+end
+
+-- Un point (pas une case) du repère du plan -> point du monde, relatif à la case centre : P.rot tourne les cases
+-- autour du milieu de la case (0, 0), c'est-à-dire autour du point (0,5 ; 0,5). Un coin de case reste un coin de case.
+function P.rotPoint(side, pu, pv)
+    local x, y = P.rot(side, pu - 0.5, pv - 0.5)
+    return x + 0.5, y + 0.5
 end
 
 -- Rectangle (u, v) de w x h cases -> décalage du coin nord-ouest et taille, après rotation.
@@ -569,8 +579,20 @@ function P.build(spotId, size, zombieTotal, options)
         end
         if mode == "vehicles" then
             local rot = (P.HEADING_ANGLE[t.heading] + P.SIDE_ANGLE[side]) % 360
-            local unit = { id = "convoy", kind = "convoy", prop = t.prop, x = tx, y = ty, z = 0, rot = rot, keys = laneKeys }
+            -- pare-chocs avant du tracteur : au milieu de la voie réservée (4 cases : le convoi, 2,14 cases de large et
+            -- 3,45 avec la moitié B, y tient sans toucher la piste), sur le bord avant de la case du pare-chocs
+            local d = DIR[t.heading] or DIR.S
+            local pu, pv
+            if d[1] == 0 then
+                pu, pv = t.u - 1 + t.width / 2, t.frontV + 0.5 + d[2] * 0.5
+            else
+                pu, pv = t.frontU + 0.5 + d[1] * 0.5, t.frontV + 0.5
+            end
+            local wx, wy = P.rotPoint(side, pu, pv)
+            local unit = { id = "convoy", kind = "convoy", prop = t.prop, x = tx, y = ty, z = 0, rot = rot, keys = laneKeys,
+                           fx = math.floor(cx + wx + 0.5), fy = math.floor(cy + wy + 0.5), heading = heading, pfx = fx, pfy = fy }
             table.insert(plan.units, unit)
+            plan.convoy = { fx = unit.fx, fy = unit.fy, heading = heading }
             plan.truck = "vehicles"
         elseif mode ~= "props" then
             -- pas de convoi : la moitié B posée au sol à sa place (lot « soucoupe »), ou des débris

@@ -34,9 +34,10 @@
 --    « coeur ») : UN par monde (et par serveur), dans la caisse, préparé par KnoxVisitor.Core.prepareNew(objet) si elle
 --    est là. « Déjà donné » est noté dans le ModData du site ET dans celui de la caisse (section 5).
 -- 4b. Taille L : le poste d'écoute de l'armée à côté du site (KV_SitePost.lua), construit de la même façon. Son convoi
---    (le camion à remorque qui emportait la moitié B) : 1) nos véhicules conduisibles si leurs scripts existent un
---    jour (S.CONVOY, noms à confirmer ; unité posée par S.placeConvoy, addVehicleDebug, sans clé grâce à leur
---    script) ; 2) sinon l'accessoire 3D du lot « soucoupe » (server/KnoxVisitor/KV_Props.lua), case par case comme la
+--    (le camion à remorque qui emportait la moitié B) : 1) 0.2.0 : nos véhicules conduisibles, le tracteur M-994 et la
+--    remorque M-377 (S.CONVOY, KV_Convoy.txt ; unité posée par S.placeConvoy : addVehicleDebug, setAngles, état de
+--    départ, attelage par le serveur ; sans clé grâce à leur script) ; 2) sinon (scripts absents, ou monde commencé en
+--    0.1.0) l'accessoire 3D du lot « soucoupe » (server/KnoxVisitor/KV_Props.lua), case par case comme la
 --    soucoupe : KnoxVisitor.Props.placeOne(nom, x, y, z, rotation, case x, case y) pose les morceaux (0, 1 ou 2) de
 --    la case ; le plan place son pare-chocs avant sur la case du poste (Props.rotFor, frontOffset, footprint) ;
 --    3) sinon rien (la moitié B est alors posée au sol à sa place par KnoxVisitor.Saucer.placeOne, ou des débris).
@@ -242,7 +243,7 @@ function S.plan()
     if d.spot == nil then return nil end
     local size, zombies, postZombies = S.params(d)
     local saucerMode = (KV.Saucer and type(KV.Saucer.placeOne) == "function") and "model" or "fallback"
-    local convoy = S.convoyMode()
+    local convoy = S.siteConvoyMode(d)
     local groups = S.CRATER_GROUPS and table.concat(S.CRATER_GROUPS, ",") or "auto"
     local cacheKey = table.concat({ tostring(d.spot), size, tostring(zombies), tostring(postZombies), saucerMode, convoy, groups }, "|")
     if planCache and planCache.cacheKey == cacheKey then
@@ -269,6 +270,7 @@ function S.markStarted(d, found)
     d.started = true
     d.startedAt = nowHours()
     d.size, d.zombies, d.postZombies = size, zombies, postZombies
+    d.convoy = S.convoyMode()            -- 0.2.0 : le convoi du poste reste celui du début (S.siteConvoyMode)
     local p = S.plan()
     if p then d.x, d.y, d.z = p.x, p.y, p.z end
     if found then
@@ -775,7 +777,14 @@ function S.runUnit(p, unit, d)
                 return false
             end
         end
-        return S.placeConvoy(unit.x, unit.y, unit.z or 0, unit.rot) ~= "none"
+        local res = S.placeConvoy(unit.fx, unit.fy, unit.z or 0, unit.heading)
+        if res == "failed" and S.propsReady() and type(KV.Props.placeFront) == "function" then
+            -- repli : les véhicules n'ont pas pu être posés (place non valide) : l'accessoire statique, avec sa moitié B
+            local n = KV.Props.placeFront(unit.prop, unit.pfx, unit.pfy, unit.z or 0, unit.heading)
+            log("convoy: vehicles not placed, static truck instead (" .. tostring(n) .. " pieces)")
+            return (tonumber(n) or 0) > 0
+        end
+        return res ~= "none" and res ~= "failed"
     elseif unit.kind == "vehicle" then
         for _, sq in ipairs(squares) do
             if sq:getVehicleContainer() then
@@ -835,47 +844,241 @@ function S.processUnits()
     return n
 end
 
--- Le convoi du poste : le camion à remorque qui emportait la moitié B de la soucoupe. Mode, dans l'ordre :
---   1. "vehicles" : nos véhicules conduisibles (scripts à venir, noms à confirmer) : le tracteur à l'avant, la
---      remorque derrière, posés par addVehicleDebug (serveur), sans clé (neverSpawnKey dans leurs scripts). Pas
---      attelés : l'attelage du jeu demande un joueur (BaseVehicle.addPointConstraint(joueur, ...) lit sa position ;
---      VehicleCommands.lua attachTrailer). Unité « convoy » : S.placeConvoy(x, y, z, rot), x, y = case du milieu,
---      rot = 0 ouest, 90 nord, 180 est, 270 sud ;
---   2. "props" : l'accessoire 3D du lot « soucoupe » (KnoxVisitor.Props, KV_Props.lua : rot 0 = l'avant regarde le
---      sud), posé case par case par S.processSquare (op.props, Props.placeOne) ; pas d'unité ;
+-- Le convoi du poste : le camion à remorque qui emportait la moitié B de la soucoupe (docs/convoi.md). Mode, dans
+-- l'ordre :
+--   1. "vehicles" (0.2.0) : nos véhicules conduisibles, si leurs scripts existent (media/scripts/KnoxVisitor/
+--      KV_Convoy.txt) : le tracteur M-994 (Base.KV_ArmyTractor) et la remorque surbaissée M-377
+--      (Base.KV_ArmyLowboyTrailer, la moitié B est dans son maillage), posés par le serveur (addVehicleDebug), sans
+--      clé (neverSpawnKey dans leurs scripts : on démarre aux fils) et attelés par le serveur. Unité « convoy » du plan :
+--      S.placeConvoy(fx, fy, z, heading) ;
+--   2. "props" : l'accessoire 3D statique « truckV1 » du lot « soucoupe » (KnoxVisitor.Props, KV_Props.lua : rot 0 =
+--      l'avant regarde le sud), posé case par case par S.processSquare (op.props, Props.placeOne) ; pas d'unité.
+--      C'est le repli quand les scripts des véhicules manquent, et le camion des mondes commencés en 0.1.0 ;
 --   3. "none".
-S.CONVOY = { tractor = "KnoxVisitor.ArmyTractor", trailer = "KnoxVisitor.ArmyLowboy", prop = "truckV1",
-             tractorAhead = 5, trailerBehind = 3 }
-local HEADING = { [0] = { -1, 0, "W" }, [90] = { 0, -1, "N" }, [180] = { 1, 0, "E" }, [270] = { 0, 1, "S" } }
+-- Le mode est figé au début du site (d.convoy, S.markStarted) : un monde commencé en 0.1.0 (d.started sans
+-- d.convoy) garde son camion statique, pour ne jamais mettre les véhicules sur un camion déjà posé, ni laisser un
+-- camion statique à moitié construit.
+S.CONVOY = {
+    tractor = "Base.KV_ArmyTractor",
+    trailer = "Base.KV_ArmyLowboyTrailer",      -- « Trailer » dans le nom : vraie remorque (rotule, roule libre)
+    prop = "truckV1",                           -- l'accessoire statique de la 0.1.0 (repli)
+    gap = 5,              -- cases entre l'origine du tracteur et celle de la remorque : sellette z -1,70 + pivot z +3,30
+    front = 3.34,         -- de l'origine du tracteur à son avant (treuil), en cases
+    hitch = "trailer",    -- attache du tracteur (sellette) et de la remorque (pivot)
+    fuel = { 10, 25 },    -- essence du tracteur, en % du réservoir
+    battery = { 55, 80 }, -- charge de la batterie, en %
+    condition = { 55, 80 }, -- état des pièces, en %
+    rust = { 20, 40 },    -- rouille, en %
+}
+-- Sens de marche -> { dx, dy, direction donnée à addVehicleDebug, angle exact pour setAngles (degrés) }.
+-- addVehicleDebug tourne le véhicule de IsoDirections.toAngle() + pi, plus un écart au hasard de +-0,2 radian
+-- (LuaManager.GlobalObject.addVehicleDebug @60-127 ; toAngle = rang x 2 pi / 8 : N 0, W pi/2, S pi, E 3 pi/2,
+-- IsoDirections.<clinit>) ; un angle de lacet de 0 met l'avant (+Z du véhicule) vers le sud (+y du monde).
+S.HEADINGS = { N = { 0, -1, "N", 180 }, E = { 1, 0, "E", 90 }, S = { 0, 1, "S", 0 }, W = { -1, 0, "W", 270 } }
 
-function S.convoyMode()
-    local ok, v = pcall(function() return getScriptManager():getVehicle(S.CONVOY.tractor) end)
-    if ok and v then return "vehicles" end
+function S.propsReady()
     local P = KV.Props
-    if P and type(P.placeOne) == "function" and type(P.footprint) == "function" and type(P.rotFor) == "function"
-        and type(P.frontOffset) == "function" and (type(P.exists) ~= "function" or P.exists(S.CONVOY.prop)) then
-        return "props"
-    end
+    return P ~= nil and type(P.placeOne) == "function" and type(P.footprint) == "function" and type(P.rotFor) == "function"
+        and type(P.frontOffset) == "function" and (type(P.exists) ~= "function" or P.exists(S.CONVOY.prop))
+end
+
+-- Ce que ce jeu sait poser maintenant.
+function S.convoyMode()
+    local ok, v = pcall(function()
+        local sm = getScriptManager()
+        return sm:getVehicle(S.CONVOY.tractor) and sm:getVehicle(S.CONVOY.trailer)
+    end)
+    if ok and v then return "vehicles" end
+    if S.propsReady() then return "props" end
     return "none"
 end
 
-function S.placeConvoy(x, y, z, rot)
-    if S.convoyMode() ~= "vehicles" then return "none" end   -- l'accessoire 3D se pose case par case (op.props)
-    local h = HEADING[rot] or HEADING[270]
-    local cell = getCell()
-    local dir = IsoDirections[h[3]]
-    local function spawn(script, dist)
-        local sq = cell:getGridSquare(x + h[1] * dist, y + h[2] * dist, z)
-        if not sq then return nil end
-        local v = addVehicleDebug(script, dir, nil, sq)
-        if v then v:getModData().KV_site = true end
-        return v
+-- Le mode du site : celui du début, figé (voir plus haut).
+function S.siteConvoyMode(d)
+    local now = S.convoyMode()
+    if not (d and d.started) then return now end
+    local frozen = d.convoy or "props"           -- commencé avant la 0.2.0 : le camion statique
+    if frozen == "vehicles" then return now end   -- scripts perdus : le repli
+    if frozen == "props" then return S.propsReady() and "props" or "none" end
+    return "none"
+end
+
+-- Où poser les deux véhicules pour que l'avant du tracteur soit au plus au point (fx, fy) (un coin de case), en
+-- marchant vers heading : les deux origines sur des coins de case (addVehicleDebug pose au coin nord-ouest de la case,
+-- @130-159), à S.CONVOY.gap cases l'une de l'autre : la sellette et le pivot tombent au même point.
+function S.convoyLayout(fx, fy, heading)
+    local h = S.HEADINGS[heading]
+    if not h or type(fx) ~= "number" or type(fy) ~= "number" then return nil end
+    fx, fy = math.floor(fx + 0.5), math.floor(fy + 0.5)       -- des coins de case : nombres entiers
+    local back = math.ceil(S.CONVOY.front)
+    local tx, ty = fx - h[1] * back, fy - h[2] * back
+    return { tractor = { tx, ty }, trailer = { tx - h[1] * S.CONVOY.gap, ty - h[2] * S.CONVOY.gap }, h = h }
+end
+
+-- Pose un véhicule du convoi à l'origine (x, y). nil si le script manque (addVehicleDebug prendrait alors un véhicule
+-- au hasard : BaseVehicle.setScript -> chooseRandomScript), si la case n'est pas chargée, ou si le jeu ne l'a pas mis
+-- dans le monde (place non valide : IsoChunk.doSpawnedVehiclesInInvalidPosition, le véhicule n'a pas de case).
+function S.spawnConvoyVehicle(script, x, y, z, h)
+    if not getScriptManager():getVehicle(script) then
+        log("convoy: vehicle script not found: " .. tostring(script))
+        return nil
     end
-    local tractor = spawn(S.CONVOY.tractor, S.CONVOY.tractorAhead)
-    local trailer = nil
-    if getScriptManager():getVehicle(S.CONVOY.trailer) then trailer = spawn(S.CONVOY.trailer, -S.CONVOY.trailerBehind) end
-    log("convoy: vehicles (tractor " .. tostring(tractor ~= nil) .. ", trailer " .. tostring(trailer ~= nil) .. ", not hitched)")
-    return "vehicles"
+    local sq = getCell():getGridSquare(x, y, z)
+    if not sq then
+        log("convoy: square " .. x .. "," .. y .. " not loaded, " .. script .. " not placed")
+        return nil
+    end
+    local v = addVehicleDebug(script, IsoDirections[h[3]], nil, sq)
+    if v == nil then return nil end
+    if v:getSquare() == nil then
+        log("convoy: " .. script .. " not added to the world at " .. x .. "," .. y .. " (place not valid)")
+        return nil
+    end
+    v:setAngles(0, h[4], 0)                -- efface l'écart au hasard : les deux attaches l'une sur l'autre
+    v:getModData().KV_site = true          -- même tick que la création : part avec le véhicule (sauvegarde, réseau)
+    return v
+end
+
+local function between(r)
+    return r[1] + ZombRand(r[2] - r[1] + 1)
+end
+
+-- État de départ d'un véhicule abandonné par l'armée : pièces usées mais utilisables, un peu de rouille ; le tracteur
+-- a peu d'essence, une batterie qui marche, ses portes fermées sans être verrouillées (l'équipage est parti en hâte)
+-- et pas d'alarme. Les transmit* préviennent les joueurs (VehicleCommands.lua : setPartCondition,
+-- setContainerContentAmount, setRust) ; dans le même tick que la création, tout part aussi avec le paquet complet.
+function S.prepareConvoyVehicle(v, isTractor)
+    local C = S.CONVOY
+    for i = 0, v:getPartCount() - 1 do
+        local part = v:getPartByIndex(i)
+        if part ~= nil and part:getInventoryItem() ~= nil then
+            part:setCondition(between(C.condition))
+            v:transmitPartCondition(part)
+        end
+    end
+    if isTractor then
+        local tank = v:getPartById("GasTank")
+        if tank ~= nil and tank:getInventoryItem() ~= nil then
+            tank:setContainerContentAmount(tank:getContainerCapacity() * between(C.fuel) / 100)
+            v:transmitPartModData(tank)
+        end
+        local battery = v:getPartById("Battery")
+        if battery ~= nil and battery:getInventoryItem() ~= nil then
+            battery:getInventoryItem():setUsedDelta(between(C.battery) / 100)
+            v:transmitPartUsedDelta(battery)
+        end
+        for _, id in ipairs({ "DoorFrontLeft", "DoorFrontRight" }) do
+            local part = v:getPartById(id)
+            local door = part ~= nil and part:getDoor() or nil
+            if door ~= nil then
+                door:setOpen(false)
+                door:setLocked(false)
+                door:setLockBroken(false)
+                v:transmitPartDoor(part)
+            end
+        end
+        v:setAlarmed(false)
+    end
+    v:setRust(between(C.rust) / 100)
+    v:transmitRust()
+end
+
+-- Attelage par le serveur, sans joueur : seulement si le jeu dit que c'est possible (BaseVehicle.canAttachTrailer :
+-- attaches à moins d'1 case, véhicules alignés, aucun déjà attelé). addPointConstraint(nil, ...) saute le contrôle de
+-- distance au joueur ; sur un serveur, VehicleManager.attachTowing note l'attelage et l'envoie à tous les joueurs
+-- (VehicleTowingAttach) ; un joueur qui arrive plus tard le reçoit à sa connexion (GameServer.sendInitialWorldState
+-- -> VehicleTowingState) et son jeu refait la liaison (BaseVehicle.update -> tryReconnectToTowedVehicle).
+-- Vrai si attelés. Sinon les deux véhicules restent dételés, alignés, attaches l'une sur l'autre : un clic dans le
+-- menu du véhicule les attelle.
+function S.hitchConvoy(tractor, trailer)
+    local a = S.CONVOY.hitch
+    local okCan, can = pcall(function() return tractor:canAttachTrailer(trailer, a, a) end)
+    if not okCan or not can then
+        log("convoy: not hitched (the game refuses: " .. tostring(okCan and "hitch points apart" or can) ..
+            "); both vehicles left side by side, hitch them with the vehicle menu")
+        return false
+    end
+    local ok, err = pcall(function() tractor:addPointConstraint(nil, trailer, a, a) end)
+    if not ok or tractor:getVehicleTowing() ~= trailer then
+        log("convoy: not hitched (" .. tostring(ok and "no link" or err) .. "); both vehicles left side by side, " ..
+            "hitch them with the vehicle menu")
+        return false
+    end
+    return true
+end
+
+-- Pose le convoi : l'avant du tracteur au point (fx, fy) (coin de case), marche vers heading (N, E, S, W). La
+-- remorque d'abord (sans elle, pas de moitié B : le site pose alors l'accessoire statique), puis le tracteur, puis
+-- l'attelage. Renvoie "hitched", "unhitched" (deux véhicules dételés), "trailer" (la remorque seule), "failed" (rien)
+-- ou "none" (pas les scripts).
+function S.placeConvoy(fx, fy, z, heading)
+    if S.convoyMode() ~= "vehicles" then return "none" end
+    local L = S.convoyLayout(fx, fy, heading)
+    if not L then
+        log("convoy: bad heading " .. tostring(heading))
+        return "failed"
+    end
+    local trailer = S.spawnConvoyVehicle(S.CONVOY.trailer, L.trailer[1], L.trailer[2], z, L.h)
+    if not trailer then
+        log("convoy: trailer not placed")
+        return "failed"
+    end
+    S.prepareConvoyVehicle(trailer, false)
+    local tractor = S.spawnConvoyVehicle(S.CONVOY.tractor, L.tractor[1], L.tractor[2], z, L.h)
+    if not tractor then
+        log("convoy: tractor not placed, the trailer stays alone")
+        return "trailer"
+    end
+    S.prepareConvoyVehicle(tractor, true)
+    S.stats.vehicles = (S.stats.vehicles or 0) + 2
+    local hitched = S.hitchConvoy(tractor, trailer)
+    log(string.format("convoy: tractor at %d,%d and trailer at %d,%d heading %s, %s", L.tractor[1], L.tractor[2],
+        L.trailer[1], L.trailer[2], heading, hitched and "hitched" or "not hitched"))
+    return hitched and "hitched" or "unhitched"
+end
+
+---------------------------------------------------------------------------------------------------
+-- Menu de debug « Convoy » (client/KnoxVisitor/KV_ConvoyClient.lua) : poser le convoi attelé près du joueur, pour le
+-- premier essai en jeu. Mêmes règles que les autres commandes de debug du mod : sur un serveur, seulement pour un
+-- joueur qui a le droit de poser des tuiles (administrateur : Capability.UseBrushToolManager), même si le serveur
+-- tourne en -debug ; en solo, le mode -debug suffit ; la case visée doit être près du joueur.
+S.DEBUG_CONVOY = "convoyDebug"
+S.DEBUG_CONVOY_REPLY = "convoyDebugDone"
+S.DEBUG_RANGE = 40
+
+local function debugAllowed(player)
+    if isServer() then
+        if player == nil then return false end
+        local role = player:getRole()
+        return role ~= nil and role:hasCapability(Capability.UseBrushToolManager) == true
+    end
+    return getDebug() == true
+end
+S.debugAllowed = debugAllowed
+
+function S.onConvoyDebug(player, args)
+    local who = player ~= nil and tostring(player:getUsername()) or "?"
+    if player == nil or not debugAllowed(player) then
+        log("debug command refused for " .. who)
+        return
+    end
+    if type(args) ~= "table" then args = {} end
+    local px, py, pz = math.floor(player:getX()), math.floor(player:getY()), math.floor(player:getZ())
+    local x, y = tonumber(args.x), tonumber(args.y)
+    if x == nil or y == nil then x, y = px, py end
+    x, y = math.floor(x), math.floor(y)
+    if math.abs(x - px) > S.DEBUG_RANGE or math.abs(y - py) > S.DEBUG_RANGE or not S.HEADINGS[args.heading] then
+        log("debug command refused for " .. who .. ": target too far or bad heading")
+        return
+    end
+    local res = S.placeConvoy(x, y, pz, args.heading)
+    local text = string.format("KV debug: convoy %s, front at %d,%d heading %s", res, x, y, args.heading)
+    log(text)
+    if isServer() then
+        sendServerCommand(player, Site.MODULE, S.DEBUG_CONVOY_REPLY, { text = text })
+    else
+        player:Say(text)   -- solo : le joueur du serveur est le joueur local
+    end
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -1106,7 +1309,9 @@ S.REPORT = "KnoxVisitor.JulietReport"
 
 function S.onClientCommand(module, command, player, args)
     if module ~= Site.MODULE then return end
-    if command == "siteReveal" then
+    if command == S.DEBUG_CONVOY then
+        S.onConvoyDebug(player, args)
+    elseif command == "siteReveal" then
         local inv = player and player:getInventory()
         if inv and inv:containsTypeRecurse(S.REPORT) then
             S.sendReveal(player)
