@@ -13,11 +13,13 @@ Les deux se conduisent ; la remorque s'attelle au tracteur (menu radial du véhi
 M-377 ne sont pas de vrais véhicules militaires connus : recherche du 01/12/2026). Détails et preuves :
 [docs/convoi.md](docs/convoi.md).
 
-**Modèles provisoires.** Les modèles 3D du tracteur et de la remorque sont le prototype B fait en Python
-(`dev/convoi/faire.py`), avec seulement les corrections nécessaires au premier essai en jeu (essieux entiers, roue de
-secours, remorque recalée sur le pivot, béquilles, moitié B dans le maillage, masque des feux, sens gauche/droite).
-**Ils seront remplacés par les modèles Blender avant la publication** (règle du joueur du 01/12/2026) ; la fiche que
-ces modèles doivent respecter est dans [docs/convoi.md](docs/convoi.md#fiche-pour-le-modèle-blender).
+**Modèles faits dans Blender.** Les modèles 3D du tracteur et de la remorque ne sont plus provisoires : ils sont
+refaits dans **Blender 5.3.0** (règle du joueur du 01/12/2026), d'après la fiche de
+[docs/convoi.md](docs/convoi.md#fiche-pour-le-modèle-blender) et le design B du prototype Python, en mieux fini
+(biseaux, calandre, vitres, portes, pochoirs lisibles, jantes, sculptures des pneus, occlusion et usure cuites).
+Ils sont en **FBX**, comme les véhicules du jeu, réglés sur des véhicules vanilla étudiés dans Blender
+([calibrage](docs/convoi.md#calibrage-de-lexport-fbx)). Une seule commande refait tout :
+`blender -b --factory-startup -P dev/blender/convoi.py -- tout` (environ 1 min).
 
 ### Ce qui change
 
@@ -53,16 +55,39 @@ ces modèles doivent respecter est dans [docs/convoi.md](docs/convoi.md#fiche-po
   (`BaseVehicle.update` → `tryReconnectToTowedVehicle`). Prouvé dans le jar ; simulé par le banc.
 - **Menu de debug** : `[KV debug] > Convoy` pose le convoi attelé, l'avant du tracteur sur la case visée, vers le
   nord, l'est, le sud ou l'ouest ; le serveur vérifie les droits (administrateur sur un serveur, même en `-debug`).
-- **Docs** : [docs/convoi.md](docs/convoi.md) (fonctionnement, preuves, fiche du modèle Blender, limites) ; README :
-  section « Le convoi de l'armée », rendu, sources (mods de KI5 lus seulement, rien copié), outils.
+- **Modèles Blender** (`dev/blender/`) : `convoi.py` (la commande), `convoi_tracteur.py`, `convoi_remorque.py`,
+  `convoi_commun.py` (géométrie, cuisson, peinture, export), `convoi_mesures.py` (mesures ★, seule source, et contrôle
+  de `KV_Convoy.txt`), `calibrage.py`, `rendus.py`, `lecture_modeles.py`, `convoi_tracteur.blend`,
+  `convoi_remorque.blend` :
+  - un modèle léger (le jeu) et un modèle détaillé (la cuisson) par pièce ; uv dépliés (Smart UV Project) ;
+  - cuisson Cycles du détaillé vers le léger : couleur (camouflage trois tons en bruit 3D), occlusion ambiante, usure
+    des arêtes (nœud Bevel), hauteur, bruits, masque ; peinture « esprit du jeu » (lumière peinte, rouille, boue,
+    poussière, éclats, grain) ;
+  - `media/models_X/vehicles/KV_Army*.fbx` (6 modèles, noms de `KV_Convoy.txt`) ; **les 6 anciens `.x` sont supprimés**
+    (le jeu cherche un modèle par son nom, sans l'extension) ;
+  - `media/textures/Vehicles/KV_Army*.png` : peinture, masque (phares, feux arrière, feux stop, et pour le tracteur
+    portes, vitres, pare-brise, capot, couleurs exactes) et feux ;
+  - le prototype Python (`dev/convoi/`) reste pour l'histoire et n'écrit plus jamais dans le mod.
+- **Calibrage de l'export** : `ModernCarWithDoors_Martin.fbx`, `Vehicles_PickUpVan.fbx`, `vehicle_livestocktrailer.fbx`,
+  `vehicle_utilitytrailer.fbx`, `SportsCarWithDoors.fbx` et `ModernCarWithDoors.blend` étudiés dans Blender (rien
+  copié) : dans un FBX de véhicule vanilla, après les transformations des objets, la gauche est à −X, l'avant à −Z, le
+  haut à +Y, et la taille = sommets × `scale` du script (facteur d'unité du fichier ignoré). Export réglé pareil
+  (`axis_forward='-Z'`, `axis_up='Y'`, `bake_space_transform=True`, `FBX_SCALE_UNITS`) : `KV_Convoy.txt` ne change pas.
+- **Docs** : [docs/convoi.md](docs/convoi.md) (fonctionnement, preuves, modèles Blender, calibrage, fiche, limites) ;
+  README : section « Le convoi de l'armée », rendus Blender, sources (Blender 5.3.0, mods de KI5 lus seulement, rien
+  copié), outils.
 
-### Mesures des modèles provisoires
+### Mesures des modèles Blender
 
-- Triangles : tracteur **1 170** avec ses roues (pick-up militaire vanilla : 1 102) ; remorque **2 168** avec la
-  moitié B (1 126) et ses roues, 1 042 sans la moitié B (bétaillère vanilla : 918).
-- Style du jeu : `pz_style.py mesure` sur le rendu du convoi à la caméra du jeu : **100 / 100**.
-- Textures : tracteur 512 × 512 (39 px/m) ; remorque 1 024 × 512 (43 px/m, et la texture de la soucoupe à droite) ;
-  masque des zones (phares, feux arrière, feux stop) et texture des feux allumés.
+- Triangles : tracteur **1 136** avec ses roues (caisse 624, roue 60, essieu 196 ; pick-up militaire vanilla : 1 102) ;
+  remorque **1 763** avec la moitié B (1 039, pas simplifiée) et ses roues, 724 sans la moitié B (bétaillère vanilla :
+  918).
+- Style du jeu : `pz_style.py mesure --type=rendu` sur le rendu Blender à la caméra du jeu : convoi **100 / 100**,
+  tracteur **100 / 100** ; textures (`--ref=metal`) 100 et 100.
+- Textures : tracteur 512 × 512 (52 px par case) ; remorque 1 024 × 512 (67 px par case, et la texture de la soucoupe
+  à droite) ; masque des zones et texture des feux allumés.
+- Avant/après : prototype Python (1 170 et 2 168 triangles) et modèles Blender rendus avec la même caméra et la même
+  lumière (planche hors du dépôt).
 
 ### Bancs d'essai (hors jeu, Lua 5.5)
 
@@ -88,22 +113,33 @@ plein, batterie, portes, alarme, pièces neuves, rien d'envoyé, camion statique
 pas vue, monde 0.1.0 passé aux véhicules, mode pas figé, angle faux, avant au-delà du pare-chocs, ModData oublié, voie
 décentrée, sens du plan, droits du debug, commande de debug perdue, menu muet…).
 
+Modèles Blender : le banc vérifie que chaque modèle du convoi cité par `KV_Convoy.txt` existe en **un seul** fichier
+(`.fbx`, `.x` ou `.glb` : le jeu le cherche par son nom, sans l'extension).
+
 Une mutation de la 0.1.0 (« camion : une case à deux morceaux appelée deux fois ») survivait après le passage du site
 L au convoi en véhicules : le contrôle « chaque morceau posé par un seul appel » est revenu dans le cas du camion
 statique (scripts du convoi absents).
 
-Autres contrôles : `python3 -I -B dev/convoi/faire.py --controle` (le script dit la même chose que le modèle :
-roues, essieux, attaches, 5 cases d'écart) ; `.x` : 100 % des faces dans le bon sens ; `check_readme.py` sans ❌.
+Autres contrôles : `python3 -I -B dev/blender/convoi_mesures.py` (le script dit la même chose que les mesures ★ des
+modèles : roues, essieux, attaches, 5 cases d'écart, `scale = 1.0`, les 6 modèles ; `dev/convoi/faire.py --controle`
+lit les mêmes mesures) ; boîtes des modèles Blender = la fiche (tracteur x ±1,08, y jusqu'à 2,55, z −3,19 à +3,33 ;
+remorque x ±1,725, y 0,115 à 2,656, z −6,535 à +3,85) ; `calibrage.py -- --nous` : nos FBX dans le même espace que les
+FBX vanilla ; `check_readme.py` sans ❌.
 
 ### ⏳ À essayer en jeu
 
 Lancer avec `-debug` ; garder `~/Zomboid/console.txt` (lignes `[KnoxVisitor] site: convoy:`).
 
-1. **Le tracteur seul** (*[KV debug] > Convoy*, sur un terrain plat, puis dételer) : avant et côté gauche au bon
-   endroit (échappement et pochoirs « U.S. ARMY », « M-994 » à gauche, côté conducteur ; le texte se lit à
-   l'endroit ; sinon `MIROIR_X = False` dans `dev/convoi/faire.py`) ; taille à côté d'un pick-up ; roues au sol,
-   dans leurs passages, ni flottantes ni enfoncées (rendu de la physique en mode debug) ; texture ; un seul essieu
-   dessiné par essieu.
+1. **Le tracteur seul** (*[KV debug] > Convoy*, sur un terrain plat, puis dételer) : roues au sol, dans leurs
+   passages, ni flottantes ni enfoncées (rendu de la physique en mode debug) ; texture ; un seul essieu dessiné par
+   essieu ; aucune erreur de chargement de modèle FBX ou de texture dans `console.txt`.
+   - ⏳ **Le sens gauche/droite du modèle FBX** : l'avant (treuil, calandre) devant ; échappement, gyrophare et
+     pochoirs « U.S. ARMY », « M-994 » à **gauche** (côté conducteur), texte lisible à l'endroit ; prise d'air et
+     coffre à batteries à droite. Si tout est à l'envers : `MIROIR = True` dans `dev/blender/convoi_commun.py`, puis
+     relancer `dev/blender/convoi.py`.
+   - ⏳ **L'échelle en jeu** : le tracteur fait 6,5 cases de long et 2,2 de haut (toit de cabine), environ 1,6 fois la
+     longueur d'un pick-up et 2 fois sa hauteur ; la remorque, avec la moitié B, environ 10,4 cases ; ni géant ni
+     miniature à côté d'un personnage et d'un pick-up.
 2. **La conduite** : faire les fils (Électricité 1, Mécanique 2), démarrer, vitesse, freins, virages, marche arrière,
    monter et descendre (place du personnage dans la cabine haute), les deux sièges, les coffres, la fenêtre de
    mécanique (liste des pièces).
@@ -116,7 +152,9 @@ Lancer avec `-debug` ; garder `~/Zomboid/console.txt` (lignes `[KnoxVisitor] sit
 5. **Les collisions** : la moitié B contre les arbres, les poteaux, les clôtures ; des zombies heurtés ; bosses,
    rouille et sang sur le tracteur et la remorque (calques du jeu sur nos uv), couleur des bosses (olive).
 6. **La nuit et les feux** : phares du tracteur, feux arrière, feux stop du tracteur et de la remorque quand on freine.
-7. **Le sens gauche/droite du modèle** (voir 1) et des roues (jantes vers l'extérieur).
+7. **Le sens gauche/droite du modèle** (voir 1) et des roues (jantes vers l'extérieur) ; les zones du masque : une
+   porte, une vitre ou le capot démontés deviennent gris au bon endroit ; les phares et feux s'allument sur les bonnes
+   glaces.
 8. **Le multijoueur à 2 joueurs** : le second joueur voit le convoi attelé ; un joueur arrive après la pose et le voit
    attelé ; l'un conduit, l'autre regarde ; reconnexion ; redémarrage du serveur (l'attelage revient-il ?).
 9. **La lecture des journaux** : `console.txt` du solo et `DebugLog-server` / `console.txt` du serveur après chaque

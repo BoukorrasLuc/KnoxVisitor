@@ -12,22 +12,30 @@ convoi** : un tracteur et une remorque que l'on peut conduire. Design choisi par
 Les noms M-994 et M-377 sont inventés (recherche du 2026-12-01 : aucun véhicule militaire connu sous ces numéros ;
 le plus proche est la famille M996-M998, des Humvee). Rien n'est repris d'un véhicule réel, d'un jeu ou d'un mod.
 
-**Modèles provisoires.** Les modèles 3D de la 0.2.0 sont le prototype B, fait en Python
-(`python3 -I -B dev/convoi/faire.py`), avec seulement les corrections nécessaires au premier essai en jeu. Règle du
-joueur du 2026-12-01 : les modèles 3D se font dans Blender ; les modèles finaux seront refaits dans Blender, d'après
-la [fiche plus bas](#fiche-pour-le-modèle-blender), avant la publication de la 0.2.0.
+**Modèles faits dans Blender.** Les modèles 3D et leurs textures sont faits par des scripts Blender 5.3.0
+(`dev/blender/`), d'après la [fiche plus bas](#fiche-pour-le-modèle-blender) et le design B du prototype Python
+(règle du joueur du 2026-12-01 : les modèles 3D se font dans Blender). Une seule commande refait tout (environ
+1 min) :
+
+```sh
+blender -b --factory-startup -P dev/blender/convoi.py -- tout
+```
+
+Détails : [Les modèles Blender](#les-modèles-blender) ; format et réglages de l'export :
+[Calibrage de l'export FBX](#calibrage-de-lexport-fbx).
 
 Fichiers :
 
 | Fichier | Rôle |
 |---|---|
 | `media/scripts/KnoxVisitor/KV_Convoy.txt` | les deux véhicules et leurs 6 modèles (module `Base`) |
-| `media/models_X/vehicles/KV_ArmyTractor*.x`, `KV_ArmyLowboyTrailer*.x` | caisses, roues, essieux (provisoires) |
+| `media/models_X/vehicles/KV_ArmyTractor*.fbx`, `KV_ArmyLowboyTrailer*.fbx` | caisses, roues, essieux (faits dans Blender) |
 | `media/textures/Vehicles/KV_ArmyTractor*.png`, `KV_ArmyLowboyTrailer*.png` | peinture, masque des zones, feux |
 | `media/lua/server/KnoxVisitor/KV_SiteServer.lua` | `S.CONVOY`, `S.placeConvoy`, attelage, état de départ, menu de debug (serveur) |
 | `media/lua/shared/KnoxVisitor/KV_SitePlan.lua` | l'unité « convoy » du plan (point du pare-chocs, sens de marche) |
 | `media/lua/client/KnoxVisitor/KV_ConvoyClient.lua` | le sous-menu `[KV debug] > Convoy` |
-| `dev/convoi/` | le constructeur des modèles provisoires (`faire.py`, `convoi_b.py`, `vkit.py`…) |
+| `dev/blender/` | les modèles Blender : `convoi.py` (la commande), `convoi_tracteur.py`, `convoi_remorque.py`, `convoi_commun.py`, `convoi_mesures.py` (mesures ★ et contrôle du script), `calibrage.py`, `rendus.py`, `lecture_modeles.py`, `convoi_tracteur.blend`, `convoi_remorque.blend`, `infos.json` (mesures) |
+| `dev/convoi/` | le prototype Python du design B (histoire, planche avant/après) ; il n'écrit plus dans le mod |
 | `dev/test_site.lua` | le banc : convoi posé, tourné, attelé, état de départ, replis, multijoueur, debug, mutations |
 
 ## Comment le convoi arrive dans le monde
@@ -135,14 +143,15 @@ Fichiers :
 | `scale` du `model` du véhicule multiplie toutes les valeurs du script (dont `suspensionRestLength`, `maxSuspensionTravelCm`) | `VehicleScript.Loaded @1-430` |
 | La boîte `extents` est centrée sur `centerOfMassOffset` ; deux véhicules dont les boîtes se touchent ne sont pas posés tous les deux | `BaseVehicle.testCollisionWithVehicle @108-600`, `IsoChunk.doSpawnedVehiclesInInvalidPosition @103-148` |
 | Un modèle = un seul maillage : le premier de la scène, ou celui nommé (`fichier\|nom`) ; un second matériau serait perdu | `ProcessedAiScene.processAiScene @16-48`, `findMesh @0-73` |
-| Le jeu dessine un véhicule dans un repère où x est retourné (`-offset.x` partout) : le côté gauche du véhicule devrait être du côté −X du fichier (déduit du code ; ⏳ à confirmer en jeu) | `BaseVehicle.updateTransform @137-386` ; portes gauches des FBX vanilla (`ModernCarWithDoors_ez.fbx`) |
+| Le jeu dessine un véhicule dans un repère où x est retourné (`-offset.x` partout) ; dans un FBX de véhicule vanilla, le côté gauche est à −X, l'avant à −Z, le haut à +Y (après les transformations des objets) | `BaseVehicle.updateTransform @137-386` ; [Calibrage de l'export FBX](#calibrage-de-lexport-fbx) (6 fichiers vanilla) ; ⏳ à voir en jeu |
 | Couleurs du masque et pièces qui les allument | `media/shaders/vehicle.frag` (colZone1 à 27) ; `BaseVehicle.updateLights @447-733` (`textureLightsEnables2`) |
 | Les feux stop d'une remorque s'allument quand son tracteur freine | `BaseVehicle.updateLights @651-694` |
 | `forcedColor = H S V` (la couleur des bosses `Veh_Damage1/2`) | `VehicleScript.Load @1333-1384` ; `vehicle.frag` |
 | Le nom affiché vient de `IGUI_VehicleName` + nom du script | `client/Vehicles/ISUI/ISVehicleMenu.lua:866-868`, `ISVehicleMechanics.lua:1155` |
 
 **Repère et hauteur** (`KV_Convoy.txt`, `scale = 1.0` partout, `model offset = 0`) : 1 unité = 1 case ; +Z avant,
-+Y haut, +X gauche ; le sol est à y = 0 quand le véhicule est au repos. La roue est dessinée à `offset.y` plus le
++Y haut, +X gauche ; le sol est à y = 0 quand le véhicule est au repos. Dans Blender, le même véhicule a l'avant vers
++Y, le haut vers +Z et la gauche vers −X (Blender = (−X, Z, Y) du script, une rotation sans miroir). La roue est dessinée à `offset.y` plus le
 tassement de la suspension ; on a pris `offset.y = rayon − 0,10` (tassement attendu ≈ 0,10 case avec la raideur
 choisie, ordre de grandeur relevé sur le pick-up vanilla : roue du maillage dans son passage de roue). Au repos, la
 roue touche le sol du modèle. ⏳ Si la caisse flotte ou s'enfonce, régler `offset.y` des roues (ou
@@ -158,31 +167,110 @@ west* : le serveur pose le convoi attelé, l'avant du tracteur au coin nord-oues
 s'étend sur environ 15 cases derrière (viser un terrain plat et dégagé). Mêmes droits que les autres menus de debug :
 `-debug` en solo ; sur un serveur, administrateur (droit de poser des tuiles), même si le serveur tourne en `-debug`.
 
-## Les modèles provisoires (prototype Python)
+## Les modèles Blender
 
-`python3 -I -B dev/convoi/faire.py` refait tout (environ 40 s) ; `--vite` sans les rendus ; `--controle` vérifie
-seulement que `KV_Convoy.txt` dit la même chose que le modèle (roues, essieux, attaches).
+```sh
+blender -b --factory-startup -P dev/blender/convoi.py -- tout          # tout : modèles, textures, .blend, rendus (~1 min)
+blender -b --factory-startup -P dev/blender/convoi.py -- tracteur      # un véhicule seul (ou : remorque, rendus)
+python3 -I -B dev/blender/convoi_mesures.py                            # contrôle : KV_Convoy.txt contre les mesures ★
+blender -b --factory-startup -P dev/blender/calibrage.py -- --nous     # calibrage sur les FBX vanilla, et relit les nôtres
+```
 
-| Modèle | Triangles |
-|---|---|
-| Tracteur : caisse 722 + 2 roues avant (44) + 2 essieux arrière (180) | **1 170** |
-| Remorque : caisse 618 + moitié B 1 126 + 2 paires jumelées (56) + 2 essieux (156) | **2 168** (1 042 sans la moitié B) |
-| Pour comparer : pick-up militaire vanilla avec ses roues | 1 102 |
-| Bétaillère vanilla avec ses roues | 918 |
+Toujours `--factory-startup` (ni réglages ni extensions de l'utilisateur), jamais `-y`. Ce que fait `convoi.py`, pour
+chaque véhicule :
 
-- Textures : tracteur 512 × 512 (52 px par case, 39 px/m) ; remorque 1 024 × 512 (à gauche la remorque, 57 px par
-  case ; à droite la texture de la soucoupe, celle du cratère).
-- Style du jeu : `pz_style.py mesure dev/convoi/rendus/rendu_rgba.png --type=rendu` → **100 / 100**.
-- Corrections faites sur le prototype B : essieux entiers (les deux côtés), roue de secours dans la caisse,
-  remorque recalée (pivot à z +3,30), béquilles relevées sous le col (elles traversaient la sellette), moitié B dans
-  le maillage de la remorque, masque des feux, fichier retourné en x.
+1. **Deux modèles** dans le repère du script (`convoi_tracteur.py`, `convoi_remorque.py`, mesures ★ de
+   `convoi_mesures.py`) :
+   - le **modèle léger** (le jeu) : boîtes, prismes, cylindres, sans faces cachées (dessous) ;
+   - le **modèle détaillé** (seulement pour la cuisson) : chaque pièce biseautée, plus la calandre, les ouïes du capot,
+     les phares et leurs cerclages, les portes en relief, les vitres et leurs joints, les poignées, les charnières, les
+     feux de toit, les colliers, les sangles des réservoirs, les sculptures des pneus, les jantes creuses avec moyeu et
+     écrous, les poches de ridelles, les nervures des rampes ; à part, les pochoirs en police 5 × 7 du dépôt
+     (« U.S. ARMY », « M-994 », « J-07 », « HQ-3 », « M-377 », « OVERSIZE LOAD ») et les joints peints.
+2. **Dépliage des uv** du modèle léger (Smart UV Project, même densité partout, îles rangées dans un seul atlas pour la
+   caisse, la roue et l'essieu).
+3. **Cuisson Cycles** (carte graphique Metal) du détaillé vers le léger, à 1 024 × 1 024, puis réduite à 512 :
+   couleur (camouflage trois tons en bruit 3D, planches, tôle larmée, sculptures, bandes, verre), **occlusion
+   ambiante** (les roues à leur place et la moitié B cachent la caisse), **arêtes** (nœud Bevel contre la vraie
+   normale), hauteur et normale, bruits (taches, rouille, boue, éclats), **masque des zones**. Le modèle léger est
+   caché des rayons pendant la cuisson (sinon il couvre le détaillé).
+4. **Peinture « esprit du jeu »** sur les passes cuites (`convoi_commun.paint`, `style-pz.md` § 5) : lumière peinte
+   (dessus +12 %, dessous −20 %), occlusion −25 à −36 %, taches, arêtes usées claires, éclats d'apprêt, rouille en bas et
+   sur l'acier nu, boue sur le tiers bas, poussière dessus, grain ±5.
+5. **Masque et feux** : chaque pixel du masque est ramené à la couleur de zone exacte la plus proche ; la texture des
+   feux en est tirée (phares blanc chaud, feux arrière et stop rouges, transparent ailleurs).
+6. **Export FBX** (un fichier par modèle, triangulé, une matière, une couche d'uv) avec les réglages du calibrage ;
+   **fichier `.blend`** (`dev/blender/convoi_tracteur.blend`, `convoi_remorque.blend`) : le modèle du jeu avec sa
+   texture, une copie liée de la roue ou de l'essieu à chaque roue physique, le modèle détaillé et ses matières.
+7. **Rendus** à la caméra du jeu (`rendus.py`, orthographique, 30° vers le bas, lumière douce, fond transparent avec
+   l'ombre au sol) : `docs/images/rendu_convoi.png` (même cadrage et même échelle que l'ancien rendu, avec le pick-up
+   vanilla, rendu seulement), `docs/images/rendu_tracteur.png` (gros plan, 128 px par case), et les rendus sans sol
+   mesurés par `pz_style.py` (`dev/blender/rendus/`).
+
+| Modèle | Triangles (jeu) | Triangles (détaillé, cuisson) |
+|---|---|---|
+| Tracteur : caisse 624 + 2 roues avant (60) + 2 essieux arrière (196) | **1 136** | 21 722 + 6 136 + 17 244 |
+| Remorque : caisse 332 + moitié B 1 039 + 2 paires jumelées (68) + 2 essieux (128) | **1 763** (724 sans la moitié B) | 5 854 + 9 544 + 16 392 |
+| Pour comparer : pick-up militaire vanilla avec ses roues | 1 102 | |
+| Bétaillère vanilla avec ses roues | 918 | |
+
+- La moitié B est **la même** que celle du cratère (`dev/soucoupe/sources/demi_b_v1.x`, lue par
+  `lecture_modeles.read_x`), même échelle, pas simplifiée (1 039 triangles une fois ses faces coupées en triangles) ;
+  sa texture (`soucoupe.png`) est la moitié droite de celle de la remorque, inchangée.
+- Textures : tracteur 512 × 512 (52 px par case) ; remorque 1 024 × 512 (à gauche la remorque, 67 px par case ; à
+  droite la soucoupe) ; masque et feux de même taille.
+- Zones du masque (pixels) : tracteur phares, feux arrière, feux stop, portes, vitres, pare-brise, capot ; remorque feux
+  stop. Couleurs exactes contrôlées (`dev/blender/infos.json`, `zones_px`).
+- Style du jeu : `pz_style.py mesure --type=rendu` sur le rendu Blender sans sol, à la caméra du jeu : convoi
+  **100 / 100**, gros plan du tracteur **100 / 100** ; textures `--type=texture --ref=metal` : 100 et 100.
+- Le côté gauche se reconnaît : échappement, gyrophare et pochoirs « U.S. ARMY » et « M-994 » à gauche ; prise d'air
+  et coffre à batteries à droite.
+
+## Calibrage de l'export FBX
+
+Blender 5.3.0 n'exporte plus le `.x` (seulement FBX et glTF). Le jeu lit les véhicules vanilla en **FBX** : 146 fichiers
+dans `media/models_X/vehicles/`, aucun `.x`. On garde donc ce format, réglé pour que nos fichiers soient lus comme les
+leurs. Étude dans Blender (`dev/blender/calibrage.py`, lecture seule, rien n'est copié) de véhicules vanilla et de leurs
+scripts (`media/scripts/generated/vehicles/`) :
+
+| Fichier vanilla | Ce qu'on y lit | Conclusion |
+|---|---|---|
+| `ModernCarWithDoors_Martin.fbx` (FBX SDK) + `vehicle_car_modern_martin*.txt` | sommets bruts en z haut (y avant), `PreRotation` −90° en x sur chaque objet ; après cette rotation : `DoorFrontLeft_mesh` à x −69, `DoorFrontRight_mesh` à x +69, `Hood_mesh` à z −87, `Trunk_mesh` à z +68 ; zones du masque `vehicle_carmodern_mask.png` : phare gauche (192, 0, 0) à x −34,5, porte avant gauche à x −59 ; caisse × 0,01 (`scale` du modèle) = 0,915 × 0,629 × 2,324 contre `extents` 0,93 × 0,64 × 2,31 | dans l'espace des objets : **gauche −X, avant −Z, haut +Y** ; taille = sommets × `scale` ; le facteur d'unité du fichier (2,54) n'est **pas** appliqué |
+| `Vehicles_PickUpVan.fbx` (FBX texte, pick-up qui apparaît en jeu) + `vehicle_pickupvan_*.txt` | même `PreRotation` ; zones `vehicle_pickuptruck_mask.png` : phare droit x +39, porte avant gauche x −49, porte avant droite x +49, capot z −100 ; attache `trailer` du script (z −1,1813) = z +148 du fichier, l'arrière ; caisse × 0,008 = 0,977 × 0,708 × 2,26 contre 0,868 × 0,626 × 2,231 | idem |
+| `vehicle_livestocktrailer.fbx` (remorque qui apparaît en jeu) | `Lcl Scaling` 0,0254 sur l'objet ; avec lui, × 0,4 = 1,22 × 0,99 × 2,71 (timon compris) contre `extents` 1,12 × 0,88 × 2,18 ; sans lui, 39 × 48 × 107 ; le timon (bout étroit) est à −Z | les **transformations des objets sont appliquées** (échelle comprise) ; avant −Z |
+| `vehicle_utilitytrailer.fbx` (`Base.Trailer`) | timon à −Z | avant −Z |
+| `SportsCarWithDoors.fbx` (exporté par Blender 2.79) | sommets déjà dans l'espace du jeu, sans rotation d'objet ; réglages globaux différents (Front −Z, Coord −X) ; porte gauche x −2,1, capot z −1,4 | même espace que les autres : les réglages globaux d'axes ne comptent pas, l'espace des objets oui |
+| `ModernCarWithDoors.blend` (fichier Blender des développeurs, ouvert sans ses scripts) | `Hood_obj` à y +1,7, `DoorFrontLeft_obj` à x −1,6, haut +Z | **dans Blender, un véhicule a l'avant vers +Y, la gauche vers −X, le haut vers +Z** |
+
+Réglages de l'export (`convoi_commun.EXPORT`) : `axis_forward='-Z'`, `axis_up='Y'`, `bake_space_transform=True`,
+`apply_scale_options='FBX_SCALE_UNITS'`, `apply_unit_scale=True`, `global_scale=1.0`, `mesh_smooth_type='OFF'`
+(normales des arêtes vives exportées), `use_triangles=True`, une matière, une couche d'uv, `path_mode='STRIP'`.
+Preuve (`calibrage.py -- --nous`, qui relit nos fichiers comme les vanilla) : aucune transformation d'objet, réglages
+globaux comme les véhicules vanilla qui apparaissent en jeu (Up Y+, Front Z+, Coord X+ ; unité 100, ignorée), sommets
+en cases ; avant du tracteur (treuil) à z −3,33, arrière à +3,19 ; échappement (gauche) à x −0,82, prise d'air (droite) à
+x +0,88 ; remorque de z −3,85 (col) à +6,54 (plaque). Les mêmes rapports que les FBX vanilla, avec `scale = 1.0` :
+`KV_Convoy.txt` ne change pas (ses mesures sont en cases, dans le repère du script).
+
+Les anciens `.x` du prototype sont supprimés : le jeu cherche un modèle par son nom, sans l'extension, et il ne doit
+jamais y avoir deux fichiers du même nom.
+
+⏳ À voir en jeu : le côté gauche (échappement, pochoirs lisibles) et l'échelle (à côté d'un pick-up). Si le modèle
+était retourné, `MIROIR = True` dans `dev/blender/convoi_commun.py` le retourne (le calibrage dit que c'est inutile).
+
+## Le prototype Python (histoire)
+
+`python3 -I -B dev/convoi/faire.py` refait le prototype B (design choisi par le joueur) dans
+`dev/convoi/sortie_prototype/` (hors du dépôt), **jamais dans le mod**. Il a servi au choix du design et sert à la
+planche avant/après (`rendus.py --planche=… --prototype=…`). Prototype : tracteur 1 170 triangles, remorque 2 168 ;
+textures peintes en Python ; style 100 / 100.
 
 ## Fiche pour le modèle Blender
 
-À respecter par les modèles finaux, pour que les scripts (`KV_Convoy.txt`), le placement (`S.CONVOY`) et le banc
-restent justes. Unités : **cases** (1 unité Blender = 1 case ; le pick-up vanilla fait 1,58 × 1,20 × 3,98 cases).
+Respectée par les modèles Blender, pour que les scripts (`KV_Convoy.txt`), le placement (`S.CONVOY`) et le banc
+restent justes (boîtes et triangles mesurés : `dev/blender/infos.json`). Unités : **cases** (1 unité Blender = 1 case ; le pick-up vanilla fait 1,58 × 1,20 × 3,98 cases).
 Repère du jeu : **+Z avant, +Y haut, +X gauche** (côté conducteur) ; sol à y = 0. Si on change une mesure marquée ★,
-changer aussi `KV_Convoy.txt` et `dev/convoi/convoi_b.py` (la commande `--controle` les compare).
+changer aussi `KV_Convoy.txt` et `dev/blender/convoi_mesures.py` (seule source, lue par Blender et par le prototype ;
+`python3 -I -B dev/blender/convoi_mesures.py` les compare).
 
 ### Tracteur M-994
 
@@ -220,25 +308,23 @@ changer aussi `KV_Convoy.txt` et `dev/convoi/convoi_b.py` (la commande `--contro
 | Texture | Contenu |
 |---|---|
 | Peinture (`skin`) | RVB opaque (alpha 255 : pas de couleur au hasard ; alpha < 255 = zone repeinte de la couleur du véhicule). Tracteur 512 × 512 ; remorque 1 024 × 512 avec la moitié B (ou une seule texture si Blender cuit la moitié B dans l'atlas). Style du jeu : `references/style-pz.md` du skill. |
-| `textureMask` | mêmes uv ; noir partout, sauf les zones : phare gauche (192, 0, 0), phare droit (64, 0, 0), feu arrière gauche (0, 64, 0), feu arrière droit (0, 192, 0), feu stop gauche (127, 192, 0), feu stop droit (127, 64, 0). À ajouter dans Blender : porte avant gauche (255, 0, 255), porte avant droite (0, 255, 255), vitre gauche (127, 0, 127), vitre droite (0, 127, 127), pare-brise (0, 127, 0), capot (255, 0, 127) : la pièce démontée devient grise, les vitres ont un reflet. Couleurs exactes à 0,01 près (`vehicle.frag`). |
+| `textureMask` | mêmes uv ; noir partout, sauf les zones : phare gauche (192, 0, 0), phare droit (64, 0, 0), feu arrière gauche (0, 64, 0), feu arrière droit (0, 192, 0), feu stop gauche (127, 192, 0), feu stop droit (127, 64, 0) ; tracteur aussi : porte avant gauche (255, 0, 255), porte avant droite (0, 255, 255), vitre gauche (127, 0, 127), vitre droite (0, 127, 127), pare-brise (0, 127, 0), capot (255, 0, 127) : la pièce démontée devient grise, les vitres ont un reflet. Couleurs exactes à 0,01 près (`vehicle.frag`), faites. |
 | `textureLights` | RVBA, transparent sauf les feux, avec leur couleur allumée (phares blanc chaud, feux rouges) |
 | Rouille, dégâts, sang | aujourd'hui ceux du jeu (`Veh_Rust`, `Veh_Damage1/2`, `Veh_Blood_Mask/Hvy`), posés au hasard sur nos uv ⏳ ; mieux : une rouille à nous (RVBA, alpha = où la rouille va : bas de caisse, arêtes, boulons) |
 | Ombre | celle du jeu (`vehicleShadow.png`, étirée par `shadowExtents`) ; une `textureShadow` à nous est possible |
 
 ### Export
 
-- Le jeu lit `.fbx` et `.glb` par le même chargeur que `.x` (un seul maillage par modèle). Un fichier par modèle :
-  `KV_ArmyTractor`, `KV_ArmyTractorWheel`, `KV_ArmyTractorAxle`, `KV_ArmyLowboyTrailer`, `KV_ArmyLowboyTrailerWheel`,
-  `KV_ArmyLowboyTrailerAxle` (noms de `KV_Convoy.txt`).
-- ⏳ Sens gauche/droite : nos `.x` sont écrits avec le côté gauche du véhicule à −X dans le fichier (le jeu retourne x
-  au dessin). Pour un FBX, régler l'export sur un véhicule vanilla étudié dans Blender (`references/blender.md`) et
-  vérifier en jeu avec les détails d'un seul côté (échappement, pochoirs).
+- FBX, un fichier par modèle : `KV_ArmyTractor`, `KV_ArmyTractorWheel`, `KV_ArmyTractorAxle`, `KV_ArmyLowboyTrailer`,
+  `KV_ArmyLowboyTrailerWheel`, `KV_ArmyLowboyTrailerAxle` (noms de `KV_Convoy.txt`) ; réglages et preuves :
+  [Calibrage de l'export FBX](#calibrage-de-lexport-fbx).
+- ⏳ Sens gauche/droite et échelle : à voir en jeu, avec les détails d'un seul côté (échappement, pochoirs).
 
 ## Limites et essais en jeu (⏳)
 
 - ⏳ **Rien n'a encore été essayé en jeu.** Les valeurs de conduite (masse 1 800 + 1 400, force du moteur 9 000,
   freins 160, suspensions) sont des premières valeurs.
-- ⏳ Sens gauche/droite du modèle ; hauteur des roues ; collisions entre le col de cygne et le tracteur dans les
+- ⏳ Sens gauche/droite du modèle FBX (échappement et pochoirs à gauche) et échelle (à côté d'un pick-up) ; hauteur des roues ; collisions entre le col de cygne et le tracteur dans les
   virages serrés (le lacet de l'attelage est limité à ±90°) ; la moitié B, large de 3,45 cases, contre les arbres et
   les poteaux.
 - ⏳ L'attelage automatique juste après la pose (saut si les deux points ne sont pas exactement l'un sur l'autre) ;

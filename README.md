@@ -13,7 +13,8 @@ du Visiteur**.
 
 Version **0.2.0** · jeu 42.22 et plus (écrit pour 42.22.2) · solo et multijoueur (écrit pour les deux ; en jeu, seule
 la première soucoupe, d'avant la bâche, a été essayée, en solo : voir [Essais en jeu](#essais-en-jeu)). Les modèles 3D
-du convoi sont **provisoires** : ils seront refaits dans Blender avant la publication.
+du convoi sont faits dans **Blender** (FBX réglés sur les véhicules du jeu) ; leur sens et leur échelle sont encore à
+voir en jeu ⏳.
 Identifiants : Mod ID `KnoxVisitor` · Workshop ID : pas encore publié.
 L'état des tests en jeu de chaque version est dans [CHANGELOG.md](CHANGELOG.md).
 
@@ -31,8 +32,8 @@ Les trois objets attendent dans la caisse « pièce à conviction K-7 », au sit
 <img src="docs/images/rendu_convoi.png" width="640" alt="Le convoi de l'armée : tracteur 6x6 et remorque surbaissée avec la moitié B de la soucoupe, à côté du pick-up camouflé du jeu">
 
 *0.2.0 : le convoi du poste d'écoute, le tracteur M-994 et la remorque surbaissée M-377 avec la moitié B, à côté du
-pick-up camouflé du jeu pour l'échelle. Rendu des modèles provisoires du mod, pas une capture du jeu. Voir
-[Le convoi de l'armée](#le-convoi-de-larmée).*
+pick-up camouflé du jeu pour l'échelle. Rendu Blender des modèles du mod à la caméra du jeu, pas une capture du jeu.
+Voir [Le convoi de l'armée](#le-convoi-de-larmée).*
 
 <img src="docs/images/rendu_cratere.png" width="640" alt="La moitié A de la soucoupe sous une bâche, dans un cratère">
 
@@ -360,6 +361,12 @@ Au poste d'écoute (site L), sur le bas-côté de la piste, l'avant tourné vers
   fanions et plaque « OVERSIZE LOAD » ; elle porte **la moitié B de la soucoupe** (elle fait partie de la remorque :
   on ne peut pas la décharger).
 
+<img src="docs/images/rendu_tracteur.png" width="575" alt="Le tracteur M-994 vu de près : nez plat, calandre, pare-buffle, treuil, camouflage trois tons usé, pochoir U.S. ARMY sur le capot">
+
+*Le tracteur M-994 de près (128 px par case, le zoom 1 du jeu) : à gauche, côté conducteur, l'échappement, le
+gyrophare et les pochoirs « U.S. ARMY » et « M-994 » ; derrière la cabine, la roue de secours et la sellette. Rendu
+Blender, pas une capture du jeu.*
+
 Ce qu'on trouve en arrivant :
 
 | | Tracteur | Remorque |
@@ -543,6 +550,10 @@ le jar avec `dev/jdis.py`, ou en jeu). ⏳ = pas encore vu en jeu.
 - La moitié B est **dans le maillage de la remorque** : toujours visible, rien à synchroniser. Un modèle n'a qu'un
   maillage et une texture (`ProcessedAiScene.findMesh`) : sa peinture est dans la moitié droite de la texture de la
   remorque (1 024 × 512).
+- Les modèles sont faits dans **Blender 5.3** (`dev/blender/convoi.py`) et exportés en **FBX**, comme les 146 véhicules
+  du jeu : dans un FBX de véhicule vanilla, après les transformations des objets, la gauche est à −X, l'avant à −Z, le
+  haut à +Y, et la taille est celle des sommets fois le `scale` du script. Nos fichiers sont écrits pareil (en cases,
+  `scale = 1.0`), sans transformation d'objet ([calibrage](docs/convoi.md#calibrage-de-lexport-fbx)).
 - Le serveur pose la remorque puis le tracteur au coin d'une case (`addVehicleDebug`), à **5 cases** l'un de l'autre :
   la sellette (z −1,70) et le pivot (z +3,30) tombent au même point ; `setAngles` efface l'écart de ±11° que
   `addVehicleDebug` ajoute au hasard. Puis il règle l'état de départ et les **attelle sans joueur**, si le jeu dit
@@ -634,13 +645,12 @@ l'inventaire de leur propriétaire). ⏳ Après un redémarrage du serveur, l'at
   l'incendie et la sauvegarde suivante, le Cœur est perdu, et il n'y en a pas d'autre (un seul par monde). Si un
   administrateur supprime le Cœur (outil « Supprimer » du debug), il revient aussi tout seul.
 - **Plusieurs comptes** : un joueur qui a plusieurs comptes reçoit un Rayon et une Lame par compte.
-- **Convoi : modèles provisoires.** Les modèles 3D du tracteur et de la remorque sont le prototype de la 0.2.0, fait
-  en Python ; ils seront refaits dans Blender (fiche : [docs/convoi.md](docs/convoi.md#fiche-pour-le-modèle-blender)).
 - **Convoi dans un monde commencé en 0.1.0** : le camion statique reste (voulu). Pour voir le convoi qui roule : une
   nouvelle partie, ou le menu de debug.
 - **La moitié B ne se décharge pas** : elle fait partie de la remorque.
-- ⏳ **Convoi : rien n'est encore réglé en jeu** : sens gauche/droite du modèle, hauteur des roues, conduite (masse,
-  moteur, freins), collisions de la moitié B, rouille et bosses (calques du jeu posés sur nos uv).
+- ⏳ **Convoi : rien n'est encore réglé en jeu** : sens gauche/droite et échelle des modèles FBX (réglés sur les
+  véhicules du jeu, pas encore vus en jeu), hauteur des roues, conduite (masse, moteur, freins), collisions de la
+  moitié B, rouille et bosses (calques du jeu posés sur nos uv).
 - ⏳ **Multijoueur : crépitement en double.** Quand un zombie tué par le Rayon devient squelette, chaque joueur proche
   joue le crépitement (`KV_ClientFX.lua:59`, `getEmitter():playSound`), et le jeu relaie ce son aux autres joueurs
   proches : on l'entend sans doute **une fois par joueur proche**. Correction prévue : jouer le son seulement chez soi
@@ -656,8 +666,8 @@ l'inventaire de leur propriétaire). ⏳ Après un redémarrage du serveur, l'at
   placed … (62 pieces) »).
 - ⏳ **La soucoupe actuelle « Sous la bâche »** (108 morceaux, repeinte après cet essai) : pas encore vue en jeu.
 - ⏳ **Le convoi qui roule (0.2.0)** : tracteur seul, conduite, attelage et dételage, convoi du site après une
-  sauvegarde, collisions de la moitié B, nuit et feux, sens gauche/droite, multijoueur à 2, journaux. Liste dans la
-  0.2.0 du [CHANGELOG](CHANGELOG.md).
+  sauvegarde, collisions de la moitié B, nuit et feux, sens gauche/droite et échelle des modèles Blender, multijoueur
+  à 2, journaux. Liste dans la 0.2.0 du [CHANGELOG](CHANGELOG.md).
 - ⏳ **Tout le reste** : site, zombies, camion, caisse K-7, Rayon, Lame, Cœur, papiers, carte, en solo et en
   multijoueur. La liste des essais (étapes 1 à 33) est dans « À essayer en jeu » de la 0.1.0 du [CHANGELOG](CHANGELOG.md).
 
@@ -711,7 +721,8 @@ Donner : la version du jeu, la version du mod, la liste des mods actifs, et les 
 | `mod/Contents/mods/KnoxVisitor/42/media/lua/{shared,server,client}/KnoxVisitor/` | le code (`KV_*.lua`) ; `server/` agit seulement sur le serveur et en solo |
 | `dev/test_*.lua` | bancs d'essai hors jeu (Lua 5.5), chacun avec `--mutations` |
 | `dev/soucoupe/` | soucoupe et camion : sources, découpe en morceaux, contrôles (`refaire.py`) |
-| `dev/convoi/` | le convoi : modèles provisoires du tracteur et de la remorque, textures, rendus, contrôle du script (`faire.py`) |
+| `dev/blender/` | le convoi dans Blender : modèles, textures, `.blend`, rendus (`convoi.py`), mesures ★ et contrôle du script (`convoi_mesures.py`), calibrage de l'export FBX (`calibrage.py`) |
+| `dev/convoi/` | le prototype Python du convoi (histoire, planche avant/après ; n'écrit pas dans le mod) |
 | `dev/coeur/` | le Cœur : modèle, texture, icône, image 2D, sons (`fabrique_coeur.py`) |
 | `docs/outils/visuels/` | Rayon, charge, papiers (mode d'emploi dans son [README](docs/outils/visuels/README.md)) |
 | `docs/outils/lame/` | la Lame : modèles, texture, icône, sons (`assets_lame.py`) |
@@ -730,7 +741,8 @@ Régénérer les ressources :
 
 ```sh
 python3 -I -B dev/soucoupe/refaire.py               # soucoupe + camion (+ docs/images/*_controle.png), ~1 min
-python3 -I -B dev/convoi/faire.py                   # convoi : modèles provisoires, textures, docs/images/rendu_convoi.png, ~40 s
+blender -b --factory-startup -P dev/blender/convoi.py -- tout   # convoi : FBX, textures, .blend, rendu_convoi/tracteur.png, ~1 min
+python3 -I -B dev/blender/convoi_mesures.py         # convoi : KV_Convoy.txt contre les mesures des modèles
 python3 -I -B dev/coeur/fabrique_coeur.py           # le Cœur
 python3 -I -B docs/outils/lame/assets_lame.py --visuels   # la Lame
 # Rayon, charge, papiers : commandes dans docs/outils/visuels/README.md
@@ -762,7 +774,8 @@ Tout ce sur quoi le mod s'appuie. Quand les sources se contredisent, c'est le co
 
 ### Ressources de tiers incluses
 
-Aucune. Tous les modèles, textures, icônes et sons sont faits par les outils du dépôt (Python standard). Les sons du
+Aucune. Tous les modèles, textures, icônes et sons sont faits par les outils du dépôt (Python standard, et Blender
+5.3.0 pour le convoi). Les sons du
 Rayon et de la Lame viennent des sons synthétisés de Retro Ray Gun et de Ray Saber (même auteur). La charge posée au
 sol utilise le maillage de la pile du jeu ; les pick-up camouflés et la tenue des soldats sont des copies des scripts du jeu
 (permis par le § 2.1 des conditions de The Indie Stone). Le mod utilise aussi, par leur nom, des sons, des tuiles et
@@ -787,6 +800,7 @@ de moteur et des calques de rouille, de bosses et de sang des véhicules du jeu.
 | Convoi : script du véhicule (échelle, roues, attaches, passagers, masque et feux) | `VehicleScript.Load`, `Loaded` ; `BaseVehicle.updateTransform`, `getAttachmentLocalPos`, `getPassengerLocalPos`, `updateLights` ; `media/shaders/vehicle.frag` ; scripts `media/scripts/generated/vehicles/` (pick-up, remorque, briques `template_*.txt`) |
 | Convoi : attelage par le serveur, joueur qui arrive plus tard, sauvegarde | `BaseVehicle.canAttachTrailer`, `addPointConstraint`, `tryReconnectToTowedVehicle`, `save` @756-814 ; `VehicleManager.attachTowing` ; `VehicleTowingAttachPacket`, `VehicleTowingStatePacket` ; `GameServer.sendInitialWorldState` (appelé par `ConnectPacket.parse`) ; `ISVehicleTrailerUtils.lua:3-18` |
 | Convoi : un seul maillage par modèle | `ProcessedAiScene.processAiScene`, `findMesh` |
+| Convoi : format FBX, axes, échelle et côté gauche des modèles de véhicule | FBX vanilla étudiés dans Blender, rien copié (`dev/blender/calibrage.py`) : `models_X/vehicles/ModernCarWithDoors_Martin.fbx`, `Vehicles_PickUpVan.fbx`, `vehicle_livestocktrailer.fbx`, `vehicle_utilitytrailer.fbx`, `SportsCarWithDoors.fbx`, `ModernCarWithDoors.blend` ; leurs scripts `scripts/generated/vehicles/vehicle_car_modern_martin*.txt`, `vehicle_pickupvan_*.txt`, `vehicle_trailer*.txt` ; masques `textures/Vehicles/vehicle_carmodern_mask.png`, `vehicle_pickuptruck_mask.png` |
 | Convoi : nom affiché | `ISVehicleMenu.getVehicleDisplayName` (`ISVehicleMenu.lua:866-868`), `ISVehicleMechanics.lua:1155` |
 | Construction au chargement, marque par case | événement `LoadGridsquare` (`IsoChunk.doLoadGridsquare`) ; `IsoGridSquare.save` @577-608, `load` @1083-1105 |
 | Caisse K-7 : « déjà donné » enregistré vite | `IsoObject.transmitModData` → `flagForHotSave` → `IsoChunkMap.updateInternal` @400-424, `ServerMap$ServerCell.update` @67-76 |
@@ -833,7 +847,9 @@ Rien n'a été copié de ces mods.
 | `dev/jdis.py` | lire le code du jeu (jar) sans décompilateur (copie de celui de Retro Ray Gun) |
 | `dev/pz_tiles.py` | contrôler les tuiles du jeu utilisées par le site |
 | `dev/soucoupe/refaire.py`, `make_saucer.py`, `make_camion.py`, `demi_b.py` | soucoupe et camion : modèles, textures, découpe, contrôles |
-| `dev/convoi/faire.py`, `convoi_b.py`, `vkit.py`, `vparts.py`, `scene_v.py`, `rendu_rgba.py`, `fbx_txt.py` | convoi : modèles provisoires (prototype Python du design B), atlas peint, masque et feux, rendu à la caméra du jeu avec le pick-up vanilla pour l'échelle, contrôle de `KV_Convoy.txt` |
+| [Blender](https://www.blender.org/) 5.3.0 (logiciel libre, GPL ; lancé sans fenêtre : `blender -b --factory-startup`) | modèles 3D du convoi : modélisation par script, dépliage des uv, cuisson Cycles (occlusion ambiante, usure des arêtes), export FBX, rendus à la caméra du jeu |
+| `dev/blender/convoi.py`, `convoi_tracteur.py`, `convoi_remorque.py`, `convoi_commun.py`, `convoi_mesures.py`, `rendus.py`, `lecture_modeles.py`, `calibrage.py` | convoi : modèles léger et détaillé, cuisson, peinture « esprit du jeu », masque et feux, export FBX, `.blend`, rendus avec le pick-up vanilla pour l'échelle (rendu seulement), contrôle de `KV_Convoy.txt`, calibrage de l'export sur les FBX vanilla |
+| `dev/convoi/faire.py`, `convoi_b.py`, `vkit.py`, `vparts.py`, `scene_v.py`, `rendu_rgba.py`, `fbx_txt.py` | convoi : le prototype Python du design B (histoire ; sert à la planche avant/après) |
 | `dev/coeur/fabrique_coeur.py` | le Cœur (modèle, texture, icône, image 2D, sons) |
 | `docs/outils/visuels/`, `docs/outils/lame/assets_lame.py` | Rayon, charge, papiers ; la Lame |
 | `docs/outils/readme/images_readme.py`, `plan_site_dump.lua`, `site_map.py` | images du README, affiche, icône, aperçu ; plans S/M/L ; carte des 9 endroits |
@@ -847,7 +863,7 @@ Rien n'a été copié de ces mods.
 
 Les preuves publiées sont dans [docs/soucoupe.md](docs/soucoupe.md) (soucoupe et camion en modèles de sprite),
 [docs/coeur.md](docs/coeur.md) (le Cœur, sa tuile, le feu) et [docs/convoi.md](docs/convoi.md) (le convoi qui roule,
-l'attelage, le multijoueur, la fiche du modèle Blender). Le cahier des charges de la version :
+l'attelage, le multijoueur, les modèles Blender, le calibrage de l'export FBX, la fiche du modèle). Le cahier des charges de la version :
 [docs/plan_0.1.md](docs/plan_0.1.md).
 
 ### Tests en jeu
