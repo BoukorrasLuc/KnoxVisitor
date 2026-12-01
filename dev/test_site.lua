@@ -416,6 +416,17 @@ function IsoObject.methods:transmitCompleteItemToClients()
         table.insert(cl.inbox, { kind = "addObject", x = sq._x, y = sq._y, z = sq._z, data = deepcopy(data), id = self._id })
     end
 end
+-- IsoObject.transmitModData (Umbrella IsoObject.lua:1492 ; server/ClientCommands.lua l. 85 et 332) : sur un serveur, le
+-- ModData de l'objet part chez les joueurs ; ne fait rien en solo
+function IsoObject.methods:transmitModData()
+    local proc = self._proc
+    proc.modDataSent = (proc.modDataSent or 0) + 1
+    if proc.kind ~= "server" then return end
+    local sq = self._sq
+    for _, cl in ipairs(CLIENTS) do
+        table.insert(cl.inbox, { kind = "objModData", x = sq._x, y = sq._y, z = sq._z, id = self._id, md = deepcopy(self._md) })
+    end
+end
 function IsoObject.methods:addItemToObjectSurface(fullType)
     -- le jeu : ItemSpawner.spawnItem → case:AddWorldInventoryItem(objet, x, y, z) (envoyé sur un serveur)
     local item = makeItem(self._proc, fullType)
@@ -566,6 +577,10 @@ function Player.methods:getSecondaryHandItem() return self._secondary end
 function Player.methods:isHandItem(it) return it ~= nil and (it == self._primary or it == self._secondary) end
 function Player.methods:isLocalPlayer() return self._proc.kind ~= "server" end
 function Player.methods:resetEquippedHandsModels() end
+-- Rôles du joueur (B42 : IsoPlayer.getRole, Role.hasCapability, Capability.AddItem / UseBrushToolManager ; Umbrella)
+local Role = Class("Role")
+function Role.methods:hasCapability(cap) check(cap ~= nil, "hasCapability(nil)"); return self._caps[cap] == true end
+function Player.methods:getRole() return Role.make({ _caps = self._caps or {} }) end
 
 local TRANSLATIONS_USED = {} -- clés de traduction demandées par le mod (getText, notes de carte)
 local SPRITES_ASKED = {}     -- tuiles demandées par le mod (getSprite)
@@ -669,6 +684,7 @@ local ALL_PROCS = {}
 local function newProcess(kind, name)
     local p = setmetatable({ kind = kind, name = name, handlers = {}, moddata = {}, world = newWorld(),
         hours = 7 * 24 + 9, inbox = {}, players = {}, logs = {}, zombies = {}, seed = 12345, loaded = {},
+        worldSeed = "KnoxBench1993", saveName = "30-11-2026_21-04-11",
         mapItem = MapItemC.make({ _symbols = {} }) }, Process)
     table.insert(ALL_PROCS, p)
     return p
@@ -724,7 +740,13 @@ function Process:makeEnv()
     env.string = { sub = string.sub, format = string.format, find = string.find, match = string.match,
                    gsub = string.gsub, len = string.len, lower = string.lower, upper = string.upper,
                    rep = string.rep, byte = string.byte, char = string.char, gmatch = string.gmatch }
-    env.table = { insert = table.insert, remove = table.remove, concat = table.concat, sort = table.sort }
+    env.table = { insert = table.insert, concat = table.concat, sort = table.sort,
+        -- revue M-3 : table.remove(t, 1) sur une longue table décale tous les éléments (Kahlua TableLib.remove) ; compté
+        remove = function(t, pos)
+            if pos == 1 and #t > 256 then p.headRemovals = (p.headRemovals or 0) + 1 end
+            if pos == nil then return table.remove(t) end
+            return table.remove(t, pos)
+        end }
     env.math = {}
     for k, v in pairs(math) do env.math[k] = v end
     env.math.random, env.math.randomseed = nil, nil -- absents de Kahlua
@@ -737,6 +759,25 @@ function Process:makeEnv()
     env.isServer = function() return p.kind == "server" end
     env.getDebug = function() return p.debug == true end
     env.ZombRand = function(a, b) return p:rand(a, b) end
+    -- WorldGenParams.INSTANCE (zombie/iso/worldgen/WorldGenParams, exposé : MainScreen.lua l. 672) : getSeedString, et
+    -- getSeed() = hashCode() Java de la chaîne (setSeedString @0-13), entier signé de 32 bits ; getWorld():getWorld() =
+    -- nom de la sauvegarde (IsoWorld.getWorld)
+    env.WorldGenParams = { INSTANCE = setmetatable({}, { __index = function(_, k)
+        if k == "getSeedString" then return function() return p.worldSeed end end
+        if k == "getSeed" then return function()
+            local h = 0
+            for i = 1, #(p.worldSeed or "") do h = (h * 31 + string.byte(p.worldSeed, i)) % 4294967296 end
+            if h >= 2147483648 then h = h - 4294967296 end
+            return h
+        end end
+        error("API absente du jeu simulé : WorldGenParams:" .. tostring(k), 2)
+    end }) }
+    env.getWorld = function()
+        return setmetatable({}, { __index = function(_, k)
+            if k == "getWorld" then return function() return p.saveName end end
+            error("API absente du jeu simulé : IsoWorld:" .. tostring(k), 2)
+        end })
+    end
     env.instanceof = function(o, name) return instanceOf(o, name) end
     env.SandboxVars = { KnoxVisitor = SANDBOX, Map = { AllowWorldMap = MAP_ALLOWED } }
     env.Events = setmetatable({}, { __index = function(t, k)
@@ -873,6 +914,7 @@ function Process:makeEnv()
         return list(p.players)   -- chez un joueur : les joueurs connectés qu'il voit (ici, les siens)
     end
     env.isAdmin = function() return p.admin == true end
+    env.Capability = { AddItem = "AddItem", UseBrushToolManager = "UseBrushToolManager" }
     env.syncItemModData = function(player, item)
         if p.kind ~= "server" then return end
         for _, cl in ipairs(CLIENTS) do
@@ -1070,6 +1112,9 @@ local function applyToClient(cl, m)
     elseif m.kind == "vehicle" then
         cl.vehicles = cl.vehicles or {}
         table.insert(cl.vehicles, { _script = m.script, _x0 = m.x0, _y0 = m.y0, _x1 = m.x1, _y1 = m.y1 })
+    elseif m.kind == "objModData" then
+        if not sq then return end
+        for _, o in ipairs(sq._objects) do if o._id == m.id then o._md = deepcopy(m.md) end end
     elseif m.kind == "removeObject" then
         if not sq then return end
         for i, o in ipairs(sq._objects) do if o._id == m.id then table.remove(sq._objects, i); break end end
@@ -1426,8 +1471,12 @@ scenario("solo L : construit au fil du chargement, case par case, jamais deux fo
     table.insert(csq._objects, crop)
     -- tout le reste
     loadPlan(solo, plan, 3)
+    check(S.queueSize() > 2000, "file longue après le chargement de tout le site (" .. S.queueSize() .. ")")
     solo:advance(12)
     check(marked(solo, plan) == plan.count, "toutes les cases du plan construites (" .. marked(solo, plan) .. "/" .. plan.count .. ")")
+    -- revue M-3 : la file se vide par son indice de tête, jamais par table.remove(file, 1) (N²/2 décalages dans Kahlua)
+    check(S.queueSize() == 0 and S.qhead == 1 and S.qtail == 0 and (solo.headRemovals or 0) == 0,
+        "file vidée par l'indice de tête, remise à zéro (" .. tostring(solo.headRemovals) .. " retraits en tête)")
     check(#solo.zombies == 180, "120 zombies au site et 60 au poste (" .. #solo.zombies .. ")")
     local outfits = {}
     for _, z in ipairs(solo.zombies) do outfits[z._outfit] = (outfits[z._outfit] or 0) + 1 end
@@ -1556,6 +1605,10 @@ scenario("arrêt brutal : la carte enregistrée, pas le ModData global", functio
     check(gun and gun._md.KV_owner == "world", "rayon dans la K-7, à son nom")
     p._inv:AddItem(gun)
     local nObj = #siteObjects(solo, plan)
+    -- le pire cas : le morceau de carte de la caisse a été enregistré avant la remise (sa note « déjà donné », revue I-2,
+    -- est perdue aussi), le joueur après : seuls les contrôles « il en a déjà un » restent
+    local crateObj = k7Container(solo)._owner
+    crateObj._md.KV_given = nil
     -- la partie reprend : la carte enregistrée se recharge APRÈS le démarrage (LoadGridsquare, case par case)
     local q = newProcess("solo", "après plantage")
     q.moddata, q.vehicles = deepcopy(before), solo.vehicles
@@ -1577,6 +1630,7 @@ scenario("arrêt brutal : la carte enregistrée, pas le ModData global", functio
     check(dq.k7 and dq.k7.x == d.k7.x and dq.k7.y == d.k7.y and logged(q, "K-7 crate already there"), "caisse K-7 retrouvée")
     check(countType(k7Container(q), "KnoxVisitor.VisitorRay") == 0 and countType(qp._inv, "KnoxVisitor.VisitorRay") == 1, "pas de 2e rayon")
     k7Container(q):AddItem(gun)
+    crateObj._md.KV_given = nil
     local q2 = newProcess("solo", "rayon resté dans la caisse")
     q2.moddata, q2.world, q2.vehicles = deepcopy(before), solo.world, solo.vehicles
     for _, sq in pairs(q2.world.squares) do sq._proc = q2 end
@@ -1739,9 +1793,10 @@ scenario("soucoupe : lot « soucoupe » case par case, groupes au choix ; repli 
         local KVp = sp.env.KnoxVisitor
         local pp = planOf(sp)
         check(pp.truck == "props" and pp.convoy, spot .. " : convoi = l'accessoire du camion (pas de véhicules du mod)")
-        -- pare-chocs : case (0, 44) du poste (front 0,50 / 45,00, vers le sud ; miroir à A), tournée avec le site
+        -- pare-chocs : case (-4, 44) du poste (front -3,50 / 45,00, vers le sud, garé sur le bas-côté ouest de la piste :
+        -- revue M-6) ; en miroir à A : case (4, 44) ; tournée avec le site
         local P = KVp.Site.Plan
-        local fx, fy = pp.world(0, 44)      -- la case 0 reste 0 en miroir (u -> -u)
+        local fx, fy = pp.world(spot == "A" and 4 or -4, 44)
         check(pp.convoy.front[1] == fx and pp.convoy.front[2] == fy, spot .. " : pare-chocs sur la case du poste")
         check(pp.convoy.heading == P.rotDir(pp.side, "S"), spot .. " : le camion regarde la route (sud du poste)")
         check(KVp.Props.heading("truckV1", pp.convoy.rot) == pp.convoy.heading, spot .. " : rotation = sens de marche (Props.rotFor)")
@@ -1943,6 +1998,23 @@ scenario("caisse K-7 : Rayon et Lame du Visiteur par compte, histoire, mods amis
         end
     end
     check(notebook == 1 and countType(k7Container(s3), "Base.Clipboard") == 1, "objet de l'histoire dans la tente médicale et la K-7")
+    -- revue M-4 : la tente médicale a son matériel de premiers soins (objets du jeu), même sans papier « tent »
+    local med = { ["Base.Bandage"] = 2, ["Base.AlcoholWipes"] = 1, ["Base.SutureNeedle"] = 1, ["Base.Gloves_Surgical"] = 1 }
+    local medTents = 0
+    for _, o in ipairs(siteObjects(s3, p4)) do
+        for _, c in ipairs(o._containers) do
+            if c._type == "tent" and countType(c, "Base.Notebook") == 1 then
+                medTents = medTents + 1
+                for t, want in pairs(med) do
+                    check(GAME_ITEMS == nil or GAME_ITEMS[t], "objet médical inconnu du jeu : " .. t)
+                    check(countType(c, t) == want, "tente médicale : " .. t .. " x" .. want .. " (" .. countType(c, t) .. ")")
+                end
+            elseif c._type == "tent" then
+                check(countType(c, "Base.Bandage") == 0, "une tente ordinaire reste vide")
+            end
+        end
+    end
+    check(medTents == 1, "une tente médicale (" .. medTents .. ")")
     ok("sans le lot « lame » : le rayon seul ; papiers dans la tente médicale ; conteneurs fouillés ; objet inconnu ignoré")
 end)
 
@@ -2100,29 +2172,40 @@ scenario("multijoueur : le serveur seul construit, les joueurs voient tout, chaq
     check(erosion >= plan.count - 5, "érosion coupée chez le joueur aussi (" .. erosion .. "/" .. plan.count .. ")")
     ok("multijoueur : le serveur seul tire et construit ; les joueurs reçoivent objets, sols, zombies, camions, érosion coupée")
 
+    -- revue I-3 : en multijoueur, le Rayon et la Lame vont directement dans l'inventaire de leur propriétaire (un autre
+    -- joueur ne peut pas les prendre dans la caisse commune) ; le Coeur, unique, reste dans la caisse
+    local RAY, BLADE, CORE = "KnoxVisitor.VisitorRay", "KnoxVisitor.VisitorBlade", "KnoxVisitor.VisitorCore"
+    local pa, pb = a.players[1], b.players[1]
     sa._x, sa._y = d.k7.x + 0.5, d.k7.y + 2.5
     server:advance(1); flush()
     local sk7, ak7 = k7Container(server), k7Container(a)
-    check(countType(sk7, "KnoxVisitor.VisitorRay") == 1 and countType(ak7, "KnoxVisitor.VisitorRay") == 1, "un rayon pour A, vu par A")
+    check(countType(sa._inv, RAY) == 1 and countType(pa._inv, RAY) == 1 and countType(sa._inv, BLADE) == 1
+        and countType(pa._inv, BLADE) == 1, "un Rayon et une Lame dans l'inventaire de A, envoyés à son jeu")
+    check(countType(sk7, RAY) == 0 and countType(sk7, BLADE) == 0 and countType(ak7, RAY) == 0,
+        "rien pour A dans la caisse commune")
+    check(countType(sk7, CORE) == 1 and countType(ak7, CORE) == 1 and countType(sa._inv, CORE) == 0,
+        "le Coeur reste dans la caisse (premier arrivé), vu par A")
+    check(#pa._halo == 2 and pa._halo[1] == "IGUI_KV_FoundRay" and pa._halo[2] == "IGUI_KV_FoundBlade" and #pb._halo == 0,
+        "« Vous trouvez ... dans la caisse K-7 » chez A seul")
     local gunA
-    for _, it in ipairs(sk7._items) do if it._fullType == "KnoxVisitor.VisitorRay" then gunA = it end end
-    sa._inv:AddItem(gunA)
-    a.players[1]._inv:AddItem(findItemById(a, gunA._id))
+    for _, it in ipairs(sa._inv._items) do if it._fullType == RAY then gunA = it end end
+    check(gunA._md.KV_owner == "user:alice" and gunA._ammo == 6, "le Rayon de A : à son nom, chargé")
     server:advance(5); flush()
-    check(countType(sk7, "KnoxVisitor.VisitorRay") == 0, "A n'en reçoit pas un deuxième")
+    check(countType(sa._inv, RAY) == 1 and countType(sa._inv, BLADE) == 1 and #pa._halo == 2, "A n'en reçoit pas un deuxième")
     sb._x, sb._y = d.k7.x - 1.5, d.k7.y + 0.5
     server:advance(1); flush()
-    check(countType(sk7, "KnoxVisitor.VisitorRay") == 1, "B reçoit le sien")
-    check(countType(sk7, "KnoxVisitor.VisitorCore") == 1 and siteOf(server).givenCore.world and not siteOf(server).givenCore["user:bob"],
-        "un seul Coeur pour tout le serveur")
+    check(countType(sb._inv, RAY) == 1 and countType(pb._inv, RAY) == 1 and countType(sb._inv, BLADE) == 1
+        and countType(sk7, RAY) == 0 and #pb._halo == 2, "B reçoit les siens dans son inventaire")
+    check(countType(sk7, CORE) == 1 and countType(sb._inv, CORE) == 0 and siteOf(server).givenCore.world
+        and not siteOf(server).givenCore["user:bob"], "un seul Coeur pour tout le serveur")
     check(siteOf(server).given["user:alice"] and siteOf(server).given["user:bob"], "liste par compte sur le serveur")
     local gunB
-    for _, it in ipairs(sk7._items) do if it._fullType == "KnoxVisitor.VisitorRay" then gunB = it end end
+    for _, it in ipairs(sb._inv._items) do if it._fullType == RAY then gunB = it end end
     local sc = newPlayer(server, "carol", d.k7.x + 0.5, d.k7.y - 1.5, 13)
     sc._inv:AddItem(gunB)
     server.players = { sa, sb, sc }
     server:advance(1); flush()
-    check(countType(sk7, "KnoxVisitor.VisitorRay") == 1 and siteOf(server).given["user:carol"], "carol porte celui de bob : le sien arrive")
+    check(countType(sc._inv, RAY) == 2 and siteOf(server).given["user:carol"], "carol porte celui de bob : le sien arrive")
     server.players = { sa, sb }
     local saved, world = deepcopy(server.moddata), server.world
     local server2 = newProcess("server", "serveur redémarré")
@@ -2135,7 +2218,7 @@ scenario("multijoueur : le serveur seul construit, les joueurs voient tout, chaq
     s2a._inv:AddItem(gunA)
     server2.players = { s2a }
     server2:advance(5); flush()
-    check(countType(k7Container(server2), "KnoxVisitor.VisitorRay") == 1, "après redémarrage, A n'en a pas d'autre")
+    check(countType(s2a._inv, RAY) == 1 and countType(k7Container(server2), RAY) == 0, "après redémarrage, A n'en a pas d'autre")
     ok("multijoueur : un rayon par compte (A, B, carol), un Coeur pour le serveur, même après un redémarrage du serveur")
 
     local aGun = findItemById(a, gunA._id)
@@ -2508,14 +2591,15 @@ scenario("intégration 0.1.0 : site L entier, soucoupe A + D, camion avec la moi
     sa._x, sa._y = sd.k7.x + 0.5, sd.k7.y + 2.5
     server:advance(1); flush()
     local sk7, ak7, bk7 = k7Container(server), k7Container(a), k7Container(b)
-    check(k7Has(sk7, 1, 1, 1) and k7Has(ak7, 1, 1, 1) and k7Has(bk7, 1, 1, 1), "serveur : alice arrive, Rayon + Lame + Coeur, vus par les deux joueurs")
-    -- alice prend les siens ; bob arrive : un Rayon et une Lame pour lui, pas de second Coeur
-    local taken = {}
-    for _, it in ipairs(sk7._items) do if it._fullType ~= "KnoxVisitor.VisitorCore" and it._md.KV_owner == "user:alice" then table.insert(taken, it) end end
-    for _, it in ipairs(taken) do sa._inv:AddItem(it) end
+    -- revue I-3 : le Rayon et la Lame d'alice dans son inventaire (et chez son jeu) ; le Coeur dans la caisse, vu par tous
+    check(k7Has(sk7, 0, 0, 1) and k7Has(ak7, 0, 0, 1) and k7Has(bk7, 0, 0, 1) and k7Has(sa._inv, 1, 1, 0)
+        and k7Has(a.players[1]._inv, 1, 1, 0) and k7Has(b.players[1]._inv, 0, 0, 0),
+        "serveur : alice arrive, son Rayon et sa Lame dans son inventaire, le Coeur dans la caisse, vu par les deux joueurs")
+    -- bob arrive : un Rayon et une Lame pour lui, pas de second Coeur
     sb._x, sb._y = sd.k7.x - 1.5, sd.k7.y + 0.5
     server:advance(2); flush()
-    check(k7Has(sk7, 1, 1, 1), "serveur : bob reçoit son Rayon et sa Lame, le Coeur reste unique")
+    check(k7Has(sk7, 0, 0, 1) and k7Has(sb._inv, 1, 1, 0) and k7Has(b.players[1]._inv, 1, 1, 0) and k7Has(sa._inv, 1, 1, 0),
+        "serveur : bob reçoit son Rayon et sa Lame, le Coeur reste unique")
     check(sd.given["user:alice"] and sd.given["user:bob"] and sd.givenBlade["user:alice"] and sd.givenBlade["user:bob"]
         and sd.givenCore.world and not sd.givenCore["user:bob"], "listes par compte (Rayon, Lame), Coeur par monde")
     noErrorLogged(server, "serveur")
@@ -2591,8 +2675,22 @@ scenario("intégration 0.1.0 : infobulles Rayon + Lame enchaînées une fois, me
     CLIENTS = { c }
     c:boot()
     loadArea(server, 100, 100, 20); loadArea(c, 100, 100, 20)
-    server.players = { newPlayer(server, "root", 100, 100, 7) }
+    local root = newPlayer(server, "root", 100, 100, 7)
+    root._caps = { AddItem = true, UseBrushToolManager = true }      -- droits d'administrateur (rôle du serveur)
+    local srvBob = newPlayer(server, "bob", 102, 100, 8)              -- joueur ordinaire, sur le même serveur -debug
+    server.players = { root, srvBob }
     c.players = { newPlayer(c, "root", 100, 100, 7) }
+    -- revue M-5 : serveur lancé avec -debug, joueur ordinaire (client modifié) : le serveur refuse tout
+    local bobC = newProcess("client", "bob"); bobC.user = "bob"; bobC.debug = true
+    table.insert(CLIENTS, bobC)
+    bobC:boot()
+    loadArea(bobC, 100, 100, 20)
+    bobC.players = { newPlayer(bobC, "bob", 102, 100, 8) }
+    bobC.env.sendClientCommand(bobC.players[1], "KnoxVisitor", "coreDebug", { action = "spawn" })
+    bobC.env.sendClientCommand(bobC.players[1], "KnoxVisitor", "saucerDebug", { action = "crater", x = 102, y = 100, rot = 0 })
+    flush()
+    check(#srvBob._inv._items == 0 and #pieces(server, "KV_saucer") == 0 and logged(server, "debug command refused for bob"),
+        "serveur -debug : un joueur sans droit n'a ni Coeur ni soucoupe (" .. #srvBob._inv._items .. ")")
     local cm = fill(c)
     check(#cm._options == 1, "administrateur : le menu [KV debug]")
     local crater
@@ -2606,6 +2704,274 @@ scenario("intégration 0.1.0 : infobulles Rayon + Lame enchaînées une fois, me
     check(#c.players[1]._said == 1, "réponse du serveur dite par le personnage")
     ok("intégration : infobulles du Rayon et de la Lame enchaînées, une série de lignes chacune, rien en double après " ..
         "un rechargement ; un seul menu [KV debug] (Saucer, Visitor's Core) pour -debug ou administrateur")
+end)
+
+scenario("arrêt brutal (revue I-1) : l'endroit vient du monde (graine, sinon nom de la sauvegarde), jamais d'un nouveau tirage", function()
+    resetWorld()
+    SANDBOX.SiteSize = 1
+    local solo = newProcess("solo", "graine Knox-1993")
+    solo.worldSeed = "Knox-1993"
+    solo:boot()
+    local d = siteOf(solo)
+    local first = d.spot
+    check(first and logged(solo, "(from seed)"), "endroit calculé depuis la graine du monde")
+    local plan = planOf(solo)
+    loadPlan(solo, plan)
+    solo.players = { newPlayer(solo, "solo", plan.x, plan.y - 30, 0, 0) }
+    solo:advance(10)
+    check(d.started and d.k7, "site construit, caisse K-7 posée")
+    local nObj = #siteObjects(solo, plan)
+    local function k7Crates(proc)
+        local n = 0
+        for _, sq in pairs(proc.world.squares) do
+            for _, o in ipairs(sq._objects) do if o._md.KV_K7 then n = n + 1 end end
+        end
+        return n
+    end
+    -- arrêt brutal : le ModData global n'a jamais été enregistré (vide), la carte si ; un autre hasard à chaque démarrage
+    for round = 1, 4 do
+        local q = newProcess("solo", "après plantage " .. round)
+        q.worldSeed = "Knox-1993"
+        q.seed = 1000 + 7919 * round
+        q.world, q.vehicles = solo.world, solo.vehicles
+        for _, sq in pairs(q.world.squares) do sq._proc = q end
+        q:boot()
+        check(siteOf(q).spot == first, "plantage " .. round .. " : même endroit (" .. tostring(siteOf(q).spot) .. "/" .. first .. ")")
+        q.players = { newPlayer(q, "solo", plan.x, plan.y - 30, 0, 0) }
+        q:advance(12)
+        check(siteOf(q).started and #siteObjects(q, planOf(q)) == nObj and #q.zombies == 0 and k7Crates(q) == 1,
+            "plantage " .. round .. " : site reconnu, rien de construit ailleurs ni en double, une seule caisse K-7")
+    end
+    -- d'un monde à l'autre : la graine change l'endroit (au moins 6 des 9 endroits sur 40 graines)
+    local seen, nSeen = {}, 0
+    for i = 1, 40 do
+        local w = newProcess("solo", "graine " .. i)
+        w.worldSeed = "monde-" .. i
+        w:boot()
+        local sp = siteOf(w).spot
+        if not seen[sp] then seen[sp] = true; nSeen = nSeen + 1 end
+    end
+    check(nSeen >= 6, "la graine fait varier l'endroit (" .. nSeen .. " endroits sur 40 mondes)")
+    -- sans graine : le nom de la sauvegarde, toujours le même pour une sauvegarde donnée
+    local function spotFor(seedStr, saveName, rrgSpot)
+        local w = newProcess("solo", "sans graine")
+        w.worldSeed, w.saveName = seedStr, saveName
+        if rrgSpot then w.moddata.RetroRayGun_Site = { built = true, spot = rrgSpot } end
+        w:boot()
+        return siteOf(w).spot, w
+    end
+    local s1, w1 = spotFor("", "Sauvegarde-A")
+    local s2 = spotFor("", "Sauvegarde-A")
+    check(s1 and s1 == s2 and logged(w1, "(from save)"), "sans graine : le nom de la sauvegarde décide, toujours pareil")
+    local variety = {}
+    for i = 1, 12 do variety[spotFor("", "save-" .. i)] = true end
+    local nv = 0
+    for _ in pairs(variety) do nv = nv + 1 end
+    check(nv >= 3, "le nom de la sauvegarde fait varier l'endroit (" .. nv .. ")")
+    local s3, w3 = spotFor("", "")
+    check(s3 and logged(w3, "(from random)"), "ni graine ni nom : tirage au hasard en dernier recours")
+    -- le site de Retro Ray Gun 0.3.0 est évité, et le résultat reste le même à chaque démarrage
+    local avoided = spotFor("Knox-1993", "x", first)
+    local avoided2 = spotFor("Knox-1993", "y", first)
+    check(avoided ~= first and avoided == avoided2, "endroit de Retro Ray Gun évité, résultat stable (" .. tostring(avoided) .. ")")
+    ok("arrêt brutal : l'endroit est calculé depuis la graine du monde (ou le nom de la sauvegarde) ; après 4 plantages " ..
+        "sans ModData global, même endroit, rien de reconstruit ; " .. nSeen .. " endroits sur 40 graines")
+end)
+
+scenario("caisse K-7 (revue I-2) : « déjà donné » noté aussi dans la caisse, retrouvé après un arrêt brutal", function()
+    local RAY, BLADE, CORE = "KnoxVisitor.VisitorRay", "KnoxVisitor.VisitorBlade", "KnoxVisitor.VisitorCore"
+    -- solo : le joueur prend tout, pose le Coeur chez lui (plus d'objet d'inventaire), range le Rayon et la Lame dans un
+    -- coffre de sa base ; le jeu plante : le ModData global revient à l'état d'avant la remise
+    resetWorld()
+    SANDBOX.SiteSize = 1
+    local solo = newProcess("solo", "solo"); forceSpot(solo, "E"); solo:boot()
+    local plan = planOf(solo)
+    loadPlan(solo, plan)
+    local p = newPlayer(solo, "solo", plan.x, plan.y - 30, 0, 0)
+    solo.players = { p }
+    solo:advance(10)
+    local before = deepcopy(solo.moddata)          -- dernière sauvegarde : caisse posée, rien de donné
+    local d = siteOf(solo)
+    p._x, p._y = d.k7.x + 2.5, d.k7.y + 0.5
+    solo:advance(1)
+    local k7 = k7Container(solo)
+    check(k7Has(k7, 1, 1, 1), "la caisse reçoit le Rayon, la Lame et le Coeur")
+    local crate = k7._owner
+    local box = crate._md.KV_given
+    check(type(box) == "table" and box.given.world and box.givenBlade.world and box.givenCore.world,
+        "« déjà donné » écrit dans le ModData de la caisse (Rayon, Lame, Coeur)")
+    check((solo.modDataSent or 0) >= 1, "solo : caisse marquée pour un enregistrement anticipé (transmitModData -> flagForHotSave)")
+    local chest = newContainer(solo, "crate", nil)
+    for i = #k7._items, 1, -1 do
+        local it = k7._items[i]
+        if it._fullType == RAY or it._fullType == BLADE then chest:AddItem(it)
+        elseif it._fullType == CORE then k7:DoRemoveItem(it) end      -- posé chez lui : devenu un générateur
+    end
+    local q = newProcess("solo", "après plantage")
+    q.moddata, q.world, q.vehicles = deepcopy(before), solo.world, solo.vehicles
+    for _, sq in pairs(q.world.squares) do sq._proc = q end
+    q:boot()
+    check(not (siteOf(q).given or {}).world and not (siteOf(q).givenCore or {}).world, "ModData global d'avant la remise")
+    q.players = { newPlayer(q, "solo", d.k7.x + 1.5, d.k7.y + 0.5, 0, 0) }
+    q:advance(5)
+    check(k7Has(k7Container(q), 0, 0, 0) and k7Has(q.players[1]._inv, 0, 0, 0), "rien de redonné : ni Rayon, ni Lame, ni Coeur")
+    check(siteOf(q).given.world and siteOf(q).givenBlade.world and siteOf(q).givenCore.world,
+        "les listes du ModData global reprises de la caisse")
+    -- l'inverse : la caisse a perdu sa note (ancienne sauvegarde), le ModData global la lui redonne
+    crate._md.KV_given = nil
+    q:advance(1)
+    check(k7Has(k7Container(q), 0, 0, 0) and crate._md.KV_given and crate._md.KV_given.givenCore.world,
+        "la caisse reprend les listes du ModData global")
+    ok("solo : « déjà donné » dans la caisse K-7 et dans le ModData global ; après un arrêt brutal (Coeur posé, armes " ..
+        "rangées ailleurs), rien de redonné")
+
+    -- serveur : alice a reçu les siens puis les a rangés ; le serveur plante ; alice revient, bob arrive pour la 1re fois
+    resetWorld()
+    SANDBOX.SiteSize = 1
+    local server = newProcess("server", "serveur")
+    SERVER = server
+    forceSpot(server, "H")
+    server:boot()
+    local splan = planOf(server)
+    local a = newProcess("client", "joueur A"); a.user = "alice"
+    CLIENTS = { a }
+    a:boot()
+    loadPlan(server, splan); loadPlan(a, splan)
+    local sa = newPlayer(server, "alice", splan.x, splan.y - 25, 11)
+    server.players = { sa }
+    a.players = { newPlayer(a, "alice", splan.x, splan.y - 25, 11) }
+    server:advance(10); flush()
+    local sbefore = deepcopy(server.moddata)
+    local sd = siteOf(server)
+    sa._x, sa._y = sd.k7.x + 0.5, sd.k7.y + 2.5
+    server:advance(1); flush()
+    check(k7Has(sa._inv, 1, 1, 0) and k7Has(k7Container(server), 0, 0, 1), "alice : Rayon et Lame dans son inventaire")
+    local scrate = k7Container(server)._owner
+    check(scrate._md.KV_given.given["user:alice"] and scrate._md.KV_given.givenBlade["user:alice"], "caisse : alice notée")
+    check(k7Container(a)._owner._md.KV_given and k7Container(a)._owner._md.KV_given.given["user:alice"],
+        "le ModData de la caisse est renvoyé aux joueurs (transmitModData)")
+    for i = #sa._inv._items, 1, -1 do sa._inv:DoRemoveItem(sa._inv._items[i]) end   -- rangés dans un coffre de sa base
+    local server2 = newProcess("server", "serveur redémarré")
+    server2.moddata, server2.world, server2.vehicles = deepcopy(sbefore), server.world, server.vehicles
+    for _, sq in pairs(server.world.squares) do sq._proc = server2 end
+    SERVER = server2
+    server2:boot()
+    local s2a = newPlayer(server2, "alice", sd.k7.x + 0.5, sd.k7.y + 1.5, 11)
+    local s2b = newPlayer(server2, "bob", sd.k7.x - 1.5, sd.k7.y + 0.5, 12)
+    server2.players = { s2a, s2b }
+    server2:advance(3); flush()
+    check(k7Has(s2a._inv, 0, 0, 0), "après le plantage du serveur, alice n'en reçoit pas d'autres")
+    check(k7Has(s2b._inv, 1, 1, 0) and k7Has(k7Container(server2), 0, 0, 1), "bob reçoit les siens ; le Coeur reste unique")
+    ok("serveur : « déjà donné » par compte retrouvé dans la caisse après un plantage ; renvoyé aux joueurs")
+end)
+
+scenario("caisse K-7 (revue M-7) : toutes ses cases prises par un joueur : nouvel essai toutes les 10 minutes", function()
+    resetWorld()
+    SANDBOX.SiteSize = 1
+    local solo = newProcess("solo", "K-7 bloquée"); forceSpot(solo, "C"); solo:boot()
+    local plan = planOf(solo)
+    local unit
+    for _, u in ipairs(plan.units) do if u.kind == "k7" then unit = u end end
+    local blockers = {}
+    for _, k in ipairs(unit.keys) do
+        local op = plan.squares[k]
+        loadRect(solo, op.x, op.y, op.x, op.y)
+        table.insert(blockers, playerBuilt(solo, op.x, op.y))
+    end
+    loadPlan(solo, plan)
+    solo.players = { newPlayer(solo, "solo", plan.x, plan.y - 30, 0, 0) }
+    solo:advance(10)
+    local d = siteOf(solo)
+    local function tries()
+        local n = 0
+        for _, l in ipairs(solo.logs) do if l:find("no free square for the K-7 crate yet", 1, true) then n = n + 1 end end
+        return n
+    end
+    check(d.started and not d.k7 and not d.units.k7 and tries() == 1, "toutes les cases prises : pas de caisse, un essai (" .. tries() .. ")")
+    -- le joueur enlève ce qu'il avait posé sur une case
+    local b = blockers[2]
+    for i, o in ipairs(b._sq._objects) do if o == b then table.remove(b._sq._objects, i) break end end
+    solo:advance(10)
+    check(d.k7 and d.units.k7 and d.k7.x == b._sq._x and d.k7.y == b._sq._y and tries() <= 2,
+        "nouvel essai 10 minutes plus tard : la caisse posée sur la case libérée (" .. tries() .. " essais)")
+    solo.players[1]._x, solo.players[1]._y = d.k7.x + 2.5, d.k7.y + 0.5
+    solo:advance(1)
+    check(k7Has(k7Container(solo), 1, 1, 1), "puis le Rayon, la Lame et le Coeur")
+    solo:advance(30)
+    check(tries() <= 2, "plus d'essai une fois posée")
+    ok("caisse K-7 sans case libre : réessayée toutes les 10 minutes, posée dès qu'une case se libère")
+end)
+
+scenario("piste libre (revue M-6) : 3 cases pour les véhicules, 9 endroits, en miroir ou non, taille L", function()
+    resetWorld()
+    local solo = newProcess("solo", "piste"):boot()
+    local KVp = solo.env.KnoxVisitor
+    local P = KVp.Site.Plan
+    local ref = nil
+    local combos = 0
+    for _, spot in ipairs(KVp.Site.SPOTS) do
+        for _, mirror in ipairs({ false, true }) do
+            for _, convoy in ipairs({ "props", "vehicles", "none" }) do
+                local saved = P.POST_MIRROR[spot.id]
+                P.POST_MIRROR[spot.id] = mirror
+                local plan = P.build(spot.id, "L", 120, { saucer = KVp.Saucer, post = true, postZombies = 60, props = KVp.Props, convoy = convoy })
+                P.POST_MIRROR[spot.id] = saved
+                local tag = spot.id .. (mirror and " miroir " or " ") .. convoy
+                check(plan.post.mirror == mirror, tag .. " : miroir")
+                -- la piste : 3 cases de large (losange en diagonale), comme le plan (KV_SitePlan.lua, « onRoad »)
+                local road = KVp.Site.ROUTES[spot.id].L.road
+                local band, nBand = {}, 0
+                local function add(x, y) local k = x .. "," .. y; if not band[k] then band[k] = true; nBand = nBand + 1 end end
+                for i = 1, #road - 1 do
+                    local ax, ay, bx, by = road[i][1], road[i][2], road[i + 1][1], road[i + 1][2]
+                    local sx = (bx > ax and 1) or (bx < ax and -1) or 0
+                    local sy = (by > ay and 1) or (by < ay and -1) or 0
+                    for st = 0, math.max(math.abs(bx - ax), math.abs(by - ay)) do
+                        local px, py = ax + sx * st, ay + sy * st
+                        for o = -1, 1 do
+                            if sx ~= 0 and sy ~= 0 then add(px + o, py); add(px, py + o)
+                            elseif sx ~= 0 then add(px, py + o)
+                            else add(px + o, py) end
+                        end
+                    end
+                end
+                local unitOf = {}
+                for _, u in ipairs(plan.units) do for _, k in ipairs(u.keys) do unitOf[k] = u.kind end end
+                for k in pairs(band) do
+                    local op = plan.squares[k]
+                    check(op and op.floor and op.floor.base, tag .. " : piste sans terre en " .. k)
+                    check(not op.objs and not op.props and not op.saucer and not op.reserved and not unitOf[k],
+                        tag .. " : piste bouchée en " .. k .. " (" .. tostring(op.objs and op.objs[1].sprite or op.props and "camion" or
+                        op.saucer and "soucoupe" or op.reserved or unitOf[k]) .. ")")
+                end
+                -- aucun véhicule du plan sur la place du camion ; rien de supprimé en silence (mêmes objets partout)
+                for _, u in ipairs(plan.units) do
+                    if u.kind == "vehicle" then
+                        for _, k in ipairs(u.keys) do
+                            check(not plan.squares[k].props and plan.squares[k].reserved ~= "convoy", tag .. " : véhicule sur le camion en " .. k)
+                        end
+                    end
+                end
+                local objs, fence, gate = 0, 0, 0
+                for _, op in pairs(plan.squares) do
+                    for _, o in ipairs(op.objs or {}) do
+                        objs = objs + 1
+                        if o.sprite:find("^fencing_01_") then fence = fence + 1 end
+                        if o.sprite:find("^fixtures_doors_fences_01_") then gate = gate + 1 end
+                    end
+                end
+                ref = ref or { objs = objs, fence = fence }
+                check(gate == 2 and fence == ref.fence and objs == ref.objs,
+                    tag .. " : grillage, portail et objets au complet (" .. objs .. "/" .. ref.objs .. ", grillage " .. fence .. ", portail " .. gate .. ")")
+                if convoy == "props" then
+                    check(plan.truck == "props" and plan.convoy and plan.convoy.squares > 60, tag .. " : camion posé")
+                end
+                combos = combos + 1
+            end
+        end
+    end
+    ok("piste libre : 3 cases sans rien dessus de la route à l'entrée, " .. combos .. " plans L (9 endroits, miroir ou non, " ..
+        "camion en accessoire, en véhicules ou moitié B au sol) ; grillage, portail et objets au complet")
 end)
 
 scenario("fichiers : options, traductions FR/EN, chaînes ASCII, syntaxe Kahlua, objets", function()
@@ -2878,7 +3244,7 @@ local MUTATIONS = {
     { "l'arme d'un autre compte compte", "server/KnoxVisitor/KV_SiteServer.lua", "it:getModData().KV_owner == key then return true end", "true then return true end" },
     { "arme sans nom de compte", "server/KnoxVisitor/KV_SiteServer.lua", "    item:getModData().KV_owner = key\n", "" },
     { "endroit envoyé sans le rapport", "server/KnoxVisitor/KV_SiteServer.lua", "if inv and inv:containsTypeRecurse(S.REPORT) then", "if true then" },
-    { "caisse K-7 : une seule case possible", "server/KnoxVisitor/KV_SiteServer.lua", "        for _, sq in ipairs(squares) do\n            if sq:getModData().KV_sq == 1 and sq:isFree(false) then", "        for _, sq in ipairs({ squares[1] }) do\n            if sq:getModData().KV_sq == 1 then" },
+    { "caisse K-7 : une seule case possible", "server/KnoxVisitor/KV_SiteServer.lua", "        for _, sq in ipairs(squares) do\n            if k7SquareFree(sq) then", "        for _, sq in ipairs({ squares[1] }) do\n            if k7SquareFree(sq) then" },
     { "plantes du joueur rasées", "server/KnoxVisitor/KV_SiteServer.lua", "\"vegetation_foliage\", \"vegetation_groundcover\", \"vegetation_trees\"", "\"vegetation_\"" },
     { "site commencé oublié quand l'option est coupée", "server/KnoxVisitor/KV_SiteServer.lua", "    if not d.started then\n        if not Site.enabled() then return nil end", "    if true then\n        if not Site.enabled() then return nil end" },
     { "pas de site : rien n'est dit (solo)", "shared/KnoxVisitor/KV_Site.lua", "if Site.sayNoSite then Site.sayNoSite(player) end", "" },
@@ -2898,7 +3264,7 @@ local MUTATIONS = {
     { "érosion pas coupée chez les joueurs (joueur)", "client/KnoxVisitor/KV_SiteClient.lua", "            sq:disableErosion()\n", "" },
     { "sol changé sans prévenir les joueurs", "server/KnoxVisitor/KV_SiteServer.lua", "    floor:transmitUpdatedSpriteToClients()\n", "" },
     { "camion reposé après un arrêt brutal", "server/KnoxVisitor/KV_SiteServer.lua", "            if sq:getVehicleContainer() then\n                log(\"vehicle \"", "            if false then\n                log(\"vehicle \"" },
-    { "unité posée avant que ses cases soient chargées", "server/KnoxVisitor/KV_SiteServer.lua", "if not d.units[unit.id] and S.unitReady(p, unit) then", "if not d.units[unit.id] then" },
+    { "unité posée avant que ses cases soient chargées", "server/KnoxVisitor/KV_SiteServer.lua", "if not d.units[unit.id] and S.unitReady(p, unit) and not waiting(unit) then", "if not d.units[unit.id] and not waiting(unit) then" },
     { "peu de soldats", "shared/KnoxVisitor/KV_SitePlan.lua", "P.SHARES = { army = 0.60,", "P.SHARES = { army = 0.10," },
     { "soldats sans casque ni gilet", "shared/KnoxVisitor/KV_SitePlan.lua", "ArmyCamoGreen = { cat = \"army\", outfit = \"KV_ArmyCombat\"", "ArmyCamoGreen = { cat = \"army\", outfit = \"ArmyCamoGreen\"" },
     { "zombies : la taille ignorée", "shared/KnoxVisitor/KV_Site.lua", "if n < 0 then return Site.DEFAULT_ZOMBIES[size or Site.size()] or 120 end", "if n < 0 then return 120 end" },
@@ -2909,7 +3275,7 @@ local MUTATIONS = {
     { "soucoupe jamais posée", "server/KnoxVisitor/KV_SiteServer.lua", "if op.saucer and KV.Saucer and type(KV.Saucer.placeOne) == \"function\" then", "if false then" },
     { "soucoupe pas tournée avec le site", "shared/KnoxVisitor/KV_SitePlan.lua", "        local rot = P.SIDE_ANGLE[side]", "        local rot = 0" },
     { "groupes de la soucoupe imposés", "shared/KnoxVisitor/KV_SitePlan.lua", "for _, g in ipairs(options.saucerGroups or (post and P.CRATER_WITH_POST) or P.SAUCER_GROUPS) do", "for _, g in ipairs(P.SAUCER_GROUPS) do" },
-    { "lame jamais donnée", "server/KnoxVisitor/KV_SiteServer.lua", "{ type = \"KnoxVisitor.VisitorBlade\"", "{ type = \"KnoxVisitor.VisitorBladeX\"" },
+    { "lame jamais donnée", "server/KnoxVisitor/KV_SiteServer.lua", "{ id = \"blade\", type = \"KnoxVisitor.VisitorBlade\"", "{ id = \"blade\", type = \"KnoxVisitor.VisitorBladeX\"" },
     { "lame pas préparée", "server/KnoxVisitor/KV_SiteServer.lua", "if blade and type(blade.prepareNew) == \"function\" then blade.prepareNew(item, now) end", "" },
     { "butin en plus jamais appelé", "server/KnoxVisitor/KV_SiteServer.lua", "            S.extraLoot(c, def.info or {})\n", "" },
     { "butin en plus : une panne casse la caisse", "server/KnoxVisitor/KV_SiteServer.lua", "local ok, err = pcall(fn, container, info)", "local ok, err = true, fn(container, info)" },
@@ -2957,6 +3323,31 @@ local MUTATIONS = {
     { "caisse J-07 sans la note", "server/KnoxVisitor/KV_SiteServer.lua", "J07 = { { \"KnoxVisitor.ArmyMemo\", 1 }", "J07 = { { \"KnoxVisitor.ArmyMemoX\", 1 }" },
     { "baraque sans murs", "shared/KnoxVisitor/KV_SitePlan.lua", "if o.kind == \"hut\" or o.kind == \"hut_burnt\" then", "if false then" },
     { "I : piste d'origine (traverse le poste)", "shared/KnoxVisitor/KV_SiteRoutes.lua", "{ 7661, 10803 }, { 7648, 10816 }", "{ 7679, 10803 }, { 7648, 10834 }" },
+    -- revue de code 0.1.0 (I-1 à M-7)
+    { "endroit tiré au hasard, pas calculé depuis le monde (revue I-1)", "server/KnoxVisitor/KV_SiteServer.lua", "index = KV.hash(n, #list, 1993) % #list + 1", "index = ZombRand(#list) + 1" },
+    { "graine du monde ignorée", "server/KnoxVisitor/KV_SiteServer.lua", "    if ok and n then return n, \"seed\" end\n", "" },
+    { "nom de la sauvegarde ignoré", "server/KnoxVisitor/KV_SiteServer.lua", "    if ok2 and h then return h, \"save\" end\n", "" },
+    { "caisse K-7 pas lue avant de donner (revue I-2)", "server/KnoxVisitor/KV_SiteServer.lua", "    S.mergeGiven(d, crate)\n    local given = d[relic.list]", "    local given = d[relic.list]" },
+    { "note de la caisse K-7 pas reprise dans le ModData global", "server/KnoxVisitor/KV_SiteServer.lua", "            if v and not g[k] then g[k] = true end", "" },
+    { "rien noté dans la caisse K-7", "server/KnoxVisitor/KV_SiteServer.lua", "            if v and not b[k] then b[k] = true; changed = true end", "" },
+    { "note de la caisse pas renvoyée aux joueurs ni enregistrée tout de suite", "server/KnoxVisitor/KV_SiteServer.lua", "if changed then crate:transmitModData() end", "" },
+    { "multijoueur : Rayon et Lame dans la caisse commune (revue I-3)", "server/KnoxVisitor/KV_SiteServer.lua", "if isServer() and not relic.perWorld then", "if false then" },
+    { "multijoueur : le Coeur aussi dans l'inventaire", "server/KnoxVisitor/KV_SiteServer.lua", "if isServer() and not relic.perWorld then", "if isServer() then" },
+    { "multijoueur : inventaire pas envoyé au joueur", "server/KnoxVisitor/KV_SiteServer.lua", "        sendAddItemToContainer(inv, item)\n", "" },
+    { "multijoueur : pas de message", "server/KnoxVisitor/KV_SiteServer.lua", "        sendServerCommand(player, Site.MODULE, \"relicFound\", { onlineID = player:getOnlineID(), relic = relic.id })\n", "" },
+    { "multijoueur : message envoyé à tous", "server/KnoxVisitor/KV_SiteServer.lua", "sendServerCommand(player, Site.MODULE, \"relicFound\"", "sendServerCommand(Site.MODULE, \"relicFound\"" },
+    { "multijoueur : message jamais affiché", "client/KnoxVisitor/KV_SiteClient.lua", "    HaloTextHelper.addGoodText(player, getText(key))\n", "" },
+    { "file vidée par table.remove(file, 1) (revue M-3)", "server/KnoxVisitor/KV_SiteServer.lua", "        local k = S.queue[S.qhead]\n        S.queue[S.qhead] = nil\n        S.qhead = S.qhead + 1\n", "        local k = table.remove(S.queue, 1)\n        S.qtail = S.qtail - 1\n" },
+    { "tente médicale vide (revue M-4)", "server/KnoxVisitor/KV_SiteServer.lua", "    tent_medical = { ", "    tent_medicalX = { " },
+    { "debug : le -debug du serveur suffit pour le Coeur (revue M-5)", "server/KnoxVisitor/KV_VisitorCoreServer.lua", "local function debugAllowed(player)\n    if isServer() then", "local function debugAllowed(player)\n    if getDebug() then return true end\n    if isServer() then" },
+    { "debug : le -debug du serveur suffit pour la soucoupe", "server/KnoxVisitor/KV_Saucer.lua", "local function debugAllowed(player)\n    if isServer() then", "local function debugAllowed(player)\n    if getDebug() then return true end\n    if isServer() then" },
+    { "camion du poste sur la piste, comme avant la revue (M-6)", "shared/KnoxVisitor/KV_SitePost.lua", "front = { -3.50, 45.00 }", "front = { 0.50, 45.00 }" },
+    { "camion du poste à l'est, sur le grillage et le portail", "shared/KnoxVisitor/KV_SitePost.lua", "front = { -3.50, 45.00 }", "front = { 4.50, 45.00 }" },
+    { "contrôle de l'entrée pas en miroir avec le poste", "shared/KnoxVisitor/KV_SitePlan.lua", "if postMirror and o.v > half then", "if false then" },
+    { "moitié B au sol sur la piste (repli)", "shared/KnoxVisitor/KV_SitePlan.lua", "                tx, ty = world(t.u + (t.away or 0), t.v)\n", "" },
+    { "caisse K-7 jamais réessayée (revue M-7)", "server/KnoxVisitor/KV_SiteServer.lua", "                d.units[unit.id] = nil                   -- pas posée", "                -- pas posée" },
+    { "caisse K-7 réessayée à chaque minute", "server/KnoxVisitor/KV_SiteServer.lua", "S.k7Wait = S.K7_RETRY_MINUTES - 1", "S.k7Wait = 0" },
+    { "case de la K-7 bloquée à la construction jamais revue", "server/KnoxVisitor/KV_SiteServer.lua", "    if md.KV_sq == 2 then\n        if sq:getFloor()", "    if md.KV_sq == 2 then\n        if true or sq:getFloor()" },
 }
 
 print("== mutations : chaque version cassée doit faire échouer le banc")

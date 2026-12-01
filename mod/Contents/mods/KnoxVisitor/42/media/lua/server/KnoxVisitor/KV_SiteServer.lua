@@ -6,9 +6,10 @@
 -- Rayons (et les Lames) du Visiteur et recharge les rayons ; le jeu envoie ensuite tout cela aux joueurs. En solo, le
 -- même code tourne dans le jeu du joueur.
 --
--- 1. Au début du monde (OnInitGlobalModData), le serveur tire UN endroit parmi KnoxVisitor.Site.SPOTS (pas celui où
+-- 1. Au début du monde (OnInitGlobalModData), le serveur choisit UN endroit parmi KnoxVisitor.Site.SPOTS (pas celui où
 --    Retro Ray Gun 0.3.0 a déjà construit son site, si la sauvegarde en a un) et le note dans son ModData global
---    « KnoxVisitor_Site ». Il ne change plus jamais.
+--    « KnoxVisitor_Site ». Il ne change plus jamais : le choix est calculé depuis la graine du monde (ou le nom de la
+--    sauvegarde), et redonne le même endroit si le ModData global est perdu dans un arrêt brutal (S.choose).
 -- 2. Le plan (KV_SitePlan.lua) dit quoi faire sur chaque case. Taille et nombre de zombies sont lus dans les options
 --    tant que rien n'est construit, puis figés à la première case construite.
 -- 3. Construction case par case, au fil du chargement : l'événement LoadGridsquare (déclenché pour chaque case d'un
@@ -21,15 +22,17 @@
 --    sauvegarde du morceau de carte). Les zombies d'une case naissent avec elle : bloc par bloc, comme les objets.
 -- 4. Ce qui prend plusieurs cases (caisse K-7, camions) est posé une fois toutes ses cases construites (chaque
 --    minute de jeu) ; drapeau dans le ModData global, posé AVANT, et vérification sur place (caisse marquée, véhicule
---    déjà là) pour ne rien poser deux fois après un arrêt brutal. La soucoupe (lot « soucoupe »), elle, se pose case
+--    déjà là) pour ne rien poser deux fois après un arrêt brutal. La caisse K-7 sans case libre est réessayée toutes
+--    les 10 minutes (S.processUnits). La soucoupe (lot « soucoupe »), elle, se pose case
 --    par case avec le reste : KnoxVisitor.Saucer.placeOne(groupe, x, y, z, rotation, case x, case y) pose le seul
 --    morceau de la case (server/KnoxVisitor/KV_Saucer.lua ; poser deux fois ne double rien). Groupes au cratère :
 --    S.CRATER_GROUPS (A, B, D ; la moitié B pourra partir sur la remorque de la mini base).
--- 5. La caisse « pièce à conviction K-7 » : quand un joueur arrive à 3 cases d'elle, le serveur y met UN Rayon du
---    Visiteur pour lui s'il n'en a jamais reçu (un par compte en multijoueur, un par monde en solo), et une Lame du
---    Visiteur si le lot « lame » est là (même règle). Pas de 2e s'il en porte déjà un à son nom, ou si la caisse en
---    contient un à son nom. Le Coeur du Visiteur (lot « coeur ») : UN par monde (et par serveur), noté dans le
---    ModData du site, préparé par KnoxVisitor.Core.prepareNew(objet) si elle est là.
+-- 5. La caisse « pièce à conviction K-7 » : quand un joueur arrive à 3 cases d'elle, le serveur lui donne UN Rayon du
+--    Visiteur s'il n'en a jamais reçu (un par compte en multijoueur, un par monde en solo), et une Lame du Visiteur si
+--    le lot « lame » est là (même règle) : dans la caisse en solo, directement dans son inventaire en multijoueur. Pas
+--    de 2e s'il en porte déjà un à son nom, ou si la caisse en contient un à son nom. Le Coeur du Visiteur (lot
+--    « coeur ») : UN par monde (et par serveur), dans la caisse, préparé par KnoxVisitor.Core.prepareNew(objet) si elle
+--    est là. « Déjà donné » est noté dans le ModData du site ET dans celui de la caisse (section 5).
 -- 4b. Taille L : le poste d'écoute de l'armée à côté du site (KV_SitePost.lua), construit de la même façon. Son convoi
 --    (le camion à remorque qui emportait la moitié B) : 1) nos véhicules conduisibles si leurs scripts existent un
 --    jour (S.CONVOY, noms à confirmer ; unité posée par S.placeConvoy, addVehicleDebug, sans clé grâce à leur
@@ -62,7 +65,9 @@
 --   ModData.exists / ModData.get (zombie/world/moddata/ModData, Umbrella ; ModData.get dans le Lua vanilla) : le
 --     ModData global d'un autre mod reste dans la sauvegarde ;
 --   sendServerCommand(module, commande, données) sans joueur = à tous les joueurs (Umbrella ; buildRecipeCode.lua) ;
---   sendAddItemToContainer, syncHandWeaponFields, syncItemFields, sendRemoveItemFromContainer (ne font rien en solo).
+--   sendAddItemToContainer, syncHandWeaponFields, syncItemFields, sendRemoveItemFromContainer (ne font rien en solo) ;
+--   objet:transmitModData (IsoObject, Umbrella IsoObject.lua:1492 ; server/ClientCommands.lua l. 85 et 332) ;
+--   WorldGenParams.INSTANCE:getSeedString / getSeed, getWorld():getWorld() (section 1).
 
 if isClient() then return end
 
@@ -122,7 +127,56 @@ end
 S.players = players
 
 ---------------------------------------------------------------------------------------------------
--- 1. L'endroit, tiré une fois par monde.
+-- 1. L'endroit, choisi une fois par monde, et toujours le même pour un monde donné.
+--
+-- Le ModData global n'est enregistré qu'aux sauvegardes complètes (GlobalModData.save : GameWindow.save @417 et
+-- ServerMap.QueuedSaveAll @146 ; serveur dédié : SaveWorldEveryMinutes = 0 par défaut), alors que les cases du site
+-- partent avec leur morceau de carte. Après un arrêt brutal, d.spot peut donc revenir à nil alors que le site est déjà
+-- construit : l'endroit ne doit pas être tiré au hasard, mais calculé à partir du monde lui-même.
+--
+-- Le nombre du monde : la graine du monde si elle est connue, sinon le nom de la sauvegarde.
+--   - WorldGenParams.INSTANCE (exposé à Lua : MainScreen.lua l. 672, WorldSelect.lua l. 157 ; Umbrella
+--     WorldGenParams.lua:30 et :33) : IsoWorld.init le lit dans le fichier map_worldgen.bin de la sauvegarde
+--     (WorldGenParams.load) AVANT OnInitGlobalModData (IsoWorld.init @1949, GlobalModData.init @2863), en solo comme
+--     sur le serveur ; un serveur sans ce fichier prend son option Seed, ou en tire une et l'écrit dans l'option
+--     (IsoWorld.init @1970-2018). getSeed() = getSeedString().hashCode() (setSeedString @0-13 ; getSeed @0-5 : un
+--     entier de 32 bits). Le fichier est écrit à chaque sauvegarde (GameWindow.save @263, ServerMap.QueuedSaveAll @95),
+--     et une nouvelle partie solo est enregistrée dès son chargement (GameLoadingState$1.runInner @336).
+--   - getWorld():getWorld() : le nom de la sauvegarde (IsoWorld.getWorld, Umbrella IsoWorld.lua:179).
+-- Kahlua : string.byte existe (se/krka/kahlua/stdlib/StringLib) ; tout reste sous 2^53 (calcul exact).
+S.WORLD_MOD = 1000003
+
+local function positiveMod(a, m)
+    return a - math.floor(a / m) * m
+end
+
+local function seedNumber()
+    local wg = WorldGenParams and WorldGenParams.INSTANCE
+    if wg == nil then return nil end
+    local s = wg:getSeedString()
+    if type(s) ~= "string" or s == "" then return nil end
+    local n = tonumber(wg:getSeed())
+    if n == nil then return nil end
+    return positiveMod(n, S.WORLD_MOD)
+end
+
+local function saveNameNumber()
+    local name = getWorld():getWorld()
+    if type(name) ~= "string" or name == "" then return nil end
+    local h = 0
+    for i = 1, #name do h = (h * 31 + string.byte(name, i)) % S.WORLD_MOD end
+    return h
+end
+
+-- Retourne le nombre du monde (entier de 0 à WORLD_MOD - 1) et sa source ("seed" ou "save"), ou nil.
+function S.worldNumber()
+    local ok, n = pcall(seedNumber)
+    if ok and n then return n, "seed" end
+    local ok2, h = pcall(saveNameNumber)
+    if ok2 and h then return h, "save" end
+    return nil, nil
+end
+
 function S.choose()
     local d = data()
     if d.spot ~= nil then return d end
@@ -137,10 +191,19 @@ function S.choose()
     for _, s in ipairs(Site.SPOTS) do
         if s.id ~= avoid then table.insert(list, s) end
     end
-    local spot = list[ZombRand(#list) + 1]
+    local n, source = S.worldNumber()
+    local index
+    if n then
+        index = KV.hash(n, #list, 1993) % #list + 1
+    else
+        index = ZombRand(#list) + 1          -- dernier recours : ni graine ni nom de sauvegarde
+        source = "random"
+    end
+    local spot = list[index]
     d.spot = spot.id
     d.x, d.y, d.z = spot.x, spot.y, spot.z or 0
     log("chosen spot " .. tostring(spot.id) .. " at " .. tostring(spot.x) .. "," .. tostring(spot.y) ..
+        " (from " .. tostring(source) .. ")" ..
         (avoid and (" (not " .. tostring(avoid) .. ": Retro Ray Gun 0.3.0 site)") or ""))
     return d
 end
@@ -160,6 +223,19 @@ function S.buildAnnex(plan, tools)
 end
 
 local planCache = nil
+
+-- La file des cases à construire (section 3) : S.queue[S.qhead .. S.qtail], S.queued[clé] = vrai. Un indice de tête
+-- plutôt que table.remove(file, 1) : dans Kahlua, retirer le premier élément décale tous les autres un par un
+-- (TableLib.remove @12-68), soit N²/2 opérations pour vider une file de N cases (premier balayage d'un site L déjà
+-- chargé : ~3 600 cases).
+function S.resetQueue()
+    S.queue, S.queued, S.qhead, S.qtail = {}, {}, 1, 0
+end
+
+function S.queueSize()
+    return S.qtail - S.qhead + 1
+end
+
 -- Le plan du site (KV_SitePlan.lua) ; refait seulement si l'endroit, la taille, les zombies ou la soucoupe changent.
 function S.plan()
     local d = data()
@@ -176,7 +252,7 @@ function S.plan()
         post = size == "L", postZombies = postZombies, props = KV.Props, convoy = convoy })
     if planCache then planCache.cacheKey = cacheKey end
     S.sessionDone = {}
-    S.queue, S.queued = {}, {}
+    S.resetQueue()
     if planCache then
         log(string.format("plan %s size %s: %d squares, %d units, %d + %d zombies, saucer %s, truck %s", tostring(d.spot), size,
             planCache.count, #planCache.units, planCache.zombiePlaced, planCache.postZombiePlaced, planCache.saucer,
@@ -367,6 +443,9 @@ S.CRATE_LOOT = {
     crate2 = { { "Base.Rope", 1 }, { "Base.BarbedWire", 2 }, { "Base.DuctTape", 1 }, { "Base.Battery", 2 } },
     crate3 = { { "Base.WaterBottle", 2 }, { "Base.CannedCorn", 2 }, { "Base.HandTorch", 1 } },
     locker = { { "Base.Bandage", 2 }, { "Base.WaterBottle", 1 } },                       -- casiers du poste
+    -- tente médicale du site (S, M, L) : un peu de matériel de premiers soins, en plus des papiers « tent » de
+    -- l'histoire (noms vérifiés dans media/scripts/generated/items : normal.txt, drainable.txt, clothing.txt)
+    tent_medical = { { "Base.Bandage", 2 }, { "Base.AlcoholWipes", 1 }, { "Base.SutureNeedle", 1 }, { "Base.Gloves_Surgical", 1 } },
     J07 = { { "KnoxVisitor.ArmyMemo", 1 }, { "Base.Battery", 2 }, { "Base.HandTorch", 1 } }, -- caisse J-07, salle radio
 }
 
@@ -432,13 +511,12 @@ local function place(sq, def)
     local list = containers(obj, def.k7 and Site.K7_TYPE or nil)    -- conteneurs remplis AVANT l'envoi aux joueurs
     local c = list[1]
     if c then
-        if def.fill == "tent_medical" then
-            addLore(c, "tent")
-        elseif def.fill and S.CRATE_LOOT[def.fill] then
+        if def.fill and S.CRATE_LOOT[def.fill] then
             for _, e in ipairs(S.CRATE_LOOT[def.fill]) do
                 if getScriptManager():FindItem(e[1]) then addItems(c, e[1], e[2]) end
             end
         end
+        if def.fill == "tent_medical" then addLore(c, "tent") end
     end
     if def.k7 then
         obj:getModData().KV_K7 = true
@@ -537,13 +615,15 @@ end
 
 ---------------------------------------------------------------------------------------------------
 -- 3. La file des cases à construire.
-S.queue, S.queued, S.sessionDone = {}, {}, {}
+S.resetQueue()
+S.sessionDone = {}
 S.ready = false
 
 local function enqueue(k)
     if S.queued[k] then return end
     S.queued[k] = true
-    table.insert(S.queue, k)
+    S.qtail = S.qtail + 1
+    S.queue[S.qtail] = k
 end
 
 -- Une case vient d'être chargée (LoadGridsquare) : si elle est dans le plan, on la construira au prochain tick.
@@ -561,16 +641,18 @@ end
 
 -- Construit au plus PER_TICK cases de la file.
 function S.drain(limit)
-    if #S.queue == 0 then return 0 end
+    if S.queueSize() <= 0 then return 0 end
     local p = S.plan()
-    if not p then S.queue, S.queued = {}, {}; return 0 end
+    if not p then S.resetQueue(); return 0 end
     local d = data()
     if not d.started and not Site.enabled() then return 0 end
     local cell = getCell()
     local n = 0
     limit = limit or S.PER_TICK
-    while #S.queue > 0 and n < limit do
-        local k = table.remove(S.queue, 1)
+    while S.qhead <= S.qtail and n < limit do
+        local k = S.queue[S.qhead]
+        S.queue[S.qhead] = nil
+        S.qhead = S.qhead + 1
         S.queued[k] = nil
         local op = p.squares[k]
         if op then
@@ -578,6 +660,7 @@ function S.drain(limit)
             if sq and S.processSquare(sq, op) then n = n + 1 end
         end
     end
+    if S.qhead > S.qtail then S.queue, S.qhead, S.qtail = {}, 1, 0 end   -- file vide : on repart de 1
     S.flushErosion()
     return n
 end
@@ -649,6 +732,18 @@ local function hasMarked(squares, mark)
     return nil
 end
 
+-- Une case possible de la caisse K-7 est-elle libre maintenant ? Une case bloquée à sa construction (KV_sq = 2 : un
+-- objet d'un joueur) est regardée de nouveau à chaque essai : si l'objet est parti, sa végétation est enlevée et elle
+-- sert (revue M-7 : sinon la caisse ne serait jamais posée).
+local function k7SquareFree(sq)
+    local md = sq:getModData()
+    if md.KV_sq == 2 then
+        if sq:getFloor() == nil or not sq:isOutside() or not clearSquare(sq, false) then return false end
+        md.KV_sq = 1
+    end
+    return md.KV_sq == 1 and sq:isFree(false)
+end
+
 function S.runUnit(p, unit, d)
     local squares = unitSquares(p, unit)
     if unit.kind == "k7" then
@@ -659,15 +754,16 @@ function S.runUnit(p, unit, d)
             return false
         end
         for _, sq in ipairs(squares) do
-            if sq:getModData().KV_sq == 1 and sq:isFree(false) then
+            if k7SquareFree(sq) then
                 place(sq, { sprite = Plan.K7_SPRITE, k7 = true,
                             info = { spot = p.spot, size = p.size, x = sq:getX(), y = sq:getY(), z = sq:getZ() } })
                 d.k7 = { x = sq:getX(), y = sq:getY(), z = sq:getZ() }
                 return true
             end
         end
-        log("ERROR: no free square for the K-7 crate: no Visitor's Ray in this world")
-        return false
+        -- toutes ses cases sont prises (un objet d'un joueur) : nouvel essai plus tard (S.processUnits)
+        log("no free square for the K-7 crate yet: new try in " .. tostring(S.K7_RETRY_MINUTES) .. " minutes")
+        return "retry"
     elseif unit.kind == "convoy" then
         if hasMarked(squares, "KV_site") then
             log("convoy already there")
@@ -706,6 +802,17 @@ function S.runUnit(p, unit, d)
     return false
 end
 
+-- La caisse K-7 sans case libre (toutes prises par des objets de joueurs) : nouvel essai toutes les K7_RETRY_MINUTES
+-- minutes de jeu (S.k7Wait : minutes à attendre, compte de la session), jusqu'à ce qu'elle soit posée.
+S.K7_RETRY_MINUTES = 10
+S.k7Wait = 0
+
+local function waiting(unit)
+    if unit.kind ~= "k7" or S.k7Wait <= 0 then return false end
+    S.k7Wait = S.k7Wait - 1
+    return true
+end
+
 function S.processUnits()
     local d = data()
     if not d.started then return 0 end
@@ -713,10 +820,15 @@ function S.processUnits()
     if not p then return 0 end
     local n = 0
     for _, unit in ipairs(p.units) do
-        if not d.units[unit.id] and S.unitReady(p, unit) then
+        if not d.units[unit.id] and S.unitReady(p, unit) and not waiting(unit) then
             d.units[unit.id] = true                      -- AVANT : une erreur au milieu ne la reposera pas
-            local ok, err = pcall(S.runUnit, p, unit, d)
-            if not ok then log("unit " .. tostring(unit.id) .. " error: " .. tostring(err)) end
+            local ok, res = pcall(S.runUnit, p, unit, d)
+            if not ok then
+                log("unit " .. tostring(unit.id) .. " error: " .. tostring(res))
+            elseif res == "retry" then
+                d.units[unit.id] = nil                   -- pas posée, rien de posé : on réessaiera
+                S.k7Wait = S.K7_RETRY_MINUTES - 1
+            end
             n = n + 1
         end
     end
@@ -767,13 +879,25 @@ function S.placeConvoy(x, y, z, rot)
 end
 
 ---------------------------------------------------------------------------------------------------
--- 5. Les armes du Visiteur dans la caisse K-7 : une de chaque par compte (multijoueur), par monde (solo).
+-- 5. Les objets du Visiteur à la caisse K-7 : un Rayon et une Lame par compte (multijoueur), par monde (solo) ; un seul
+-- Coeur par monde.
+--   - Solo : les objets apparaissent dans la caisse.
+--   - Multijoueur : le Rayon et la Lame vont directement dans l'inventaire de leur propriétaire (sinon un autre joueur
+--     pourrait prendre dans la caisse commune ceux d'un joueur, qui n'en aurait jamais d'autre), avec un message
+--     (commande « relicFound », KV_SiteClient.lua). Le Coeur, unique par monde, reste dans la caisse : le premier
+--     arrivé le prend (voulu).
+--   - « Déjà donné » est noté à deux endroits : le ModData global (d.given, d.givenBlade, d.givenCore) et le ModData de
+--     la caisse K-7 elle-même (KV_given = { given = {...}, givenBlade = {...}, givenCore = {...} }), enregistré avec son
+--     morceau de carte (IsoObject.save écrit le ModData de l'objet ; la remise n'a lieu qu'à 3 cases de la caisse, donc
+--     caisse chargée). Si l'un des deux dit « donné », c'est donné ; les deux sont remis d'accord à chaque passage
+--     (S.mergeGiven). Un arrêt brutal qui fait perdre le ModData global ne redonne donc rien.
 local function accountKey(player)
     if isServer() then return "user:" .. tostring(player:getUsername()) end
     return "world"
 end
 S.accountKey = accountKey
 
+-- Le conteneur de la caisse K-7, sa case et l'objet caisse (ou nil).
 local function findK7Container(d)
     if not d.k7 then return nil end
     local sq = getCell():getGridSquare(d.k7.x, d.k7.y, d.k7.z)
@@ -782,9 +906,38 @@ local function findK7Container(d)
     for i = 0, objects:size() - 1 do
         local obj = objects:get(i)
         local c = obj:getContainer()
-        if c and c:getType() == Site.K7_TYPE then return c, sq end
+        if c and c:getType() == Site.K7_TYPE then return c, sq, obj end
     end
-    return nil, sq
+    return nil, sq, nil
+end
+S.findK7Container = findK7Container
+
+-- Remet d'accord les listes « déjà donné » du ModData global et de la caisse K-7 (union des deux). Quand la note de la
+-- caisse change : IsoObject.transmitModData (comme server/ClientCommands.lua l. 85 et 332). Sur un serveur, elle part
+-- chez les joueurs (@31-38 : GameServer.sendObjectModData), leur copie reste la même ; en solo comme sur le serveur,
+-- le morceau de carte de la caisse est marqué pour être enregistré sans attendre (@41 flagForHotSave ->
+-- IsoChunk.requiresHotSave, lu par IsoChunkMap.updateInternal @400-424 : ChunkSaveWorker.AddHotSave ; serveur :
+-- ServerMap$ServerCell.update @67-76 : saveChunk).
+function S.mergeGiven(d, crate)
+    if crate == nil then return false end
+    local md = crate:getModData()
+    local box = md.KV_given
+    if type(box) ~= "table" then box = {}; md.KV_given = box end
+    local changed = false
+    for _, relic in ipairs(S.RELICS) do
+        local g = d[relic.list]
+        if g == nil then g = {}; d[relic.list] = g end
+        local b = box[relic.list]
+        if type(b) ~= "table" then b = {}; box[relic.list] = b end
+        for k, v in pairs(b) do
+            if v and not g[k] then g[k] = true end           -- la caisse se souvient : le ModData global aussi
+        end
+        for k, v in pairs(g) do
+            if v and not b[k] then b[k] = true; changed = true end
+        end
+    end
+    if changed then crate:transmitModData() end
+    return changed
 end
 
 -- Un de ces objets est-il au nom de ce compte (KV_owner, mis quand le serveur le crée) ?
@@ -808,33 +961,36 @@ end
 -- Les objets donnés à chaque compte. La Lame vient du lot « lame » : donnée seulement si son objet existe ; sa
 -- fonction KnoxVisitor.Blade.prepareNew(objet, heures) la prépare si elle est là.
 S.RELICS = {
-    { type = KV.RAY, list = "given", name = "visitor ray",
+    { id = "ray", type = KV.RAY, list = "given", name = "visitor ray",
       prepare = function(item, now) Ray.prepareNew(item, now) end },
-    { type = "KnoxVisitor.VisitorBlade", list = "givenBlade", name = "visitor blade",
+    { id = "blade", type = "KnoxVisitor.VisitorBlade", list = "givenBlade", name = "visitor blade",
       prepare = function(item, now)
           local blade = KV.Blade
           if blade and type(blade.prepareNew) == "function" then blade.prepareNew(item, now) end
       end },
     -- le Coeur du Visiteur (lot « coeur ») : un seul par monde, même sur un serveur (perWorld)
-    { type = "KnoxVisitor.VisitorCore", list = "givenCore", name = "visitor core", perWorld = true,
+    { id = "core", type = "KnoxVisitor.VisitorCore", list = "givenCore", name = "visitor core", perWorld = true,
       prepare = function(item, now)
           local core = KV.Core
           if core and type(core.prepareNew) == "function" then core.prepareNew(item) end
       end },
 }
 
--- Met l'objet dans la caisse K-7 pour ce joueur (ou au sol si la caisse a disparu). Retourne l'objet donné, ou nil.
+-- Donne l'objet à ce joueur : dans son inventaire (multijoueur, sauf le Coeur), sinon dans la caisse K-7 (ou au sol
+-- si la caisse a disparu). Retourne l'objet donné, ou nil.
 function S.giveRelic(player, relic)
     local d = data()
     local key = relic.perWorld and "world" or accountKey(player)
+    if not getScriptManager():FindItem(relic.type) then return nil end
+    local container, sq, crate = findK7Container(d)
+    if not container and not sq then return nil end
+    S.mergeGiven(d, crate)
     local given = d[relic.list]
     if given == nil then given = {}; d[relic.list] = given end
     if given[key] then return nil end
-    if not getScriptManager():FindItem(relic.type) then return nil end
-    local container, sq = findK7Container(d)
-    if not container and not sq then return nil end
     if alreadyHasOne(player, key, container, relic.type) then
         given[key] = true
+        S.mergeGiven(d, crate)
         log(relic.name .. " already there for " .. key .. ": none added")
         return nil
     end
@@ -842,13 +998,21 @@ function S.giveRelic(player, relic)
     if not item then return nil end
     relic.prepare(item, nowHours())
     item:getModData().KV_owner = key
-    if container then
+    if isServer() and not relic.perWorld then
+        -- multijoueur : directement à son propriétaire (ClientCommands.lua l. 229-230 : AddItem puis
+        -- sendAddItemToContainer sur l'inventaire du joueur), et le message chez lui seul
+        local inv = player:getInventory()
+        inv:AddItem(item)
+        sendAddItemToContainer(inv, item)
+        sendServerCommand(player, Site.MODULE, "relicFound", { onlineID = player:getOnlineID(), relic = relic.id })
+    elseif container then
         container:AddItem(item)
         sendAddItemToContainer(container, item)
     else
         sq:AddWorldInventoryItem(item, 0.5, 0.5, 0)
     end
     given[key] = true
+    S.mergeGiven(d, crate)
     if relic.list == "given" then d.givenCount = (d.givenCount or 0) + 1 end
     log(relic.name .. " for " .. key)
     return item
@@ -932,7 +1096,7 @@ function S.everyTenMinutes()
 end
 
 function S.onTick()
-    if #S.queue > 0 then S.drain(S.PER_TICK) end
+    if S.queueSize() > 0 then S.drain(S.PER_TICK) end
 end
 
 -- Commandes des joueurs (multijoueur).

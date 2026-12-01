@@ -1056,12 +1056,17 @@ case("multijoueur : commande de debug vérifiée par le serveur (droits, distanc
         local _, k = saucerObjects(server)
         check(k == 0, "demande de debug invalide acceptée (" .. tostring(args.action) .. ", rot " .. tostring(args.rot) .. ")")
     end
-    -- serveur lancé en -debug : tout joueur peut s'en servir (comme le jeu)
-    local s2, _, g2 = mp({ serverDebug = true })
+    -- revue M-5 : serveur lancé en -debug : un joueur ordinaire (client modifié) est refusé quand même ; l'administrateur
+    -- garde son droit
+    local s2, a2, g2 = mp({ serverDebug = true })
     g2.env.sendClientCommand(g2.players[1], "KnoxVisitor", "saucerDebug", { action = "half", half = "A", x = 102, y = 99 })
     pump(s2)
     local _, n3 = saucerObjects(s2)
-    check(n3 == #DATA.groups.A, "serveur -debug : moitié A attendue")
+    check(n3 == 0, "serveur -debug : la demande d'un joueur ordinaire est acceptée")
+    a2.env.sendClientCommand(a2.players[1], "KnoxVisitor", "saucerDebug", { action = "half", half = "A", x = 102, y = 99 })
+    pump(s2)
+    local _, n4 = saucerObjects(s2)
+    check(n4 == #DATA.groups.A, "serveur -debug : moitié A attendue pour l'administrateur")
     ok()
 end)
 
@@ -1501,7 +1506,8 @@ local MUTATIONS = {
     { "cratère avec la moitié B", SRV, 'Saucer.CRATER_GROUPS = { "A", "D" }', 'Saucer.CRATER_GROUPS = { "A", "B", "D" }' },
     { "cratère sans les débris", SRV, 'Saucer.CRATER_GROUPS = { "A", "D" }', 'Saucer.CRATER_GROUPS = { "A" }' },
     { "Saucer.clear enlève aussi le camion", SRV, 'radius or Saucer.DEBUG_CLEAR_RADIUS, "KV_saucer")', "radius or Saucer.DEBUG_CLEAR_RADIUS, nil)" },
-    { "debug permis à tous", SRV, "    if getDebug() then return true end\n", "    if true then return true end\n" },
+    { "debug permis à tous (solo sans -debug)", SRV, "    return getDebug() == true\nend\nSaucer.debugAllowed", "    return true\nend\nSaucer.debugAllowed" },
+    { "debug : le -debug du serveur suffit (revue M-5)", SRV, "local function debugAllowed(player)\n    if isServer() then", "local function debugAllowed(player)\n    if getDebug() then return true end\n    if isServer() then" },
     { "droit d'administrateur ignoré", SRV, "if role ~= nil and role:hasCapability(Capability.UseBrushToolManager) then return true end", "" },
     { "debug sans contrôle de distance", SRV, "if math.abs(x - px) > Saucer.DEBUG_RANGE or math.abs(y - py) > Saucer.DEBUG_RANGE then",
         "if false then" },

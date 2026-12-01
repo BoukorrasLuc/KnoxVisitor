@@ -203,16 +203,18 @@ end
 
 ---------------------------------------------------------------------------------------------------
 -- Commande de debug (premier essai en jeu) : le menu du clic droit (client/KnoxVisitor/KV_VisitorCoreClient.lua)
--- l'envoie. Exécutée seulement si le jeu (ou le serveur) tourne en mode -debug, ou, sur un serveur, si le joueur a
--- le droit d'ajouter des objets (Capability.AddItem, comme la commande vanilla d'ajout d'objet).
+-- l'envoie. Sur un serveur, exécutée seulement si le joueur a le droit d'ajouter des objets (Capability.AddItem,
+-- comme la commande vanilla d'ajout d'objet), MÊME si le serveur tourne en mode -debug (sinon un client modifié
+-- obtiendrait des Coeurs à volonté). En solo, le mode -debug suffit.
 
 local function debugAllowed(player)
-    if getDebug() then return true end
-    if isServer() and player ~= nil then
+    if isServer() then
+        if player == nil then return false end
         local role = player:getRole()
         if role ~= nil and role:hasCapability(Capability.AddItem) then return true end
+        return false
     end
-    return false
+    return getDebug() == true
 end
 Core.debugAllowed = debugAllowed
 

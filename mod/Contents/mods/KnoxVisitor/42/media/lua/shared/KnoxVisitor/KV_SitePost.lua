@@ -8,6 +8,13 @@
 --   truck = le camion à remorque (accessoire 3D du lot « soucoupe », avec la moitié B sur le plateau) : front = milieu
 --   du pare-chocs avant, heading = sens de la marche, length = longueur en cases ;
 --   zones = { tenue, u0, v0, u1, v1, n, rôle } (n = part de la zone pour 60 zombies).
+-- 0.1.0, revue M-6 (retouché à la main) : la piste (u = -1 à 1) reste libre sur 3 cases pour les véhicules, aux
+--   9 endroits, en miroir ou non (banc : dev/test_site.lua, « piste libre »). Le camion est garé sur le bas-côté ouest
+--   (avant en u = -3,5 au lieu de 0,5 : ses morceaux vont de u = -6 à -2) ; le pick-up camouflé et sa plaque de terre
+--   passent à l'est (u = 3 et 4, terre u = 2 à 5), les deux caisses à u = 5 ; la zone « LA CHARGE » suit la moitié B.
+--   Pas à l'est pour le camion : il fait 5 cases de large (morceaux de la moitié B qui dépassent) et le bord ouest de la
+--   colonne u = 7 (grillage, portail) appartient, une fois tourné, à la case u = 6 (P.rotEdge) : le grillage et le
+--   portail y auraient été supprimés.
 
 KnoxVisitor = KnoxVisitor or {}
 KnoxVisitor.Site = KnoxVisitor.Site or {}
@@ -17,7 +24,7 @@ KnoxVisitor.Site.POST = {
     clear = { { 4, 26, 29, 47 }, { -6, 26, 3, 47 } },
     floors = {
         ruts = { 8,36,8,37,9,36,9,37,10,36,10,37,11,36,11,37,12,36,12,37,13,36,13,37,14,36,14,37,15,36,15,37,16,36,16,37,17,36,17,37 },
-        road = { -5,38,-5,39,-5,40,-5,41,-5,42,-5,43,-5,44,-4,38,-4,39,-4,40,-4,41,-4,42,-4,43,-4,44,-3,38,-3,39,-3,40,-3,41,-3,42,-3,43,-3,44,-2,38,-2,39,-2,40,-2,41,-2,42,-2,43,-2,44 },
+        road = { 2,38,2,39,2,40,2,41,2,42,2,43,2,44,3,38,3,39,3,40,3,41,3,42,3,43,3,44,4,38,4,39,4,40,4,41,4,42,4,43,4,44,5,38,5,39,5,40,5,41,5,42,5,43,5,44 },
         skid = { 14,27,14,28,15,28,15,29,15,30,16,30,16,31,16,32,17,32,17,33,17,34,18,35,18,36 },
         skid_edge = { 13,27,13,28,14,29,14,30,15,26,15,27,15,31,16,28,16,29,16,33,17,30,17,31,17,35,18,33,18,34,19,35 },
     },
@@ -53,15 +60,15 @@ KnoxVisitor.Site.POST = {
         { kind = "flood", u = 27, v = 28, w = 1, h = 1, facing = "W" },
         { kind = "flood", u = 8, v = 45, w = 1, h = 1, facing = "N" },
         { kind = "flood", u = 27, v = 46, w = 1, h = 1, facing = "N" },
-        { kind = "truck_camo", u = -4, v = 39, w = 2, h = 5, facing = "S", script = "Base.KV_PickUpTruckCamo" },
+        { kind = "truck_camo", u = 3, v = 39, w = 2, h = 5, facing = "S", script = "Base.KV_PickUpTruckCamo" },
         { kind = "barrier", u = -4, v = 46, w = 2, h = 1, facing = "" },
         { kind = "barrier", u = 3, v = 46, w = 2, h = 1, facing = "" },
         { kind = "sign", u = -5, v = 46, w = 1, h = 1, facing = "" },
         { kind = "sign", u = 5, v = 46, w = 1, h = 1, facing = "" },
         { kind = "cone", u = 2, v = 45, w = 1, h = 1, facing = "" },
         { kind = "cone", u = -2, v = 45, w = 1, h = 1, facing = "" },
-        { kind = "crate", u = 3, v = 39, w = 1, h = 1, facing = "", role = "fallen" },
-        { kind = "crate", u = 3, v = 40, w = 1, h = 1, facing = "" },
+        { kind = "crate", u = 5, v = 39, w = 1, h = 1, facing = "", role = "fallen" },
+        { kind = "crate", u = 5, v = 40, w = 1, h = 1, facing = "" },
     },
     fences = {
         {"fence_cl",7,27,"N"}, {"fence_cl",7,47,"N"}, {"fence_cl",8,27,"N"}, {"fence_cl",8,47,"N"}, {"fence_cl",9,27,"N"}, {"fence_cl",9,47,"N"}, {"fence_cl",10,27,"N"}, {"fence_cl",10,47,"N"},
@@ -76,11 +83,11 @@ KnoxVisitor.Site.POST = {
         {"fence_cl",7,41,"W"}, {"fence_cl",29,41,"W"}, {"fence_cl",7,42,"W"}, {"fence_cl",29,42,"W"}, {"fence_cl",7,43,"W"}, {"fence_cl",29,43,"W"}, {"fence_cl",7,44,"W"}, {"fence_cl",29,44,"W"},
         {"fence_cl",7,45,"W"}, {"fence_cl",29,45,"W"}, {"fence_cl",7,46,"W"}, {"fence_cl",29,46,"W"}
     },
-    truck = { prop = "truckV1", front = { 0.50, 45.00 }, heading = "S", length = 18, width = 4 },
+    truck = { prop = "truckV1", front = { -3.50, 45.00 }, heading = "S", length = 18, width = 4 },
     zones = {
-        { "ArmyCamoGreen", -5, 28, 4, 45, 10, "CONVOI" },
-        { "HazardSuit", -3, 30, 3, 38, 3, "LA CHARGE" },
-        { "ArmyServiceUniform", -3, 30, 3, 38, 1, "LA CHARGE" },
+        { "ArmyCamoGreen", -6, 28, 6, 45, 10, "CONVOI" },
+        { "HazardSuit", -6, 30, -1, 38, 3, "LA CHARGE" },
+        { "ArmyServiceUniform", -6, 30, -1, 38, 1, "LA CHARGE" },
         { "ArmyCamoGreen", -6, 45, 6, 47, 5, "BARRAGE" },
         { "ArmyCamoGreen", 5, 33, 9, 41, 6, "PORTAIL DU POSTE" },
         { "ArmyServiceUniform", 9, 28, 14, 34, 3, "SALLE RADIO" },

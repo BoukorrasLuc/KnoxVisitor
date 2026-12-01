@@ -293,7 +293,7 @@ KnoxVisitor.Site.LAYOUTS = {
             { kind = "barrier", u = 2, v = 28, w = 2, h = 1, facing = "" },
             { kind = "sign", u = -4, v = 25, w = 1, h = 1, facing = "" },
             { kind = "sign", u = 4, v = 25, w = 1, h = 1, facing = "" },
-            { kind = "cone", u = -3, v = 29, w = 1, h = 1, facing = "" },
+            { kind = "cone", u = -2, v = 26, w = 1, h = 1, facing = "" },   -- 0.1.0 (revue M-6) : -3,29 était sous le camion du poste
             { kind = "sandbag", u = -7, v = 23, w = 1, h = 1, facing = "S" },
             { kind = "sandbag", u = -6, v = 23, w = 1, h = 1, facing = "S" },
             { kind = "sandbag", u = -5, v = 23, w = 1, h = 1, facing = "S" },

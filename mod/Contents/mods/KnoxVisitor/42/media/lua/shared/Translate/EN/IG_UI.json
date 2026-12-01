@@ -4,6 +4,8 @@
     "IGUI_KV_SiteMarked": "Zone Juliet marked on the map",
     "IGUI_KV_SiteNoMap": "The report puts Zone Juliet %1.",
     "IGUI_KV_SiteNone": "The coordinates in this report lead nowhere.",
+    "IGUI_KV_FoundRay": "You find the Visitor's Ray in evidence crate K-7",
+    "IGUI_KV_FoundBlade": "You find the Visitor's Blade in evidence crate K-7",
     "IGUI_VehicleNameKV_PickUpTruckCamo": "Chevalier D6",
     "IGUI_VehicleNameKV_PickUpVanCamo": "Dash Bulldriver",
     "IGUI_KV_SiteDesc_A": "in the woods a little over a kilometer south-west of Muldraugh, right by Inferno Road",

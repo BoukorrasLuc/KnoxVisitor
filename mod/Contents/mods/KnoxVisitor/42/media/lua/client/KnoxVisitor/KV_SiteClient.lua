@@ -112,6 +112,15 @@ function Site.sayNoSite(player)
     if player then player:Say(getText("IGUI_KV_SiteNone")) end
 end
 
+-- Multijoueur : le serveur vient de mettre le Rayon (ou la Lame) du Visiteur dans l'inventaire de ce joueur, à la
+-- caisse K-7 : « Vous trouvez ... dans la caisse K-7 » au-dessus de lui (HaloTextHelper, comme IGUI_KV_SiteMarked).
+function Site.sayFound(player, relic)
+    local key = Site.FOUND_TEXT and Site.FOUND_TEXT[relic]
+    if not player or not key then return false end
+    HaloTextHelper.addGoodText(player, getText(key))
+    return true
+end
+
 -- Coupe l'érosion des cases listées (x1, y1, x2, y2, ...) qui sont chargées chez ce joueur.
 function Site.erosionOff(args)
     local list = args and args.list
@@ -136,6 +145,10 @@ local function onServerCommand(module, command, args)
     end
     if command == "siteNone" then
         Site.sayNoSite(localPlayer(args.onlineID))
+        return
+    end
+    if command == "relicFound" then
+        Site.sayFound(localPlayer(args.onlineID), args.relic)
         return
     end
     if command ~= "siteReveal" then return end

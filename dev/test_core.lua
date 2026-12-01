@@ -1176,11 +1176,19 @@ case("debug : menu réservé, le serveur vérifie et donne un coeur neuf", funct
     local it = p.players[1]._inv._items[1]
     check(it and it._type == "KnoxVisitor.VisitorCore" and it._md.fuel == 10.0, "solo : coeur neuf attendu dans l'inventaire")
     check(#p.players[1]._said == 1, "solo : réponse non dite")
-    -- solo sans -debug : pas de menu
+    -- solo sans -debug : pas de menu ; la commande forcée est refusée
     local q = solo()
     local m2 = newMenu()
     q:fire("OnFillWorldObjectContextMenu", 0, m2, {}, false)
     check(#m2._options == 0, "menu de debug sans -debug")
+    q.env.sendClientCommand(q.players[1], "KnoxVisitor", "coreDebug", { action = "spawn" })
+    pumpSolo(q)
+    check(#q.players[1]._inv._items == 0, "solo sans -debug : commande de debug acceptée")
+    -- revue M-5 : serveur lancé en -debug, joueur ordinaire (client modifié) : refusé quand même
+    local sd, cd = mp({ serverDebug = true })
+    cd.env.sendClientCommand(cd.players[1], "KnoxVisitor", "coreDebug", { action = "spawn" })
+    pump(sd)
+    check(#sd.players[1]._inv._items == 0, "serveur -debug : coeur donné à un joueur sans droit")
     -- serveur : joueur ordinaire refusé, administrateur (AddItem) accepté, réponse à lui seul
     local s, c = mp()
     c.env.sendClientCommand(c.players[1], "KnoxVisitor", "coreDebug", { action = "spawn" })
@@ -1299,7 +1307,8 @@ local MUTATIONS = {
     { "feu : liste jamais vidée", SERVER, "    g.pending = keep\n", "" },
     { "feu : reposé sans préparer", SERVER, "            Core.prepareNew(item)\n            -- tag", "            -- tag" },
     { "masse : action non protégée", SERVER, "Core.protectFromSledgehammer()\nEvents", "Events" },
-    { "debug permis à tous", SERVER, "    if getDebug() then return true end\n", "    if true then return true end\n" },
+    { "debug permis à tous (solo sans -debug)", SERVER, "    return getDebug() == true\nend\nCore.debugAllowed", "    return true\nend\nCore.debugAllowed" },
+    { "debug : le -debug du serveur suffit (revue M-5)", SERVER, "local function debugAllowed(player)\n    if isServer() then", "local function debugAllowed(player)\n    if getDebug() then return true end\n    if isServer() then" },
     { "debug : droit d'administrateur ignoré", SERVER, "if role ~= nil and role:hasCapability(Capability.AddItem) then return true end", "" },
     { "debug : coeur non préparé", SERVER, "        Core.prepareNew(item)\n        local inv", "        local inv" },
     { "debug : coeur non envoyé au joueur", SERVER, "        sendAddItemToContainer(inv, item)\n", "" },

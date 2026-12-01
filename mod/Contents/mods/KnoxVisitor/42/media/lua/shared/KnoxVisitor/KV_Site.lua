@@ -25,6 +25,9 @@ Site.MODDATA = "KnoxVisitor_Site"    -- ModData global du serveur : l'endroit ti
 Site.K7_TYPE = "KV_K7"               -- type du conteneur de la caisse K-7 (titre : IGUI_ContainerTitle_KV_K7)
 Site.MAP_SYMBOL = "Exclamation"      -- symbole de la carte du jeu (media/lua/shared/Definitions/MapSymbolDefinitions.lua)
 Site.MAP_NOTE = "IGUI_KV_MapNote"    -- texte traduit posé sous le symbole (« Zone Juliette »)
+-- Multijoueur : le Rayon et la Lame vont dans l'inventaire de leur propriétaire quand il arrive à la caisse K-7 ; le
+-- serveur lui envoie « relicFound » { relic = id } et son jeu affiche ce message (KV_SiteClient.lua).
+Site.FOUND_TEXT = { ray = "IGUI_KV_FoundRay", blade = "IGUI_KV_FoundBlade" }
 
 -- Les endroits possibles. Choisis à la main puis vérifiés case par case dans les fichiers de carte du jeu
 -- (media/maps/Muldraugh, KY : .lotpack lus comme IsoLot.load, .lotheader, objects.lua, worldmap-annotations.lua),

@@ -61,7 +61,10 @@
 --    (lot « soucoupe »), ou des débris. Seulement en taille L
 --    (options.post). Mêmes règles que le site : construit case par case, ses zombies (options.postZombies, 60 par
 --    défaut) naissent avec leurs cases, presque tous des soldats en tenue de combat, quelques opérateurs radio et
---    officiers. Posé en miroir (u -> -u) là où la route existante gêne (P.POST_MIRROR : A, d'après l'étude).
+--    officiers. Posé en miroir (u -> -u) là où la route existante gêne (P.POST_MIRROR : A, d'après l'étude). Les
+--    objets du plan L posés devant l'entrée (v > demi-côté : le contrôle de la piste et la camionnette brûlée) sont dans
+--    la zone du poste : ils passent en miroir avec lui, pour que le camion du poste, garé du côté opposé au poste, ne
+--    tombe jamais sur eux (revue M-6). La piste (3 cases) reste libre pour les véhicules, en miroir ou non.
 --    Les murs (baraque) et grillages sont des tuiles posées sur un bord de case, comme les barbelés.
 -- Crochet en plus : options.annex(plan, outils) est appelé avant l'index des blocs ; il peut ajouter des cases
 -- (outils.at(x, y)) et des unités (table.insert(plan.units, ...)).
@@ -287,15 +290,19 @@ function P.postLayer(post, mirror)
         table.insert(out.zones, { z[1], math.min(a, b), z[3], math.max(a, b), z[5], z[6], z[7] })
     end
     local t = post.truck
-    local fu = mirror and -t.front[1] or t.front[1]
     local d = DIR[t.heading] or DIR.S
     -- front = point du milieu du pare-chocs avant ; la case u couvre [u, u + 1[ (bases_def.py : centre de case en
     -- u + 0,5). La case du pare-chocs est une demi-case en arrière de ce point ; en miroir, la case u devient -u.
+    -- u (milieu du camion), comme frontU : la case u devient -u en miroir. away : le côté du bas-côté où il est garé
+    -- (-1 ouest, 1 est), opposé à la piste ; la moitié B posée au sol (repli sans l'accessoire) s'y décale d'une case
+    -- pour laisser la piste libre (revue M-6).
     local frontU = math.floor(t.front[1] - d[1] * 0.5)
     local frontV = math.floor(t.front[2] - d[2] * 0.5)
-    out.truck = { prop = t.prop, u = math.floor(fu - d[1] * t.length / 2), v = math.floor(t.front[2] - d[2] * t.length / 2),
+    local midU = math.floor(t.front[1] - d[1] * t.length / 2)
+    local away = (t.front[1] < 0) and -1 or 1
+    out.truck = { prop = t.prop, u = mirror and -midU or midU, v = math.floor(t.front[2] - d[2] * t.length / 2),
                   heading = mface(t.heading), frontU = mirror and -frontU or frontU, frontV = frontV,
-                  length = t.length, width = t.width }
+                  length = t.length, width = t.width, away = mirror and -away or away }
     return out
 end
 
@@ -494,7 +501,19 @@ function P.build(spotId, size, zombieTotal, options)
     end
     -- tous les objets : le plan de la taille, puis le poste
     local allObjects = {}
-    for _, o in ipairs(layout.objects) do table.insert(allObjects, o) end
+    local postMirror = post and plan.post.mirror
+    for _, o in ipairs(layout.objects) do
+        if postMirror and o.v > half then
+            -- devant l'entrée, dans la zone du poste : en miroir avec le poste (voir l'en-tête, 2b)
+            local c = {}
+            for k, v in pairs(o) do c[k] = v end
+            c.u = -(o.u + o.w - 1)
+            if o.facing == "E" then c.facing = "W" elseif o.facing == "W" then c.facing = "E" end
+            table.insert(allObjects, c)
+        else
+            table.insert(allObjects, o)
+        end
+    end
     if post then for _, o in ipairs(post.objects) do table.insert(allObjects, o) end end
     -- le convoi du poste (camion à remorque et moitié B) : accessoire 3D case par case, véhicules, ou repli
     if post then
@@ -556,6 +575,7 @@ function P.build(spotId, size, zombieTotal, options)
         elseif mode ~= "props" then
             -- pas de convoi : la moitié B posée au sol à sa place (lot « soucoupe »), ou des débris
             if plan.saucer == "model" then
+                tx, ty = world(t.u + (t.away or 0), t.v)
                 local okF, bfp = pcall(saucer.footprint, "B", P.SIDE_ANGLE[side])
                 if okF and type(bfp) == "table" then
                     for _, d in ipairs(bfp) do

@@ -162,18 +162,20 @@ end
 
 ---------------------------------------------------------------------------------------------------
 -- Commande de debug (premier essai en jeu) : le menu du clic droit (client/KnoxVisitor/KV_SaucerClient.lua)
--- l'envoie ; elle n'est exécutée que si le jeu (ou le serveur) tourne en mode -debug, ou, sur un serveur, si le
--- joueur a le droit de poser des tuiles (administrateur). La case visée doit être près du joueur.
+-- l'envoie. Sur un serveur, elle n'est exécutée que si le joueur a le droit de poser des tuiles (administrateur :
+-- Capability.UseBrushToolManager), MÊME si le serveur tourne en mode -debug ; en solo, le mode -debug suffit. La case
+-- visée doit être près du joueur.
 -- Actions : place (A + B + D), crater (A + D), half (A ou B seule), prop (name = un prop de KV_Props.lua),
 -- clear (tous les morceaux de soucoupe et de props autour).
 
 local function debugAllowed(player)
-    if getDebug() then return true end
-    if isServer() and player ~= nil then
+    if isServer() then
+        if player == nil then return false end
         local role = player:getRole()
         if role ~= nil and role:hasCapability(Capability.UseBrushToolManager) then return true end
+        return false
     end
-    return false
+    return getDebug() == true
 end
 Saucer.debugAllowed = debugAllowed
 
