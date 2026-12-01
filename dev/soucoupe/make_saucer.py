@@ -1681,5 +1681,616 @@ def main():
           f"X {centre[0]:+.2f} Z {centre[1]:+.2f}")
 
 
+# =====================================================================================================================
+# STYLE « ESPRIT DU JEU » (2026-11-30) : la V2 « La Brisée » repeinte et retouchée dans le style vanilla de PZ
+# (références : ~/.claude/skills/pz-mod-docs/references/style-pz.md). Ajouté à la fin de make_saucer.py : les
+# fonctions ci-dessous remplacent celles du même nom (le découpeur et demi_b.py les voient donc aussi).
+#   KV_STYLE=A  « Alu brûlé »      aluminium terne, suie épaisse, cuivre oxydé, verre fumé ; aucune lueur
+#   KV_STYLE=B  « Fonte noire »    gris canon sombre, bord de coupe à moitié fondu (coulures), teintes de revenu ;
+#                                   une faible lueur verte seulement dans le cœur (cristal du socle)
+#   KV_STYLE=C  « Sous la bâche »  épave bâchée par l'armée (toile olive, cordes, piquets, sacs de sable) ; seuls
+#                                   le bord de A, sa coupe et le chicot du dôme dépassent
+# Communs : lèvres de tôle déchirée le long des coupes (au lieu d'aplats noirs), coupe peinte en structure
+# (membrures, isolant, câbles), grain fin, AO peinte, saleté du crash, couleurs de 1993 sourdes.
+# =====================================================================================================================
+STYLE = os.environ.get("KV_STYLE", "C").upper()[:1] or "A"
+CUR_PART = [None]
+
+# ------------------------------------------------------------------------------------------------ géométrie
+_saucer_orig = saucer
+
+
+def torn_lips(part, seed=0):
+    """Dents de tôle arrachée le long du contour de la coupe (une dent par pas de ~0,12 m), deux faces."""
+    side, dP, dM = part
+    pts = cut_outline(dP, dM)
+    out_z = -1.0 if side == "A" else 1.0
+    P, T = [], []
+    k = 0
+    for i in range(len(pts) - 1):
+        a, b = pts[i], pts[i + 1]
+        L = math.dist(a, b)
+        if L < 1e-6:
+            continue
+        nseg = max(1, int(L / 0.12))
+        for j in range(nseg):
+            k += 1
+            p0 = lerpv(a, b, j / nseg); p1 = lerpv(a, b, (j + 1) / nseg)
+            m = lerpv(p0, p1, 0.5)
+            r = math.hypot(m[0], m[2])
+            ny = 1.0 if m[1] > 0.02 else -1.0 if m[1] < -0.02 else 0.0
+            nrm = unit((m[0] / max(r, 1e-6) * (1.0 if r > 2.85 else 0.25), ny * 1.2, 0.0)) if (r > 1e-6 or ny) else (0, 1, 0)
+            ln = 0.03 + 0.11 * rnd(k, 501 + seed) ** 2
+            if m[1] < -0.02:
+                ln *= 0.5                                       # dessous : lèvres courtes
+            if rnd(k, 502 + seed) < 0.35:
+                continue                                        # bord net par endroits
+            curl = 0.25 + 0.9 * rnd(k, 503 + seed)
+            if STYLE == "B":                                    # métal fondu : la lèvre pend
+                v = unit((nrm[0] * 0.3, -1.0, out_z * 0.6))
+                ln *= 0.8
+            else:
+                v = unit((nrm[0] * curl, nrm[1] * curl, out_z))
+            tip = (m[0] + v[0] * ln + 0.03 * (rnd(k, 504) - 0.5), m[1] + v[1] * ln, m[2] + v[2] * ln)
+            base = len(P)
+            P += [p0, p1, tip]
+            T.append((base, base + 1, base + 2))
+    if not P:
+        return []
+    T = fix_by_outward(P, T, lambda c: (0.0, 1.0, 0.0))
+    return [Piece("nacre", P, T, two=True, flat=True)]
+
+
+def saucer(tiles, segsec=4, dome="full", part=None, hatch=False, nseg_dome=8):
+    out = _saucer_orig(tiles, segsec, dome, part, hatch, nseg_dome)
+    if part is not None:
+        CUR_PART[0] = part
+        out += torn_lips(part, 0 if part[0] == "A" else 7)
+    return out
+
+
+_finish_orig = finish_saucer
+
+
+def finish_saucer(pieces, s=1.0, ky=1.0):
+    if STYLE == "B" and CUR_PART[0] is not None:
+        melt(pieces, CUR_PART[0])
+    return _finish_orig(pieces, s, ky)
+
+
+def melt(pieces, part):
+    """B : le bord de la coupe s'affaisse (fondu) ; quelques coulures de métal pendent sous la lèvre."""
+    side, dP, dM = part
+    def cutz(x):
+        return dP(abs(x)) if x > 0 else dM(abs(x))
+    for pc in pieces:
+        Q = []
+        for p in pc.P:
+            dz = abs(p[2] - cutz(p[0]))
+            if dz < 0.75:
+                w = (1 - dz / 0.75) ** 2
+                sag = w * (0.07 + 0.10 * fbm(p[0] * 1.7, 3.0, 611))
+                Q.append((p[0], p[1] - sag * (0.4 + 0.6 * smooth(-0.3, 0.1, p[1])), p[2]))
+            else:
+                Q.append(p)
+        pc.P = Q
+
+
+TARP = {}
+_build_v2_orig = build_v2
+
+
+def build_v2():
+    out, info = _build_v2_orig()
+    if STYLE == "C":
+        out += tarp_v2(out)
+    return out, info
+
+
+VARIANTS["2"] = ("La Brisee", build_v2)
+if STYLE == "C":
+    REG["cloth"] = (0, 384, 384, 128)      # C : la bâche prend aussi la zone « ground » (inutile sans sol)
+
+
+def tarp_v2(scene):
+    """C : grande bâche drapée (carte de hauteurs des deux moitiés dilatée en cône), cordes, piquets, sacs."""
+    hull = [pc for pc in scene if pc.mat not in ("ground", "verre", "lueur") and not pc.ground]
+    G = 0.10
+    X0, X1, Z0, Z1 = -5.6, 6.2, -4.4, 4.8
+    nx, nz = int((X1 - X0) / G) + 1, int((Z1 - Z0) / G) + 1
+    hmap = [0.0] * (nx * nz)
+    for pc in hull:
+        for t in pc.T:
+            a, b, c = (pc.P[i] for i in t)
+            xmin, xmax = min(a[0], b[0], c[0]), max(a[0], b[0], c[0])
+            zmin, zmax = min(a[2], b[2], c[2]), max(a[2], b[2], c[2])
+            ymax = max(a[1], b[1], c[1])
+            i0, i1 = max(0, int((xmin - X0) / G)), min(nx - 1, int((xmax - X0) / G) + 1)
+            j0, j1 = max(0, int((zmin - Z0) / G)), min(nz - 1, int((zmax - Z0) / G) + 1)
+            for j in range(j0, j1 + 1):
+                for i in range(i0, i1 + 1):
+                    x, z = X0 + i * G, Z0 + j * G
+                    # dans le triangle (vue de dessus) ?
+                    d = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2])
+                    if abs(d) < 1e-12:
+                        continue
+                    l1 = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / d
+                    l2 = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / d
+                    l3 = 1 - l1 - l2
+                    if l1 >= -0.02 and l2 >= -0.02 and l3 >= -0.02:
+                        y = l1 * a[1] + l2 * b[1] + l3 * c[1]
+                        if y > hmap[j * nx + i]:
+                            hmap[j * nx + i] = y
+    def H(x, z):
+        i = min(nx - 1, max(0, int(round((x - X0) / G)))); j = min(nz - 1, max(0, int(round((z - Z0) / G))))
+        return hmap[j * nx + i]
+    # domaine de la bâche : moitié B entière et l'arrière (nord-est) de A ; bord découpé au bruit
+    def inside(x, z):
+        dB = math.hypot(x - 2.2, z - 0.9)
+        dA = math.hypot(x + 1.9, z + 0.9)
+        edge = 0.35 * (fbm(x * 0.8, z * 0.8, 701) - 0.5)
+        inB = dB < 3.6 + edge and (x - 2.2) - (z - 0.9) > 0.15 + edge
+        inA = dA < 3.3 + edge and (x + 1.9) - (z + 0.9) > 0.2 + edge
+        if not (inB or inA):
+            return False
+        ci, cj = int((x - X0) / G), int((z - Z0) / G)
+        near = 0.0
+        for jj in range(max(0, cj - 4), min(nz, cj + 5), 2):
+            for ii in range(max(0, ci - 4), min(nx, ci + 5), 2):
+                near = max(near, hmap[jj * nx + ii])
+        return near > 0.15
+    S = 0.40
+    gx = [X0 + S * i for i in range(int((X1 - X0) / S) + 1)]
+    gz = [Z0 + S * j for j in range(int((Z1 - Z0) / S) + 1)]
+    K, R = 1.8, 0.8
+    nodes = {}
+    for j, z in enumerate(gz):
+        for i, x in enumerate(gx):
+            best = 0.0
+            st = int(R / G)
+            ci, cj = int((x - X0) / G), int((z - Z0) / G)
+            for jj in range(max(0, cj - st), min(nz, cj + st + 1), 2):
+                for ii in range(max(0, ci - st), min(nx, ci + st + 1), 2):
+                    hv = hmap[jj * nx + ii]
+                    if hv <= 0:
+                        continue
+                    d = math.hypot(X0 + ii * G - x, Z0 + jj * G - z)
+                    if d <= R:
+                        best = max(best, hv + 0.05 - K * d)
+            h = max(0.035 + 0.04 * fbm(x * 2.5, z * 2.5, 703), best)
+            h += 0.07 * (fbm(x * 1.9, z * 1.9, 704) - 0.5) * min(1.0, h / 0.3)    # plis
+            nodes[(i, j)] = (x, min(2.44, h), z)
+    cells = []
+    for j in range(len(gz) - 1):
+        for i in range(len(gx) - 1):
+            cx, cz = gx[i] + S / 2, gz[j] + S / 2
+            if not inside(cx, cz):
+                continue
+            # déchirures : le chicot du dôme de A et un coin de B passent au travers
+            if math.hypot(cx - (-1.62), cz - (-1.05)) < 0.85 or math.hypot(cx - 3.9, cz + 0.9) < 0.45:
+                continue
+            cells += [((i, j), (i + 1, j), (i + 1, j + 1)), ((i, j), (i + 1, j + 1), (i, j + 1))]
+    TARP.update(X0=X0, X1=X1, Z0=Z0, Z1=Z1, S=S, nx=len(gx), nz=len(gz), nodes=nodes)
+    tarp = grid_surface(nodes, cells, "cloth")
+    tarp.UV = [((p[0] - X0) / (X1 - X0), (p[2] - Z0) / (Z1 - Z0)) for p in tarp.P]
+    tarp.two = False
+    out = [tarp]
+    # cordes jetées par-dessus (ouest-est), tendues vers des piquets
+    def surf(x, z):
+        i = min(len(gx) - 1, max(0, int(round((x - X0) / S)))); j = min(len(gz) - 1, max(0, int(round((z - Z0) / S))))
+        return nodes[(i, j)][1]
+    for zr in (-1.2, 0.6, 2.2):
+        xs_in = [x for x in [X0 + 0.1 * k for k in range(int((X1 - X0) / 0.1))] if inside(x, zr)]
+        if len(xs_in) < 10:
+            continue
+        xa, xb = xs_in[0] + 0.1, xs_in[-1] - 0.1
+        path = [(xa - 0.45, 0.10, zr)]
+        n = 16
+        for k in range(n + 1):
+            x = lerp(xa, xb, k / n)
+            path.append((x, surf(x, zr) + 0.03, zr))
+        path.append((xb + 0.45, 0.10, zr))
+        out.append(tube(path, 0.022, "corde", n=4))
+        for (sx, sz) in ((xa - 0.5, zr), (xb + 0.5, zr)):
+            out.append(box((sx, 0.16, sz), (0.03, 0.18, 0.03), "bois", axis_rot((1, 0, 0.3), 12.0)))
+    # sacs de sable sur le bord de la bâche
+    for k, (x, z, a) in enumerate(((5.5, 1.6, 30), (4.4, -2.3, -40), (1.2, -3.0, 80), (-0.4, -3.4, 10))):
+        out.append(ellipsoid((x, 0.10, z), (0.30, 0.12, 0.19), "corde", n=8, rings=4, M=rot_y(a), flat_bottom=-0.55))
+    return out
+
+
+# ------------------------------------------------------------------------------------------------ peinture
+def gn(x, y, seed=0):
+    """Bruit de grain par texel (-0.5..0.5)."""
+    return h2(int(x), int(y), seed) - 0.5
+
+
+PAL = {
+    # coque, dessous, coupe (fond, membrures), verre, cuivre (haut, bas), lueur
+    "A": dict(hull=(146, 147, 142), hull2=(118, 119, 114), under=(104, 104, 100), seam=0.72,
+              soot=(34, 32, 30), dirt=(98, 84, 64), glass=(46, 52, 50), glass_hi=(98, 104, 100),
+              cu_hi=(150, 118, 86), cu_lo=(66, 50, 38), verdi=(98, 116, 100),
+              cav=(52, 50, 47), rib=(112, 111, 106), insul=(146, 136, 108), glow=None),
+    "B": dict(hull=(78, 80, 84), hull2=(62, 63, 66), under=(48, 47, 46), seam=0.70,
+              soot=(26, 25, 24), dirt=(84, 72, 56), glass=(28, 30, 30), glass_hi=(70, 72, 72),
+              cu_hi=(118, 92, 70), cu_lo=(48, 38, 32), verdi=(84, 96, 86),
+              cav=(40, 38, 36), rib=(86, 80, 74), insul=(108, 98, 80), glow=(132, 176, 128)),
+    "C": dict(hull=(162, 158, 146), hull2=(134, 130, 120), under=(112, 108, 100), seam=0.74,
+              soot=(40, 37, 34), dirt=(104, 88, 66), glass=(52, 58, 54), glass_hi=(104, 108, 102),
+              cu_hi=(146, 116, 84), cu_lo=(66, 52, 40), verdi=(96, 114, 98),
+              cav=(56, 53, 48), rib=(118, 114, 104), insul=(150, 138, 108), glow=None),
+}
+
+
+def P_(k):
+    return PAL[STYLE][k]
+
+
+def shade(c, k):
+    return (c[0] * k, c[1] * k, c[2] * k)
+
+
+def scratches(x, z, seed, dens=1.0):
+    """Rayures fines (0..1) : segments courts orientés, en coordonnées métriques."""
+    a = 0.6 + 0.5 * (fbm(x * 0.3, z * 0.3, seed) - 0.5)
+    u = x * math.cos(a) + z * math.sin(a); v = -x * math.sin(a) + z * math.cos(a)
+    cell = math.floor(v * 9.0)
+    if h2(cell, 3, seed) > 0.25 * dens:
+        return 0.0
+    off = (h2(cell, 5, seed) - 0.5) * 0.08
+    d = abs((v * 9.0 - cell) - 0.5 + off)
+    seg = vnoise(u * 2.2, cell * 1.7, seed + 9)
+    return max(0.0, 1.0 - d * 9.0) * (1.0 if seg > 0.62 else 0.0)
+
+
+def metal_wear(c, x, z, px, py, seed, soot_k=0.0, dirt_k=0.0, scr=1.0):
+    """Base peinte -> marbrure lente, grain, rayures claires, suie, terre."""
+    m = fbm(x * 1.1, z * 1.1, seed) - 0.5
+    c = shade(c, 1.0 + 0.14 * m)
+    c = shade(c, 1.0 + 0.05 * (fbm(x * 6, z * 6, seed + 1) - 0.5))
+    s = scratches(x, z, seed + 2, scr)
+    if s > 0:
+        c = mixc(c, shade(c, 1.22), 0.55 * s)
+    if dirt_k > 0:
+        d = clamp01(dirt_k * (0.4 + 0.9 * smooth(0.45, 0.75, fbm(x * 2.3, z * 2.3, seed + 3))))
+        c = mixc(c, P_("dirt"), d)
+    if soot_k > 0:
+        c = mixc(c, P_("soot"), clamp01(soot_k))
+    g = gn(px, py, seed + 4) * 9.0
+    return (c[0] + g, c[1] + g, c[2] + g * 0.9)
+
+
+def soot_near_cut(x, z, seed, strength):
+    """Suie depuis la coupe (|z| petit dans le repère des moitiés), en traînées."""
+    streak = 0.65 + 0.35 * math.sin(x * 7.0 + 3.0 * fbm(x, z, seed))
+    return strength * math.exp(-abs(z) / 0.9) * (0.45 + 0.75 * fbm(x * 1.8, z * 3.0, seed + 1)) * streak
+
+
+def heat_tint(c, z, x):
+    """B : teintes de revenu sourdes près de la coupe (paille -> bronze -> bleu-violet), saturation < 25 %."""
+    d = abs(z) + 0.25 * (fbm(x * 1.2, z * 1.2, 631) - 0.5)
+    bands = [(0.35, (70, 64, 60)), (0.65, (118, 102, 76)), (0.95, (108, 84, 66)), (1.30, (80, 76, 94)), (1.8, None)]
+    prev = 0.0
+    for lim, col in bands:
+        if d < lim:
+            if col is None:
+                k = smooth(1.8, 1.3, d) * 0.35
+                return mixc(c, (80, 76, 94), k)
+            return mixc(c, col, 0.55)
+        prev = lim
+    return c
+
+
+def paint_top(var, s, t, px_m):
+    x, z = (s - 0.5) * 2 * RT, (t - 0.5) * 2 * RT
+    r = math.hypot(x, z); a = math.atan2(z, x)
+    px, py = s * 255, t * 255
+    if r < 1.32:            # plancher de la cabine
+        c = (58, 57, 54) if STYLE != "B" else (40, 39, 38)
+        # plaques
+        if abs(((x + 3) / 0.55) % 1.0 - 0.5) > 0.47 or abs(((z + 3) / 0.55) % 1.0 - 0.5) > 0.47:
+            c = shade(c, 0.78)
+        if abs(r - 0.95) < 0.05:
+            c = mixc(P_("cu_hi"), P_("cu_lo"), 0.5)
+        for k in range(3):
+            aa = TAU * k / 3 + 0.5
+            dd = math.hypot(x - 0.6 * math.cos(aa), z - 0.6 * math.sin(aa))
+            if dd < 0.07:
+                c = P_("glow") if P_("glow") else (78, 88, 80)
+                if P_("glow"):
+                    c = shade(c, 0.85)
+        c = shade(c, 0.70 + 0.30 * smooth(1.32, 0.9, r))        # AO sous le bord du dôme
+        return metal_wear(c, x, z, px, py, 801, soot_k=0.25 * fbm(x * 2, z * 2, 802), dirt_k=0.25)
+    c = P_("hull")
+    # panneaux : chaque panneau a son ton
+    ring = 0 if r < 1.80 else 1 if r < 2.32 else 2
+    sect = int(((a / TAU) % 1.0) * 12)
+    c = shade(c, 0.95 + 0.08 * h2(ring, sect, 811))
+    c = shade(c, 0.80 + 0.20 * smooth(1.30, 1.85, r))           # AO au pied du dôme
+    c = shade(c, 1.0 - 0.10 * smooth(2.70, 2.95, r))            # AO avant le bourrelet
+    k = 0.0
+    for rc in (1.80, 2.32):
+        k = max(k, line_k((r - rc) * px_m, 0.55))
+    if 1.45 < r < 2.88:
+        ang = ((a / TAU * 12) % 1.0)
+        dd = min(ang, 1 - ang) * TAU / 12 * r
+        k = max(k, line_k(dd * px_m, 0.5))
+    c = mixc(c, shade(c, P_("seam")), k)
+    # rivets le long des joints (clairs dessus, ombre dessous)
+    for rc in (1.80, 2.32):
+        if abs(r - rc - 0.06) < 0.03 and (a * rc * 9) % 1.0 < 0.35:
+            c = shade(c, 1.12)
+    # bande de cuivre oxydé près du bord
+    kc = line_k((r - 2.74) * px_m, 1.0)
+    if kc > 0:
+        cu = mixc(P_("cu_hi"), P_("cu_lo"), 0.45 + 0.3 * fbm(x * 4, z * 4, 812))
+        cu = mixc(cu, P_("verdi"), 0.6 * smooth(0.55, 0.75, fbm(x * 5, z * 5, 813)))
+        c = mixc(c, cu, kc)
+    # marque des trois points : simples creux
+    for i in range(3):
+        rr = 2.06 + 0.17 * (i - 1)
+        cx, cz = rr * math.cos(math.radians(-128)), rr * math.sin(math.radians(-128))
+        if math.hypot(x - cx, z - cz) < 0.06:
+            c = shade(c, 0.72)
+    if STYLE == "B":
+        c = heat_tint(c, z, x)
+    soot = soot_near_cut(x, z, 821, {"A": 0.95, "B": 0.85, "C": 0.6}[STYLE])
+    dirt = 0.55 * smooth(2.2, 2.95, r) + 0.15
+    # fissures qui partent de la coupe
+    for i in range(5):
+        x0 = -2.4 + 1.2 * i + 0.3 * rnd(i, 112)
+        dx = x - (x0 + 0.25 * math.sin(z * 3 + i))
+        if abs(dx) < 0.022 and abs(z) < 0.5 + 0.7 * rnd(i, 113):
+            c = shade(c, 0.45)
+    return metal_wear(c, x, z, px, py, 831, soot_k=soot, dirt_k=dirt)
+
+
+def paint_bot(var, s, t, px_m):
+    x, z = (s - 0.5) * 2 * RT, (t - 0.5) * 2 * RT
+    r = math.hypot(x, z)
+    px, py = s * 255 + 300, t * 255
+    c = P_("under")
+    k = 0.0
+    for rc in (1.15, 2.05, 2.62):
+        k = max(k, line_k((r - rc) * px_m, 0.5))
+    c = mixc(c, shade(c, 0.72), k)
+    for i in range(3):
+        aa = math.radians(90 + 120 * i)
+        dd = math.hypot(x - 1.75 * math.cos(aa), z - 1.75 * math.sin(aa))
+        if dd < 0.22:
+            c = shade(c, 0.80)
+        c = mixc(c, shade(c, 0.6), line_k((dd - 0.22) * px_m, 0.7))
+    if r < 0.40:            # tuyère : verre sombre, spires mortes
+        g = mixc(P_("glass"), shade(P_("glass"), 0.6), (r / 0.40) ** 1.5)
+        ph = (r / 0.085) % 1.0
+        if abs(ph - 0.5) < 0.2:
+            g = mixc(g, P_("cu_lo"), 0.5)
+        c = g
+    c = mixc(c, mixc(P_("cu_hi"), P_("cu_lo"), 0.5), line_k((r - 0.42) * px_m, 1.1))
+    # dessous : brûlé et terreux (la soucoupe a raclé le sol)
+    soot = 0.35 + 0.35 * fbm(x * 1.5, z * 1.5, 841) + soot_near_cut(x, z, 842, 0.5)
+    return metal_wear(c, x, z, px, py, 843, soot_k=min(0.9, soot), dirt_k=0.55)
+
+
+def paint_rim(broken, s, t, W, H):
+    px, py = s * (W - 1), t * (H - 1) + (64 if broken else 0)
+    x, z = s * 1.9, t * 0.45
+    c = shade(P_("hull2"), 0.80 + 0.22 * math.sin(math.pi * t))       # bande arrondie : ombre peinte haut/bas
+    ex, ey = 0.165, 0.36
+    dx, dy = (s - 0.5) / ex, (t - 0.5) / ey
+    e = math.hypot(dx, dy)
+    fw = 5.0 / (ex * W)
+    for sx in (0.5 - 0.30, 0.5 + 0.30):
+        dd = math.hypot((s - sx) * W, (t - 0.5) * H)
+        if dd < 2.6:
+            c = mixc(c, P_("cu_lo"), clamp01(2.6 - dd))
+    # coulures de suie et de pluie sous le hublot
+    streak = smooth(0.5, 1.0, t) * (0.5 + 0.5 * math.sin(s * 70 + 4 * fbm(s * 8, 0.0, 851))) * smooth(0.25, 0.0, abs(s - 0.5))
+    c = shade(c, 1.0 - 0.25 * streak)
+    if e < 1.0:
+        if e > 1.0 - fw:   # cadre de laiton oxydé
+            cu = mixc(P_("cu_hi"), P_("cu_lo"), clamp01(0.3 + 0.6 * (dy * 0.5 + 0.5)))
+            c = mixc(cu, P_("verdi"), 0.55 * smooth(0.5, 0.75, fbm(s * 30, t * 8, 852)))
+        else:
+            ei = e / (1.0 - fw)
+            g = mixc(P_("glass"), shade(P_("glass"), 0.6), ei ** 1.6)
+            # reflet terne du ciel en haut, poussière en bas
+            g = mixc(g, P_("glass_hi"), 0.45 * smooth(0.0, -0.6, dy) * smooth(1.0, 0.5, ei))
+            g = mixc(g, P_("dirt"), 0.45 * smooth(0.1, 0.8, dy) * fbm(s * 40, t * 10, 853))
+            if not broken:
+                c = g
+            else:
+                ang = math.atan2(dy, dx)
+                edge = 0.62 + 0.22 * math.sin(ang * 7.0 + 1.3) * math.sin(ang * 3.0)
+                c = g if ei > edge else shade(P_("cav"), 0.55 + 0.4 * ei)
+    if broken and t < 0.5 and e >= 0.98:
+        k = math.exp(-((s - 0.5 - (0.5 - t) * 0.10) / (0.10 + (0.5 - t) * 0.15)) ** 2) * (0.35 + t)
+        c = mixc(c, P_("soot"), clamp01(k * 1.4))
+    soot = 0.18 + (0.25 if STYLE == "B" else 0.0)
+    return metal_wear(c, x * 3, z * 3, px, py, 861 + (5 if broken else 0), soot_k=soot * fbm(s * 12, t * 3, 862), dirt_k=0.35 * smooth(0.6, 1.0, t), scr=0.6)
+
+
+def paint_dome(var, s, t):
+    R, y = dome_rt(t)
+    phi = (s - DOME_CAM[0]) * TAU
+    cphi = math.cos(phi)
+    c = mixc(P_("glass_hi"), P_("glass"), 0.55 + 0.45 * smooth(0.1, 1.0, t))
+    fres = (1.0 - abs(cphi)) ** 2.5
+    c = mixc(c, P_("glass_hi"), 0.25 * fres)
+    # poussière et suie sur le verre (plus au pied), fêlures claires
+    c = mixc(c, P_("dirt"), 0.35 * smooth(0.4, 1.0, t) * fbm(s * 30, t * 6, 871))
+    c = mixc(c, P_("soot"), 0.45 * fbm(s * 12, t * 4, 872) * (1.2 if STYLE == "B" else 0.8))
+    da = (s - DOME_HI[0] + 0.5) % 1.0 - 0.5
+    hk = math.exp(-(da / 0.05) ** 2) * smooth(0.06, 0.16, t) * smooth(0.62, 0.38, t)
+    c = mixc(c, P_("glass_hi"), 0.35 * hk)
+    if t > 0.93:
+        c = shade(c, 0.7)
+    return metal_wear(c, s * 8, t * 3, s * 255, t * 63 + 320, 873, scr=0.3)
+
+
+def paint_int(s, t, W, H):
+    """Coupe : structure arrachée (membrures, ponts, isolant, câbles, bobines), pas un aplat noir."""
+    x, y = (s - 0.5) * 6.2, 0.82 - t * 1.64
+    px, py = s * (W - 1) + 256, t * (H - 1) + 320
+    ax = abs(x)
+    yt, yb = (y_top(ax) if ax < 2.95 else 0.25), (y_bot(ax) if ax < 2.95 else -0.25)
+    if ax < 1.30:
+        yt = 0.77
+    mid = (yt + yb) / 2; half = max(0.05, (yt - yb) / 2)
+    depth = 1.0 - abs(y - mid) / half                       # 1 au cœur de la coupe, 0 près de la peau
+    c = shade(P_("cav"), 0.80 + 0.25 * fbm(x * 3, y * 3, 881))
+    c = shade(c, 1.0 - 0.35 * smooth(0.2, 0.9, depth))      # AO : le fond est plus sombre
+    # isolant matelassé entre les membrures
+    u = ((x + 3.1) / 0.62) % 1.0
+    if 0.12 < u < 0.88 and -0.30 < y < 0.40 and fbm(x * 1.4, y * 2, 882) > 0.38:
+        q = mixc(P_("insul"), shade(P_("insul"), 0.75), 0.5 + 0.5 * math.sin(y * 40))
+        q = mixc(q, P_("soot"), 0.6 * smooth(0.45, 0.8, fbm(x * 3, y * 4, 883)))
+        c = q
+    # membrures verticales (claires, rivetées) et ponts
+    if abs(u - 0.5) > 0.44:
+        c = shade(P_("rib"), 0.85 + 0.2 * (1 if u > 0.5 else 0))
+        if int(y * 18) % 3 == 0 and abs(u - 0.5) > 0.47:
+            c = shade(c, 0.7)
+    for yd in (0.10, -0.40):
+        if abs(y - yd) < 0.035:
+            c = shade(P_("rib"), 1.08 if y > yd else 0.85)
+    # conduit : tube de verre fumé, cassé
+    if abs(y - 0.33) < 0.04 and fbm(x * 1.3, 0.0, 152) > 0.33:
+        tube_c = mixc(P_("glass_hi"), P_("glass"), clamp01(abs(y - 0.33) / 0.04))
+        if STYLE == "B" and abs(x) < 0.8:
+            tube_c = mixc(tube_c, P_("glow"), 0.35 * (1 - abs(x) / 0.8))
+        c = tube_c
+    # bobines peintes derrière (cuivre oxydé)
+    for xc in (-1.75, -0.55, 0.65, 1.75):
+        if abs(x - xc) < 0.16 and -0.36 < y < 0.02:
+            st = ((y + 0.36) / 0.034) % 1.0
+            c = mixc(P_("cu_hi"), P_("cu_lo"), 0.3 + 0.5 * (st > 0.5) + 0.2 * abs(x - xc) / 0.16)
+    # câbles qui pendent (gaines sourdes)
+    for k in range(6):
+        xc = -2.6 + 1.05 * k + 0.2 * rnd(k, 153)
+        if abs(x - xc - 0.08 * math.sin(y * 6 + k)) < 0.02 and y < 0.28:
+            c = [(30, 30, 30), (96, 52, 42), (120, 106, 62)][k % 3]
+    # peau arrachée : lèvre de tôle claire, déchiquetée, au bord de la coupe
+    dtop, dbot = yt - y, y - yb
+    sk = 0.05 + 0.05 * fbm(x * 9, 1.0, 154)
+    if dtop < sk or dbot < sk:
+        c = shade(P_("hull"), 1.05)
+        if min(dtop, dbot) > sk - 0.018:
+            c = shade(P_("hull"), 0.55)                       # ombre sous la lèvre
+    soot = 0.45 * fbm(x * 2, y * 3, 156) + (0.25 if STYLE == "B" else 0.0)
+    return metal_wear(c, x, y, px, py, 891, soot_k=soot, dirt_k=0.15, scr=0.5)
+
+
+def tarp_h(x, z):
+    T_ = TARP
+    fx = (x - T_["X0"]) / T_["S"]; fz = (z - T_["Z0"]) / T_["S"]
+    i = max(0, min(T_["nx"] - 2, int(fx))); j = max(0, min(T_["nz"] - 2, int(fz)))
+    u, v = min(1, max(0, fx - i)), min(1, max(0, fz - j))
+    n = T_["nodes"]
+    return lerp(lerp(n[(i, j)][1], n[(i + 1, j)][1], u), lerp(n[(i, j + 1)][1], n[(i + 1, j + 1)][1], u), v)
+
+
+def paint_cloth(s, t):
+    """Bâche de l'armée : toile kaki-olive, plis peints dans le sens de la pente (ombre cuite), terre, délavé."""
+    px, py = s * (REG["cloth"][2] - 1), t * 127 + 384
+    c = (100, 96, 68)
+    if TARP:
+        x = lerp(TARP["X0"], TARP["X1"], s); z = lerp(TARP["Z0"], TARP["Z1"], t)
+        e = 0.08
+        gx = (tarp_h(x + e, z) - tarp_h(x - e, z)) / (2 * e); gz = (tarp_h(x, z + e) - tarp_h(x, z - e)) / (2 * e)
+        g = math.hypot(gx, gz)
+        h = tarp_h(x, z)
+        # lumière peinte venant du sud-ouest et du haut (comme les tuiles vanilla)
+        nrm = unit((-gx, 1.0, -gz))
+        lit = 0.80 + 0.30 * max(0.0, dot(nrm, unit((-0.5, 0.8, 0.35))))
+        c = shade(c, lit)
+        # plis dans le sens de la pente
+        if g > 0.15:
+            along = (x * (-gz) + z * gx) / g
+            cr = abs(math.sin(along * 7.0 + 2.5 * fbm(x * 0.7, z * 0.7, 905)))
+            c = shade(c, 1.0 - 0.16 * smooth(0.80, 0.98, cr) * min(1.0, g))
+            c = shade(c, 1.0 + 0.10 * smooth(0.25, 0.05, cr) * min(1.0, g))
+        # AO : creux au pied (toile au sol contre la coque)
+        c = shade(c, 0.78 + 0.22 * smooth(0.04, 0.35, h) if h < 0.35 else 1.0)
+    else:
+        x, z = s * 11.8, t * 9.2
+    c = shade(c, 0.92 + 0.14 * fbm(x * 0.9, z * 0.9, 901))
+    if (int(px) + int(py)) % 2 == 0:
+        c = shade(c, 0.97)                                       # trame
+    c = mixc(c, (70, 62, 46), 0.45 * smooth(0.55, 0.8, fbm(x * 1.3, z * 1.3, 902)))     # taches de terre
+    c = mixc(c, (122, 116, 88), 0.22 * smooth(0.6, 0.85, fbm(x * 2.0, z * 2.0, 903)))   # délavé
+    g = gn(px, py, 904) * 8
+    return (c[0] + g, c[1] + g, c[2] + g)
+
+
+def column_paint(name):
+    def wear(fn, seed):
+        return lambda u, v: (lambda c, g: (c[0] + g, c[1] + g, c[2] + g))(fn(u, v), (h2(int(u * 16), int(v * 128), seed) - 0.5) * 8)
+    if name == "cuivre":
+        def f(u, v):
+            c = mixc(P_("cu_hi"), P_("cu_lo"), v)
+            return mixc(c, P_("verdi"), 0.5 * smooth(0.5, 0.8, fbm(u * 3, v * 9, 911)))
+        return wear(f, 912)
+    if name == "sombre":
+        return wear(lambda u, v: mixc((72, 71, 68), (26, 26, 26), v), 913)
+    if name == "lueur":
+        if P_("glow"):
+            return wear(lambda u, v: mixc(P_("glow"), shade(P_("glow"), 0.55), v), 914)
+        return wear(lambda u, v: mixc((132, 142, 134), (60, 68, 62), v), 914)
+    if name == "corde":
+        return wear(lambda u, v: mixc((148, 132, 98), (82, 72, 54), v), 915)
+    if name == "bois":
+        return wear(lambda u, v: shade(mixc((128, 102, 72), (64, 50, 36), v), 0.9 + 0.1 * math.sin(u * 14)), 916)
+    if name == "verre":
+        return wear(lambda u, v: mixc((118, 126, 120), (40, 46, 44), v), 917)
+    if name == "nacre":
+        def f(u, v):
+            c = mixc(shade(P_("hull"), 0.88), shade(P_("hull"), 0.34), v)
+            return mixc(c, P_("soot"), 0.30 + 0.35 * fbm(u * 4, v * 8, 918))
+        return wear(f, 919)
+
+
+def texture(var, ground_rect):
+    img = [[(0, 0, 0, 255)] * TEX for _ in range(TEX)]
+
+    def fill(name, fn):
+        x0, y0, w, h = REG[name]
+        for py in range(h):
+            t = py / (h - 1)
+            row = img[y0 + py]
+            for px in range(w):
+                row[x0 + px] = clamp_rgb(fn(px / (w - 1), t)) + (255,)
+    pxm_top = 256 / (2 * RT)
+    fill("top", lambda s, t: paint_top(var, s, t, pxm_top))
+    fill("bot", lambda s, t: paint_bot(var, s, t, pxm_top))
+    fill("rimA", lambda s, t: paint_rim(False, s, t, 256, 64))
+    fill("rimB", lambda s, t: paint_rim(True, s, t, 256, 64))
+    fill("dome", lambda s, t: paint_dome(var, s, t))
+    fill("int", lambda s, t: paint_int(s, t, 256, 64))
+    gx0, gx1, gz0, gz1 = ground_rect
+    if STYLE != "C":
+        fill("ground", lambda s, t: paint_ground_v(var, lerp(gx0, gx1, s), lerp(gz0, gz1, t)))
+    fill("cloth", paint_cloth)
+
+    def bobine(s, t):
+        if not 0.04 < t < 0.96:
+            return P_("cu_lo")
+        ridge = ((t * 128 / 12.0) % 1.0) > 0.5
+        c = mixc(P_("cu_hi"), P_("cu_lo"), 0.25 + 0.45 * ridge + 0.3 * abs(s - 0.5))
+        c = mixc(c, P_("verdi"), 0.55 * smooth(0.5, 0.78, fbm(s * 4, t * 12, 921)))
+        c = mixc(c, P_("soot"), 0.35 * fbm(s * 3, t * 5, 922) + (0.25 if STYLE == "B" else 0))
+        g = gn(s * 16, t * 128, 923) * 8
+        return (c[0] + g, c[1] + g, c[2] + g)
+    fill("bobine", bobine)
+    for ci, name in enumerate(ORIENT):
+        f = column_paint(name)
+        for py in range(COLH):
+            vl = clamp01((py + 0.5 - 2) / (COLH - 4))
+            for px in range(COLW):
+                ul = clamp01((px + 0.5 - 2) / 12)
+                img[COLY + py][COLX + ci * COLW + px] = clamp_rgb(f(ul, vl)) + (255,)
+    return img
+
+
 if __name__ == "__main__":
     main()
