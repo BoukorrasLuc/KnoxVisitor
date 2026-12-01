@@ -45,7 +45,7 @@ def main():
     load("decoupe_props").cut_props(DS.SOURCES, seuil)
     print("== banc")
     for extra in ([], ["--mutations"]) if "mutations" in opts else ([],):
-        r = subprocess.run(["lua", "dev/test_saucer.lua"] + extra, cwd=ROOT, capture_output=True, text=True)
+        r = subprocess.run(["lua", "dev/test_saucer.lua"] + extra, cwd=ROOT, capture_output=True, text=True, errors="replace")
         print(r.stdout.strip().splitlines()[-1] if r.stdout.strip() else r.stderr)
         if r.returncode != 0:
             print(r.stdout)
@@ -53,7 +53,7 @@ def main():
     if "sans-controle" not in opts:
         print("== images de contrôle")
         for script in ("controle_soucoupe.py", "controle_props.py"):
-            r = subprocess.run([sys.executable, "-I", "-B", os.path.join(HERE, script)], cwd=ROOT, capture_output=True, text=True)
+            r = subprocess.run([sys.executable, "-I", "-B", os.path.join(HERE, script)], cwd=ROOT, capture_output=True, text=True, errors="replace")
             print(r.stdout.strip())
             if r.returncode != 0:
                 print(r.stderr)
