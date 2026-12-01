@@ -308,57 +308,17 @@ end
 
 ---------------------------------------------------------------------------------------------------
 -- Le plan.
-function P.build(spotId, size, zombieTotal, options)
-    options = options or {}
-    local layout = Site.LAYOUTS and Site.LAYOUTS[size]
-    local routes = Site.ROUTES and Site.ROUTES[spotId]
-    local route = routes and routes[size]
-    if not layout or not route then return nil end
-    local cx, cy, side = route.x, route.y, route.side
-    local half = layout.half
-    local plan = { spot = spotId, size = size, x = cx, y = cy, z = 0, side = side, squares = {}, blocks = {}, units = {},
-                   zombieTotal = zombieTotal or 0, half = half }
-    local squares = plan.squares
+-- P.build se construit en étapes, une fonction par étape, qui partagent l'état B (le plan, ses cases et les
+-- outils at, key, world, reserve, put, free). Pourquoi : en mode debug, Kahlua plante au chargement du fichier
+-- (ArrayIndexOutOfBoundsException dans LexState.new_localvar) dès qu'une fonction déclare plus de 200 variables
+-- locales en tout, boucles comprises : P.build d'un seul bloc en déclarait 496 (0.1.0). Contrôle :
+-- python3 -I dev/kahlua_limits.py mod
 
-    local function key(x, y) return x .. "," .. y end
-    local function at(x, y)
-        local k = key(x, y)
-        local op = squares[k]
-        if not op then
-            op = { x = x, y = y }
-            squares[k] = op
-        end
-        return op
-    end
-    local function world(u, v)
-        local dx, dy = P.rot(side, u, v)
-        return cx + dx, cy + dy
-    end
-    plan.at, plan.key, plan.world = at, key, world
-
-    -- 2. l'emprise entière est nettoyée
-    for u = -half, half do
-        for v = -half, half do
-            local x, y = world(u, v)
-            at(x, y).clear = true
-        end
-    end
-
-    -- 2b. le poste (taille L)
-    local post = nil
-    if options.post and Site.POST then
-        post = P.postLayer(Site.POST, P.POST_MIRROR[spotId] == true)
-        plan.post = { mirror = P.POST_MIRROR[spotId] == true }
-        for _, r in ipairs(post.clear) do
-            for u = r[1], r[3] do
-                for v = r[2], r[4] do
-                    local x, y = world(u, v)
-                    at(x, y).clear = true
-                end
-            end
-        end
-    end
-
+-- Étape 3 de P.build : la classe de sol de chaque case (plan, poste, piste).
+local function stepClasses(B)
+    local plan, options, layout, route, post, squares = B.plan, B.options, B.layout, B.route, B.post, B.squares
+    local side, cx, cy, half = B.side, B.cx, B.cy, B.half
+    local key, at, world, reserve, put, free, occupied = B.key, B.at, B.world, B.reserve, B.put, B.free, B.occupied
     -- 3. les sols du plan (classe par case, coordonnées du monde)
     local RANK = { interior = 10, skid = 9, ash = 7, scorch = 6, berm = 5, road = 4, helipad = 3, fringe = 2, roadedge = 1 }
     local class = {}
@@ -403,7 +363,15 @@ function P.build(spotId, size, zombieTotal, options)
             end
         end
     end
+    B.class = class
+end
 
+-- Étape 4 de P.build : le sprite et les fondus de chaque case.
+local function stepFloors(B)
+    local plan, options, layout, route, post, squares = B.plan, B.options, B.layout, B.route, B.post, B.squares
+    local side, cx, cy, half = B.side, B.cx, B.cy, B.half
+    local key, at, world, reserve, put, free, occupied = B.key, B.at, B.world, B.reserve, B.put, B.free, B.occupied
+    local class = B.class
     -- 4. les sols : sprite et fondus de chaque case
     local DIRTLIKE = { ash = true, scorch = true, berm = true, road = true, helipad = true, skid = true, interior = true }
     local function nclass(x, y, s)
@@ -460,15 +428,14 @@ function P.build(spotId, size, zombieTotal, options)
         end
         if f.base or #f.overlays > 0 then op.floor = f end
     end
+end
 
+-- Étape 5 de P.build (début) : la soucoupe, puis la liste de tous les objets.
+local function stepReserved(B)
+    local plan, options, layout, route, post, squares = B.plan, B.options, B.layout, B.route, B.post, B.squares
+    local side, cx, cy, half = B.side, B.cx, B.cy, B.half
+    local key, at, world, reserve, put, free, occupied = B.key, B.at, B.world, B.reserve, B.put, B.free, B.occupied
     -- 5. cases réservées : soucoupe, véhicules, puis caisse K-7 (cases libres d'objets du plan)
-    local occupied = {}
-    local function reserve(x, y, what)
-        local op = at(x, y)
-        op.clear = true
-        op.reserved = op.reserved or what
-        occupied[key(x, y)] = true
-    end
     local saucer = options.saucer
     if saucer and type(saucer.footprint) == "function" and type(saucer.placeOne) == "function"
         and type(saucer.pairOffset) == "function" then
@@ -515,6 +482,15 @@ function P.build(spotId, size, zombieTotal, options)
         end
     end
     if post then for _, o in ipairs(post.objects) do table.insert(allObjects, o) end end
+    B.allObjects = allObjects
+end
+
+-- Étape 5 de P.build (suite) : le convoi du poste.
+local function stepConvoy(B)
+    local plan, options, layout, route, post, squares = B.plan, B.options, B.layout, B.route, B.post, B.squares
+    local side, cx, cy, half = B.side, B.cx, B.cy, B.half
+    local key, at, world, reserve, put, free, occupied = B.key, B.at, B.world, B.reserve, B.put, B.free, B.occupied
+    local saucer = options.saucer
     -- le convoi du poste (camion à remorque et moitié B) : accessoire 3D case par case, véhicules, ou repli
     if post then
         local t = post.truck
@@ -597,6 +573,14 @@ function P.build(spotId, size, zombieTotal, options)
             end
         end
     end
+end
+
+-- Étape 5 de P.build (fin) : véhicules du plan et cases possibles de la caisse K-7.
+local function stepUnits(B)
+    local plan, options, layout, route, post, squares = B.plan, B.options, B.layout, B.route, B.post, B.squares
+    local side, cx, cy, half = B.side, B.cx, B.cy, B.half
+    local key, at, world, reserve, put, free, occupied = B.key, B.at, B.world, B.reserve, B.put, B.free, B.occupied
+    local allObjects = B.allObjects
     local vehicleN = 0
     for _, o in ipairs(allObjects) do
         if o.script then
@@ -637,15 +621,16 @@ function P.build(spotId, size, zombieTotal, options)
             table.insert(plan.units, unit)
         end
     end
+end
 
+-- Étape 6 de P.build : les objets.
+local function stepObjects(B)
+    local plan, options, layout, route, post, squares = B.plan, B.options, B.layout, B.route, B.post, B.squares
+    local side, cx, cy, half = B.side, B.cx, B.cy, B.half
+    local key, at, world, reserve, put, free, occupied = B.key, B.at, B.world, B.reserve, B.put, B.free, B.occupied
+    local allObjects = B.allObjects
     -- 6. les objets
     local crateN = 0
-    local function put(x, y, obj)
-        local op = at(x, y)
-        op.objs = op.objs or {}
-        table.insert(op.objs, obj)
-    end
-    local function free(x, y) return not occupied[key(x, y)] end
     for oi, o in ipairs(allObjects) do
         local dx, dy, w, h = P.rotRect(side, o.u, o.v, o.w, o.h)
         local x0, y0 = cx + dx, cy + dy
@@ -739,7 +724,13 @@ function P.build(spotId, size, zombieTotal, options)
             end
         end
     end
+end
 
+-- Étapes 7 et 8 de P.build : les bords, puis les objets au sol.
+local function stepEdges(B)
+    local plan, options, layout, route, post, squares = B.plan, B.options, B.layout, B.route, B.post, B.squares
+    local side, cx, cy, half = B.side, B.cx, B.cy, B.half
+    local key, at, world, reserve, put, free, occupied = B.key, B.at, B.world, B.reserve, B.put, B.free, B.occupied
     -- 7. les bords : barbelés du cordon, grillage et portail du poste, murs de la baraque (sur un bord de case : ils ne
     -- gênent pas les objets de la case). Une case qui porte les deux bords d'une famille à coin prend la tuile du coin.
     local edges = {}
@@ -776,7 +767,13 @@ function P.build(spotId, size, zombieTotal, options)
         if it[1] == "log" then table.insert(op.items, "Base.Log")
         else table.insert(op.items, METAL[hash(x, y, 9) % #METAL + 1]) end
     end
+end
 
+-- Étape 9 de P.build : les zombies du site.
+local function stepZombies(B)
+    local plan, options, layout, route, post, squares = B.plan, B.options, B.layout, B.route, B.post, B.squares
+    local side, cx, cy, half = B.side, B.cx, B.cy, B.half
+    local key, at, world, reserve, put, free, occupied = B.key, B.at, B.world, B.reserve, B.put, B.free, B.occupied
     -- 9. les zombies : catégories, zones, puis une case par zombie
     local present, zonesByCat = {}, {}
     for zi, z in ipairs(layout.zones) do
@@ -824,7 +821,13 @@ function P.build(spotId, size, zombieTotal, options)
         end
     end
     plan.zombiePlaced = spawned
+end
 
+-- Étape 9b de P.build : les zombies du poste.
+local function stepPostZombies(B)
+    local plan, options, layout, route, post, squares = B.plan, B.options, B.layout, B.route, B.post, B.squares
+    local side, cx, cy, half = B.side, B.cx, B.cy, B.half
+    local key, at, world, reserve, put, free, occupied = B.key, B.at, B.world, B.reserve, B.put, B.free, B.occupied
     -- 9b. les zombies du poste : presque tous des soldats en tenue de combat ; la salle radio : opérateurs et officiers
     plan.postZombieTotal, plan.postZombiePlaced = 0, 0
     if post then
@@ -855,6 +858,83 @@ function P.build(spotId, size, zombieTotal, options)
             end
         end
     end
+end
+
+function P.build(spotId, size, zombieTotal, options)
+    options = options or {}
+    local layout = Site.LAYOUTS and Site.LAYOUTS[size]
+    local routes = Site.ROUTES and Site.ROUTES[spotId]
+    local route = routes and routes[size]
+    if not layout or not route then return nil end
+    local cx, cy, side = route.x, route.y, route.side
+    local half = layout.half
+    local plan = { spot = spotId, size = size, x = cx, y = cy, z = 0, side = side, squares = {}, blocks = {}, units = {},
+                   zombieTotal = zombieTotal or 0, half = half }
+    local squares = plan.squares
+
+    local function key(x, y) return x .. "," .. y end
+    local function at(x, y)
+        local k = key(x, y)
+        local op = squares[k]
+        if not op then
+            op = { x = x, y = y }
+            squares[k] = op
+        end
+        return op
+    end
+    local function world(u, v)
+        local dx, dy = P.rot(side, u, v)
+        return cx + dx, cy + dy
+    end
+    plan.at, plan.key, plan.world = at, key, world
+
+    -- 2. l'emprise entière est nettoyée
+    for u = -half, half do
+        for v = -half, half do
+            local x, y = world(u, v)
+            at(x, y).clear = true
+        end
+    end
+
+    -- 2b. le poste (taille L)
+    local post = nil
+    if options.post and Site.POST then
+        post = P.postLayer(Site.POST, P.POST_MIRROR[spotId] == true)
+        plan.post = { mirror = P.POST_MIRROR[spotId] == true }
+        for _, r in ipairs(post.clear) do
+            for u = r[1], r[3] do
+                for v = r[2], r[4] do
+                    local x, y = world(u, v)
+                    at(x, y).clear = true
+                end
+            end
+        end
+    end
+    local occupied = {}
+    local function reserve(x, y, what)
+        local op = at(x, y)
+        op.clear = true
+        op.reserved = op.reserved or what
+        occupied[key(x, y)] = true
+    end
+    local function put(x, y, obj)
+        local op = at(x, y)
+        op.objs = op.objs or {}
+        table.insert(op.objs, obj)
+    end
+    local function free(x, y) return not occupied[key(x, y)] end
+    local B = { plan = plan, options = options, layout = layout, route = route, post = post, squares = squares,
+                side = side, cx = cx, cy = cy, half = half, key = key, at = at, world = world, reserve = reserve,
+                put = put, free = free, occupied = occupied }
+    stepClasses(B)       -- 3
+    stepFloors(B)        -- 4
+    stepReserved(B)      -- 5
+    stepConvoy(B)
+    stepUnits(B)
+    stepObjects(B)       -- 6
+    stepEdges(B)         -- 7, 8
+    stepZombies(B)       -- 9
+    stepPostZombies(B)   -- 9b
 
     -- 10. crochet de la mini base (lot à venir)
     if type(options.annex) == "function" then

@@ -1,7 +1,7 @@
 name=Knox Visitor
 id=KnoxVisitor
 description=July 4, 1993, the day the outbreak began: a saucer fell on an Army post in the woods of Knox County and broke in two. Find the crash site and the listening post, the 3D wreck, the papers that tell the story, and the Visitor's own ray pistol, blade and endless power core.
-modversion=0.1.0
+modversion=0.1.1
 versionMin=42.22
 poster=poster.png
 icon=icon.png

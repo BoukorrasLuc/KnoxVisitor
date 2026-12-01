@@ -10,7 +10,7 @@ Ce mod ajoute **le site du crash** (un seul par monde, gardé par beaucoup de zo
 en 3D**, **six papiers à lire** qui racontent l'histoire, et les trois objets des visiteurs : **le Rayon, la Lame et
 le Cœur du Visiteur**.
 
-Version **0.1.0** · jeu 42.22 et plus (écrit pour 42.22.2) · solo et multijoueur (écrit pour les deux ; en jeu, seule
+Version **0.1.1** · jeu 42.22 et plus (écrit pour 42.22.2) · solo et multijoueur (écrit pour les deux ; en jeu, seule
 la première soucoupe, d'avant la bâche, a été essayée, en solo : voir [Essais en jeu](#essais-en-jeu)).
 Identifiants : Mod ID `KnoxVisitor` · Workshop ID : pas encore publié.
 L'état des tests en jeu de chaque version est dans [CHANGELOG.md](CHANGELOG.md).
@@ -482,7 +482,9 @@ le jar avec `dev/jdis.py`, ou en jeu). ⏳ = pas encore vu en jeu.
   En multijoueur, le serveur ne donne l'endroit qu'à un joueur qui a le rapport dans son inventaire.
 
 **Contrôles du code** : seulement les fonctions Lua que Kahlua possède (ni `next`, ni `math.random`, ni `goto`) ;
-environ 65 méthodes et les 20 événements utilisés contrôlés dans Umbrella ; aucune clé de script obsolète.
+environ 65 méthodes et les 20 événements utilisés contrôlés dans Umbrella ; aucune clé de script obsolète. Chaque
+fonction déclare moins de 200 variables locales en tout, boucles comprises (`dev/kahlua_limits.py`) : au-delà, Kahlua
+refuse le fichier en mode debug. La 0.1.0 dépassait (le plan du site), la 0.1.1 corrige.
 
 ## Compatibilité
 
@@ -549,7 +551,7 @@ coupé), puis un **deuxième ordinateur** qui rejoint la partie (copier `mod/Con
 étapes 28 à 33 de « À essayer en jeu » dans le [CHANGELOG](CHANGELOG.md) et lire le `console.txt` de chaque
 ordinateur.
 
-**État** : ⏳ 0.1.0 (01/12/2026) : jamais essayé. Hors jeu, le banc `dev/test_site.lua` simule un serveur et 2 joueurs
+**État** : ⏳ 0.1.1 (01/12/2026) : jamais essayé. Hors jeu, le banc `dev/test_site.lua` simule un serveur et 2 joueurs
 (site L entier, caisse K-7, objets dans l'inventaire de leur propriétaire).
 
 ## Limites connues
@@ -574,6 +576,10 @@ ordinateur.
 - ✅ **La première soucoupe, d'avant la bâche** (30/11/2026, solo, `-debug`, menu de debug, 62 morceaux) : elle
   s'affichait comme le rendu, sans raccord, la coque bloquait, les 4 rotations marchaient (`console.txt` : « saucer
   placed … (62 pieces) »).
+- ❌ **Chargement de la 0.1.0 en mode debug** (01/12/2026, solo, `-debug`) : `KV_SitePlan.lua` refusé au chargement
+  (`ArrayIndexOutOfBoundsException: Index 200 out of bounds for length 200` dans `LexState.new_localvar`) : la
+  fonction du plan du site déclarait 496 variables locales. Corrigé en 0.1.1 (le plan est construit en étapes, 82 au
+  plus par fonction). ⏳ chargement de la 0.1.1.
 - ⏳ **La soucoupe actuelle « Sous la bâche »** (108 morceaux, repeinte après cet essai) : pas encore vue en jeu.
 - ⏳ **Tout le reste** : site, zombies, camion, caisse K-7, Rayon, Lame, Cœur, papiers, carte, en solo et en
   multijoueur. La liste des essais (étapes 1 à 33) est dans « À essayer en jeu » du [CHANGELOG](CHANGELOG.md).
@@ -589,6 +595,7 @@ chaque banc doit attraper) :
 | `lua dev/test_blade.lua` (Lame du Visiteur) | 11 cas | 40 tuées sur 40 |
 | `lua dev/test_saucer.lua` (soucoupe et camion) | 18 cas | 69 tuées sur 69 |
 | `lua dev/test_core.lua` (Cœur du Visiteur) | 16 cas | 68 tuées sur 68 |
+| `python3 -I dev/kahlua_limits.py mod` (limite de 200 variables locales par fonction de Kahlua) | 28 fichiers | — |
 
 ## Langues
 
@@ -633,6 +640,7 @@ Donner : la version du jeu, la version du mod, la liste des mods actifs, et les 
 | `docs/outils/lame/` | la Lame : modèles, texture, icône, sons (`assets_lame.py`) |
 | `docs/outils/readme/` | images du README, affiche, icône et aperçu du mod, carte des 9 endroits |
 | `dev/jdis.py`, `dev/pz_tiles.py` | lecture du code du jeu (jar) et des tuiles, sans décompilateur |
+| `dev/kahlua_limits.py` | compte les variables locales de chaque fonction comme Kahlua (plus de 200 : fichier refusé en mode debug) |
 | `docs/soucoupe.md`, `docs/coeur.md` | fonctionnement et preuves de la soucoupe et du Cœur |
 | `docs/plan_0.1.md` | cahier des charges de la 0.1.0 (historique : les nombres de zombies ont changé depuis) |
 
@@ -641,6 +649,7 @@ Installer pour tester : lien symbolique `~/Zomboid/Workshop/KnoxVisitor` → `mo
 Tests : `lua dev/test_site.lua`, `lua dev/test_lore.lua mod/Contents/mods/KnoxVisitor/42/media`,
 `lua dev/test_blade.lua`, `lua dev/test_saucer.lua`, `lua dev/test_core.lua`,
 `lua dev/test_effect.lua mod/Contents/mods/KnoxVisitor/42/media/lua/shared/KnoxVisitor` ; ajouter `--mutations`.
+Avant chaque version : `python3 -I dev/kahlua_limits.py mod` (doit finir sans ❌).
 
 Régénérer les ressources :
 
@@ -716,6 +725,7 @@ des objets du jeu, sans livrer aucun fichier du jeu.
 | Sauvegarde du monde sur un serveur | `ServerOptions` : `SaveWorldEveryMinutes`, 0 par défaut |
 | Date de l'histoire : 4 juillet 1993 | radio du jeu « This thing began July 4th. Independence Day. » (`Translate/EN/RadioData.json:2889`) |
 | Les 9 endroits | fichiers de carte `media/maps/Muldraugh, KY` (`.lotheader`, `.lotpack`, `worldmap-annotations.lua`, `streets.xml`) |
+| Au plus 200 variables locales déclarées par fonction en mode debug (boucle `for i` = 4, `for k, v in` = 3 + 2) | `org.luaj.kahluafork.compiler.LexState.new_localvar`, `fornum`, `forlist` ; `FuncState.actvarline` (200 cases, indexé par `registerlocalvar`) |
 
 ### Documentation et outils de la communauté
 
@@ -740,6 +750,7 @@ Rien n'a été copié de ces mods.
 |---|---|
 | `dev/test_*.lua` (Lua 5.5), `luac -p` | bancs d'essai hors jeu avec mutations ; syntaxe de tout le Lua |
 | `dev/jdis.py` | lire le code du jeu (jar) sans décompilateur (copie de celui de Retro Ray Gun) |
+| `dev/kahlua_limits.py` (avec `luac` 5.5) | limite de 200 variables locales par fonction de Kahlua en mode debug |
 | `dev/pz_tiles.py` | contrôler les tuiles du jeu utilisées par le site |
 | `dev/soucoupe/refaire.py`, `make_saucer.py`, `make_camion.py`, `demi_b.py` | soucoupe et camion : modèles, textures, découpe, contrôles |
 | `dev/coeur/fabrique_coeur.py` | le Cœur (modèle, texture, icône, image 2D, sons) |
@@ -759,8 +770,8 @@ Les preuves publiées sont dans [docs/soucoupe.md](docs/soucoupe.md) (soucoupe e
 
 ### Tests en jeu
 
-Fichier lu après l'essai du 30/11/2026 : `~/Zomboid/console.txt` (jeu 42.22.2, lignes `[KnoxVisitor] saucer:`). État de
-chaque essai : [CHANGELOG.md](CHANGELOG.md).
+Fichier lu après les essais du 30/11/2026 et du 01/12/2026 : `~/Zomboid/console.txt` (jeu 42.22.2, lignes
+`[KnoxVisitor] saucer:`, erreur de chargement de `KV_SitePlan.lua`). État de chaque essai : [CHANGELOG.md](CHANGELOG.md).
 
 ### Droits
 
