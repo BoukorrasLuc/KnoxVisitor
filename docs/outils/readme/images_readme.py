@@ -297,9 +297,10 @@ SIZE_TITLE = {"S": "PLAN S - LE CORDON (27 X 27 CASES)", "M": "PLAN M - LE CAMP 
 P_BG = (236, 232, 220)
 FOREST, TREE, TREE_D = (120, 132, 88), (92, 108, 66), (78, 92, 56)
 CLEAR = (150, 160, 112)
-FLOOR = {"ash": (56, 53, 50), "scorch": (94, 80, 66), "fringe": (126, 122, 92), "berm": (134, 100, 68),
-         "road": (172, 148, 106), "roadedge": (158, 146, 108), "helipad": (170, 166, 154), "skid": (150, 126, 88),
-         "ruts": (150, 126, 88), "interior": (138, 126, 108)}
+# sortes de sol du plan (KV_SitePlan.lua, 0.1.2) : cratère (burnt, dirt, clay ; halo = herbe salie), poste, aire
+FLOOR = {"burnt": (56, 53, 50), "dirt": (124, 90, 58), "clay": (156, 110, 92), "halo": (142, 150, 104),
+         "fringe": (126, 122, 92), "berm": (134, 100, 68), "road": (172, 148, 106), "roadedge": (158, 146, 108),
+         "helipad": (112, 92, 80), "skid": (66, 60, 54), "ruts": (150, 126, 88), "interior": (138, 126, 108)}
 SAUCER_COL = {"A": (176, 178, 170), "B": (160, 162, 156), "D": (124, 122, 114)}
 OBJ = {  # kind -> (couleur, contour, libellé de légende)
     "tent_green": ((84, 102, 62), (52, 66, 38), "TENTE VERTE"),
@@ -324,7 +325,7 @@ OBJ = {  # kind -> (couleur, contour, libellé de légende)
     "toilet": ((76, 112, 164), (40, 64, 104), "LATRINES"),
     "sign": ((238, 236, 228), (150, 40, 36), "PANNEAU ZONE INTERDITE"),
     "ashpile": ((36, 34, 32), (20, 18, 16), "TAS DE CENDRES"),
-    "hut": ((138, 126, 108), (90, 90, 96), "SALLE RADIO EN TOLE"),
+    "hut": ((138, 126, 108), (90, 90, 96), "SALLE RADIO (PANNEAUX OLIVE, TOIT PLAT)"),
     "hut_burnt": ((96, 84, 72), (40, 36, 32), "DORTOIR BRULE"),
     "dish": ((196, 196, 192), (110, 110, 110), "PARABOLES"),
     "locker": ((104, 114, 100), (60, 68, 58), "CASIERS"),
@@ -336,8 +337,8 @@ OBJ = {  # kind -> (couleur, contour, libellé de légende)
 }
 EDGE = {"wire": ((44, 44, 46), "BARBELES"), "fence_cl": ((112, 112, 116), "GRILLAGE HAUT"),
         "fence_cl_burnt": ((70, 62, 56), None), "gate_cl": ((200, 196, 186), "PORTAIL OUVERT"),
-        "wall_tin": ((84, 88, 96), "MURS DE TOLE"), "window_tin": ((160, 190, 200), None),
-        "door_tin": ((200, 196, 186), None), "wall_burnt": ((40, 36, 32), "MURS BRULES"),
+        "wall_canvas": ((86, 104, 72), "MURS EN PANNEAUX OLIVE"), "window_canvas": ((160, 190, 200), None),
+        "door_canvas": ((200, 196, 186), None), "wall_burnt": ((40, 36, 32), "MURS BRULES"),
         "door_burnt": ((200, 196, 186), None)}
 ZCOL = {"KV_ArmyCombat": ((70, 96, 44), "SOLDATS (TENUE DE COMBAT)"), "ArmyCamoGreen": ((70, 96, 44), None),
         "Ghillie": ((70, 96, 44), None),
@@ -514,10 +515,12 @@ def draw_plan(size, K=13):
     # légende
     lx, ly = ox + gw + 20, oy
     used = {o["kind"] for o in d["objects"]} | ({"k7"} if any(u["kind"] == "k7" for u in d["units"]) else set())
-    rows = [("sw", FLOOR["ash"], "CENDRE (CRATERE, SILLON)"), ("sw", FLOOR["scorch"], "SOL BRULE"),
-            ("sw", FLOOR["berm"], "TERRE RETOURNEE"), ("sw", FLOOR["road"], "PISTE EN TERRE")]
+    rows = [("sw", FLOOR["burnt"], "COEUR BRULE (CRATERE, SILLON)"), ("sw", FLOOR["dirt"], "TERRE RETOURNEE"),
+            ("sw", FLOOR["clay"], "ARGILE PROJETEE (BOURRELET)"), ("sw", FLOOR["road"], "PISTE EN TERRE")]
     if any(q.get("floor") == "helipad" for q in d["squares"]):
-        rows.append(("sw", FLOOR["helipad"], "AIRE EN GRAVIER (HELICOPTERE)"))
+        rows.append(("sw", FLOOR["helipad"], "AIRE : GRILLE D'ATTERRISSAGE ROUILLEE"))
+    if any(q.get("floor") == "skid" for q in d["squares"]):
+        rows.append(("sw", FLOOR["skid"], "SOL BRULE (GLISSADE, DORTOIR)"))
     rows.append(("sw", SAUCER_COL["A"], "SOUCOUPE 3D, MOITIE A" + ("" if size == "L" else " ET B")))
     rows.append(("sw", SAUCER_COL["D"], "SOUCOUPE 3D, DEBRIS"))
     if size == "L":

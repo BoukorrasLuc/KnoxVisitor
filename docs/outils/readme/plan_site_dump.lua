@@ -13,6 +13,7 @@ function isClient() return false end
 function isServer() return false end
 function getDebug() return false end
 SandboxVars = { KnoxVisitor = {} }
+math.atan2 = math.atan2 or function(y, x) return math.atan(y, x) end   -- Kahlua l'a ; Lua 5.4+ : math.atan(y, x)
 
 local loaded = {}
 local function load(rel)

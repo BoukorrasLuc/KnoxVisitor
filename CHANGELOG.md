@@ -2,6 +2,108 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.1.2 — 01/12/2026
+
+**La zone du crash refaite** : le cratère, l'aire pour hélicoptère et la baraque radio, d'après les captures du site de
+la 0.1.1 prises par le joueur le 01/12/2026. Pour chacun, trois versions faites avec les tuiles du jeu ; le joueur a
+choisi : cratère **B « Terre retournée »**, aire **C « Plaques d'atterrissage »**, baraque **B « Panneaux militaires
+olive »** avec un toit plat.
+
+### En jeu
+
+- ✅ 0.1.1 : le mod se charge et le site se construit (solo, taille L, endroit I, captures du joueur).
+- ❌ 0.1.1 : **l'aire pour hélicoptère** était un carré net de 7 × 7 cases de gravier blanc (`blends_street_01_48`,
+  le sol le plus clair du jeu après le sable : 1,66 fois plus clair que l'herbe), sans bord ni usure.
+- ❌ 0.1.1 : **le cratère** était une dalle de brûlé uni (chaque case de cendre couverte par les 4 moitiés de brûlé),
+  avec des **dents noires** sur l'herbe (morceaux de brûlé tournés vers de la terre orange non brûlée, sur les 29 cases
+  du bord), des bords durs en escalier, un disque, un anneau et une bande droite ; la glissade près du poste aussi
+  (sol brûlé plein).
+- ❌ 0.1.1 : **la baraque radio** était faite de parois blanches de remorque (`industry_trucks_01_4/5/6`), **sans
+  toit**.
+- ⏳ 0.1.2 : le cratère « terre retournée » (forme irrégulière, mottes d'argile, bourrelet, petit cœur brûlé, plus de
+  dents noires) ; la glissade et le dortoir avec les mêmes bords.
+- ⏳ 0.1.2 : l'aire « plaques d'atterrissage » : la grille rouillée **accrochée** sur la terre s'affiche-t-elle (en
+  solo, puis à plusieurs) ? Si non, l'anneau de terre reste.
+- ⏳ 0.1.2 : la baraque en panneaux olive, son pilier au coin sud-est, et son **toit** : visible du dehors, caché quand
+  on entre (et aussi quand on passe juste derrière la baraque, au nord-ouest), posé une seule fois (quitter et revenir,
+  quitter brutalement et revenir), vu par un joueur qui se connecte après coup.
+
+À essayer : un **nouveau monde** (taille L, l'endroit vient de la graine ; le debug peut téléporter), puis les étapes
+9, 10 et 13 de « À essayer en jeu » de la 0.1.0 ci-dessous, et les points ⏳ ci-dessus. À plusieurs : les étapes 28 à
+33, plus un joueur qui se connecte après la construction du poste.
+
+### Ce qui change
+
+**Le cratère « terre retournée »** (`KV_SitePlan.lua`, étapes `stepCraterField`, `stepCraterFloors`,
+`stepCraterDecor` ; en-tête § 3a) :
+- les listes de cases `ash`, `scorch`, `fringe` et `berm` du cratère sont retirées de `KV_SiteLayouts.lua` ; chaque
+  taille a ses réglages `crater = { core, edge, flen, seed }` (S 4,2 / 6,0 / 15 / 1,3 ; M 5,0 / 7,2 / 21 / 2,1 ;
+  L 5,6 / 7,8 / 27 / 3,7) ;
+- la forme : un champ de distance (ovale étiré vers l'avant, bord ondulé ; sillon dont l'axe ondule, qui s'amincit,
+  au bout arrondi) plus un bruit de valeur **fixe** (grille de `KnoxVisitor.hash` lissée, deux échelles), calculés dans
+  le repère du plan : la même forme à chaque chargement, sur le serveur comme chez chaque joueur, tournée avec le site ;
+  pas de `math.random` ;
+- quatre matières : herbe d'origine (halo), argile (bourrelet projeté surtout devant, plaques), terre retournée, brûlé
+  (petit cœur, presque tout sous la soucoupe, et le début du sillon). Une case dont les 4 voisines ont une même autre
+  matière la prend (2 passes) : aucune case isolée ;
+- les bords suivent la règle des chemins de la carte (demi-case pour deux côtés qui se suivent, bande pour un côté, de
+  la bonne matière) ; **jamais un morceau de brûlé tourné vers une case non brûlée** ; mottes d'argile à bord
+  irrégulier (`blends_natural_01_120` à `_127`) sur l'herbe au bord du bourrelet et sur un tiers de la terre ; taches
+  de suie ; cailloux, branches et herbe sèche (`d_generic_1_*`) seulement sur les cases libres ;
+- le portage Lua du prototype de l'étude (`crater_gen.py`) donne exactement le même sol sur les 597 cases du cratère du
+  site L à l'endroit I (contrôlé case par case).
+
+**La glissade de la moitié B et le dortoir brûlé** (sorte `skid`, poste du site L) : terre et brûlé plein, comme le
+cœur du cratère, et leurs cases voisines reçoivent le brûlé tourné vers eux (en 0.1.1 : sol brûlé plein, sans bord).
+
+**L'aire « plaques d'atterrissage »** (M et L) : terre ; sur les 5 × 5 cases du milieu, la grille d'acier rouillée
+`industry_01_38` accrochée sur la terre ; l'anneau du bord en terre, avec les moitiés d'herbe aux coins (coupés en
+biais) et des bandes ; taches de boue (`overlay_grime_floor_01_27`, `32`, `33`, `40`-`42`, `44`) et d'huile au milieu.
+
+**La baraque « panneaux militaires olive »** (`P.EDGES.wall_canvas`, `KV_SitePost.lua` : `walls = "canvas"`,
+`roof = "industry_trucks_01_38"`) :
+- murs `location_military_tent_01_0` (W), `_1` (N), `_2` (coin), fenêtre `_9`/`_8`, porte `_11`/`_10` ;
+- le pilier `_3` (`WallSE`) ferme le coin sud-est, calculé dans le repère du monde après rotation (étape `stepHuts`) ;
+- **toit plat** : la tuile de sol `industry_trucks_01_38` posée à z = 1 sur les 25 cases intérieures, salie de suie
+  (dégradés `overlay_grime_floor_01_0/1/8/9` vers l'extérieur, petites taches). C'est une unité « roof » du plan :
+  le serveur la pose une fois toutes les cases de la baraque construites (`S.placeRoof`), comme il pose un étage dans
+  le jeu vanilla (`createNewGridSquare`, `EnsureSurroundNotNull`, `addFloor`, `transmitCompleteItemToClients`,
+  `RecalcAllWithNeighbours`). Jamais deux fois : marque `KV_roof` sur la case du dessous ; le plancher d'un joueur à
+  l'étage reste. Le jeu B42 cache ce toit quand on entre (structure « orpheline » : `FBORenderCutaways`).
+
+**Le serveur** : `setFloor` lit l'herbe en décalages (`f.grass` : +1..+4, +8..+15 dans le bloc d'herbe du sol
+d'origine) au lieu de côtés.
+
+**Un monde déjà commencé en 0.1.1** : les cases déjà construites ne sont jamais refaites (marque `KV_sq`). Un site à
+moitié construit avec l'ancien plan **mélange les deux styles** (ancien et nouveau sol, parois blanches si la baraque
+était déjà construite). Le toit se pose quand même, une fois, au-dessus de la baraque. Rien de spécial n'est fait pour
+ces mondes : un nouveau monde a tout en 0.1.2.
+
+**Images** : `docs/images/zone_cratere.png`, `zone_aire.png`, `zone_baraque.png`, tirées du vrai plan du mod
+(`docs/outils/zone/zone_apercus.py`) ; plans S, M et L refaits (nouvelle légende des sols).
+
+### Bancs d'essai (hors jeu, Lua 5.5)
+
+| Banc | Résultat |
+|---|---|
+| `test_site` | 34 cas ✅ (30 avant), 173 mutations tuées sur 173 ✅ (35 nouvelles) |
+| `test_lore` | 1 998 vérifications ✅ |
+| `test_effect` | 9 cas ✅ |
+| `test_blade` | 11 cas ✅ |
+| `test_saucer` | 18 cas ✅ |
+| `test_core` | 16 cas ✅ |
+| `kahlua_limits.py mod` | 28 fichiers, 82 locales au plus ✅ |
+
+Nouveaux contrôles de `test_site` : forme du cratère identique aux 9 endroits et dans les 4 rotations (repère du plan),
+plus grande de S à L, le même plan refait et sur une autre machine ; aucun morceau de brûlé tourné vers une case non
+brûlée (côtés lus dans les propriétés `FloorAttachment` des tuiles du jeu) ; aucune case isolée ; brûlé = terre + brûlé
+plein ; objets du cratère jamais sur une case réservée ; glissade et voisines ; aire 7 × 7 avec la grille au milieu et
+les coins en biais ; baraque (19 murs, fenêtre, porte, pilier au coin sud-est du monde, 9 endroits, miroir à A) ;
+toit : posé à z = 1 sur les 25 cases intérieures, après la baraque et pas avant, une seule fois (rechargement, arrêt
+brutal avec le ModData global perdu, tuile démontée qui ne revient pas), plancher d'un joueur gardé, vu par les joueurs
+connectés et par un joueur arrivé après la construction. Le jeu simulé sait maintenant créer une case à l'étage
+(`createNewGridSquare`, `EnsureSurroundNotNull`, `addFloor`) et envoie les sprites accrochés avec l'objet.
+
 ## 0.1.1 — 01/12/2026
 
 **Correction : le mod ne se chargeait pas en mode debug.** Premier lancement de la 0.1.0 par le joueur, le 01/12/2026
@@ -43,7 +145,9 @@ une erreur à chaque chargement des mods.
 ### En jeu
 
 - ❌ 0.1.0 : chargement en mode debug (erreur ci-dessus).
-- ⏳ 0.1.1 : chargement sans erreur en mode debug, puis la liste « À essayer en jeu » de la 0.1.0 ci-dessous.
+- ✅ 0.1.1 (01/12/2026) : le mod se charge et le site L se construit à l'endroit I (captures du joueur).
+- ❌ 0.1.1 (01/12/2026) : l'aire, le cratère et la baraque radio (voir la 0.1.2, qui les refait).
+- ⏳ 0.1.1 : le reste de la liste « À essayer en jeu » de la 0.1.0 ci-dessous.
 
 ## 0.1.0 — 30/11/2026 (pas encore essayée en jeu)
 

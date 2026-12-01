@@ -10,8 +10,8 @@ Ce mod ajoute **le site du crash** (un seul par monde, gardé par beaucoup de zo
 en 3D**, **six papiers à lire** qui racontent l'histoire, et les trois objets des visiteurs : **le Rayon, la Lame et
 le Cœur du Visiteur**.
 
-Version **0.1.1** · jeu 42.22 et plus (écrit pour 42.22.2) · solo et multijoueur (écrit pour les deux ; en jeu, seule
-la première soucoupe, d'avant la bâche, a été essayée, en solo : voir [Essais en jeu](#essais-en-jeu)).
+Version **0.1.2** · jeu 42.22 et plus (écrit pour 42.22.2) · solo et multijoueur (écrit pour les deux ; en jeu, seuls
+la première soucoupe, d'avant la bâche, et le site de la 0.1.1 ont été vus, en solo : voir [Essais en jeu](#essais-en-jeu)).
 Identifiants : Mod ID `KnoxVisitor` · Workshop ID : pas encore publié.
 L'état des tests en jeu de chaque version est dans [CHANGELOG.md](CHANGELOG.md).
 
@@ -136,11 +136,11 @@ l'option « Site du crash » est coupée, il dit « Les coordonnées de ce rappo
 | Taille | Cases | Zombies (défaut) | Ce qu'on y trouve |
 |---|---|---|---|
 | **S** « le cordon » | 27 × 27 | 40 | la soucoupe entière (les deux moitiés) et les débris, 3 tentes, barbelés, caisses, projecteurs éteints, 2 véhicules de l'armée |
-| **M** « le camp de crise » | 37 × 37 | 80 | en plus : une épave brûlée (à côté des 2 véhicules de l'armée), une tente de décontamination, une aire en gravier |
+| **M** « le camp de crise » | 37 × 37 | 80 | en plus : une épave brûlée (à côté des 2 véhicules de l'armée), une tente de décontamination, une aire pour hélicoptère |
 | **L** « le camp de campagne » | 51 × 51 | 120 + 60 au poste | deux lignes de barbelés, réfectoire, latrines, point de carburant ; au cratère, la grande moitié et les débris ; à côté, **le poste d'écoute de l'armée** |
 
-- **Le poste d'écoute** (taille L seulement) : grillage haut et portail, salle radio en tôle, paraboles, tentes,
-  dortoir brûlé, parc à véhicules, et la caisse **J-07** de la salle radio. Au bord de la piste, sur le bas-côté,
+- **Le poste d'écoute** (taille L seulement) : grillage haut et portail, salle radio en panneaux militaires olive avec
+  un toit plat, paraboles, tentes, dortoir brûlé, parc à véhicules, et la caisse **J-07** de la salle radio. Au bord de la piste, sur le bas-côté,
   **le camion remorque** de l'armée en 3D emporte **l'autre moitié** de la soucoupe.
 - **Les zombies** : 60 % de soldats en tenue de combat (casque et gilet pare-balles : ils encaissent mieux), 25 % en
   combinaison de protection autour de la soucoupe, quelques scientifiques, médecins, infirmières, cuisiniers et
@@ -164,6 +164,34 @@ entrée au sud ; en jeu, le plan tourne avec la piste. Places calculées par le 
 <img src="docs/images/plan_site_m.png" width="700" alt="Plan vu de dessus du site M">
 
 *Plan M « le camp de crise » (37 × 37 cases), 80 zombies.*
+</details>
+
+**Le cratère, l'aire et la baraque radio** (0.1.2, choisis par le joueur le 01/12/2026 après le premier essai en jeu) :
+
+- **Le cratère « terre retournée »** : la soucoupe a labouré le sol. Une forme irrégulière (ni disque ni losange), de
+  la terre retournée avec des mottes d'argile, un bourrelet d'argile projetée surtout devant, un petit cœur brûlé
+  presque caché sous la soucoupe, un sillon qui ondule et s'amincit, des cailloux et des branches. Les bords se fondent
+  dans l'herbe ; plus de dalle noire ni de dents noires. La forme est la même à chaque chargement et chez chaque joueur.
+- **L'aire « plaques d'atterrissage »** (M et L) : une grille d'acier rouillée posée sur de la terre, un anneau de terre
+  éclaboussée autour, les coins coupés en biais dans l'herbe, des taches de boue et d'huile. Plus de carré de gravier
+  blanc.
+- **La baraque radio « panneaux militaires olive »** (L) : les murs de la grande tente militaire du jeu, et un **toit
+  plat** sali de suie. Quand on entre, le jeu cache le toit tout seul, comme pour une maison construite par un joueur.
+
+<img src="docs/images/zone_cratere.png" width="640" alt="Le cratère en terre retournée, vu comme dans le jeu">
+
+*Le cratère du site L à l'endroit I, posé par le code du mod avec les tuiles du jeu, vu à la caméra du jeu. Sans la
+lumière du jeu et sans la soucoupe 3D (elle couvre le cœur brûlé).*
+
+<details><summary>L'aire et la baraque radio</summary>
+
+<img src="docs/images/zone_aire.png" width="560" alt="L'aire pour hélicoptère : grille rouillée sur de la terre">
+
+*L'aire pour hélicoptère : la grille rouillée du jeu (`industry_01_38`) accrochée sur la terre.*
+
+<img src="docs/images/zone_baraque.png" width="700" alt="La baraque radio en panneaux olive, avec son toit, puis vue de l'intérieur">
+
+*La baraque radio vue du dehors, avec son toit plat ; à droite, le joueur est dedans et le jeu cache le toit.*
 </details>
 
 ### La caisse « pièce à conviction K-7 »
@@ -416,8 +444,35 @@ le jar avec `dev/jdis.py`, ou en jeu). ⏳ = pas encore vu en jeu.
   copies des pick-up camouflés du jeu avec `neverSpawnKey = true`, donc sans clé (vérifié :
   `BaseVehicle.trySpawnKey` @15-18). Sans clé, le jeu propose « Faire les fils » à Électricité 1 et Mécanique 2, ou
   avec le trait Cambrioleur (`ISVehicleMenu.lua:94-118`). ⏳ en jeu.
-- **Ce qui prend plusieurs cases** (caisse K-7, véhicules, camion) est posé quand toutes ses cases sont construites, et
-  noté « fait » avant la pose. Une caisse K-7 sans case libre est réessayée toutes les 10 minutes de jeu.
+- **Ce qui prend plusieurs cases** (caisse K-7, véhicules, camion, toit de la baraque) est posé quand toutes ses cases
+  sont construites, et noté « fait » avant la pose. Une caisse K-7 sans case libre est réessayée toutes les 10 minutes
+  de jeu.
+- **Le sol du cratère** (`KV_SitePlan.lua`, en-tête § 3) : une matière par case (herbe, argile, terre, brûlé), tirée
+  d'un champ de distance (ovale étiré vers l'avant, sillon qui ondule) et d'un bruit fixe calculé avec
+  `KnoxVisitor.hash` dans le repère du plan : pas de hasard, la même forme à chaque chargement et chez chacun, tournée
+  avec le site. Une case dont les 4 voisines ont une même autre matière la prend : aucune case isolée. Les bords
+  suivent la règle des chemins de la carte : demi-case pour deux côtés qui se suivent, bande pour un côté, de la bonne
+  matière (propriétés `FloorAttachmentN/W/E/S` des tuiles), et **jamais un morceau de brûlé tourné vers une case non
+  brûlée** (la cause des dents noires de la 0.1.1). Un fondu accroché ne peut être ni décalé ni teinté case par case
+  (`IsoObject.AttachExistingAnim` écrit décalage et teinte dans le sprite partagé, lu avec `dev/jdis.py`) : les
+  limites suivent donc la grille des cases, comme les chemins de terre de la carte. La glissade de la moitié B et le
+  dortoir brûlé suivent la même règle. ⏳ en jeu.
+- **L'aire** : la grille `industry_01_38` est **accrochée** sur la terre (posée en sol, ses trous laisseraient voir du
+  noir) ; `IsoObject.renderAttachedSprites` dessine tous les sprites accrochés, et le paquet `UpdateItemSprite` les
+  envoie aux joueurs. ⏳ en jeu (si la grille ne s'affichait pas, il reste l'anneau de terre).
+- **Le toit de la baraque** : une tuile de **sol** (`industry_trucks_01_38`, `solidfloor`) posée par le serveur à
+  z = 1 au-dessus de chaque case intérieure, une fois la baraque construite (sinon, sous le toit, les cases ne seraient
+  plus « dehors » et resteraient vides), comme le serveur vanilla pose un étage : `isValidSquare`,
+  `createNewGridSquare(x, y, z, true)`, `EnsureSurroundNotNull` (`ISBuildIsoEntity.lua:528-537`), `addFloor` puis
+  `transmitCompleteItemToClients` (`ISWoodenFloor.lua:6-8`), `RecalcAllWithNeighbours(true)`
+  (`buildRecipeCode.lua:282-299`). Jamais deux fois : marque `KV_roof` sur la case du dessous, enregistrée avec la
+  carte, et rien sur une case de l'étage qui a déjà un sol (celui d'un joueur reste). Le jeu B42 cache un tel toit
+  quand il passerait devant le joueur : une case sans bâtiment de la carte qui a un sol à l'étage est une « structure
+  orpheline » (`FBORenderCutaways$OrphanStructures.calculateOrphanStructureSquare`,
+  `IsoGridSquare.getPlayerBuiltFloor`, `IsoCell.GetBuildingsInFrontOfCharacter`, `FBORenderCutaways.shouldRenderBuildingSquare`).
+  Un toit en pente (tuiles `roofs_*` ou de tente, sans `solidfloor`) ne serait pas caché. Chez le joueur,
+  `IsoObject.loadFromRemoteBuffer` crée les cases de l'étage qui manquent et `AddItemToMapPacket.processClient`
+  recalcule ce qui cache ; un joueur qui arrive plus tard reçoit le morceau de carte avec son étage. ⏳ en jeu.
 
 **La soucoupe et le camion en 3D**
 - Un objet du monde par morceau : une tuile du jeu pour la collision (`boulders_0` qui bloque, ou
@@ -483,10 +538,11 @@ le jar avec `dev/jdis.py`, ou en jeu). ⏳ = pas encore vu en jeu.
 - La marque de la carte passe par l'API des symboles de la carte du monde (`getSymbolsAPIv2`, symbole `Exclamation`).
   En multijoueur, le serveur ne donne l'endroit qu'à un joueur qui a le rapport dans son inventaire.
 
-**Contrôles du code** : seulement les fonctions Lua que Kahlua possède (ni `next`, ni `math.random`, ni `goto`) ;
-environ 65 méthodes et les 20 événements utilisés contrôlés dans Umbrella ; aucune clé de script obsolète. Chaque
-fonction déclare moins de 200 variables locales en tout, boucles comprises (`dev/kahlua_limits.py`) : au-delà, Kahlua
-refuse le fichier en mode debug. La 0.1.0 dépassait (le plan du site), la 0.1.1 corrige.
+**Contrôles du code** : seulement les fonctions Lua que Kahlua possède (ni `next`, ni `math.random`, ni `goto` ;
+`math.atan2` oui, le Lua vanilla s'en sert) ; environ 70 méthodes (dont celles du toit, 0.1.2) et les 20 événements
+utilisés contrôlés dans Umbrella ; aucune clé de script obsolète. Chaque fonction déclare moins de 200 variables
+locales en tout, boucles comprises (`dev/kahlua_limits.py`) : au-delà, Kahlua refuse le fichier en mode debug. La
+0.1.0 dépassait (le plan du site), la 0.1.1 corrige.
 
 ## Compatibilité
 
@@ -578,7 +634,7 @@ a la marque sur sa propre carte.
 
 | Quoi | Qui l'exécute |
 |---|---|
-| Endroit, construction du site, sols, zombies, soucoupe, camion, véhicules | le **serveur**, qui envoie tout aux joueurs |
+| Endroit, construction du site, sols, toit de la baraque, zombies, soucoupe, camion, véhicules | le **serveur**, qui envoie tout aux joueurs |
 | Dons de la caisse K-7 | le **serveur** (message chez ce joueur seul) |
 | Mort d'un zombie (Rayon, Lame), squelette | le **serveur** décide de la mort ; chaque joueur applique le même effet |
 | Charges du Rayon, charge de la Lame | le **serveur** (envoyées au joueur, même arme dans un sac) |
@@ -605,10 +661,17 @@ coupé), puis un **deuxième ordinateur** qui rejoint la partie (copier `mod/Con
 étapes 28 à 33 de « À essayer en jeu » dans le [CHANGELOG](CHANGELOG.md) et lire le `console.txt` de chaque
 ordinateur.
 
-**État** : ⏳ 0.1.1 (01/12/2026) : jamais essayé. Hors jeu, le banc `dev/test_site.lua` simule un serveur et 2 joueurs
-(site L entier, caisse K-7, objets dans l'inventaire de leur propriétaire).
+**État** : ⏳ 0.1.2 (01/12/2026) : jamais essayé à plusieurs. Hors jeu, le banc `dev/test_site.lua` simule un serveur
+et 2 joueurs (site L entier, caisse K-7, objets dans l'inventaire de leur propriétaire, toit de la baraque vu par les
+joueurs connectés et par un joueur arrivé après la construction).
 
 ## Limites connues
+
+- **Un site commencé avec la 0.1.1** garde les cases déjà construites (elles ne sont jamais refaites) : le cratère, l'aire
+  ou le poste peuvent mélanger l'ancien et le nouveau sol, et une baraque construite en 0.1.1 garde ses parois blanches.
+  Le toit, lui, se pose quand même au-dessus de la baraque. Un nouveau monde a tout en 0.1.2.
+- ⏳ **Le toit de la baraque** disparaît aussi quand le joueur passe juste derrière elle (au nord-ouest), car il serait
+  devant lui : c'est le comportement du jeu pour un étage construit par un joueur.
 
 - **Le Cœur dans un incendie** : le jeu le traite comme un générateur plein. Il **explose** donc comme un générateur
   avec de l'essence (le feu peut s'étendre dans la base), puis il revient tout seul une fois le feu éteint. Le mod ne
@@ -633,7 +696,12 @@ ordinateur.
 - ❌ **Chargement de la 0.1.0 en mode debug** (01/12/2026, solo, `-debug`) : `KV_SitePlan.lua` refusé au chargement
   (`ArrayIndexOutOfBoundsException: Index 200 out of bounds for length 200` dans `LexState.new_localvar`) : la
   fonction du plan du site déclarait 496 variables locales. Corrigé en 0.1.1 (le plan est construit en étapes, 82 au
-  plus par fonction). ⏳ chargement de la 0.1.1.
+  plus par fonction). ✅ la 0.1.1 s'est chargée : son site s'est construit (ligne suivante).
+- ✅ **Le site de la 0.1.1 s'est construit** (01/12/2026, solo, taille L, endroit I) : vu sur les captures du joueur.
+- ❌ **La zone du crash de la 0.1.1** (mêmes captures) : l'aire pour hélicoptère sortait en carré de gravier blanc ; le
+  cratère était une dalle de brûlé uni, avec des dents noires sur l'herbe et des bords en escalier ; la baraque radio
+  était faite de parois blanches de remorque, sans toit. Refait en 0.1.2 (cratère « terre retournée », aire
+  « plaques d'atterrissage », baraque « panneaux militaires olive » avec un toit plat) : ⏳.
 - ⏳ **La soucoupe actuelle « Sous la bâche »** (108 morceaux, repeinte après cet essai) : pas encore vue en jeu.
 - ⏳ **Tout le reste** : site, zombies, camion, caisse K-7, Rayon, Lame, Cœur, papiers, carte, en solo et en
   multijoueur. La liste des essais (étapes 1 à 33) est dans « À essayer en jeu » du [CHANGELOG](CHANGELOG.md).
@@ -643,7 +711,7 @@ chaque banc doit attraper) :
 
 | Banc | Cas | Mutations |
 |---|---|---|
-| `lua dev/test_site.lua` (site, poste, soucoupe, camion, K-7, Rayon, infobulles, menu, intégration) | 30 cas | 138 tuées sur 138 |
+| `lua dev/test_site.lua` (site, cratère, aire, baraque et toit, poste, soucoupe, camion, K-7, Rayon, infobulles, menu, intégration) | 34 cas | 173 tuées sur 173 |
 | `lua dev/test_lore.lua mod/Contents/mods/KnoxVisitor/42/media` (papiers, histoire) | 1 998 vérifications | 10 tuées sur 10 |
 | `lua dev/test_effect.lua` (effet du rayon) | 9 cas | 9 tuées sur 9 |
 | `lua dev/test_blade.lua` (Lame du Visiteur) | 11 cas | 40 tuées sur 40 |
@@ -693,6 +761,7 @@ Donner : la version du jeu, la version du mod, la liste des mods actifs, et les 
 | `docs/outils/visuels/` | Rayon, charge, papiers (mode d'emploi dans son [README](docs/outils/visuels/README.md)) |
 | `docs/outils/lame/` | la Lame : modèles, texture, icône, sons (`assets_lame.py`) |
 | `docs/outils/readme/` | images du README, affiche, icône et aperçu du mod, carte des 9 endroits |
+| `docs/outils/zone/` | aperçus de la zone du crash vue comme dans le jeu (cratère, aire, baraque), tirés du vrai plan du mod |
 | `dev/jdis.py`, `dev/pz_tiles.py` | lecture du code du jeu (jar) et des tuiles, sans décompilateur |
 | `dev/kahlua_limits.py` | compte les variables locales de chaque fonction comme Kahlua (plus de 200 : fichier refusé en mode debug) |
 | `dev/cartes/mods_de_carte.py`, `docs/mods_de_carte.md` | mods de carte connus et les endroits du site qu'ils recouvrent (recherche du 01/12/2026) |
@@ -729,6 +798,8 @@ python3 -I -B $K/render_x.py $X/KV_BladeLit.x $T/KV_Blade.png docs/images/rendu_
 python3 -I -B $K/png_tools.py upscale $M/textures/Item_KV_VisitorRay.png docs/images/icone_rayon.png 4   # idem pour les autres icônes
 python3 -I -B $K/png_tools.py sheet docs/images/icones.png $M/textures/Item_KV_{VisitorRay,VisitorRayCharge,VisitorBlade,VisitorCore}.png --cols 4
 python3 -I -B $K/png_tools.py sheet docs/images/icones_papiers.png $M/textures/Item_KV_{TVListing1954,PawnTicket,ArmyMemo,JulietReport,VisitorJournal,NameBadge}.png --cols 6
+# zone du crash vue comme dans le jeu (zone_cratere.png, zone_aire.png, zone_baraque.png ; sprites des .pack du jeu)
+python3 -I -B docs/outils/zone/zone_apercus.py $M docs/images
 # carte des 9 endroits (site_endroits.png) et plan de chaque endroit (site_endroits_A.png … _I.png)
 python3 -I -B docs/outils/readme/site_map.py $M $K docs/images/site_endroits
 # carte et plans du butin : pz_where.py --loot $M/lua/server/KnoxVisitor/KV_LoreLoot.lua --json, puis
@@ -745,7 +816,8 @@ Aucune. Tous les modèles, textures, icônes et sons sont faits par les outils d
 Rayon et de la Lame viennent des sons synthétisés de Retro Ray Gun et de Ray Saber (même auteur). La charge posée au
 sol utilise le maillage de la pile du jeu ; les camions et la tenue des soldats sont des copies des scripts du jeu
 (permis par le § 2.1 des conditions de The Indie Stone). Le mod utilise aussi, par leur nom, des sons, des tuiles et
-des objets du jeu, sans livrer aucun fichier du jeu.
+des objets du jeu, sans livrer aucun fichier du jeu. Les aperçus de la zone du crash (`docs/images/zone_*.png`) sont
+dessinés avec les tuiles du jeu installé, comme une capture d'écran : ils sont dans le dépôt, pas dans le mod.
 
 ### Code du jeu (42.22.2)
 
@@ -762,6 +834,11 @@ des objets du jeu, sans livrer aucun fichier du jeu.
 | Piste de terre, érosion coupée | `Commands.object.shovelGround` (`ClientCommands.lua:183-216`), `transmitUpdatedSpriteToClients` ; `Commands.erosion.disableForSquare` (`ServerCommands.lua:62-67`) |
 | Camions posés par le serveur, sans clé ; faire les fils | `addVehicleDebug` (usage serveur : `ProfessionVehicles.lua:26`) ; `BaseVehicle.trySpawnKey` @15-18 ; `ISVehicleMenu.lua:94-118` |
 | Construction au chargement, marque par case | événement `LoadGridsquare` (`IsoChunk.doLoadGridsquare`) ; `IsoGridSquare.save` @577-608, `load` @1083-1105 |
+| Sol du cratère : tuiles et côtés des fondus (0.1.2) | `media/tile_definitions` (`newtiledefinitions`, `tiledefinitions_erosion`, contrôlées par `dev/pz_tiles.py`) : terre `blends_natural_01_64/69/70/71`, argile `96/101/102/103` (fondus `97`-`111`), mottes `120`-`127` (`FloorAttachmentN/W/E/S`), brûlé `floors_burnt_01_16`-`31` (`FloorAttachment*`), taches `overlay_grime_floor_01_12`-`15`, `21`-`23` ; objets `d_generic_1_*` (`Twigs`, `4Stones`, `FlatStone`, `Stone2`, herbe sèche) |
+| Un fondu ne se décale ni ne se teinte case par case | `IsoObject.AttachExistingAnim` (décalage et teinte écrits dans l'`IsoSprite` partagé, lu avec `dev/jdis.py`) |
+| Aire : grille rouillée accrochée sur la terre | `industry_01_38` (`solidfloor`, `transparentFloor`, `FootstepMaterial = Metal`) ; taches `overlay_grime_floor_01_27`, `32`, `33`, `40`-`42`, `44` ; `IsoObject.renderAttachedSprites`, paquet `UpdateItemSprite` |
+| Baraque : panneaux militaires olive | `location_military_tent_01_0` (`WallW`), `_1` (`WallN`), `_2` (`WallNW`), `_3` (`WallSE`, le pilier), `_8`/`_9` (fenêtres), `_10`/`_11` (portes) |
+| Toit plat posé par le serveur à z = 1, caché quand on entre | tuile de sol `industry_trucks_01_38` (`solidfloor`) ; `ISBuildIsoEntity.lua:528-537`, `ISWoodenFloor.lua:6-8`, `buildRecipeCode.lua:282-299` ; `FBORenderCutaways$OrphanStructures.calculateOrphanStructureSquare`, `shouldCutaway`, `FBORenderCutaways.shouldRenderBuildingSquare`, `IsoGridSquare.getPlayerBuiltFloor`, `IsoCell.GetBuildingsInFrontOfCharacter`, `IsoGridOcclusionData` ; chez le joueur `IsoObject.loadFromRemoteBuffer` (`IsoCell.EnsureSurroundNotNull`), `AddItemToMapPacket.processClient` ; Umbrella : `IsoGridSquare.addFloor`, `EnsureSurroundNotNull`, `RecalcAllWithNeighbours`, `IsoCell.createNewGridSquare`, `IsoWorld.isValidSquare` |
 | Caisse K-7 : « déjà donné » enregistré vite | `IsoObject.transmitModData` → `flagForHotSave` → `IsoChunkMap.updateInternal` @400-424, `ServerMap$ServerCell.update` @67-76 |
 | ModData global enregistré seulement aux sauvegardes complètes | `GlobalModData.save` (`GameWindow.save` @417, `ServerMap.QueuedSaveAll` @146) |
 | Graine du monde lue avant `OnInitGlobalModData` | `WorldGenParams` `getSeed`, `getSeedString` ; `IsoWorld.init` @1949, @1970-2018, @2863 |
@@ -813,6 +890,7 @@ Rien n'a été copié de ces mods.
 | `dev/coeur/fabrique_coeur.py` | le Cœur (modèle, texture, icône, image 2D, sons) |
 | `docs/outils/visuels/`, `docs/outils/lame/assets_lame.py` | Rayon, charge, papiers ; la Lame |
 | `docs/outils/readme/images_readme.py`, `plan_site_dump.lua`, `site_map.py` | images du README, affiche, icône, aperçu ; plans S/M/L ; carte des 9 endroits |
+| `docs/outils/zone/zone_apercus.py`, `zone_dump.lua`, `rendu_iso.py`, `spr.py` | aperçus de la zone du crash (cratère, aire, baraque) : le vrai plan du mod, posé comme le serveur, dessiné en vue du jeu avec les sprites des `.pack` du jeu installé |
 | `pz_where.py`, `loot_chance.py` (skill pz-mod-docs) | pièces de la carte qui tirent chaque liste de butin ; chance exacte par meuble |
 | `pz_map.py` (skill pz-mod-docs) | cartes du README, dessinées à partir des fichiers de carte du jeu (`worldmap.xml`, `streets.xml`, `forest.pyramid.zip`) |
 | `render_x.py`, `png_tools.py`, `pz_style.py`, `anim_check.swift` (skill pz-mod-docs) | rendus 3D, icônes agrandies, planches, contrôle de l'esprit graphique du jeu, contrôle de l'animation |
@@ -822,13 +900,17 @@ Rien n'a été copié de ces mods.
 ### Recherches
 
 Les preuves publiées sont dans [docs/soucoupe.md](docs/soucoupe.md) (soucoupe et camion en modèles de sprite) et
-[docs/coeur.md](docs/coeur.md) (le Cœur, sa tuile, le feu). Les mods de carte qui recouvrent un endroit du site (pages et commentaires du Workshop, API publique de Steam, 01/12/2026) : [docs/mods_de_carte.md](docs/mods_de_carte.md). Le cahier des charges de la version :
+[docs/coeur.md](docs/coeur.md) (le Cœur, sa tuile, le feu). La zone du crash de la 0.1.2 (cratère, aire, baraque et
+toit) vient de deux études du 01/12/2026 (trois versions de chaque, aperçus et mesures de l'esprit graphique du jeu avec
+`pz_style.py`) : les tuiles et les preuves retenues sont dans le tableau du code du jeu ci-dessus, et le prototype de la
+forme du cratère est porté dans `KV_SitePlan.lua`. Les mods de carte qui recouvrent un endroit du site (pages et commentaires du Workshop, API publique de Steam, 01/12/2026) : [docs/mods_de_carte.md](docs/mods_de_carte.md). Le cahier des charges de la version :
 [docs/plan_0.1.md](docs/plan_0.1.md).
 
 ### Tests en jeu
 
 Fichier lu après les essais du 30/11/2026 et du 01/12/2026 : `~/Zomboid/console.txt` (jeu 42.22.2, lignes
-`[KnoxVisitor] saucer:`, erreur de chargement de `KV_SitePlan.lua`). État de chaque essai : [CHANGELOG.md](CHANGELOG.md).
+`[KnoxVisitor] saucer:`, erreur de chargement de `KV_SitePlan.lua`) ; captures du site de la 0.1.1 prises par le joueur
+le 01/12/2026 (aire, cratère, baraque). État de chaque essai : [CHANGELOG.md](CHANGELOG.md).
 
 ### Droits
 
