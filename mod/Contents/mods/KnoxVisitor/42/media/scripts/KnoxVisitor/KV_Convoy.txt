@@ -1,0 +1,578 @@
+/*
+    Knox Visitor 0.2.0 : le convoi de l'armée qui roule (docs/convoi.md).
+    Base.KV_ArmyTractor (tracteur M-994, 6x6 à nez plat) et Base.KV_ArmyLowboyTrailer (remorque surbaissée M-377,
+    3 essieux jumelés, avec la moitié B de la soucoupe dans son maillage). Noms inventés.
+
+    Choix (preuves : docs/convoi.md) :
+      - module Base, préfixe KV_ : les noms sans point des « template » ET des modèles se cherchent dans Base
+        (ScriptBucketCollection.getScript) ;
+      - « Trailer » dans le nom de la remorque : sinon le jeu la tire à la corde, freinée (BaseVehicle.addPointConstraint
+        et CarController.updateTrailer cherchent « Trailer » dans le nom du script) ;
+      - scale = 1.0 partout : 1 unité du script = 1 unité du .x = 1 case. Repère : +Z avant, +Y haut, +X gauche (côté
+        conducteur), sol à y = 0 au repos, model offset = 0 (le jeu l'ajoute aussi aux roues, aux attaches et aux
+        passagers : BaseVehicle.updateTransform, getAttachmentLocalPos, getPassengerLocalPos) ;
+      - roue dessinée à offset.y + (repos - longueur de suspension) (BaseVehicle.updateTransform) : offset.y = rayon
+        - 0,10 (tassement attendu), pour que la roue touche le sol du modèle ;
+      - 4 roues physiques au plus (BaseVehicle : tableau de 4 WheelInfo) ; un essieu de plus se dessine avec le modèle
+        « essieu entier » posé sur une roue physique, recentré par le décalage du modèle de la pièce ;
+      - shader vehicle (une seule couche d'uv, .x) ; peinture RVB opaque : pas de couleur au hasard ; forcedColor
+        (olive) pour la couleur des bosses (Veh_Damage1/2 sont reteintes avec la couleur du véhicule, vehicle.frag) ;
+      - briques de pièces et objets vanilla ; mechanicType 2 (« robuste » : NormalTire2, NormalBrake2...) ;
+      - neverSpawnKey : aucune clé, on démarre aux fils (comme les camions de la 0.1.0) ;
+      - attaches : « trailer » du tracteur sur la sellette (z -1,70), « trailer » de la remorque sur le pivot
+        (z +3,30) : 5 cases tout rond entre les deux origines (le serveur pose chaque véhicule au coin d'une case,
+        addVehicleDebug) et moins de 6 cases pour le menu d'attelage (ISVehicleTrailerUtils : +-6 cases) ;
+        « trailerfront » du tracteur sur les crochets avant (pour être remorqué).
+    Tous les chiffres de conduite sont des PREMIÈRES VALEURS à régler en jeu. Repère de taille : le pick-up
+    vanilla fait 1,58 x 1,20 x 3,98 cases.
+    Les nombres de roues, d'attaches et de décalages viennent du modèle (dev/convoi/convoi_b.py) ;
+    python3 -I -B dev/convoi/faire.py --controle vérifie qu'ils disent la même chose.
+    MODÈLES PROVISOIRES (prototype Python) : ils seront refaits dans Blender avant la publication.
+*/
+module Base
+{
+    /* ---------- modèles 3D (media/models_X/vehicles/) ---------- */
+    model KV_ArmyTractorBody
+    {
+        mesh = vehicles/KV_ArmyTractor,
+        shader = vehicle,
+        invertX = false,
+        scale = 1.0,
+    }
+
+    model KV_ArmyTractorWheel
+    {
+        mesh = vehicles/KV_ArmyTractorWheel,
+        texture = Vehicles/KV_ArmyTractor,
+        shader = vehiclewheel,
+        scale = 1.0,
+    }
+
+    /* un essieu arrière entier : roues jumelées des deux côtés */
+    model KV_ArmyTractorAxle
+    {
+        mesh = vehicles/KV_ArmyTractorAxle,
+        texture = Vehicles/KV_ArmyTractor,
+        shader = vehiclewheel,
+        scale = 1.0,
+    }
+
+    model KV_ArmyLowboyTrailerBody
+    {
+        mesh = vehicles/KV_ArmyLowboyTrailer,
+        shader = vehicle,
+        invertX = false,
+        scale = 1.0,
+    }
+
+    /* une paire de roues jumelées (1er essieu de la remorque, une roue physique de chaque côté) */
+    model KV_ArmyLowboyTrailerWheel
+    {
+        mesh = vehicles/KV_ArmyLowboyTrailerWheel,
+        texture = Vehicles/KV_ArmyLowboyTrailer,
+        shader = vehiclewheel,
+        scale = 1.0,
+    }
+
+    model KV_ArmyLowboyTrailerAxle
+    {
+        mesh = vehicles/KV_ArmyLowboyTrailerAxle,
+        texture = Vehicles/KV_ArmyLowboyTrailer,
+        shader = vehiclewheel,
+        scale = 1.0,
+    }
+
+    /* ---------- le tracteur M-994 ---------- */
+    vehicle KV_ArmyTractor
+    {
+        mechanicType = 2,
+        offRoadEfficiency = 1.2,
+        engineRepairLevel = 5,
+        playerDamageProtection = 1.4,
+        neverSpawnKey = true,
+        forcedColor = 0.17 0.5 0.45,
+        model
+        {
+            file = KV_ArmyTractorBody,
+            scale = 1.0,
+            offset = 0.0 0.0 0.0,
+        }
+        skin
+        {
+            texture = Vehicles/KV_ArmyTractor,
+        }
+        textureMask = Vehicles/KV_ArmyTractor_mask,
+        textureLights = Vehicles/KV_ArmyTractor_lights,
+        textureDamage1Overlay = Vehicles/Veh_Blood_Mask,
+        textureDamage2Overlay = Vehicles/Veh_Blood_Hvy,
+        textureDamage1Shell = Vehicles/Veh_Damage1,
+        textureDamage2Shell = Vehicles/Veh_Damage2,
+        textureRust = Vehicles/Veh_Rust,
+        sound
+        {
+            alarmLoop = VehicleAlarmA VehicleAlarmB VehicleAlarmC VehicleAlarmD VehicleAlarmE,
+            engine = VehicleEngineStepVan,
+            engineStart = VehicleEngineStepVan,
+            engineTurnOff = VehicleEngineStepVan,
+            horn = VehicleHornVan,
+            ignitionFail = VehicleIgnitionFailStepVan,
+        }
+
+        /* 2,14 x 6,53 cases (pick-up : 1,58 x 3,98) ; la boîte de extents est centrée sur centerOfMassOffset
+           (BaseVehicle.testCollisionWithVehicle) : de z -3,19 (feux arrière) à +3,34 (treuil) */
+        extents = 2.14 1.70 6.53,
+        physicsChassisShape = 2.14 1.70 6.53,
+        centerOfMassOffset = 0.0 0.85 0.075,
+        shadowExtents = 2.20 6.60,
+        shadowOffset = 0.0 0.075,
+        mass = 1800,
+        engineForce = 9000,
+        engineQuality = 70,
+        engineLoudness = 120,
+        maxSpeed = 55.0,
+        brakingForce = 160,
+        rollInfluence = 0.4,
+        steeringIncrement = 0.03,
+        steeringClamp = 0.25,
+        suspensionStiffness = 60.0,
+        suspensionCompression = 4.4,
+        suspensionDamping = 3.4,
+        maxSuspensionTravelCm = 18.0,
+        suspensionRestLength = 0.30,
+        wheelFriction = 1.8,
+        frontEndHealth = 300,
+        rearEndHealth = 300,
+        seats = 2,
+
+        /* boîtes de collision ; derrière la cabine, rien au-dessus de y 0,98 (le col de cygne de la remorque passe
+           au-dessus, à partir de y 1,04) */
+        useChassisPhysicsCollision = false,
+        physics box
+        {
+            /* châssis arrière et sellette */
+            offset = 0.0 0.70 -2.05,
+            extents = 1.90 0.56 2.10,
+            rotate = 0.0 0.0 0.0,
+        }
+        physics box
+        {
+            /* dessous de la cabine, réservoirs */
+            offset = 0.0 0.75 -0.33,
+            extents = 2.00 0.50 1.34,
+            rotate = 0.0 0.0 0.0,
+        }
+        physics box
+        {
+            /* capot, ailes, pare-chocs */
+            offset = 0.0 1.06 1.85,
+            extents = 2.00 0.92 3.00,
+            rotate = 0.0 0.0 0.0,
+        }
+        physics box
+        {
+            /* cabine */
+            offset = 0.0 1.62 0.45,
+            extents = 1.88 1.24 1.50,
+            rotate = 0.0 0.0 0.0,
+        }
+
+        /* 4 roues physiques : l'avant braque ; à l'arrière, une roue par essieu, en quinconce (gauche, puis
+           droite) ; chacune dessine son essieu entier recentré (part TireRear*) */
+        wheel FrontLeft
+        {
+            front = true,
+            offset = 0.80 0.36 2.15,
+            radius = 0.46,
+            width = 0.36,
+        }
+        wheel FrontRight
+        {
+            front = true,
+            offset = -0.80 0.36 2.15,
+            radius = 0.46,
+            width = 0.36,
+        }
+        wheel RearLeft
+        {
+            front = false,
+            offset = 0.70 0.36 -1.35,
+            radius = 0.46,
+            width = 0.60,
+        }
+        wheel RearRight
+        {
+            front = false,
+            offset = -0.70 0.36 -2.42,
+            radius = 0.46,
+            width = 0.60,
+        }
+
+        /* zones où se tenir : xywh = x, z du centre, largeur, longueur */
+        area Engine
+        {
+            xywh = 0.0 3.80 1.80 0.80,
+        }
+        area TruckBed
+        {
+            xywh = 0.0 -3.65 1.80 0.80,
+        }
+        area GasTank
+        {
+            xywh = 1.45 0.15 0.70 0.60,
+        }
+        area SeatFrontLeft
+        {
+            xywh = 1.45 0.85 0.70 0.70,
+        }
+        area SeatFrontRight
+        {
+            xywh = -1.45 0.85 0.70 0.70,
+        }
+        area TireFrontLeft
+        {
+            xywh = 1.45 2.15 0.70 0.80,
+        }
+        area TireFrontRight
+        {
+            xywh = -1.45 2.15 0.70 0.80,
+        }
+        area TireRearLeft
+        {
+            xywh = 1.45 -1.35 0.70 0.80,
+        }
+        area TireRearRight
+        {
+            xywh = -1.45 -2.42 0.70 0.80,
+        }
+
+        template = PassengerSeat2,
+        passenger FrontLeft
+        {
+            position inside
+            {
+                offset = 0.45 1.30 0.40,
+                rotate = 0.0 0.0 0.0,
+            }
+            position outside
+            {
+                offset = 1.40 0.0 0.85,
+                rotate = 0.0 0.0 0.0,
+                area = SeatFrontLeft,
+            }
+        }
+        passenger FrontRight
+        {
+            position inside
+            {
+                offset = -0.45 1.30 0.40,
+                rotate = 0.0 0.0 0.0,
+            }
+            position outside
+            {
+                offset = -1.40 0.0 0.85,
+                rotate = 0.0 0.0 0.0,
+                area = SeatFrontRight,
+            }
+        }
+
+        /* briques de pièces vanilla */
+        template = Trunk/part/TruckBed,
+        template = Seat/part/SeatFrontLeft,
+        template = Seat/part/SeatFrontRight,
+        template = GloveBox,
+        template = GasTank,
+        template = Battery,
+        template = Engine,
+        template = Muffler,
+        template = EngineDoor,
+        template = Heater,
+        template = Windshield/part/Windshield,
+        template = Window/part/WindowFrontLeft,
+        template = Window/part/WindowFrontRight,
+        template = Door/part/DoorFrontLeft,
+        template = Door/part/DoorFrontRight,
+        template = Tire,
+        template = Brake,
+        template = Suspension,
+        template = Radio,
+        template = Headlight,
+
+        /* les deux coffres derrière la cabine */
+        part TruckBed
+        {
+            container
+            {
+                capacity = 40,
+            }
+        }
+        part Heater
+        {
+            category = engine,
+            lua
+            {
+                update = Vehicles.Update.Heater,
+            }
+        }
+        part PassengerCompartment
+        {
+            category = nodisplay,
+            lua
+            {
+                update = Vehicles.Update.PassengerCompartment,
+            }
+        }
+        /* nos modèles de roue ; même id que vanilla (InflatedTirePlusWheel) : caché quand le pneu est crevé ou
+           démonté (Vehicles.lua) ; une pièce ou un modèle de même id est repris et complété, pas doublé
+           (VehicleScript.LoadPart, LoadModel) */
+        part TireFrontLeft
+        {
+            model InflatedTirePlusWheel
+            {
+                file = KV_ArmyTractorWheel,
+            }
+        }
+        part TireFrontRight
+        {
+            model InflatedTirePlusWheel
+            {
+                file = KV_ArmyTractorWheel,
+            }
+        }
+        part TireRearLeft
+        {
+            model InflatedTirePlusWheel
+            {
+                file = KV_ArmyTractorAxle,
+                offset = -0.70 0.0 0.0,
+            }
+        }
+        part TireRearRight
+        {
+            model InflatedTirePlusWheel
+            {
+                file = KV_ArmyTractorAxle,
+                offset = 0.70 0.0 0.0,
+            }
+        }
+
+        /* sellette : la remorque s'y pose par son pivot (attache « trailer » de la remorque) */
+        attachment trailer
+        {
+            offset = 0.0 1.02 -1.70,
+            rotate = 0.0 0.0 0.0,
+            canAttach = trailer,
+        }
+        /* crochets avant (pour être remorqué par l'avant) */
+        attachment trailerfront
+        {
+            offset = 0.0 0.62 3.30,
+            rotate = 0.0 0.0 0.0,
+        }
+    }
+
+    /* ---------- la remorque surbaissée M-377, avec la moitié B ---------- */
+    vehicle KV_ArmyLowboyTrailer
+    {
+        mechanicType = 2,
+        offRoadEfficiency = 0.8,
+        engineRepairLevel = 4,
+        playerDamageProtection = 0.8,
+        neverSpawnKey = true,
+        forcedColor = 0.17 0.5 0.45,
+        model
+        {
+            file = KV_ArmyLowboyTrailerBody,
+            scale = 1.0,
+            offset = 0.0 0.0 0.0,
+        }
+        skin
+        {
+            texture = Vehicles/KV_ArmyLowboyTrailer,
+        }
+        textureMask = Vehicles/KV_ArmyLowboyTrailer_mask,
+        textureLights = Vehicles/KV_ArmyLowboyTrailer_lights,
+        textureDamage1Overlay = Vehicles/Veh_Blood_Mask,
+        textureDamage2Overlay = Vehicles/Veh_Blood_Hvy,
+        textureDamage1Shell = Vehicles/Veh_Damage1,
+        textureDamage2Shell = Vehicles/Veh_Damage2,
+        textureRust = Vehicles/Veh_Rust,
+
+        /* 3,45 x 10,4 cases avec la moitié B. La boîte de extents (centrée sur centerOfMassOffset) commence 1,90 case
+           derrière le pivot : le col de cygne, posé sur l'arrière du tracteur, n'y est pas, sinon le jeu croirait les
+           deux véhicules l'un dans l'autre à la pose (IsoChunk.doSpawnedVehiclesInInvalidPosition). */
+        extents = 3.45 1.80 7.94,
+        physicsChassisShape = 3.45 1.80 7.94,
+        centerOfMassOffset = 0.0 0.90 -2.57,
+        shadowExtents = 2.60 10.40,
+        shadowOffset = 0.0 -1.34,
+        mass = 1400,
+        engineForce = 3600,
+        engineQuality = 60,
+        engineLoudness = 55,
+        maxSpeed = 70.0,
+        brakingForce = 1,
+        stoppingMovementForce = 4.0,
+        rollInfluence = 0.5,
+        steeringIncrement = 0.03,
+        steeringClamp = 0.3,
+        suspensionStiffness = 45.0,
+        suspensionCompression = 3.8,
+        suspensionDamping = 3.4,
+        maxSuspensionTravelCm = 18.0,
+        suspensionRestLength = 0.25,
+        wheelFriction = 4.0,
+        frontEndHealth = 300,
+        rearEndHealth = 300,
+        seats = 2,
+
+        useChassisPhysicsCollision = false,
+        physics box
+        {
+            /* plateau bas */
+            offset = 0.0 0.50 -1.725,
+            extents = 2.00 0.28 5.55,
+            rotate = 0.0 0.0 0.0,
+        }
+        physics box
+        {
+            /* plateau arrière, au-dessus des essieux */
+            offset = 0.0 0.84 -5.60,
+            extents = 2.00 0.26 1.80,
+            rotate = 0.0 0.0 0.0,
+        }
+        physics box
+        {
+            /* col (derrière le tracteur) */
+            offset = 0.0 0.80 1.40,
+            extents = 1.40 0.80 0.70,
+            rotate = 0.0 0.0 0.0,
+        }
+        physics box
+        {
+            /* col de cygne, au-dessus de la sellette (à partir de y 1,04) */
+            offset = 0.0 1.15 2.80,
+            extents = 2.00 0.22 2.10,
+            rotate = 0.0 0.0 0.0,
+        }
+        physics box
+        {
+            /* béquilles relevées : dételée, la remorque s'y pose (pivot environ 0,3 case plus bas) */
+            offset = 0.0 0.24 1.20,
+            extents = 1.30 0.24 0.12,
+            rotate = 0.0 0.0 0.0,
+        }
+        physics box
+        {
+            /* la moitié B de la soucoupe */
+            offset = 0.0 1.71 -1.725,
+            extents = 3.40 1.90 6.10,
+            rotate = 0.0 0.0 0.0,
+        }
+
+        /* 4 roues physiques sur 3 essieux : une de chaque côté au 1er essieu (paire jumelée), puis une par essieu,
+           en quinconce, qui dessine l'essieu entier ; aucune ne braque (une remorque n'est jamais braquée :
+           CarController.updateTrailer) */
+        wheel FrontLeft
+        {
+            front = false,
+            offset = 0.72 0.17 -5.10,
+            radius = 0.27,
+            width = 0.50,
+        }
+        wheel FrontRight
+        {
+            front = false,
+            offset = -0.72 0.17 -5.10,
+            radius = 0.27,
+            width = 0.50,
+        }
+        wheel RearLeft
+        {
+            front = false,
+            offset = 0.72 0.17 -5.68,
+            radius = 0.27,
+            width = 0.50,
+        }
+        wheel RearRight
+        {
+            front = false,
+            offset = -0.72 0.17 -6.26,
+            radius = 0.27,
+            width = 0.50,
+        }
+
+        area TireFrontLeft
+        {
+            xywh = 1.40 -5.10 0.70 0.55,
+        }
+        area TireFrontRight
+        {
+            xywh = -1.40 -5.10 0.70 0.55,
+        }
+        area TireRearLeft
+        {
+            xywh = 1.40 -5.68 0.70 0.55,
+        }
+        area TireRearRight
+        {
+            xywh = -1.40 -6.26 0.70 0.55,
+        }
+
+        template = Tire,
+        template = Suspension,
+        part TireFrontLeft
+        {
+            table install
+            {
+                requireInstalled = SuspensionFrontLeft,
+            }
+            model InflatedTirePlusWheel
+            {
+                file = KV_ArmyLowboyTrailerWheel,
+            }
+        }
+        part TireFrontRight
+        {
+            table install
+            {
+                requireInstalled = SuspensionFrontRight,
+            }
+            model InflatedTirePlusWheel
+            {
+                file = KV_ArmyLowboyTrailerWheel,
+            }
+        }
+        part TireRearLeft
+        {
+            table install
+            {
+                requireInstalled = SuspensionRearLeft,
+            }
+            model InflatedTirePlusWheel
+            {
+                file = KV_ArmyLowboyTrailerAxle,
+                offset = -0.72 0.0 0.0,
+            }
+        }
+        part TireRearRight
+        {
+            table install
+            {
+                requireInstalled = SuspensionRearRight,
+            }
+            model InflatedTirePlusWheel
+            {
+                file = KV_ArmyLowboyTrailerAxle,
+                offset = 0.72 0.0 0.0,
+            }
+        }
+
+        /* pivot sous le col de cygne : se pose sur la sellette du tracteur */
+        attachment trailer
+        {
+            offset = 0.0 1.02 3.30,
+            rotate = 0.0 0.0 0.0,
+            canAttach = trailer,
+        }
+    }
+}
