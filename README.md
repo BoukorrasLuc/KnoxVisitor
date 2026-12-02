@@ -459,7 +459,7 @@ le couloir, ni la piste :
   secours, deux coffres derrière la cabine (40 de capacité), gyrophare éteint ;
 - **la remorque surbaissée M-377** (« Remorque surbaissée M-377 ») : 3 essieux jumelés, rampes relevées, chaînes,
   fanions et plaque « OVERSIZE LOAD » ; elle porte **la moitié B de la soucoupe** (elle fait partie de la remorque :
-  on ne peut pas la décharger).
+  on ne peut pas la décharger). Sur son plateau arrière, il y a aussi une petite cage, porte ouverte (0.2.1).
 
 <img src="docs/images/rendu_tracteur.png" width="575" alt="Le tracteur M-994 vu de près : nez plat, calandre, pare-buffle, treuil, camouflage trois tons usé, pochoir U.S. ARMY sur le capot">
 
@@ -736,7 +736,9 @@ le jar avec `dev/jdis.py`, ou en jeu). ⏳ = pas encore vu en jeu.
   (les roues jumelées des deux côtés) ; la remorque a une paire jumelée de chaque côté au premier essieu.
 - La moitié B est **dans le maillage de la remorque** : toujours visible, rien à synchroniser. Un modèle n'a qu'un
   maillage et une texture (`ProcessedAiScene.findMesh`) : sa peinture est dans la moitié droite de la texture de la
-  remorque (1 024 × 512).
+  remorque (1 024 × 512). 0.2.1 : la petite cage du plateau arrière est aussi dans ce maillage et cette texture
+  (`dev/blender/convoi_cage.py`) : 2 882 triangles pour la remorque et ses roues ; les barreaux sont de la vraie
+  géométrie, car le shader des véhicules n'a pas de transparence (`media/shaders/vehicle.frag`).
 - Les modèles sont faits dans **Blender 5.3** (`dev/blender/convoi.py`) et exportés en **FBX**, comme les 146 véhicules
   du jeu : dans un FBX de véhicule vanilla, après les transformations des objets, la gauche est à −X, l'avant à −Z, le
   haut à +Y, et la taille est celle des sommets fois le `scale` du script. Nos fichiers sont écrits pareil (en cases,
@@ -962,6 +964,8 @@ par un joueur arrivé après la construction). ⏳ Après un redémarrage du ser
   sauvegarde, trajet par la porte et le couloir jusqu'au cratère (à côté de la guérite), collisions de la moitié B,
   nuit et feux, sens gauche/droite et échelle des modèles Blender, multijoueur à 2, journaux. Liste dans la 0.2.0 du
   [CHANGELOG](CHANGELOG.md).
+- ⏳ **La petite cage de la remorque (0.2.1)** : posée sur le plateau arrière, vue dans les 4 sens du convoi, aux zooms
+  1 et 2, en conduite et à 2 joueurs. Liste dans la 0.2.1 du [CHANGELOG](CHANGELOG.md).
 - ⏳ **Tout le reste** : site, zombies, camion, caisse K-7, Rayon, Lame, Cœur, papiers, carte, en solo et en
   multijoueur. La liste des essais (étapes 1 à 33) est dans « À essayer en jeu » de la 0.1.0 du [CHANGELOG](CHANGELOG.md).
 
@@ -1082,8 +1086,9 @@ Tout ce sur quoi le mod s'appuie. Quand les sources se contredisent, c'est le co
 ### Ressources de tiers incluses
 
 Aucune. Tous les modèles, textures, icônes et sons sont faits par les outils du dépôt (Python standard, et Blender
-5.3.0 pour le convoi et la soucoupe ; le corps d'homme du jeu, `models_X/Skinned/MaleBody.x` et
-`textures/Body/MaleBody01.png`, n'est posé que dans les rendus de la soucoupe pour l'échelle, jamais copié). Les sons du
+5.3.0 pour le convoi, la petite cage de sa remorque comprise (0.2.1), et la soucoupe ; le corps d'homme du jeu,
+`models_X/Skinned/MaleBody.x` et `textures/Body/MaleBody01.png`, n'est posé que dans les rendus de la soucoupe et des
+maquettes de la cage pour l'échelle, jamais copié). Les sons du
 Rayon et de la Lame viennent des sons synthétisés de Retro Ray Gun et de Ray Saber (même auteur). La charge posée au
 sol utilise le maillage de la pile du jeu ; les pick-up camouflés et la tenue des soldats sont des copies des scripts du jeu
 (permis par le § 2.1 des conditions de The Indie Stone). Le mod utilise aussi, par leur nom, des sons, des tuiles et
@@ -1175,7 +1180,7 @@ Rien n'a été copié de ces mods.
 | `dev/soucoupe/refaire.py`, `make_camion.py`, `demi_b.py`, `make_saucer.py` | soucoupe et camion : découpe en morceaux par case, camion et sa moitié B, contrôles (`make_saucer.py` : l'ancienne soucoupe Python de la 0.1.x, gardée pour ses outils) |
 | [Blender](https://www.blender.org/) 5.3.0 (logiciel libre, GPL ; lancé sans fenêtre : `blender -b --factory-startup`) | modèles 3D du convoi et de la soucoupe : modélisation par script (booléens, épaisseurs, simulation de tissu pour la bâche), dépliage des uv, cuisson Cycles (occlusion ambiante, usure des arêtes), export FBX et `.x`, rendus à la caméra du jeu |
 | `dev/blender/soucoupe.py`, `soucoupe_formes.py`, `soucoupe_rendus.py` | soucoupe : modèles léger et détaillé des moitiés A et B, bâche, débris, cuisson, peinture « esprit du jeu », export des sources `.x`, `.blend`, rendus (corps d'homme `MaleBody.x` du jeu posé pour l'échelle, rendu seulement) |
-| `dev/blender/convoi.py`, `convoi_tracteur.py`, `convoi_remorque.py`, `convoi_commun.py`, `convoi_mesures.py`, `rendus.py`, `lecture_modeles.py`, `calibrage.py` | convoi : modèles léger et détaillé, cuisson, peinture « esprit du jeu », masque et feux, export FBX, `.blend`, rendus avec le pick-up vanilla pour l'échelle (rendu seulement), contrôle de `KV_Convoy.txt`, calibrage de l'export sur les FBX vanilla |
+| `dev/blender/convoi.py`, `convoi_tracteur.py`, `convoi_remorque.py`, `convoi_cage.py`, `convoi_commun.py`, `convoi_mesures.py`, `rendus.py`, `lecture_modeles.py`, `calibrage.py` | convoi : modèles léger et détaillé (0.2.1 : la cage du plateau arrière de la remorque), cuisson, peinture « esprit du jeu », masque et feux, export FBX, `.blend`, rendus avec le pick-up vanilla pour l'échelle (rendu seulement), contrôle de `KV_Convoy.txt`, calibrage de l'export sur les FBX vanilla |
 | `dev/convoi/faire.py`, `convoi_b.py`, `vkit.py`, `vparts.py`, `scene_v.py`, `rendu_rgba.py`, `fbx_txt.py` | convoi : le prototype Python du design B (histoire ; sert à la planche avant/après) |
 | `dev/coeur/fabrique_coeur.py` | le Cœur (modèle, texture, icône, image 2D, sons) |
 | `docs/outils/visuels/`, `docs/outils/lame/assets_lame.py` | Rayon, charge, papiers ; la Lame |

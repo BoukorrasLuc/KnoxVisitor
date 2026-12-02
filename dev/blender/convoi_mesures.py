@@ -54,7 +54,9 @@ BOX = {
 }
 BOX_TOL = 0.03
 # budgets de triangles (fiche) : caisse, total avec un modèle de roue par roue physique
-BUDGET = {"tracteur": {"caisse": 800, "total": (1100, 1200)}, "remorque": {"caisse_sans_moitie_B": 700, "total": (0, 2500)}}
+# 0.2.1 : la cage aux trois chapeaux (430 triangles) entre dans la caisse de la remorque ; décor ≤ 3 000 (style du jeu)
+BUDGET = {"tracteur": {"caisse": 800, "total": (1100, 1200)},
+          "remorque": {"caisse_sans_moitie_B": 800, "cage_et_chapeaux": 450, "total": (0, 3000)}}
 
 # Noms des modèles (KV_Convoy.txt) -> fichiers media/models_X/vehicles/<nom>.fbx
 MODELES = ("KV_ArmyTractor", "KV_ArmyTractorWheel", "KV_ArmyTractorAxle",

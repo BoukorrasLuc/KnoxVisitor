@@ -1,4 +1,5 @@
-"""La remorque surbaissée M-377 (design B) : caisse, paire jumelée, essieu entier, et la moitié B de la soucoupe.
+"""La remorque surbaissée M-377 (design B) : caisse, paire jumelée, essieu entier, et la moitié B de la soucoupe ;
+0.2.1 : la cage aux trois chapeaux sur le plateau arrière (convoi_cage.py), dans le maillage de la caisse.
 Repère du script (+X gauche, +Y haut, +Z avant, en cases) ; l'origine est 3,30 cases derrière le pivot. Mesures ★ dans
 convoi_mesures.py. Formes inventées : rien n'est repris d'un véhicule réel, d'un jeu ou d'un mod.
 """
@@ -7,6 +8,7 @@ import convoi_mesures as CM
 from convoi_commun import add, sub, mul
 from convoi_tracteur import tire
 from lecture_modeles import read_x
+import convoi_cage as CG
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SOURCES = os.path.join(os.path.dirname(HERE), "soucoupe", "sources")
@@ -145,6 +147,8 @@ def build_body(g, hb):
         g.ribbon(path, 0.022, (0, 0, 1), "chaine", (0, 1.4, z))
         for sg in (1, -1):
             g.box((sg * 1.02, 0.70, z), (0.03, 0.08, 0.035), "acier2", skip=("-y", "-x" if sg > 0 else "+x"))
+    # ---- 0.2.1 : la cage ouverte et les trois petits chapeaux, sur le plateau arrière (aucun texte)
+    CG.build_cage(g)
     if hi:
         details(g)
 

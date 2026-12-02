@@ -2,6 +2,78 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.2.1 — en préparation (après la 0.2.0)
+
+### La cage aux trois chapeaux
+
+Feuille de route V2 de l'histoire, étape 2 « Le convoi » : sur le plateau arrière de la remorque M-377, à côté de la
+moitié B, **une petite cage ouverte et trois petits chapeaux**. **Aucun texte**, aucun pochoir : c'est un indice muet.
+
+**Choix du joueur** (02/12/2026, page des trois maquettes Blender : A « Le chenil de l'armée », B « La caisse à
+claire-voie », C « La cage de labo ») : **la cage C, peinte en vert olive de l'armée** au lieu du galvanisé, les
+chapeaux **petits comme sur la maquette**, **rangés en rang sur la porte rabattue, du plus grand au plus petit**.
+
+- **La cage** : bac à rebord sur deux patins, montants carrés, 24 barreaux sur les côtés, le fond et le dessus, porte à
+  barreaux rabattue vers le bas et posée sur la tôle comme une rampe, loquet tiré. Peinture olive passée, arêtes
+  usées, éclats, un peu de rouille en bas. Elle est du côté gauche de la remorque, comme les bobines de la moitié B.
+- **Les chapeaux** : un feutre brun foncé (le plus grand), un chapeau mou beige, un petit chapeau de dame brique avec sa
+  fleur de tissu. Taille d'un chapeau d'enfant de 3 ans (le feutre fait 0,23 case de long ; le feutre vanilla d'adulte
+  en fait 0,40). Ce sont des pièces du décor : on ne peut pas les prendre.
+- **Dans le modèle de la remorque** : la cage et les chapeaux roulent avec elle. Rien ne change dans `KV_Convoy.txt`
+  (même boîte, mêmes roues, mêmes attaches), ni dans le Lua, ni dans les traductions. **Multijoueur** : rien de
+  nouveau (même modèle chez chaque joueur, pas de paquet, pas de ModData).
+- **Place** : x −0,85 à +0,15, z −5,75 à −5,01 (porte jusqu'à x +0,79), haut y 1,75 ; à 0,2 case au moins de la moitié
+  B, à 1,2 case de la chaîne la plus proche ; détails dans [docs/convoi.md](docs/convoi.md#la-cage-du-plateau-arrière-021).
+
+**Fichiers** :
+- `dev/blender/convoi_cage.py` (nouveau) : la cage et les chapeaux (modèles léger et détaillé) ;
+- `convoi_remorque.py` : `build_body()` appelle la cage ;
+- `convoi_commun.py` :
+  - les catégories `od_peint`, feutres, tissus et trous ;
+  - leurs motifs de couleur ;
+  - dans la peinture, ni rouille, ni éclats, ni boue sur le feutre et le tissu ;
+  - les pièces fines marquées `strip=True` sont dépliées en une seule bande (sans cela, la densité de la remorque
+    tombait à 58 px par case) ;
+- `convoi_mesures.py` : budget de la remorque porté à 3 000 triangles (caisse ≤ 800) ;
+- `convoi.py` : compte la cage dans `infos.json` ;
+- refaits par `convoi.py -- remorque` puis `-- rendus` :
+  - `KV_ArmyLowboyTrailer.fbx` (avec ses roues et ses essieux, car les uv sont rangés de nouveau) ;
+  - `KV_ArmyLowboyTrailer.png`, `_mask.png` et `_lights.png` ;
+  - `convoi_remorque.blend` et `infos.json` ;
+  - `docs/images/rendu_convoi.png` et `dev/blender/rendus/convoi_rgba.png`.
+
+**Mesures** :
+- **Triangles** : cage 302 + chapeaux 128 (40 + 40 + 48) = **430** ; remorque avec ses roues **2 882** (2 452 en
+  0.2.0 ; décor ≤ 3 000).
+- **Texture** : même texture 1 024 × 512 ; densité de la remorque **61,7 px par case** (68 en 0.2.0 ; le tracteur est
+  à 51,6). La peinture reste opaque (alpha 255). Le masque n'a que le fond et les deux feux stop.
+- **FBX relu** par `calibrage.py -- --nous` : aucune transformation d'objet, mêmes réglages globaux, 2 490 triangles
+  dans la caisse, boîte inchangée.
+- **Style** (`pz_style.py`) : rendu du convoi **100 / 100** ; texture de la remorque **100 / 100** (et 100 contre
+  `metal`) ; saturation de base des nouvelles couleurs ≤ 33 %.
+
+**Bancs (hors jeu)** :
+- `test_site` : 43 cas OK ;
+- `test_saucer` : 18 cas OK ;
+- `test_lore` : 2 004 vérifications OK (aucun texte ajouté) ;
+- `kahlua_limits` : 30 fichiers, 128 locales au plus ;
+- `convoi_mesures.py` : OK.
+
+**⏳ À essayer en jeu** (nouvelle partie en taille L, ou *[KV debug] > Convoy*) :
+1. ⏳ La cage est posée sur le plateau arrière, sans clignotement contre la tôle, et ne traverse ni la moitié B, ni les
+   rampes, ni les fanions.
+2. ⏳ La porte et les chapeaux sont **du même côté que les bobines de la moitié B**. Ce point vérifie aussi le sens
+   gauche/droite du FBX, déjà en attente depuis la 0.2.0.
+3. ⏳ Les trois chapeaux se voient et se reconnaissent aux zooms 1 et 2 ; les barreaux (0,021 case) ne scintillent pas
+   trop.
+4. ⏳ Regarder la cage dans les 4 sens du convoi :
+   - vue de l'arrière-gauche : tout se voit ;
+   - vue de l'avant-gauche : la moitié B cache le bas ;
+   - vue de l'avant-droite : presque tout est caché, c'est voulu.
+5. ⏳ Conduire la remorque : la cage suit ; dételer, atteler.
+6. ⏳ Les calques de sang, de rouille et de bosses du jeu : en voit-on sur un chapeau ?
+7. ⏳ À 2 joueurs : les deux voient la même cage, et un joueur qui se connecte après coup aussi.
+
 ## 0.2.0 — 01/12/2026 (pas encore essayée en jeu)
 
 Contient **la 0.1.1** (le mod se charge en mode debug : plan du site découpé en étapes), **la 0.1.2** (la zone du
