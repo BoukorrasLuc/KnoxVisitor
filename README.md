@@ -156,7 +156,7 @@ l'option « Site du crash » est coupée, il dit « Les coordonnées de ce rappo
 | Taille | Cases | Zombies (défaut) | Ce qu'on y trouve |
 |---|---|---|---|
 | **S** « le cordon » | 27 × 27 | 40 | la soucoupe entière (les deux moitiés) et les débris, 3 tentes, grillage de chantier, nids de sacs de sable, une guérite à l'entrée, caisses, projecteurs éteints, 2 véhicules de l'armée |
-| **M** « le camp de crise » | 37 × 37 | 80 | en plus : un mirador métallique près du cratère, une tente de décontamination, une aire pour hélicoptère |
+| **M** « le camp de crise » | 37 × 37 | 80 | en plus : un mirador métallique près du cratère, l'ambulance du jeu (0.4.0, sans clé), une tente de décontamination, une aire pour hélicoptère |
 | **L** « le camp de campagne » | 51 × 51 | 120 + 60 au poste | en plus : un barbelé sur piquets autour du cratère, coin repas, deux cabines de WC, point de carburant ; au cratère, la grande moitié et les débris ; à côté, **le poste d'écoute de l'armée** |
 
 - **Le poste d'écoute** (taille L seulement) : grillage haut et portail, salle radio en panneaux militaires olive avec

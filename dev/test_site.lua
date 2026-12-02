@@ -1937,7 +1937,7 @@ scenario("plan : 9 endroits x 3 tailles, rotation, sols sans damier, piste, rés
                     check(u.dir == P.rotDir(route.side, "N"), tag .. " : camion mal tourné")
                 elseif u.kind == "k7" then k7 = u end
             end
-            check(trucks == ({ S = 2, M = 2, L = 3 })[size], tag .. " : camions " .. trucks)   -- 0.4.0 : plus d'épave brûlée en M et L
+            check(trucks == ({ S = 2, M = 3, L = 4 })[size], tag .. " : camions " .. trucks)   -- 0.4.0 : l'ambulance du jeu à la place de l'épave brûlée en M et L
             check(k7 and #k7.keys >= 3, tag .. " : cases possibles de la caisse K-7")
             -- zombies : le nombre demandé, 63 % de l'armée, 37 % de combinaisons (0.4.0 : plus de civils)
             check(plan.zombiePlaced == want, tag .. " : zombies " .. plan.zombiePlaced .. "/" .. want)
@@ -1978,7 +1978,7 @@ scenario("plan : 9 endroits x 3 tailles, rotation, sols sans damier, piste, rés
             if op.floor then check(op.floor.base == nil or GAME_TILES == nil or GAME_TILES[op.floor.base], tag .. " : sol inconnu") end
         end
         for _, u in ipairs(pl.units) do if u.kind == "vehicle" then vehicles = vehicles + 1 end end
-        check(vehicles == 5, tag .. " : 3 + 2 véhicules, sans épave (" .. vehicles .. ")")
+        check(vehicles == 6, tag .. " : 4 + 2 véhicules (ambulance comprise), sans épave (" .. vehicles .. ")")
         check(walls == 19 and fence >= 70 and propSq >= 60, tag .. " : baraque (19 murs), grillage, place du camion (" .. walls .. "/" .. fence .. "/" .. propSq .. ")")
         -- la baraque (0.1.2, B) : panneaux olive, fenêtre et porte ; pilier au coin sud-est DU MONDE ; toit sur l'intérieur
         local nIn, xmax, ymax = 0, -math.huge, -math.huge
@@ -2125,11 +2125,12 @@ scenario("solo L : construit au fil du chargement, case par case, jamais deux fo
         and not outfits.MadScientist and not outfits.Doctor and not outfits.Nurse and not outfits.Cook_Generic
         and not outfits.Mechanic, "que des soldats et des combinaisons de protection (0.4.0 : plus de civils)")
     -- véhicules : 4 au site, 3 au poste, sans clé (scripts)
-    check(solo.vehicles and #solo.vehicles == 7, "7 véhicules : 3 du site, 2 du poste et le convoi (0.4.0 : plus d'épaves)")
+    check(solo.vehicles and #solo.vehicles == 8, "8 véhicules : 4 du site (ambulance comprise), 2 du poste et le convoi (0.4.0 : plus d'épaves)")
     local scripts = {}
     for _, v in ipairs(solo.vehicles) do scripts[v._script] = (scripts[v._script] or 0) + 1; check(v._md.KV_site, "camion marqué") end
     check(scripts["Base.KV_PickUpVanCamo"] == 2 and scripts["Base.KV_PickUpTruckCamo"] == 3 and not scripts["Base.PickUpVanBurnt"]
-        and not scripts["Base.PickupBurnt"], "fourgons et pick-ups camouflés sans clé, aucune épave brûlée")
+        and not scripts["Base.PickupBurnt"] and scripts["Base.KV_VanAmbulance"] == 1,
+        "fourgons et pick-ups camouflés sans clé, l'ambulance du jeu, aucune épave brûlée")
     -- le poste : caisse J-07 de la salle radio (note de l'armée), casiers fouillés
     local j07, lockers = nil, 0
     for _, o in ipairs(siteObjects(solo, plan)) do
@@ -2231,7 +2232,7 @@ scenario("solo L : construit au fil du chargement, case par case, jamais deux fo
     solo:advance(40)
     check(#siteObjects(solo, plan) == nObj and #solo.zombies == nZ and #solo.vehicles == nV and #roofTiles(solo) == 25, "rien de reposé")
     ok("solo L : construit au fil du chargement (centre, puis tout) : " .. plan.count .. " cases, " .. nObj ..
-        " objets, 120 + 60 zombies, 7 véhicules (convoi compris), poste d'écoute ; forêt rasée dans l'emprise ; objet et culture du joueur " ..
+        " objets, 120 + 60 zombies, 8 véhicules (convoi et ambulance compris), poste d'écoute ; forêt rasée dans l'emprise ; objet et culture du joueur " ..
         "laissés ; cratère (brûlé, argile, herbe d'origine), aire, piste, route existante intacte ; toit de 25 tuiles ; rien de reposé")
 
     -- rechargement : même ModData, même carte (et ses véhicules), tout a été pris ou cassé
@@ -2246,7 +2247,7 @@ scenario("solo L : construit au fil du chargement, case par case, jamais deux fo
     for _, sq in pairs(world.squares) do sq._proc = again end
     again:boot()
     again:advance(30)
-    check(#siteObjects(again, planOf(again)) == 0 and #again.zombies == 0 and #again.vehicles == 7,
+    check(#siteObjects(again, planOf(again)) == 0 and #again.zombies == 0 and #again.vehicles == 8,
         "rien ne se recrée après rechargement")
     -- une case déchargée puis rechargée (LoadGridsquare à nouveau) : pas reconstruite
     for _, sq in pairs(world.squares) do again:fire("LoadGridsquare", sq) end
@@ -3275,7 +3276,7 @@ local function checkFullL(proc, plan, tag)
     checkBuildings(proc, plan, tag)
     local vehicles = 0
     for _, v in ipairs(proc.vehicles or {}) do if v._md.KV_site then vehicles = vehicles + 1 end end
-    check(vehicles == 7, tag .. " : 7 véhicules : 3 du site, 2 du poste, le convoi (" .. vehicles .. ")")
+    check(vehicles == 8, tag .. " : 8 véhicules : 4 du site (ambulance comprise), 2 du poste, le convoi (" .. vehicles .. ")")
     check(#proc.zombies == 180, tag .. " : 120 + 60 zombies (" .. #proc.zombies .. ")")
 end
 
@@ -5043,11 +5044,24 @@ scenario("fichiers : options, traductions FR/EN, chaînes ASCII, syntaxe Kahlua,
             check(full:find("^Base%.KV_") and VEHICLE_GEOM[full].neverSpawnKey, "véhicule du convoi " .. full .. " : sans clé (neverSpawnKey)")
         else
             local t, k = body:find("template!%s*=%s*[%w_]+"), body:find("neverSpawnKey%s*=%s*true")
-            check(full:find("^Base%.KV_") and t and k and k > t, "véhicule " .. full .. " : neverSpawnKey = true après template!")
+            if full == "Base.KV_VanAmbulance" then
+                -- 0.4.0 : copie entière de VanAmbulance du jeu (pas un modèle « template vehicle ») + neverSpawnKey
+                check(t and k and k > t, "ambulance : neverSpawnKey = true après son template!")
+                local game = readFile(GAME .. "/scripts/generated/vehicles/vehicle_van_ambulance.txt")
+                if game then
+                    local norm = function(x) return (x:gsub("%s+", " ")) end
+                    local gb = game:match("vehicle VanAmbulance%s*(%b{})")
+                    local mine = body:gsub("%s*neverSpawnKey%s*=%s*true,%s*/%*.-%*/", "", 1):gsub("%s*neverSpawnKey%s*=%s*true,", "", 1)
+                    check(gb and norm(mine):find(norm(gb:sub(2, -2)), 1, true), "ambulance : copie exacte de VanAmbulance du jeu")
+                end
+            else
+                check(full:find("^Base%.KV_") and t and k and k > t, "véhicule " .. full .. " : neverSpawnKey = true après template!")
+            end
         end
     end
-    check(nv == 4 and MOD_VEHICLES["Base.KV_PickUpTruckCamo"] and MOD_VEHICLES["Base.KV_PickUpVanCamo"]
-        and VEHICLE_GEOM["Base.KV_ArmyTractor"] and VEHICLE_GEOM["Base.KV_ArmyLowboyTrailer"], "deux camions camouflés et le convoi, sans clé")
+    check(nv == 5 and MOD_VEHICLES["Base.KV_PickUpTruckCamo"] and MOD_VEHICLES["Base.KV_PickUpVanCamo"]
+        and MOD_VEHICLES["Base.KV_VanAmbulance"] and VEHICLE_GEOM["Base.KV_ArmyTractor"] and VEHICLE_GEOM["Base.KV_ArmyLowboyTrailer"],
+        "deux camions camouflés, l'ambulance (0.4.0) et le convoi, sans clé")
     -- 0.2.0, le convoi (KV_Convoy.txt) : la remorque a « Trailer » dans son nom, le tracteur non ; les modèles, textures
     -- et briques de pièces cités existent (mod ou jeu) ; une attache « trailer » de chaque côté, à 5 cases d'écart
     check(not ("Base.KV_ArmyTractor"):find("Trailer") and ("Base.KV_ArmyLowboyTrailer"):find("Trailer"), "« Trailer » dans le nom de la remorque seulement")
@@ -5828,6 +5842,7 @@ local MUTATIONS = {
     { "convoi et camp : place du convoi pas réservée en véhicules", "shared/KnoxVisitor/KV_SitePlan.lua", "                    reserve(x, y, \"convoy\")\n                    table.insert(laneKeys, k)", "                    if mode ~= \"vehicles\" then reserve(x, y, \"convoy\") end\n                    table.insert(laneKeys, k)" },
     { "convoi et camp : pare-chocs tourné autour du coin de la case (pas de son milieu)", "shared/KnoxVisitor/KV_SitePlan.lua", "    local x, y = P.rot(side, pu - 0.5, pv - 0.5)\n    return x + 0.5, y + 0.5", "    return P.rot(side, pu, pv)" },
     { "convoi et camp : convoi garé vers la porte (hors de sa place)", "shared/KnoxVisitor/KV_SitePlan.lua", "t.frontV + 0.5 + d[2] * 0.5", "t.frontV + 0.5 - d[2] * 13.5" },
+    { "épave brûlée revenue à la place de l'ambulance (0.4.0)", "shared/KnoxVisitor/KV_SiteLayouts.lua", "{ kind = \"truck\", u = 4, v = 29, w = 2, h = 5, facing = \"N\", script = \"Base.KV_VanAmbulance\" },", "{ kind = \"truck\", u = 4, v = 29, w = 2, h = 5, facing = \"N\", script = \"Base.PickUpVanBurnt\" }," },
     { "debug : tracteur seul ignoré (0.4.0)", "server/KnoxVisitor/KV_SiteServer.lua", "local only = (args.only == \"tractor\" or args.only == \"trailer\") and args.only or nil", "local only = nil" },
     { "convoi et camp : cône sur la place du convoi (retiré en silence)", "shared/KnoxVisitor/KV_SiteLayouts.lua", "{ kind = \"cone_line\", u = 3, v = 27,", "{ kind = \"cone_line\", u = -3, v = 30," },
     { "convoi et camp : grillage sur la place du convoi (retiré en silence)", "shared/KnoxVisitor/KV_SiteLayouts.lua", "{\"heras\",-5,26,\"N\"}", "{\"heras\",-5,26,\"N\"}, {\"heras\",-4,30,\"W\"}" },

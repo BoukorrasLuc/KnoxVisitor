@@ -26,6 +26,19 @@ Bancs : `test_site` 44 cas OK (comptes revus : 7 véhicules au lieu de 9, glissa
 soldats et des combinaisons sur les 27 plans) ; 2 mutations de plus (« scientifiques civils revenus », « plus de
 combinaisons ») et « peu de soldats » remise à jour : tuées.
 
+### L'ambulance
+
+Le joueur : « Pour l'ambulance, tu peux utiliser l'ambulance dans le jeu. Pour les autres véhicules militaires aussi. »
+- **L'ambulance du jeu** (`Base.KV_VanAmbulance`, `KV_Vehicles.txt`) : copie exacte de `VanAmbulance`
+  (`vehicle_van_ambulance.txt`, 42.22.2 : même modèle, même texture, mêmes pièces, gyrophare compris) avec une seule
+  ligne en plus, `neverSpawnKey = true` après son `template!`, comme les deux camions camouflés : pas de clé, il faut
+  faire les fils. Nom affiché : « Ambulance ».
+- **Où** : en taille M et L, à la place de la camionnette brûlée de la 0.1.x, dans le camp. Les autres véhicules de
+  l'armée étaient déjà ceux du jeu (pick-up et fourgon camouflés, copies exactes sans clé).
+- Banc : l'ambulance est vérifiée comme copie exacte de celle du jeu (quand le jeu est installé) ; 4 véhicules au site
+  L (ambulance comprise), 8 avec le poste et le convoi ; 1 mutation de plus (« épave revenue ») tuée.
+- ⏳ En jeu : l'ambulance garée au camp (M et L), sans clé, gyrophare, porte arrière.
+
 ### Le camion du convoi qui ne roulait pas
 
 Essai du joueur du 02/12/2026 (vidéo) : le tracteur M-994 du site, attelé, **démarre mais ne bouge pas**. Le joueur :
