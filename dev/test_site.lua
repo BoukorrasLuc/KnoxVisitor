@@ -2633,7 +2633,7 @@ scenario("solo L : construit au fil du chargement, case par case, jamais deux fo
     dead._visual, dead._id, dead._dead = nil, 0, true
     solo:advance(2)
     check(not zIn._bare and zIn._visual ~= nil and (zIn._resets or 0) > 0, "balayage : notre zombie nu malgré son nom de tenue est rhabillé (même tenue)")
-    check(nat._visual == "KV_ArmyCombat" or nat._visual == "HazardSuit", "balayage : le zombie de la région sans tenue reçoit une tenue de la zone (" .. tostring(nat._visual) .. ")")
+    check(nat._visual == "KV_ArmyCombat" or nat._visual == "HazardSuit" or nat._visual == "KV_ArmyNBC" or nat._visual == "KV_HazmatArmy", "balayage : le zombie de la région sans tenue reçoit une tenue militaire (" .. tostring(nat._visual) .. ")")
     check(far._visual == nil and dead._visual == nil, "balayage : rien hors du site, rien sur un mort")
     check(logged(solo, "site sweep:"), "balayage : une ligne dans le journal")
     -- rechargement : même ModData, même carte (et ses véhicules), tout a été pris ou cassé

@@ -152,7 +152,8 @@ end
 -- avec leur propre numéro de tenue s'ils en ont un (même nom, même fiche de réserve), sinon (numéro 0, jamais habillé)
 -- dans une tenue de la zone KV_Site. Une ligne de journal quand
 -- il y en a, et en mode -debug un compte des tenues toutes les 10 minutes.
-D.SWEEP_OUTFITS = { "KV_ArmyCombat", "KV_ArmyCombat", "HazardSuit" }   -- repli : 2 soldats pour 1 combinaison
+-- repli, comme le mélange du site (« tous les types de militaires ») : casque, masque à gaz, combinaison kaki, jaune
+D.SWEEP_OUTFITS = { "KV_ArmyCombat", "KV_ArmyCombat", "KV_ArmyCombat", "KV_ArmyNBC", "KV_HazmatArmy", "HazardSuit" }
 D.SWEEP_CENSUS_EVERY = 10
 D.sweepCount = 0
 
