@@ -2,7 +2,7 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
-## 0.2.0 — 01/12/2026 (pas encore essayée en jeu)
+## 0.2.0 — 02/12/2026
 
 Contient **la 0.1.1** (le mod se charge en mode debug : plan du site découpé en étapes), **la 0.1.2** (la zone du
 crash refaite, la finition du camp en version B « Grillage de Louisville », la porte grande ouverte et le couloir libre
@@ -13,6 +13,19 @@ l'histoire validés, le carnet seulement dans la caisse K-7, « un seul crash po
 [Le convoi avec la guérite et le mirador de la 0.1.3](#le-convoi-avec-la-guérite-et-le-mirador-de-la-013)).
 Contient aussi **la soucoupe refaite dans Blender**, fusionnée le même jour (voir
 [La soucoupe refaite dans Blender](#la-soucoupe-refaite-dans-blender-02122026)). `test_site` : 43 cas, 273 mutations tuées sur 273.
+
+**Essai en jeu du 02/12/2026** (solo, `-debug`, nouvelle partie, jeu 42.22.2, avec Knox Parachute 0.1.6 et Knox Ray
+Saber 0.2.4) — `console.txt` : aucune erreur venant du mod.
+- ✅ le site choisi (endroit I, taille L) se construit en entier : 120 + 60 zombies, toits, mirador (150 tuiles,
+  6 étapes) ;
+- ✅ le convoi est posé **attelé** au bord de la piste, l'avant vers la route (`convoy: tractor at 7652,10824 and
+  trailer at 7652,10829 heading N, hitched`) ;
+- ✅ la caisse K-7 donne le Rayon, la Lame et le Cœur ; le Rayon tue (squelette, une désintégration sur un tirage de
+  2 sur 10) ; la Lame tue d'un coup et se décharge (100 % → 81 %) ;
+- ✅ la soucoupe refaite dans Blender et le convoi : « nettement mieux », d'après le joueur ; « pas encore comme je
+  voudrais » : des retouches viendront plus tard (rien de précis demandé pour l'instant) ;
+- ⏳ pas encore vu : la conduite et l'attelage à la main, la nuit et les feux, la sauvegarde puis le rechargement, le
+  menu de debug (soucoupe en 4 rotations), le multijoueur à 2 joueurs (liste complète plus bas).
 
 **Le convoi de l'armée qui roule.** Au poste d'écoute (site L), le camion statique de la 0.1.0 devient un vrai convoi
 (design B « Le lourd », choisi par le joueur) :
