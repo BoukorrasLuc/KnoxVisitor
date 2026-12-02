@@ -201,6 +201,25 @@ En jeu (⏳) :
   région, est rhabillé (son propre numéro de tenue s'il en a un, sinon une tenue de la zone KV_Site) ; une ligne
   `dress: site sweep:` quand il y en a, et en `-debug` le compte des tenues toutes les 10 minutes. Banc : 3 mutations.
 
+### La panne du camion attelé : trouvée (⏳ à confirmer en jeu)
+
+**Nos boîtes de collision n'étaient jamais utilisées.** Dans un script de véhicule, une ligne `template = X` qui
+reprend un modèle entier (sans « / » : `template = Tire`, `Engine`, `Brake`, `Battery`…) recopie aussi la **physique**
+du modèle : `VehicleScript.LoadTemplate` @537 appelle `copyPhysicsFrom` @1-44, qui **vide nos `physics box`** et remet
+`useChassisPhysicsCollision` à la valeur du modèle (vrai). Or ces lignes venaient après nos boîtes, dans le tracteur
+comme dans la remorque. Le jeu prenait donc la boîte du châssis (`extents`, centrée sur `centerOfMassOffset`) : son
+dessous est à y 0, à 0,10 case seulement au-dessus du bas des roues. Seul, le tracteur roulait de justesse ; attelé, la
+charge du pivot écrasait ses ressorts et les deux caisses frottaient le sol (vitesse 0, moteur à 1 950 tr/min). Piste
+trouvée par la recherche GitHub (Tesla Semi et remorque 53 pieds B42, dépôt MIT `Minidoracat/MinidoracatTeslaFor42`,
+lu seulement ; un bus B42 `kipavy/pz-citaro`, MIT, décrit le même « ventre qui frotte »), vérifiée dans le jar.
+- **Correction** : dans le tracteur, la remorque et la remorque d'essai T1, `useChassisPhysicsCollision = false` et
+  les boîtes viennent maintenant **après** toutes les lignes `template` ; garde au sol 0,52 case pour le tracteur,
+  0,46 pour le plateau de la remorque ; béquilles relevées (dessous à y 0,30 au lieu de 0,12).
+- **Banc** : `test_site` refuse toute ligne `template = X` entière après les boîtes ou leur drapeau, dans
+  `KV_Convoy.txt` relu avec les mutations de données ; 1 mutation de plus, tuée.
+- Les trois remorques d'essai restent au menu de debug : si le convoi normal roule, elles ne servent plus et seront
+  retirées avant la sortie.
+
 ### Trois remorques d'essai (menu de debug seulement)
 
 Le joueur ne peut pas essayer tout de suite (« n'hésite pas à itérer par toi-même ») ; la physique des véhicules est

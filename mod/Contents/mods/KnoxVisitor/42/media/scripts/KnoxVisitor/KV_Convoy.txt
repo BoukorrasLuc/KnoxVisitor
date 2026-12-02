@@ -152,39 +152,6 @@ module Base
         frontEndHealth = 300,
         rearEndHealth = 300,
         seats = 2,
-
-        /* boîtes de collision ; derrière la cabine, rien au-dessus de y 0,98 (le col de cygne de la remorque passe
-           au-dessus, à partir de y 1,04) */
-        useChassisPhysicsCollision = false,
-        physics box
-        {
-            /* châssis arrière et sellette */
-            offset = 0.0 0.70 -2.05,
-            extents = 1.90 0.56 2.10,
-            rotate = 0.0 0.0 0.0,
-        }
-        physics box
-        {
-            /* dessous de la cabine, réservoirs */
-            offset = 0.0 0.75 -0.33,
-            extents = 2.00 0.50 1.34,
-            rotate = 0.0 0.0 0.0,
-        }
-        physics box
-        {
-            /* capot, ailes, pare-chocs */
-            offset = 0.0 1.06 1.85,
-            extents = 2.00 0.92 3.00,
-            rotate = 0.0 0.0 0.0,
-        }
-        physics box
-        {
-            /* cabine */
-            offset = 0.0 1.62 0.45,
-            extents = 1.88 1.24 1.50,
-            rotate = 0.0 0.0 0.0,
-        }
-
         /* 4 roues physiques : l'avant braque ; à l'arrière, une roue par essieu, en quinconce (gauche, puis
            droite) ; chacune dessine son essieu entier recentré (part TireRear*) */
         wheel FrontLeft
@@ -379,6 +346,46 @@ module Base
             rotate = 0.0 0.0 0.0,
             zoffset = 1.0,
         }
+    
+        /* 0.4.0 : les boîtes de collision viennent APRÈS toutes les lignes « template = X » : un modèle entier (sans « / »)
+           recopie aussi la physique du modèle (VehicleScript.LoadTemplate @537 -> copyPhysicsFrom @1-44 : physicsShapes
+           vidée, useChassisPhysicsCollision remis à la valeur du modèle, vrai). Avant, nos boîtes étaient effacées par
+           « template = Tire », « Engine »… : le jeu prenait la boîte du châssis (extents, dessous à y 0, 0,10 case au-dessus
+           du bas des roues) ; seul, le tracteur roulait juste ; attelé, les caisses frottaient le sol (essai du
+           02/12/2026 : vitesse 0, moteur à 1 950 tr/min). Trouvé grâce à la recherche GitHub (Tesla Semi B42, MIT) et
+           vérifié dans le jar. */
+
+        /* boîtes de collision ; derrière la cabine, rien au-dessus de y 0,98 (le col de cygne de la remorque passe
+           au-dessus, à partir de y 1,04) */
+        useChassisPhysicsCollision = false,
+        physics box
+        {
+            /* châssis arrière et sellette */
+            offset = 0.0 0.70 -2.05,
+            extents = 1.90 0.56 2.10,
+            rotate = 0.0 0.0 0.0,
+        }
+        physics box
+        {
+            /* dessous de la cabine, réservoirs */
+            offset = 0.0 0.75 -0.33,
+            extents = 2.00 0.50 1.34,
+            rotate = 0.0 0.0 0.0,
+        }
+        physics box
+        {
+            /* capot, ailes, pare-chocs */
+            offset = 0.0 1.06 1.85,
+            extents = 2.00 0.92 3.00,
+            rotate = 0.0 0.0 0.0,
+        }
+        physics box
+        {
+            /* cabine */
+            offset = 0.0 1.62 0.45,
+            extents = 1.88 1.24 1.50,
+            rotate = 0.0 0.0 0.0,
+        }
     }
 
     /* ---------- la remorque surbaissée M-377, avec la moitié B ---------- */
@@ -436,42 +443,6 @@ module Base
         frontEndHealth = 300,
         rearEndHealth = 300,
         seats = 2,
-
-        useChassisPhysicsCollision = false,
-        physics box
-        {
-            /* plateau bas */
-            offset = 0.0 0.50 -1.725,
-            extents = 2.00 0.28 5.55,
-            rotate = 0.0 0.0 0.0,
-        }
-        physics box
-        {
-            /* plateau arrière, au-dessus des essieux */
-            offset = 0.0 0.84 -5.60,
-            extents = 2.00 0.26 1.80,
-            rotate = 0.0 0.0 0.0,
-        }
-        /* 0.4.0 : plus de boîte pour le col de cygne (au-dessus de la sellette, 0,06 case au-dessus du châssis du
-           tracteur) ni pour le col juste derrière le tracteur (0,15 case) : comme les remorques du jeu, dont la
-           flèche n'a pas de collision, la remorque ne touche le tracteur nulle part ; ses boîtes commencent 0,57 case
-           derrière lui. Le tracteur démarrait mais ne bougeait pas (essai du joueur du 02/12/2026) : un contact entre
-           les deux corps liés par l'attelage (Bullet.add6DofConstraint, BaseVehicle.addPointConstraint @263-281) est
-           une des causes possibles. */
-        physics box
-        {
-            /* béquilles relevées : dételée, la remorque s'y pose (pivot environ 0,3 case plus bas) */
-            offset = 0.0 0.24 1.20,
-            extents = 1.30 0.24 0.12,
-            rotate = 0.0 0.0 0.0,
-        }
-        physics box
-        {
-            /* la moitié B de la soucoupe */
-            offset = 0.0 1.71 -1.725,
-            extents = 3.40 1.90 6.10,
-            rotate = 0.0 0.0 0.0,
-        }
 
         /* 4 roues physiques sur 3 essieux : une de chaque côté au 1er essieu (paire jumelée), puis une par essieu,
            en quinconce, qui dessine l'essieu entier ; aucune ne braque (une remorque n'est jamais braquée :
@@ -578,6 +549,49 @@ module Base
             rotate = 0.0 0.0 0.0,
             canAttach = trailer,
             updateconstraint = false,   /* 0.4.0 : comme la remorque du jeu (vehicle_trailer.txt) */
+        }
+    
+        /* 0.4.0 : les boîtes de collision viennent APRÈS toutes les lignes « template = X » : un modèle entier (sans « / »)
+           recopie aussi la physique du modèle (VehicleScript.LoadTemplate @537 -> copyPhysicsFrom @1-44 : physicsShapes
+           vidée, useChassisPhysicsCollision remis à la valeur du modèle, vrai). Avant, nos boîtes étaient effacées par
+           « template = Tire », « Engine »… : le jeu prenait la boîte du châssis (extents, dessous à y 0, 0,10 case au-dessus
+           du bas des roues) ; seul, le tracteur roulait juste ; attelé, les caisses frottaient le sol (essai du
+           02/12/2026 : vitesse 0, moteur à 1 950 tr/min). Trouvé grâce à la recherche GitHub (Tesla Semi B42, MIT) et
+           vérifié dans le jar. */
+        useChassisPhysicsCollision = false,
+        physics box
+        {
+            /* plateau bas */
+            offset = 0.0 0.50 -1.725,
+            extents = 2.00 0.28 5.55,
+            rotate = 0.0 0.0 0.0,
+        }
+        physics box
+        {
+            /* plateau arrière, au-dessus des essieux */
+            offset = 0.0 0.84 -5.60,
+            extents = 2.00 0.26 1.80,
+            rotate = 0.0 0.0 0.0,
+        }
+        /* 0.4.0 : plus de boîte pour le col de cygne (au-dessus de la sellette, 0,06 case au-dessus du châssis du
+           tracteur) ni pour le col juste derrière le tracteur (0,15 case) : comme les remorques du jeu, dont la
+           flèche n'a pas de collision, la remorque ne touche le tracteur nulle part ; ses boîtes commencent 0,57 case
+           derrière lui. Le tracteur démarrait mais ne bougeait pas (essai du joueur du 02/12/2026) : un contact entre
+           les deux corps liés par l'attelage (Bullet.add6DofConstraint, BaseVehicle.addPointConstraint @263-281) est
+           une des causes possibles. */
+        physics box
+        {
+            /* béquilles relevées : dételée, la remorque s'y pose (pivot environ 0,3 case plus bas) */
+            offset = 0.0 0.42 1.20,   /* 0.4.0 : dessous à y 0,30 (0,40 au-dessus du bas des roues), au lieu de 0,12 */
+            extents = 1.30 0.24 0.12,
+            rotate = 0.0 0.0 0.0,
+        }
+        physics box
+        {
+            /* la moitié B de la soucoupe */
+            offset = 0.0 1.71 -1.725,
+            extents = 3.40 1.90 6.10,
+            rotate = 0.0 0.0 0.0,
         }
     }
 
@@ -637,42 +651,6 @@ module Base
         rearEndHealth = 300,
         seats = 2,
 
-        useChassisPhysicsCollision = false,
-        physics box
-        {
-            /* plateau bas */
-            offset = 0.0 0.50 -1.725,
-            extents = 2.00 0.28 5.55,
-            rotate = 0.0 0.0 0.0,
-        }
-        physics box
-        {
-            /* plateau arrière, au-dessus des essieux */
-            offset = 0.0 0.84 -5.60,
-            extents = 2.00 0.26 1.80,
-            rotate = 0.0 0.0 0.0,
-        }
-        /* 0.4.0 : plus de boîte pour le col de cygne (au-dessus de la sellette, 0,06 case au-dessus du châssis du
-           tracteur) ni pour le col juste derrière le tracteur (0,15 case) : comme les remorques du jeu, dont la
-           flèche n'a pas de collision, la remorque ne touche le tracteur nulle part ; ses boîtes commencent 0,57 case
-           derrière lui. Le tracteur démarrait mais ne bougeait pas (essai du joueur du 02/12/2026) : un contact entre
-           les deux corps liés par l'attelage (Bullet.add6DofConstraint, BaseVehicle.addPointConstraint @263-281) est
-           une des causes possibles. */
-        physics box
-        {
-            /* béquilles relevées : dételée, la remorque s'y pose (pivot environ 0,3 case plus bas) */
-            offset = 0.0 0.24 1.20,
-            extents = 1.30 0.24 0.12,
-            rotate = 0.0 0.0 0.0,
-        }
-        physics box
-        {
-            /* la moitié B de la soucoupe */
-            offset = 0.0 1.71 -1.725,
-            extents = 3.40 1.90 6.10,
-            rotate = 0.0 0.0 0.0,
-        }
-
         /* 4 roues physiques sur 3 essieux : une de chaque côté au 1er essieu (paire jumelée), puis une par essieu,
            en quinconce, qui dessine l'essieu entier ; aucune ne braque (une remorque n'est jamais braquée :
            CarController.updateTrailer) */
@@ -778,6 +756,49 @@ module Base
             rotate = 0.0 0.0 0.0,
             canAttach = trailer,
             updateconstraint = false,   /* 0.4.0 : comme la remorque du jeu (vehicle_trailer.txt) */
+        }
+    
+        /* 0.4.0 : les boîtes de collision viennent APRÈS toutes les lignes « template = X » : un modèle entier (sans « / »)
+           recopie aussi la physique du modèle (VehicleScript.LoadTemplate @537 -> copyPhysicsFrom @1-44 : physicsShapes
+           vidée, useChassisPhysicsCollision remis à la valeur du modèle, vrai). Avant, nos boîtes étaient effacées par
+           « template = Tire », « Engine »… : le jeu prenait la boîte du châssis (extents, dessous à y 0, 0,10 case au-dessus
+           du bas des roues) ; seul, le tracteur roulait juste ; attelé, les caisses frottaient le sol (essai du
+           02/12/2026 : vitesse 0, moteur à 1 950 tr/min). Trouvé grâce à la recherche GitHub (Tesla Semi B42, MIT) et
+           vérifié dans le jar. */
+        useChassisPhysicsCollision = false,
+        physics box
+        {
+            /* plateau bas */
+            offset = 0.0 0.50 -1.725,
+            extents = 2.00 0.28 5.55,
+            rotate = 0.0 0.0 0.0,
+        }
+        physics box
+        {
+            /* plateau arrière, au-dessus des essieux */
+            offset = 0.0 0.84 -5.60,
+            extents = 2.00 0.26 1.80,
+            rotate = 0.0 0.0 0.0,
+        }
+        /* 0.4.0 : plus de boîte pour le col de cygne (au-dessus de la sellette, 0,06 case au-dessus du châssis du
+           tracteur) ni pour le col juste derrière le tracteur (0,15 case) : comme les remorques du jeu, dont la
+           flèche n'a pas de collision, la remorque ne touche le tracteur nulle part ; ses boîtes commencent 0,57 case
+           derrière lui. Le tracteur démarrait mais ne bougeait pas (essai du joueur du 02/12/2026) : un contact entre
+           les deux corps liés par l'attelage (Bullet.add6DofConstraint, BaseVehicle.addPointConstraint @263-281) est
+           une des causes possibles. */
+        physics box
+        {
+            /* béquilles relevées : dételée, la remorque s'y pose (pivot environ 0,3 case plus bas) */
+            offset = 0.0 0.42 1.20,   /* 0.4.0 : dessous à y 0,30 (0,40 au-dessus du bas des roues), au lieu de 0,12 */
+            extents = 1.30 0.24 0.12,
+            rotate = 0.0 0.0 0.0,
+        }
+        physics box
+        {
+            /* la moitié B de la soucoupe */
+            offset = 0.0 1.71 -1.725,
+            extents = 3.40 1.90 6.10,
+            rotate = 0.0 0.0 0.0,
         }
     }
 

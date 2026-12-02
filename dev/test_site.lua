@@ -5490,6 +5490,25 @@ scenario("fichiers : options, traductions FR/EN, chaînes ASCII, syntaxe Kahlua,
             end
         end
     end
+    -- 0.4.0 : un modèle entier (« template = X » sans « / ») recopie aussi la physique du modèle et efface nos boîtes
+    -- (VehicleScript.LoadTemplate @537 -> copyPhysicsFrom @1-44) : aucune ligne de ce genre après la première boîte
+    local convoyTxt = (mediaFile("scripts/KnoxVisitor/KV_Convoy.txt") or ""):gsub("/%*.-%*/", "")
+    local convoyBodies = {}
+    for name, body in convoyTxt:gmatch("\n%s*vehicle%s+([%w_]+)%s*(%b{})") do convoyBodies["Base." .. name] = body end
+    check(convoyBodies["Base.KV_ArmyTractor"] ~= nil, "KV_Convoy.txt relu (avec les mutations de données)")
+    for full, body in pairs(convoyBodies) do
+        local fb = body:find("physics%s+box")
+        local fu = body:find("useChassisPhysicsCollision%s*=%s*false")
+        if fu and (not fb or fu < fb) then fb = fu end   -- le drapeau aussi est remis à vrai par un modèle entier
+        if fb then
+            local late
+            for st, nm in body:gmatch("()template%s*=%s*([%w_]+)%s*,") do
+                if st > fb then late = nm end
+            end
+            check(late == nil, "véhicule " .. full .. " : « template = " .. tostring(late) .. " » après les boîtes de collision ou leur drapeau (effacés)")
+            check(body:find("useChassisPhysicsCollision%s*=%s*false") ~= nil, "véhicule " .. full .. " : boîtes sans useChassisPhysicsCollision = false")
+        end
+    end
     check(nv == 8 and MOD_VEHICLES["Base.KV_PickUpTruckCamo"] and MOD_VEHICLES["Base.KV_PickUpVanCamo"]
         and MOD_VEHICLES["Base.KV_VanAmbulance"] and VEHICLE_GEOM["Base.KV_ArmyTractor"] and VEHICLE_GEOM["Base.KV_ArmyLowboyTrailer"]
         and VEHICLE_GEOM["Base.KV_ArmyLowboyTrailerT1"] and VEHICLE_GEOM["Base.KV_ArmyLowboyTrailerT2"] and VEHICLE_GEOM["Base.KV_ArmyLowboyTrailerT3"],
@@ -6775,6 +6794,7 @@ local MUTATIONS = {
     { "balayage : nu malgré le nom de tenue pas vu (0.4.0)", "server/KnoxVisitor/KV_Dress.lua", "    return ok and v == 0\n", "    return false\n" },
     { "balayage : zombie de la région laissé nu (0.4.0)", "server/KnoxVisitor/KV_Dress.lua", "zb:dressInPersistentOutfit(D.SWEEP_OUTFITS[ZombRand(#D.SWEEP_OUTFITS) + 1])", "local _ = 0" },
     { "balayage : hors du site aussi (0.4.0)", "server/KnoxVisitor/KV_Dress.lua", "if x >= x0 and x < x1 and y >= y0 and y < y1 and not zb:isDead() then", "if not zb:isDead() then" },
+    { "template entier après les boîtes du tracteur (0.4.0 : les efface)", "media/scripts/KnoxVisitor/KV_Convoy.txt", "        useChassisPhysicsCollision = false,\n        physics box\n        {\n            /* châssis arrière et sellette */", "        useChassisPhysicsCollision = false,\n        template = Radio,\n        physics box\n        {\n            /* châssis arrière et sellette */" },
     { "debug : tracteur seul ignoré (0.4.0)", "server/KnoxVisitor/KV_SiteServer.lua", "local only = (args.only == \"tractor\" or args.only == \"trailer\") and args.only or nil", "local only = nil" },
     { "convoi et camp : cône sur la place du convoi (retiré en silence)", "shared/KnoxVisitor/KV_SiteLayouts.lua", "{ kind = \"cone_line\", u = 3, v = 27,", "{ kind = \"cone_line\", u = -3, v = 30," },
     { "convoi et camp : grillage sur la place du convoi (retiré en silence)", "shared/KnoxVisitor/KV_SiteLayouts.lua", "{\"heras\",-5,26,\"N\"}", "{\"heras\",-5,26,\"N\"}, {\"heras\",-4,30,\"W\"}" },
