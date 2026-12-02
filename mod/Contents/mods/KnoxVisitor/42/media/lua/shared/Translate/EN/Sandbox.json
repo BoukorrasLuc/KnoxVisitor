@@ -8,7 +8,7 @@
     "Sandbox_KnoxVisitor_SiteSize_option2": "M: the crisis camp",
     "Sandbox_KnoxVisitor_SiteSize_option3": "L: the field camp",
     "Sandbox_KnoxVisitor_SiteZombies": "Crash site zombies",
-    "Sandbox_KnoxVisitor_SiteZombies_tooltip": "Number of zombies at the site: mostly soldiers in helmets and bulletproof vests (they take hits and bullets better), hazmat suits around the saucer, a few scientists and medics. -1 = by size (S 40, M 80, L 120; in L, the listening post has its own: separate option). They appear as the site is built. Used until something is built.",
+    "Sandbox_KnoxVisitor_SiteZombies_tooltip": "Number of zombies at the site: mostly soldiers in helmets and bulletproof vests (they take hits and bullets better), hazmat suits around the saucer, and no civilians. -1 = by size (S 40, M 80, L 120; in L, the listening post has its own: separate option). They appear as the site is built. Used until something is built.",
     "Sandbox_KnoxVisitor_PostZombies": "Listening post zombies",
     "Sandbox_KnoxVisitor_PostZombies_tooltip": "Size L only: the Army listening post next to the site, with the truck that was hauling one half of the saucer. Number of zombies at the post, almost all soldiers in helmets and bulletproof vests, a few radio operators and officers (0 to 100). Used until something is built.",
     "Sandbox_KnoxVisitor_VisitorRayRechargeMinutes": "Visitor's Ray recharge (minutes)",

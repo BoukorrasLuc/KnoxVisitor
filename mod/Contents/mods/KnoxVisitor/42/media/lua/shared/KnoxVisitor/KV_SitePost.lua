@@ -28,6 +28,9 @@
 -- 0.2.0 (avec la 0.1.2, règle C10) : la zone « LA CHARGE » prend une colonne de plus de chaque côté (u = -7 à 0 au
 --   lieu de -6 à -1). Avant, toutes ses cases touchaient la place du convoi (u = -5 à -2) : ses 4 zombies naissaient
 --   contre la remorque, en dernier recours ; maintenant ils naissent à 2 cases au moins (banc : « convoi et camp »).
+-- 0.4.0 (essai du joueur du 02/12/2026 : « une zone militaire très sécurisée ») : plus de dortoir brûlé (ses murs
+--   et ses deux tas de cendres), plus de pick-up brûlé dans le parc, le grillage nord est réparé (plus de morceaux
+--   brûlés là où la moitié B a glissé ; la trace de la glissade reste) ; la zone du dortoir devient « COUR ».
 
 KnoxVisitor = KnoxVisitor or {}
 KnoxVisitor.Site = KnoxVisitor.Site or {}
@@ -57,11 +60,7 @@ KnoxVisitor.Site.POST = {
         { kind = "tent_green", u = 21, v = 30, w = 2, h = 4, facing = "" },
         { kind = "tent_green", u = 24, v = 30, w = 2, h = 4, facing = "" },
         { kind = "tent_crushed", u = 18, v = 36, w = 2, h = 4, facing = "" },
-        { kind = "hut_burnt", u = 9, v = 40, w = 5, h = 5, facing = "" },
-        { kind = "ashpile", u = 10, v = 41, w = 1, h = 1, facing = "" },
-        { kind = "ashpile", u = 12, v = 43, w = 1, h = 1, facing = "" },
         { kind = "van_camo", u = 24, v = 38, w = 2, h = 5, facing = "N", script = "Base.KV_PickUpVanCamo" },
-        { kind = "pickup_burnt", u = 21, v = 41, w = 2, h = 5, facing = "N", script = "Base.PickupBurnt" },
         { kind = "crate", u = 26, v = 44, w = 1, h = 1, facing = "" },
         { kind = "crate", u = 27, v = 44, w = 1, h = 1, facing = "" },
         { kind = "crate", u = 26, v = 45, w = 1, h = 1, facing = "" },
@@ -95,8 +94,8 @@ KnoxVisitor.Site.POST = {
     },
     fences = {
         {"fence_cl",7,27,"N"}, {"fence_cl",7,47,"N"}, {"fence_cl",8,27,"N"}, {"fence_cl",8,47,"N"}, {"fence_cl",9,27,"N"}, {"fence_cl",9,47,"N"}, {"fence_cl",10,27,"N"}, {"fence_cl",10,47,"N"},
-        {"fence_cl",11,27,"N"}, {"fence_cl",11,47,"N"}, {"fence_cl_burnt",12,27,"N"}, {"fence_cl",12,47,"N"}, {"fence_cl_burnt",13,27,"N"}, {"fence_cl",13,47,"N"}, {"fence_cl_burnt",14,27,"N"}, {"fence_cl",14,47,"N"},
-        {"fence_cl_burnt",15,27,"N"}, {"fence_cl",15,47,"N"}, {"fence_cl_burnt",16,27,"N"}, {"fence_cl",16,47,"N"}, {"fence_cl",17,27,"N"}, {"fence_cl",17,47,"N"}, {"fence_cl",18,27,"N"}, {"fence_cl",18,47,"N"},
+        {"fence_cl",11,27,"N"}, {"fence_cl",11,47,"N"}, {"fence_cl",12,27,"N"}, {"fence_cl",12,47,"N"}, {"fence_cl",13,27,"N"}, {"fence_cl",13,47,"N"}, {"fence_cl",14,27,"N"}, {"fence_cl",14,47,"N"},
+        {"fence_cl",15,27,"N"}, {"fence_cl",15,47,"N"}, {"fence_cl",16,27,"N"}, {"fence_cl",16,47,"N"}, {"fence_cl",17,27,"N"}, {"fence_cl",17,47,"N"}, {"fence_cl",18,27,"N"}, {"fence_cl",18,47,"N"},
         {"fence_cl",19,27,"N"}, {"fence_cl",19,47,"N"}, {"fence_cl",20,27,"N"}, {"fence_cl",20,47,"N"}, {"fence_cl",21,27,"N"}, {"fence_cl",21,47,"N"}, {"fence_cl",22,27,"N"}, {"fence_cl",22,47,"N"},
         {"fence_cl",23,27,"N"}, {"fence_cl",23,47,"N"}, {"fence_cl",24,27,"N"}, {"fence_cl",24,47,"N"}, {"fence_cl",25,27,"N"}, {"fence_cl",25,47,"N"}, {"fence_cl",26,27,"N"}, {"fence_cl",26,47,"N"},
         {"fence_cl",27,27,"N"}, {"fence_cl",27,47,"N"}, {"fence_cl",28,27,"N"}, {"fence_cl",28,47,"N"}, {"fence_cl",7,27,"W"}, {"fence_cl",29,27,"W"}, {"fence_cl",7,28,"W"}, {"fence_cl",29,28,"W"},
@@ -117,7 +116,7 @@ KnoxVisitor.Site.POST = {
         { "ArmyCamoGreen", 9, 28, 14, 34, 2, "SALLE RADIO" },
         { "ArmyCamoGreen", 20, 28, 28, 35, 8, "TENTES" },
         { "ArmyCamoGreen", 14, 34, 22, 40, 7, "IMPACT" },
-        { "ArmyCamoGreen", 8, 39, 15, 46, 6, "DORTOIR BRULE" },
+        { "ArmyCamoGreen", 8, 39, 15, 46, 6, "COUR" },
         { "ArmyCamoGreen", 19, 37, 28, 46, 5, "PARC" },
         { "Ghillie", 4, 26, 29, 47, 2, "TOUT LE POSTE" },
         { "ArmyCamoGreen", 4, 26, 29, 47, 2, "TOUT LE POSTE" },

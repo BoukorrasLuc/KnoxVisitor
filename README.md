@@ -156,20 +156,21 @@ l'option « Site du crash » est coupée, il dit « Les coordonnées de ce rappo
 | Taille | Cases | Zombies (défaut) | Ce qu'on y trouve |
 |---|---|---|---|
 | **S** « le cordon » | 27 × 27 | 40 | la soucoupe entière (les deux moitiés) et les débris, 3 tentes, grillage de chantier, nids de sacs de sable, une guérite à l'entrée, caisses, projecteurs éteints, 2 véhicules de l'armée |
-| **M** « le camp de crise » | 37 × 37 | 80 | en plus : un mirador métallique près du cratère, une épave brûlée (à côté des 2 véhicules de l'armée), une tente de décontamination, une aire pour hélicoptère |
+| **M** « le camp de crise » | 37 × 37 | 80 | en plus : un mirador métallique près du cratère, une tente de décontamination, une aire pour hélicoptère |
 | **L** « le camp de campagne » | 51 × 51 | 120 + 60 au poste | en plus : un barbelé sur piquets autour du cratère, coin repas, deux cabines de WC, point de carburant ; au cratère, la grande moitié et les débris ; à côté, **le poste d'écoute de l'armée** |
 
 - **Le poste d'écoute** (taille L seulement) : grillage haut et portail, salle radio en panneaux militaires olive avec
-  un toit plat, paraboles, tentes, dortoir brûlé, parc à véhicules, et la caisse **J-07** de la salle radio. Au bord de
+  un toit plat, paraboles, tentes, parc à véhicules, et la caisse **J-07** de la salle radio. Au bord de
   la piste, sur le bas-côté, hors du couloir et de la porte du camp, **le convoi de l'armée** emporte **l'autre moitié**
   de la soucoupe : un tracteur et une remorque surbaissée, attelés, que l'on peut conduire (voir
   [Le convoi de l'armée](#le-convoi-de-larmée)). Dans un monde commencé en 0.1.0, c'est le camion statique de la 0.1.0.
-- **Les zombies** : 60 % de soldats en tenue de combat (casque et gilet pare-balles : ils encaissent mieux), 25 % en
-  combinaison de protection autour de la soucoupe, quelques scientifiques, médecins, infirmières, cuisiniers et
-  mécaniciens. Au poste : presque tous des soldats, avec des opérateurs radio et des officiers.
+- **Les zombies** : une zone militaire très gardée, donc **pas de civils** (0.4.0, demande du joueur) : 63 % de soldats
+  en tenue de combat (casque et gilet pare-balles : ils encaissent mieux), 37 % en combinaison de protection, autour de
+  la soucoupe et là où travaillaient les scientifiques et les médecins. Au poste : presque tous des soldats, avec des
+  opérateurs radio et des officiers. ⏳ Les zombies ordinaires de la région peuvent encore y entrer en errant.
 - **Les véhicules de l'armée** du site (pick-up et camionnette camouflés, « Chevalier D6 » et « Dash Bulldriver »)
-  n'ont **pas de clé** : il faut **faire les fils** (Électricité 1 et Mécanique 2, ou le trait Cambrioleur) ⏳ ; à
-  côté, des épaves brûlées.
+  n'ont **pas de clé** : il faut **faire les fils** (Électricité 1 et Mécanique 2, ou le trait Cambrioleur) ⏳. Depuis
+  la 0.4.0, plus d'épave brûlée ni de dortoir brûlé : le site est une zone militaire en ordre.
 - **La soucoupe** (et le camion statique des mondes de la 0.1.0) bloque le passage comme un mur ; la masse ne la casse
   pas. Le convoi, lui, est un vrai véhicule.
 
@@ -669,8 +670,8 @@ le jar avec `dev/jdis.py`, ou en jeu). ⏳ = pas encore vu en jeu.
   matière (propriétés `FloorAttachmentN/W/E/S` des tuiles), et **jamais un morceau de brûlé tourné vers une case non
   brûlée** (la cause des dents noires de la 0.1.1). Un fondu accroché ne peut être ni décalé ni teinté case par case
   (`IsoObject.AttachExistingAnim` écrit décalage et teinte dans le sprite partagé, lu avec `dev/jdis.py`) : les
-  limites suivent donc la grille des cases, comme les chemins de terre de la carte. La glissade de la moitié B et le
-  dortoir brûlé suivent la même règle. ⏳ en jeu.
+  limites suivent donc la grille des cases, comme les chemins de terre de la carte. La glissade de la moitié B suit la
+  même règle. ⏳ en jeu.
 - **L'aire** : la grille `industry_01_38` est **accrochée** sur la terre (posée en sol, ses trous laisseraient voir du
   noir) ; `IsoObject.renderAttachedSprites` dessine tous les sprites accrochés, et le paquet `UpdateItemSprite` les
   envoie aux joueurs. ⏳ en jeu (si la grille ne s'affichait pas, il reste l'anneau de terre).

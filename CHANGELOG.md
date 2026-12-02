@@ -2,6 +2,30 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.4.0 — en préparation
+
+**Une zone militaire très gardée** (essai du joueur du 02/12/2026, captures : « Le bâtiment brûlé n'a rien à faire là,
+tout comme les épaves de voitures. Cela doit être une zone militaire très sécurisée. […] il faudrait que des militaires,
+en combinaison contre les maladies. Il faudrait aussi une ambulance. »).
+
+Déjà fait (branche `v0.4/zone`) :
+- **plus de dortoir brûlé** au poste d'écoute (ses murs brûlés et ses deux tas de cendres) ; sa zone de zombies devient
+  « COUR » ;
+- **plus d'épaves** : ni le pick-up brûlé du parc du poste (`Base.PickupBurnt`), ni la camionnette brûlée des tailles M
+  et L (`Base.PickUpVanBurnt`) ;
+- **le grillage nord du poste est réparé** : plus de morceaux brûlés là où la moitié B a glissé (la trace de la glissade
+  reste, c'est celle du crash) ;
+- **plus de civils** parmi les zombies du site : les scientifiques, médecins et infirmières du plan sont en combinaison de
+  protection, le cuisinier et le mécanicien en soldats ; parts : 63 % de soldats, 37 % de combinaisons (avant : 60 %,
+  25 %, et 15 % de civils). L'infobulle de l'option « Zombies du site » le dit.
+
+À venir dans cette version, après les choix du joueur sur la page : **l'ambulance**, **la tenue des combinaisons**, et
+**les zombies ordinaires de la région** qui entrent dans le site (étude en cours).
+
+Bancs : `test_site` 44 cas OK (comptes revus : 7 véhicules au lieu de 9, glissade de 13 cases sans le dortoir, que des
+soldats et des combinaisons sur les 27 plans) ; 2 mutations de plus (« scientifiques civils revenus », « plus de
+combinaisons ») et « peu de soldats » remise à jour : tuées.
+
 ## 0.3.0 — 02/12/2026 (pas encore essayée en jeu)
 
 Faite sur la branche `v0.3/pilote` (partie de la 0.2.0), réunie avec la 0.2.1 le 02/12/2026.

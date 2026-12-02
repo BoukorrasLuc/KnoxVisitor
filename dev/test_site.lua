@@ -1937,13 +1937,20 @@ scenario("plan : 9 endroits x 3 tailles, rotation, sols sans damier, piste, rés
                     check(u.dir == P.rotDir(route.side, "N"), tag .. " : camion mal tourné")
                 elseif u.kind == "k7" then k7 = u end
             end
-            check(trucks == ({ S = 2, M = 3, L = 4 })[size], tag .. " : camions " .. trucks)
+            check(trucks == ({ S = 2, M = 2, L = 3 })[size], tag .. " : camions " .. trucks)   -- 0.4.0 : plus d'épave brûlée en M et L
             check(k7 and #k7.keys >= 3, tag .. " : cases possibles de la caisse K-7")
-            -- zombies : le nombre demandé, 60 % de l'armée, 25 % de combinaisons
+            -- zombies : le nombre demandé, 63 % de l'armée, 37 % de combinaisons (0.4.0 : plus de civils)
             check(plan.zombiePlaced == want, tag .. " : zombies " .. plan.zombiePlaced .. "/" .. want)
             local army = plan.zombieByCat.army or 0
-            check(army >= 0.55 * want and army <= 0.65 * want, tag .. " : part de l'armée " .. army)
-            check((plan.zombieByCat.hazmat or 0) >= 0.2 * want, tag .. " : combinaisons autour de la soucoupe")
+            check(army >= 0.60 * want and army <= 0.66 * want, tag .. " : part de l'armée " .. army)
+            check((plan.zombieByCat.hazmat or 0) >= 0.33 * want, tag .. " : combinaisons autour de la soucoupe")
+            local civil = 0
+            for _, op in pairs(plan.squares) do
+                for _, z in ipairs(op.zombies or {}) do
+                    if z[1] ~= "KV_ArmyCombat" and z[1] ~= "ArmyServiceUniform" and z[1] ~= "HazardSuit" then civil = civil + 1 end
+                end
+            end
+            check(civil == 0, tag .. " : que des soldats et des combinaisons (" .. civil .. " autres)")
             parts[size] = plan.count
         end
     end
@@ -1971,7 +1978,7 @@ scenario("plan : 9 endroits x 3 tailles, rotation, sols sans damier, piste, rés
             if op.floor then check(op.floor.base == nil or GAME_TILES == nil or GAME_TILES[op.floor.base], tag .. " : sol inconnu") end
         end
         for _, u in ipairs(pl.units) do if u.kind == "vehicle" then vehicles = vehicles + 1 end end
-        check(vehicles == 7, tag .. " : 4 + 3 véhicules (" .. vehicles .. ")")
+        check(vehicles == 5, tag .. " : 3 + 2 véhicules, sans épave (" .. vehicles .. ")")
         check(walls == 19 and fence >= 70 and propSq >= 60, tag .. " : baraque (19 murs), grillage, place du camion (" .. walls .. "/" .. fence .. "/" .. propSq .. ")")
         -- la baraque (0.1.2, B) : panneaux olive, fenêtre et porte ; pilier au coin sud-est DU MONDE ; toit sur l'intérieur
         local nIn, xmax, ymax = 0, -math.huge, -math.huge
@@ -2003,9 +2010,9 @@ scenario("plan : 9 endroits x 3 tailles, rotation, sols sans damier, piste, rés
                 check(SOOT[g] ~= false, tag .. " : suie de bord loin du bord (" .. g .. " en " .. k .. ")")
             end
         end
-        -- la glissade et le dortoir : le brûlé du cratère, ses voisines tournées vers lui
+        -- la glissade : le brûlé du cratère, ses voisines tournées vers lui (0.4.0 : plus de dortoir brûlé, 38 -> 13 cases)
         local nf = checkPlanFloors(pl, tag)
-        check(nf.skid == 38 and (nf.fringe or 0) >= 15, tag .. " : glissade et dortoir brûlés, voisines (" ..
+        check(nf.skid == 13 and (nf.fringe or 0) >= 6, tag .. " : glissade brûlée, voisines (" ..
             tostring(nf.skid) .. "/" .. tostring(nf.fringe) .. ")")
         check((zo.KV_ArmyCombat or 0) >= 100 and (zo.ArmyCamoGreen or 0) >= 1 and (zo.ArmyServiceUniform or 0) >= 4 and zo.Ghillie,
             tag .. " : soldats en tenue de combat, opérateurs radio, officiers")
@@ -2073,8 +2080,17 @@ scenario("solo L : construit au fil du chargement, case par case, jamais deux fo
     solo.players = { newPlayer(solo, "solo", plan.x + 400, plan.y, 0, 0) }
     solo:advance(30)
     check(not d.started and #solo.zombies == 0, "rien tant que rien n'est chargé")
-    -- le centre seulement
-    loadArea(solo, plan.x, plan.y, 6)
+    -- le centre seulement (0.4.0 : autour de la case à zombies la plus proche du centre ; les zombies du site ne sont
+    -- plus forcément dans le carré de 13 cases du centre depuis que les civils sont devenus des combinaisons)
+    local zx, zy, zd = plan.x, plan.y, nil
+    for _, op in pairs(plan.squares) do
+        if op.zombies and #op.zombies > 0 then
+            local dd = math.max(math.abs(op.x - plan.x), math.abs(op.y - plan.y))
+            if zd == nil or dd < zd or (dd == zd and (op.y < zy or (op.y == zy and op.x < zx))) then zx, zy, zd = op.x, op.y, dd end
+        end
+    end
+    check(zd and zd <= 12, "des zombies près du centre (" .. tostring(zd) .. " cases)")
+    loadArea(solo, zx, zy, 6)
     solo:advance(3)
     check(d.started and d.size == "L" and d.zombies == 120 and d.postZombies == 60, "commencé à la première case : taille et zombies figés")
     local m1 = marked(solo, plan)
@@ -2105,14 +2121,15 @@ scenario("solo L : construit au fil du chargement, case par case, jamais deux fo
     check(#solo.zombies == 180, "120 zombies au site et 60 au poste (" .. #solo.zombies .. ")")
     local outfits = {}
     for _, z in ipairs(solo.zombies) do outfits[z._outfit] = (outfits[z._outfit] or 0) + 1 end
-    check((outfits.KV_ArmyCombat or 0) + (outfits.ArmyServiceUniform or 0) >= 120 and (outfits.HazardSuit or 0) >= 24
-        and outfits.MadScientist and outfits.Doctor, "surtout des soldats en tenue de combat, des combinaisons, des scientifiques, des médecins")
+    check((outfits.KV_ArmyCombat or 0) + (outfits.ArmyServiceUniform or 0) >= 120 and (outfits.HazardSuit or 0) >= 44
+        and not outfits.MadScientist and not outfits.Doctor and not outfits.Nurse and not outfits.Cook_Generic
+        and not outfits.Mechanic, "que des soldats et des combinaisons de protection (0.4.0 : plus de civils)")
     -- véhicules : 4 au site, 3 au poste, sans clé (scripts)
-    check(solo.vehicles and #solo.vehicles == 9, "9 véhicules : 4 du site, 3 du poste et le convoi")
+    check(solo.vehicles and #solo.vehicles == 7, "7 véhicules : 3 du site, 2 du poste et le convoi (0.4.0 : plus d'épaves)")
     local scripts = {}
     for _, v in ipairs(solo.vehicles) do scripts[v._script] = (scripts[v._script] or 0) + 1; check(v._md.KV_site, "camion marqué") end
-    check(scripts["Base.KV_PickUpVanCamo"] == 2 and scripts["Base.KV_PickUpTruckCamo"] == 3 and scripts["Base.PickUpVanBurnt"] == 1
-        and scripts["Base.PickupBurnt"] == 1, "fourgons et pick-ups camouflés sans clé, épaves brûlées")
+    check(scripts["Base.KV_PickUpVanCamo"] == 2 and scripts["Base.KV_PickUpTruckCamo"] == 3 and not scripts["Base.PickUpVanBurnt"]
+        and not scripts["Base.PickupBurnt"], "fourgons et pick-ups camouflés sans clé, aucune épave brûlée")
     -- le poste : caisse J-07 de la salle radio (note de l'armée), casiers fouillés
     local j07, lockers = nil, 0
     for _, o in ipairs(siteObjects(solo, plan)) do
@@ -2184,7 +2201,7 @@ scenario("solo L : construit au fil du chargement, case par case, jamais deux fo
             end
         end
     end
-    check(burntOk >= 50 and clayOk >= 50 and grassOk >= 100 and grateOk == 25 and roadOk >= 60 and tasCendre <= 5,
+    check(burntOk >= 30 and clayOk >= 50 and grassOk >= 100 and grateOk == 25 and roadOk >= 60 and tasCendre <= 5,
         "brûlé " .. burntOk .. ", argile " .. clayOk .. ", herbe " .. grassOk .. ", grille " .. grateOk .. ", piste " .. roadOk ..
         ", tas de cendres " .. tasCendre)
     -- le toit de la baraque : 25 tuiles à z = 1, posées après la baraque (caisse J-07 dedans, cases du dessous plus dehors)
@@ -2214,7 +2231,7 @@ scenario("solo L : construit au fil du chargement, case par case, jamais deux fo
     solo:advance(40)
     check(#siteObjects(solo, plan) == nObj and #solo.zombies == nZ and #solo.vehicles == nV and #roofTiles(solo) == 25, "rien de reposé")
     ok("solo L : construit au fil du chargement (centre, puis tout) : " .. plan.count .. " cases, " .. nObj ..
-        " objets, 120 + 60 zombies, 9 véhicules (convoi compris), poste d'écoute ; forêt rasée dans l'emprise ; objet et culture du joueur " ..
+        " objets, 120 + 60 zombies, 7 véhicules (convoi compris), poste d'écoute ; forêt rasée dans l'emprise ; objet et culture du joueur " ..
         "laissés ; cratère (brûlé, argile, herbe d'origine), aire, piste, route existante intacte ; toit de 25 tuiles ; rien de reposé")
 
     -- rechargement : même ModData, même carte (et ses véhicules), tout a été pris ou cassé
@@ -2229,7 +2246,7 @@ scenario("solo L : construit au fil du chargement, case par case, jamais deux fo
     for _, sq in pairs(world.squares) do sq._proc = again end
     again:boot()
     again:advance(30)
-    check(#siteObjects(again, planOf(again)) == 0 and #again.zombies == 0 and #again.vehicles == 9,
+    check(#siteObjects(again, planOf(again)) == 0 and #again.zombies == 0 and #again.vehicles == 7,
         "rien ne se recrée après rechargement")
     -- une case déchargée puis rechargée (LoadGridsquare à nouveau) : pas reconstruite
     for _, sq in pairs(world.squares) do again:fire("LoadGridsquare", sq) end
@@ -3258,7 +3275,7 @@ local function checkFullL(proc, plan, tag)
     checkBuildings(proc, plan, tag)
     local vehicles = 0
     for _, v in ipairs(proc.vehicles or {}) do if v._md.KV_site then vehicles = vehicles + 1 end end
-    check(vehicles == 9, tag .. " : 9 véhicules : 4 du site, 3 du poste, le convoi (" .. vehicles .. ")")
+    check(vehicles == 7, tag .. " : 7 véhicules : 3 du site, 2 du poste, le convoi (" .. vehicles .. ")")
     check(#proc.zombies == 180, tag .. " : 120 + 60 zombies (" .. #proc.zombies .. ")")
 end
 
@@ -4536,11 +4553,13 @@ scenario("finition du camp (0.1.2, B « Grillage de Louisville ») : entrée gra
     -- C10, dernier recours : une zone dont toutes les cases touchent un véhicule (ici, la colonne à l'ouest de la
     -- camionnette du plan S) a quand même ses zombies
     local zs = Site.LAYOUTS.S.zones
-    table.insert(zs, { "Mechanic", 9, 5, 9, 7, 2 })
+    P.ZOMBIE.KV_TestMarker = { cat = "army", outfit = "KV_TestMarker", female = 0 }   -- tenue repère, banc seulement
+    table.insert(zs, { "KV_TestMarker", 9, 5, 9, 7, 2 })
     local pZ = P.build("G", "S", 40, opts("S"))
     table.remove(zs)
+    P.ZOMBIE.KV_TestMarker = nil
     local mech = 0
-    for _, op in pairs(pZ.squares) do for _, z in ipairs(op.zombies or {}) do if z[1] == "Mechanic" then mech = mech + 1 end end end
+    for _, op in pairs(pZ.squares) do for _, z in ipairs(op.zombies or {}) do if z[1] == "KV_TestMarker" then mech = mech + 1 end end end
     check(pZ.zombiePlaced == 40 and mech > 0, "zone contre un véhicule : zombies en dernier recours (" .. pZ.zombiePlaced .. ", " .. mech .. ")")
     -- C4 : un panneau sans clôture n'est pas posé (règle du plan)
     local sgs = Site.LAYOUTS.S.signs
@@ -5597,7 +5616,9 @@ local MUTATIONS = {
     { "sol changé sans prévenir les joueurs", "server/KnoxVisitor/KV_SiteServer.lua", "    floor:transmitUpdatedSpriteToClients()\n", "" },
     { "camion reposé après un arrêt brutal", "server/KnoxVisitor/KV_SiteServer.lua", "            if sq:getVehicleContainer() then\n                log(\"vehicle \"", "            if false then\n                log(\"vehicle \"" },
     { "unité posée avant que ses cases soient chargées", "server/KnoxVisitor/KV_SiteServer.lua", "if not d.units[unit.id] and S.unitReady(p, unit) and not waiting(unit) then", "if not d.units[unit.id] and not waiting(unit) then" },
-    { "peu de soldats", "shared/KnoxVisitor/KV_SitePlan.lua", "P.SHARES = { army = 0.60,", "P.SHARES = { army = 0.10," },
+    { "peu de soldats", "shared/KnoxVisitor/KV_SitePlan.lua", "P.SHARES = { army = 0.63,", "P.SHARES = { army = 0.10," },
+    { "scientifiques civils revenus (0.4.0)", "shared/KnoxVisitor/KV_SitePlan.lua", "MadScientist = { cat = \"hazmat\", outfit = \"HazardSuit\"", "MadScientist = { cat = \"hazmat\", outfit = \"MadScientist\"" },
+    { "plus de combinaisons (0.4.0)", "shared/KnoxVisitor/KV_SitePlan.lua", "P.CAT_ORDER = { \"army\", \"hazmat\" }", "P.CAT_ORDER = { \"army\" }" },
     { "soldats sans casque ni gilet", "shared/KnoxVisitor/KV_SitePlan.lua", "ArmyCamoGreen = { cat = \"army\", outfit = \"KV_ArmyCombat\"", "ArmyCamoGreen = { cat = \"army\", outfit = \"ArmyCamoGreen\"" },
     { "zombies : la taille ignorée", "shared/KnoxVisitor/KV_Site.lua", "if n < 0 then return Site.DEFAULT_ZOMBIES[size or Site.size()] or 120 end", "if n < 0 then return 120 end" },
     { "zombies : plus de 300", "shared/KnoxVisitor/KV_Site.lua", "if n > Site.MAX_ZOMBIES then n = Site.MAX_ZOMBIES end", "" },
