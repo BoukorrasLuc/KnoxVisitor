@@ -50,14 +50,16 @@
  },
  "remorque": {
   "triangles": {
-   "body": 330,
+   "body": 760,
    "wheel": 68,
    "axle": 128,
    "moitie_B": 1730,
-   "total": 2452
+   "total": 2882,
+   "dont_cage": 302,
+   "dont_chapeaux": 128
   },
   "triangles_detail": {
-   "body": 5834,
+   "body": 17790,
    "wheel": 9544,
    "axle": 16392
   },
@@ -75,15 +77,15 @@
     3.85
    ]
   ],
-  "densite_px_par_case": 68.0,
-  "feux_px": 224,
+  "densite_px_par_case": 61.7,
+  "feux_px": 189,
   "zones_px": {
    "head_L": 0,
    "head_R": 0,
    "tail_L": 0,
    "tail_R": 0,
-   "stop_L": 112,
-   "stop_R": 112,
+   "stop_L": 98,
+   "stop_R": 91,
    "door_L": 0,
    "door_R": 0,
    "win_L": 0,
@@ -92,11 +94,11 @@
    "hood": 0
   },
   "triangles_exportes": {
-   "KV_ArmyLowboyTrailer": 2060,
+   "KV_ArmyLowboyTrailer": 2490,
    "KV_ArmyLowboyTrailerWheel": 68,
    "KV_ArmyLowboyTrailerAxle": 128
   },
-  "duree_s": 16
+  "duree_s": 29
  },
  "rendus": {
   "pickup_vanilla_triangles": 1102,

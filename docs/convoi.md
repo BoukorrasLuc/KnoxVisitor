@@ -7,7 +7,8 @@ convoi** : un tracteur et une remorque que l'on peut conduire. Design choisi par
   roue de secours, coffres, gyrophare éteint, camouflage trois tons terni.
 - **Remorque surbaissée M-377** (`Base.KV_ArmyLowboyTrailer`, « Remorque surbaissée M-377 ») : 3 essieux jumelés,
   rampes relevées, chaînes, fanions, plaque « OVERSIZE LOAD » jaune passé, et **la moitié B de la soucoupe** dans son
-  maillage.
+  maillage ; 0.2.1 : sur le plateau arrière, **la cage aux trois chapeaux** (voir
+  [La cage du plateau arrière](#la-cage-du-plateau-arrière-021)).
 
 Les noms M-994 et M-377 sont inventés (recherche du 2026-12-01 : aucun véhicule militaire connu sous ces numéros ;
 le plus proche est la famille M996-M998, des Humvee). Rien n'est repris d'un véhicule réel, d'un jeu ou d'un mod.
@@ -34,7 +35,7 @@ Fichiers :
 | `media/lua/server/KnoxVisitor/KV_SiteServer.lua` | `S.CONVOY`, `S.placeConvoy`, attelage, état de départ, menu de debug (serveur) |
 | `media/lua/shared/KnoxVisitor/KV_SitePlan.lua` | l'unité « convoy » du plan (point du pare-chocs, sens de marche) |
 | `media/lua/client/KnoxVisitor/KV_ConvoyClient.lua` | le sous-menu `[KV debug] > Convoy` |
-| `dev/blender/` | les modèles Blender : `convoi.py` (la commande), `convoi_tracteur.py`, `convoi_remorque.py`, `convoi_commun.py`, `convoi_mesures.py` (mesures ★ et contrôle du script), `calibrage.py`, `rendus.py`, `lecture_modeles.py`, `convoi_tracteur.blend`, `convoi_remorque.blend`, `infos.json` (mesures) |
+| `dev/blender/` | les modèles Blender : `convoi.py` (la commande), `convoi_tracteur.py`, `convoi_remorque.py`, `convoi_cage.py` (0.2.1 : la cage du plateau arrière), `convoi_commun.py`, `convoi_mesures.py` (mesures ★ et contrôle du script), `calibrage.py`, `rendus.py`, `lecture_modeles.py`, `convoi_tracteur.blend`, `convoi_remorque.blend`, `infos.json` (mesures) |
 | `dev/convoi/` | le prototype Python du design B (histoire, planche avant/après) ; il n'écrit plus dans le mod |
 | `dev/test_site.lua` | le banc : convoi posé, tourné, attelé, état de départ, replis, multijoueur, debug, mutations |
 
@@ -189,13 +190,18 @@ chaque véhicule :
 1. **Deux modèles** dans le repère du script (`convoi_tracteur.py`, `convoi_remorque.py`, mesures ★ de
    `convoi_mesures.py`) :
    - le **modèle léger** (le jeu) : boîtes, prismes, cylindres, sans faces cachées (dessous) ;
+   - 0.2.1 : la remorque appelle aussi `convoi_cage.build_cage()` (la cage et les trois chapeaux, dans les deux
+     modèles) ;
    - le **modèle détaillé** (seulement pour la cuisson) : chaque pièce biseautée, plus la calandre, les ouïes du capot,
      les phares et leurs cerclages, les portes en relief, les vitres et leurs joints, les poignées, les charnières, les
      feux de toit, les colliers, les sangles des réservoirs, les sculptures des pneus, les jantes creuses avec moyeu et
      écrous, les poches de ridelles, les nervures des rampes ; à part, les pochoirs en police 5 × 7 du dépôt
      (« U.S. ARMY », « M-994 », « J-07 », « HQ-3 », « M-377 », « OVERSIZE LOAD ») et les joints peints.
 2. **Dépliage des uv** du modèle léger (Smart UV Project, même densité partout, îles rangées dans un seul atlas pour la
-   caisse, la roue et l'essieu).
+   caisse, la roue et l'essieu). 0.2.1 : les pièces fines marquées `strip=True` (barreaux, montants, traverses et
+   patins de la cage) ont une couture sur une arête longue et sont dépliées en une seule bande (`_strip_seams`), au lieu
+   d'une île par face : sinon les marges entre les îles mangeaient la texture (densité de la remorque 58 au lieu de 62
+   px par case). Le tracteur n'a aucune pièce marquée : son dépliage ne change pas.
 3. **Cuisson Cycles** (carte graphique Metal) du détaillé vers le léger, à 1 024 × 1 024, puis réduite à 512 :
    couleur (camouflage trois tons en bruit 3D, planches, tôle larmée, sculptures, bandes, verre), **occlusion
    ambiante** (les roues à leur place et la moitié B cachent la caisse), **arêtes** (nœud Bevel contre la vraie
@@ -203,7 +209,9 @@ chaque véhicule :
    caché des rayons pendant la cuisson (sinon il couvre le détaillé).
 4. **Peinture « esprit du jeu »** sur les passes cuites (`convoi_commun.paint`, `style-pz.md` § 5) : lumière peinte
    (dessus +12 %, dessous −20 %), occlusion −25 à −36 %, taches, arêtes usées claires, éclats d'apprêt, rouille en bas et
-   sur l'acier nu, boue sur le tiers bas, poussière dessus, grain ±5.
+   sur l'acier nu, boue sur le tiers bas, poussière dessus, grain ±5. 0.2.1 : le feutre et le tissu des chapeaux
+   (catégories d'id 24 et 25) n'ont ni rouille, ni éclats, ni boue ; taches plus douces, arêtes un peu râpées, moins de
+   poussière ; les trous d'écoulement (id 26) restent sombres.
 5. **Masque et feux** : chaque pixel du masque est ramené à la couleur de zone exacte la plus proche ; la texture des
    feux en est tirée (phares blanc chaud, feux arrière et stop rouges, transparent ailleurs).
 6. **Export FBX** (un fichier par modèle, triangulé, une matière, une couche d'uv) avec les réglages du calibrage ;
@@ -217,7 +225,7 @@ chaque véhicule :
 | Modèle | Triangles (jeu) | Triangles (détaillé, cuisson) |
 |---|---|---|
 | Tracteur : caisse 624 + 2 roues avant (60) + 2 essieux arrière (196) | **1 136** | 21 722 + 6 136 + 17 244 |
-| Remorque : caisse 330 + moitié B 1 730 + 2 paires jumelées (68) + 2 essieux (128) | **2 452** (722 sans la moitié B ; 1 763 avec l'ancienne moitié B de 1 039) | 5 834 + 9 544 + 16 392 |
+| Remorque (0.2.1) : caisse 330 + cage 302 + chapeaux 128 + moitié B 1 730 + 2 paires jumelées (68) + 2 essieux (128) | **2 882** (2 452 en 0.2.0, sans la cage ; 1 763 avec l'ancienne moitié B de 1 039) | 17 790 (caisse et cage) + 9 544 + 16 392 |
 | Pour comparer : pick-up militaire vanilla avec ses roues | 1 102 | |
 | Bétaillère vanilla avec ses roues | 918 | |
 
@@ -227,12 +235,13 @@ chaque véhicule :
   triangles (dessous jamais vu enlevé) ; sa texture est le carré du haut à droite de `soucoupe.png` (1 024 × 1 024),
   repris tel quel comme moitié droite de la texture de la remorque (`convoi.assemble_trailer`, uv
   `(u, 1 − 2v)` dans `halfb_object`).
-- Textures : tracteur 512 × 512 (52 px par case) ; remorque 1 024 × 512 (à gauche la remorque, 68 px par case ; à
-  droite la moitié B) ; masque et feux de même taille.
+- Textures : tracteur 512 × 512 (52 px par case) ; remorque 1 024 × 512 (à gauche la remorque et sa cage, 61,7 px par
+  case depuis la 0.2.1, 68 avant ; à droite la moitié B) ; masque et feux de même taille.
 - Zones du masque (pixels) : tracteur phares, feux arrière, feux stop, portes, vitres, pare-brise, capot ; remorque feux
   stop. Couleurs exactes contrôlées (`dev/blender/infos.json`, `zones_px`).
 - Style du jeu : `pz_style.py mesure --type=rendu` sur le rendu Blender sans sol, à la caméra du jeu : convoi
-  **100 / 100**, gros plan du tracteur **100 / 100** ; textures `--type=texture --ref=metal` : 100 et 100.
+  **100 / 100**, gros plan du tracteur **100 / 100** ; textures `--type=texture --ref=metal` : 100 et 100 (0.2.1, avec
+  la cage : convoi 100, texture de la remorque 100).
 - Le côté gauche se reconnaît : échappement, gyrophare et pochoirs « U.S. ARMY » et « M-994 » à gauche ; prise d'air
   et coffre à batteries à droite.
 
@@ -311,7 +320,8 @@ changer aussi `KV_Convoy.txt` et `dev/blender/convoi_mesures.py` (seule source, 
 | Béquilles | relevées sous le col, z +1,20, bas à y 0,12 : dételée, la remorque s'y pose |
 | Moitié B | la moitié B du cratère, **même échelle** (`dev/soucoupe/sources/demi_b_v1.x`), centrée en x = 0 et z −1,725, sur 3 cales (dessus y 0,76) ; boîte x ±1,655, y 0,76 à 2,637, z −4,769 à +1,319 ; la coupe (les bobines) regarde la gauche (+X) ; 4 chaînes de travers |
 | Arrière | rampes relevées, 2 fanions rouges ternis, plaque « OVERSIZE LOAD » jaune passé, 2 feux stop |
-| Triangles | caisse ≤ 700 ; moitié B ≈ 1 750 (0.2.0, modèle Blender de la soucoupe) ; avec les roues ≤ 2 500 (le style du jeu : décor ≤ 3 000) |
+| Cage (0.2.1) | `convoi_cage.py` : sur le plateau arrière (dessus y 0,97), x −0,85 à +0,15, z −5,75 à −5,01, haut y 1,75 ; porte rabattue vers +X jusqu'à x +0,79, bout posé sur la tôle ; les 3 chapeaux en rang sur la porte (x ≈ +0,51 ; z −5,17, −5,39, −5,59) ; dans la boîte actuelle (aucun changement de `KV_Convoy.txt`) ; à 0,2 case au moins de la queue de la moitié B (z −4,80), 1,2 case de la chaîne la plus proche (z −3,725), 0,4 case des rampes relevées |
+| Triangles | caisse ≤ 800 (330 + cage et chapeaux 430, 0.2.1) ; moitié B ≈ 1 750 (0.2.0, modèle Blender de la soucoupe) ; avec les roues ≤ 3 000 (le style du jeu : décor ≤ 3 000 ; 2 500 en 0.2.0) |
 
 ### Textures attendues par le shader `vehicle` (une seule couche d'uv)
 
@@ -330,6 +340,41 @@ changer aussi `KV_Convoy.txt` et `dev/blender/convoi_mesures.py` (seule source, 
   [Calibrage de l'export FBX](#calibrage-de-lexport-fbx).
 - ⏳ Sens gauche/droite et échelle : à voir en jeu, avec les détails d'un seul côté (échappement, pochoirs).
 
+## La cage du plateau arrière (0.2.1)
+
+Feuille de route V2 de l'histoire, étape 2 : sur le plateau arrière de la remorque, une petite cage de transport, porte
+ouverte, et trois petits chapeaux. **Aucun texte, aucun pochoir.** Design choisi par le joueur le 02/12/2026 parmi
+trois maquettes Blender (chenil de l'armée, caisse à claire-voie, cage à barreaux) : **la cage à barreaux, peinte en
+vert olive de l'armée**, la porte rabattue vers le bas comme une rampe, les trois chapeaux **rangés en rang sur la
+porte, du plus grand au plus petit**.
+
+- **Modèle** (`dev/blender/convoi_cage.py`, appelé par `convoi_remorque.build_body()`, modèles léger et détaillé) :
+  bac à rebord sur deux patins, quatre montants carrés, traverses du haut, 24 barreaux (prismes à 3 faces de 0,021 case)
+  sur les côtés, le fond et le dessus ; porte à barreaux rabattue (charnière au bord du bac, côté gauche +X, le même que
+  les bobines de la moitié B) ; détaillé seulement : trous d'écoulement, soudures, axe de charnière, loquet tiré.
+- **Pourquoi des barreaux en vraie géométrie** : le shader des véhicules n'a pas de transparence (`vehicle.frag` l. 167 :
+  l'alpha de la texture marque la zone repeinte à la couleur du véhicule ; l. 203 : l'alpha du fragment vient de
+  `TexturePainColor`). Le piège-cage vanilla (`WorldItems/TrapCage.fbx`, 224 triangles, texture 64 × 128 sans alpha)
+  fait de même.
+- **Les chapeaux** (toujours dans `convoi_cage.py`) : un feutre brun foncé (bord 0,23 × 0,20 case, couronne pincée, pli
+  dessus, ruban et nœud), un chapeau mou beige (0,19 × 0,17, dessus arrondi, bord tombant), un petit chapeau de dame
+  brique (0,16 × 0,15, bord relevé, fleur de tissu ; plume dans la cuisson). Pour comparer : le feutre vanilla d'adulte
+  (`Static/Clothes/M_Fedora.x`, étude seulement) fait 0,40 × 0,31 × 0,19 à l'échelle d'un personnage de 1,78. Formes
+  ordinaires des années 50 : pas de cône, pas de casque à bulle, pas de chapeau de clown, de melon ni de haut-de-forme.
+- **Coût** : 430 triangles (cage 302, chapeaux 40 + 40 + 48) ; la remorque passe de 2 452 à **2 882** triangles avec
+  ses roues ; même texture 1 024 × 512, densité 61,7 px par case (68 avant).
+- **Couleurs** (`convoi_commun.CATS`) : `od_peint` vert olive passé (90, 95, 68), peinte (usure des arêtes, éclats,
+  rouille en bas) ; feutres (74, 62, 50), (140, 124, 100), (132, 102, 88) ; rubans, fleur, plume, doublure ; trous
+  sombres. Saturation de base ≤ 33 %.
+- **Multijoueur** : rien de nouveau. La cage est dans le modèle du véhicule, chargé par chaque joueur depuis les
+  fichiers du mod ; pas de paquet, pas de ModData, rien à synchroniser. Les chapeaux sont du décor (on ne peut pas les
+  prendre).
+- **Ce qu'on voit** : la caméra du jeu ne tourne pas, et le convoi peut être posé dans les 4 sens. Vue de
+  l'arrière-gauche (convoi vers l'ouest), la cage et les chapeaux sont devant ; vue de l'avant-gauche (convoi vers le
+  sud, comme `docs/images/rendu_convoi.png`), la moitié B en cache le bas ; vue de l'avant-droite, presque tout est
+  caché. Les barreaux laissent voir les chapeaux à travers la cage. Le mode « props » (mondes de la 0.1.0, camion
+  statique) n'a pas de cage.
+
 ## Limites et essais en jeu (⏳)
 
 - ⏳ **Rien n'a encore été essayé en jeu.** Les valeurs de conduite (masse 1 800 + 1 400, force du moteur 9 000,
@@ -343,3 +388,7 @@ changer aussi `KV_Convoy.txt` et `dev/blender/convoi_mesures.py` (seule source, 
 - Un pick-up pourrait atteler la remorque par son attache arrière (les deux s'appellent `trailer`) si on aligne les
   deux attaches à moins d'1 case (le pivot est à 1,02 case de haut) : sans gravité.
 - Un monde commencé en 0.1.0 garde le camion statique (voulu).
+- ⏳ 0.2.1, la cage : posée sur le plateau arrière sans clignotement contre la tôle ; porte et chapeaux du même côté
+  que les bobines de la moitié B (cela vérifie aussi le sens gauche/droite du FBX) ; chapeaux visibles aux zooms 1 et
+  2 ; barreaux qui ne scintillent pas trop ; vue dans les 4 sens du convoi ; elle suit la remorque en conduite ; une
+  tache des calques de sang ou de rouille du jeu sur un chapeau ; deux joueurs voient la même chose.

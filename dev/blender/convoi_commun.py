@@ -84,7 +84,19 @@ CATS = {
     "pochoir": (20, (40, 40, 36), True),     # pochoirs noirs (passés)
     "pochoir_clair": (21, (150, 146, 128), True),  # pochoirs clairs
     "bandes":  (22, (112, 46, 38), True),    # bandes obliques rouges et blanches (arrière de la remorque)
+    # 0.2.1 : la cage aux trois chapeaux (convoi_cage.py). Un id partagé = la même peinture (24 feutre, 25 tissu).
+    "od_peint": (23, (90, 95, 68), True),    # vert olive de l'armée, peinture passée sur acier (la cage)
+    "feutre_brunfonce": (24, (74, 62, 50), False),   # feutres des chapeaux : jamais de rouille ni d'éclats
+    "feutre_beige":     (24, (140, 124, 100), False),
+    "dame_brique":      (24, (132, 102, 88), False),
+    "ruban":       (25, (44, 42, 40), False),        # rubans, fleur de tissu, plume, doublure
+    "ruban_clair": (25, (130, 120, 104), False),
+    "fleur":       (25, (152, 144, 128), False),
+    "plume":       (25, (112, 104, 92), False),
+    "doublure":    (25, (66, 58, 52), False),
+    "trou":    (26, (34, 33, 30), False),    # trous d'écoulement (sombres, sans poussière)
 }
+FELT_ID, FABRIC_ID, HOLE_ID = 24, 25, 26
 CAT_BY_ID = {v[0]: k for k, v in CATS.items()}
 PAINTED_IDS = {v[0] for v in CATS.values() if v[2]}
 
@@ -127,11 +139,12 @@ class Geo:
         return sum(len(f[0]) - 2 for p in self.parts for f in p["faces"])
 
     # ---- primitives
-    def box(self, c, h, mat, skip=(), mats=None, zones=None, bevel=None, M=None):
+    def box(self, c, h, mat, skip=(), mats=None, zones=None, bevel=None, M=None, strip=False):
         """Boîte de centre c, demi-tailles h ; skip : faces à ne pas faire ('+x', '-y'...). M : fonction appliquée
-        aux points (rotation)."""
+        aux points (rotation). strip : pièce fine dépliée en une seule bande (voir unwrap)."""
         mats = mats or {}; zones = zones or {}
         P = self.part(min(0.03, 0.35 * min(h)) if bevel is None else bevel)
+        P["strip"] = strip
         x0, x1 = c[0] - h[0], c[0] + h[0]; y0, y1 = c[1] - h[1], c[1] + h[1]; z0, z1 = c[2] - h[2], c[2] + h[2]
         F = {"+x": [(x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1)],
              "-x": [(x0, y0, z0), (x0, y0, z1), (x0, y1, z1), (x0, y1, z0)],
@@ -188,9 +201,11 @@ class Geo:
             self.face(P, [(xa, ya, z0), (xb, yb, z0), (xb, yb, z1), (xa, ya, z1)], out, mats.get(i, mat), zones.get(i))
         return P
 
-    def cyl(self, a, b, r, mat, n=8, caps=(True, True), phase=0.5, cap_mat=None, bevel=None, r1=None, zone=None):
-        """Cylindre (ou cône si r1) d'axe a -> b ; caps : (bout a, bout b)."""
+    def cyl(self, a, b, r, mat, n=8, caps=(True, True), phase=0.5, cap_mat=None, bevel=None, r1=None, zone=None,
+            strip=False):
+        """Cylindre (ou cône si r1) d'axe a -> b ; caps : (bout a, bout b) ; strip : voir box."""
         P = self.part(min(0.02, 0.25 * r) if bevel is None else bevel)
+        P["strip"] = strip
         ax = norm(sub(b, a))
         tmp = (1, 0, 0) if abs(ax[0]) < 0.9 else (0, 1, 0)
         u = norm(cross(ax, tmp)); v = cross(ax, u)
@@ -283,8 +298,12 @@ def make_object(geo, name, coll, hi=False, smooth_angle=35.0):
     me = bpy.data.meshes.new(name)
     bm = bmesh.new()
     keys = []
+    strips = any(p.get("strip") for p in geo.parts)          # 0.2.1 : attribut de face « kv_bande » (pièces fines)
+    if strips:
+        bm.faces.layers.int.new("kv_bande")
     for part in geo.parts:
         pb = bmesh.new()
+        lay = pb.faces.layers.int.new("kv_bande") if strips else None
         vmap = {}
         for pts, cat, zone in part["faces"]:
             vs = []
@@ -303,6 +322,8 @@ def make_object(geo, name, coll, hi=False, smooth_angle=35.0):
             if k not in keys:
                 keys.append(k)
             f.material_index = keys.index(k)
+            if lay is not None:
+                f[lay] = 1 if part.get("strip") else 0
         bmesh.ops.remove_doubles(pb, verts=pb.verts, dist=1e-6)
         if hi and part["bevel"] > 0:
             edges = [e for e in pb.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(25)]
@@ -475,6 +496,19 @@ def albedo_nodes(m):
     elif cat == "chaine":
         k = _math(nt, "FRACT", _math(nt, "MULTIPLY", _math(nt, "ADD", _math(nt, "ADD", x, z), y), 22.0))
         col = _mix(nt, _math(nt, "LESS_THAN", k, 0.45), _c((58, 56, 52)), _c((112, 108, 100)))
+    elif cat == "od_peint":
+        # peinture olive passée par plaques (la cage)
+        n1 = _noise(nt, P, 3.0, 3.0, 0.6, w=61.0)
+        col = _mix(nt, n1, _c(tuple(v * 0.90 for v in base)), _c(tuple(v * 1.10 for v in base)))
+    elif CATS[cat][0] in (FELT_ID, FABRIC_ID, HOLE_ID):
+        # feutre et tissu : duvet fin, quelques marques plus sombres (feutre seulement)
+        fz = _noise(nt, P, 120.0 if CATS[cat][0] == FELT_ID else 80.0, 2.0, 0.5, w=43.0)
+        k = 0.07 if CATS[cat][0] == FELT_ID else 0.05
+        col = _mix(nt, fz, _c(tuple(v * (1 - k) for v in base)), _c(tuple(min(255, v * (1 + k)) for v in base)))
+        if CATS[cat][0] == FELT_ID:
+            mk = _noise(nt, P, 18.0, 2.0, 0.5, w=47.0)
+            col = _mix(nt, _math(nt, "MULTIPLY", _smooth(nt, 0.55, 0.75, mk), 0.35), col,
+                       _c(tuple(v * 0.82 for v in base)))
     em.inputs["Color"].default_value = col if isinstance(col, tuple) else (0, 0, 0, 1)
     if not isinstance(col, tuple):
         nt.links.new(col, em.inputs["Color"])
@@ -557,10 +591,46 @@ def unwrap(objs, margin=0.006, angle=60.0):
     bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.uv.smart_project(angle_limit=math.radians(angle), island_margin=0.0, area_weight=0.0, correct_aspect=True,
                              scale_to_bounds=False)
+    if _strip_seams(objs):
+        # pièces fines (barreaux, montants de la cage, 0.2.1) : une seule bande par pièce, au lieu d'une île par
+        # face ; sinon les marges entre les îles mangent la texture (densité de la remorque 68 -> 58 px par case)
+        bpy.ops.uv.unwrap(method="ANGLE_BASED", margin=0.0)
+        bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.average_islands_scale()
     bpy.ops.uv.pack_islands(rotate=True, margin=margin)
     bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def _strip_seams(objs):
+    """En mode édition : sélectionne les faces « kv_bande » et met une couture sur une arête longue de chaque pièce
+    (la boucle de faces se déplie alors en une bande). Rend le nombre de pièces."""
+    n = 0
+    for ob in objs:
+        bm = bmesh.from_edit_mesh(ob.data)
+        lay = bm.faces.layers.int.get("kv_bande")
+        for f in bm.faces:
+            f.select_set(False)
+        if lay is None:
+            bmesh.update_edit_mesh(ob.data)
+            continue
+        todo = {f for f in bm.faces if f[lay]}
+        while todo:
+            comp, stack = set(), [todo.pop()]
+            while stack:
+                f = stack.pop(); comp.add(f)
+                for e in f.edges:
+                    for g in e.link_faces:
+                        if g in todo:
+                            todo.discard(g); stack.append(g)
+            inner = [e for f in comp for e in f.edges if all(g in comp for g in e.link_faces) and len(e.link_faces) == 2]
+            if inner:
+                max(inner, key=lambda e: e.calc_length()).seam = True
+            for f in comp:
+                f.select_set(True)
+            n += 1
+        bmesh.update_edit_mesh(ob.data)
+    return n
 
 
 # ------------------------------------------------------------------ cuisson
@@ -669,6 +739,9 @@ def paint(P, seed=7, dirt=0.75, rust=0.35, wear=1.0, dust_top=0.14):
     metal = np.isin(cid, [CATS["acier"][0], CATS["acier2"][0], CATS["chaine"][0]])
     rubber = np.isin(cid, [CATS["pneu"][0], CATS["noir"][0]])
     wood = np.isin(cid, [CATS["bois"][0], CATS["cale"][0]])
+    felt = cid == FELT_ID                                  # 0.2.1 : chapeaux de la cage
+    soft = felt | (cid == FABRIC_ID)                       # feutre et tissu : ni rouille, ni éclats, ni boue
+    hole = cid == HOLE_ID
     vertical = np.abs(nz) < 0.6
     up = nz >= 0.6
     # lumière peinte : dessus +8 %, dessous -22 %, côtés plus clairs en haut
@@ -676,26 +749,29 @@ def paint(P, seed=7, dirt=0.75, rust=0.35, wear=1.0, dust_top=0.14):
     c = c * light[..., None]
     # occlusion ambiante cuite : creux -25 à -40 %, jamais noir
     c = c * (0.64 + 0.36 * np.clip(ao, 0, 1) ** 1.2)[..., None]
-    # taches à moyenne échelle
-    c = c * (0.90 + 0.24 * smooth(0.3, 0.7, blot))[..., None]
+    # taches à moyenne échelle (plus douces sur le feutre et le tissu)
+    sb = smooth(0.3, 0.7, blot)
+    c = c * np.where(soft, 0.95 + 0.10 * sb, 0.90 + 0.24 * sb)[..., None]
     convex = edge * smooth(0.55, 0.9, ao)
     # usure des arêtes : peinture claire et métal qui se voit
     k = np.clip(convex * 1.7, 0, 1) * 0.6 * wear
     c = np.where(painted[..., None], mixc(c, (150, 146, 132), k), c)
     c = np.where((metal | rubber)[..., None], mixc(c, (128, 124, 116), np.clip(convex, 0, 1) * 0.28), c)
+    c = np.where(felt[..., None], mixc(c, np.clip(c * 1.22, 0, 255), np.clip(convex, 0, 1) * 0.35), c)   # feutre râpé
     # éclats de peinture (apprêt et métal) près des arêtes
     chip = (chn > 0.66) & (convex > 0.12) & painted
     c = np.where(chip[..., None], mixc(c, (104, 100, 92), np.full(cid.shape, 0.6, np.float32)), c)
     # rouille : plus en bas et sur l'acier nu
     lowk = 1.0 - smooth(0.3, 1.6, h)
     thr = 0.66 - 0.10 * rust * lowk - np.where(metal, 0.06, 0.0)
-    rk = np.clip((rn - thr) * 3.0, 0, 0.6) * rust * (0.5 + lowk) * (~glass) * (~rubber) * (~wood)
+    rk = np.clip((rn - thr) * 3.0, 0, 0.6) * rust * (0.5 + lowk) * (~glass) * (~rubber) * (~wood) * (~soft) * (~hole)
     rk = rk + np.clip(convex, 0, 1) * 0.25 * rust * lowk * painted
     c = mixc(c, (112, 72, 48), np.clip(rk, 0, 0.7))
     # boue sur le tiers bas, projections ; poussière sur le dessus
-    kd = smooth(1.05, 0.12, h) * dirt * (0.45 + 0.75 * sp) * (~up)
+    kd = smooth(1.05, 0.12, h) * dirt * (0.45 + 0.75 * sp) * (~up) * (~soft)
     c = mixc(c, (98, 84, 63), np.clip(kd, 0, 1) * 0.75 * np.where(glass, 0.5, 1.0))
-    c = np.where(up[..., None], mixc(c, (128, 118, 96), dust_top * (0.6 + 0.6 * blot) * np.where(glass, 0.6, 1.0)), c)
+    dk = np.where(glass, 0.6, 1.0) * np.where(soft, 0.7, 1.0) * np.where(hole, 0.0, 1.0)
+    c = np.where(up[..., None], mixc(c, (128, 118, 96), dust_top * (0.6 + 0.6 * blot) * dk), c)
     return c
 
 
