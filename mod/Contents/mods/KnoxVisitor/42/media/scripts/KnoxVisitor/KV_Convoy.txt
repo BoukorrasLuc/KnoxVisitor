@@ -89,6 +89,11 @@ module Base
     /* ---------- le tracteur M-994 ---------- */
     vehicle KV_ArmyTractor
     {
+        /* 0.4.0 : comme les gros véhicules du jeu (vehicle_stepvan_template.txt) : pas un petit véhicule, régime
+           moteur « van », force d'arrêt par défaut écrite */
+        isSmallVehicle = false,
+        engineRPMType = van,
+        stoppingMovementForce = 1.0,
         mechanicType = 2,
         offRoadEfficiency = 1.2,
         engineRepairLevel = 5,
@@ -364,19 +369,22 @@ module Base
         {
             offset = 0.0 1.02 -1.70,
             rotate = 0.0 0.0 0.0,
+            zoffset = -1.0,
             canAttach = trailer,
         }
-        /* crochets avant (pour être remorqué par l'avant) */
+        /* crochets avant (pour être remorqué par l'avant) ; zoffset comme les véhicules du jeu (0.4.0) */
         attachment trailerfront
         {
             offset = 0.0 0.62 3.30,
             rotate = 0.0 0.0 0.0,
+            zoffset = 1.0,
         }
     }
 
     /* ---------- la remorque surbaissée M-377, avec la moitié B ---------- */
     vehicle KV_ArmyLowboyTrailer
     {
+        isSmallVehicle = false,   /* 0.4.0 : comme les gros véhicules du jeu */
         mechanicType = 2,
         offRoadEfficiency = 0.8,
         engineRepairLevel = 4,
@@ -444,20 +452,12 @@ module Base
             extents = 2.00 0.26 1.80,
             rotate = 0.0 0.0 0.0,
         }
-        physics box
-        {
-            /* col (derrière le tracteur) */
-            offset = 0.0 0.80 1.40,
-            extents = 1.40 0.80 0.70,
-            rotate = 0.0 0.0 0.0,
-        }
-        physics box
-        {
-            /* col de cygne, au-dessus de la sellette (à partir de y 1,04) */
-            offset = 0.0 1.15 2.80,
-            extents = 2.00 0.22 2.10,
-            rotate = 0.0 0.0 0.0,
-        }
+        /* 0.4.0 : plus de boîte pour le col de cygne (au-dessus de la sellette, 0,06 case au-dessus du châssis du
+           tracteur) ni pour le col juste derrière le tracteur (0,15 case) : comme les remorques du jeu, dont la
+           flèche n'a pas de collision, la remorque ne touche le tracteur nulle part ; ses boîtes commencent 0,57 case
+           derrière lui. Le tracteur démarrait mais ne bougeait pas (essai du joueur du 02/12/2026) : un contact entre
+           les deux corps liés par l'attelage (Bullet.add6DofConstraint, BaseVehicle.addPointConstraint @263-281) est
+           une des causes possibles. */
         physics box
         {
             /* béquilles relevées : dételée, la remorque s'y pose (pivot environ 0,3 case plus bas) */
@@ -577,6 +577,7 @@ module Base
             offset = 0.0 1.02 3.30,
             rotate = 0.0 0.0 0.0,
             canAttach = trailer,
+            updateconstraint = false,   /* 0.4.0 : comme la remorque du jeu (vehicle_trailer.txt) */
         }
     }
 }

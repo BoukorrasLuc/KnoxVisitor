@@ -3461,8 +3461,8 @@ scenario("intégration 0.1.0 : infobulles Rayon + Lame enchaînées une fois, me
     local sub = m._options[1].subMenu._options
     check(#sub == 3 and sub[1].name == "Saucer" and sub[2].name == "Convoy" and sub[3].name == "Visitor's Core"
         and sub[1].subMenu and sub[2].subMenu and sub[3].subMenu, "[KV debug] > Saucer, Convoy, Visitor's Core")
-    check(#sub[1].subMenu._options == 12 and #sub[2].subMenu._options == 4 and #sub[3].subMenu._options == 2,
-        "options de la soucoupe (12), du convoi (4) et du Coeur (2)")
+    check(#sub[1].subMenu._options == 12 and #sub[2].subMenu._options == 6 and #sub[3].subMenu._options == 2,
+        "options de la soucoupe (12), du convoi (6 : 4 sens, tracteur seul, remorque seule) et du Coeur (2)")
     -- multijoueur : un administrateur (sans -debug) demande, le serveur vérifie et agit
     resetWorld()
     local server = newProcess("server", "serveur")
@@ -3959,7 +3959,7 @@ scenario("convoi 0.2.0 : posé, tourné juste, attelé par le serveur, état de 
     sd:fire("OnFillWorldObjectContextMenu", 0, menu, { { getSquare = function() return sqAt(sd, 100, 100) end } }, false)
     local conv
     for _, o in ipairs(menu._options[1].subMenu._options) do if o.name == "Convoy" then conv = o end end
-    check(conv and #conv.subMenu._options == 4, "[KV debug] > Convoy : 4 sens de marche")
+    check(conv and #conv.subMenu._options == 6, "[KV debug] > Convoy : 4 sens de marche, tracteur seul, remorque seule")
     local south
     for _, o in ipairs(conv.subMenu._options) do if o.name:find("south") then south = o end end
     south.onSelect(south.target, table.unpack(south.params))
@@ -3969,6 +3969,24 @@ scenario("convoi 0.2.0 : posé, tourné juste, attelé par le serveur, état de 
     check(#trD == 1 and #tlD == 1 and trD[1]:getVehicleTowing() == tlD[1] and trD[1]._x == 100 and trD[1]._y == 96
         and tlD[1]._y == 91, "debug (solo) : convoi attelé, l'avant du tracteur à la case visée, vers le sud")
     check(#pd._said == 1 and pd._said[1]:find("hitched", 1, true), "debug (solo) : le personnage dit le résultat")
+    -- 0.4.0 : le tracteur seul, puis la remorque seule (essai de conduite)
+    local alone = {}
+    for _, o in ipairs(conv.subMenu._options) do
+        if o.name:find("tractor alone", 1, true) then alone.tractor = o elseif o.name:find("trailer alone", 1, true) then alone.trailer = o end
+    end
+    queued = {}
+    alone.tractor.onSelect(alone.tractor.target, table.unpack(alone.tractor.params))
+    for _, q in ipairs(queued) do sd:fire("OnClientCommand", q[2], q[3], q[1], q[4]) end
+    sd:advance(1)
+    local trA, tlA = convoyOf(sd)
+    check(#trA == 2 and #tlA == 1 and trA[2]:getVehicleTowing() == nil and logged(sd, "convoy: tractor alone at"),
+        "debug (solo) : le tracteur seul, sans remorque attelée")
+    queued = {}
+    alone.trailer.onSelect(alone.trailer.target, table.unpack(alone.trailer.params))
+    for _, q in ipairs(queued) do sd:fire("OnClientCommand", q[2], q[3], q[1], q[4]) end
+    sd:advance(1)
+    local trB, tlB = convoyOf(sd)
+    check(#trB == 2 and #tlB == 2 and logged(sd, "convoy: trailer alone at"), "debug (solo) : la remorque seule")
     resetWorld()
     local srv = newProcess("server", "serveur debug convoi")
     SERVER = srv
@@ -5789,6 +5807,7 @@ local MUTATIONS = {
     { "convoi et camp : place du convoi pas réservée en véhicules", "shared/KnoxVisitor/KV_SitePlan.lua", "                    reserve(x, y, \"convoy\")\n                    table.insert(laneKeys, k)", "                    if mode ~= \"vehicles\" then reserve(x, y, \"convoy\") end\n                    table.insert(laneKeys, k)" },
     { "convoi et camp : pare-chocs tourné autour du coin de la case (pas de son milieu)", "shared/KnoxVisitor/KV_SitePlan.lua", "    local x, y = P.rot(side, pu - 0.5, pv - 0.5)\n    return x + 0.5, y + 0.5", "    return P.rot(side, pu, pv)" },
     { "convoi et camp : convoi garé vers la porte (hors de sa place)", "shared/KnoxVisitor/KV_SitePlan.lua", "t.frontV + 0.5 + d[2] * 0.5", "t.frontV + 0.5 - d[2] * 13.5" },
+    { "debug : tracteur seul ignoré (0.4.0)", "server/KnoxVisitor/KV_SiteServer.lua", "local only = (args.only == \"tractor\" or args.only == \"trailer\") and args.only or nil", "local only = nil" },
     { "convoi et camp : cône sur la place du convoi (retiré en silence)", "shared/KnoxVisitor/KV_SiteLayouts.lua", "{ kind = \"cone_line\", u = 3, v = 27,", "{ kind = \"cone_line\", u = -3, v = 30," },
     { "convoi et camp : grillage sur la place du convoi (retiré en silence)", "shared/KnoxVisitor/KV_SiteLayouts.lua", "{\"heras\",-5,26,\"N\"}", "{\"heras\",-5,26,\"N\"}, {\"heras\",-4,30,\"W\"}" },
     { "convoi et camp : gabion du barrage sur la place du convoi (retiré en silence)", "shared/KnoxVisitor/KV_SitePost.lua", "{ kind = \"hesco\", u = 2, v = 46,", "{ kind = \"hesco\", u = -3, v = 44," },

@@ -1202,12 +1202,25 @@ end
 -- remorque d'abord (sans elle, pas de moitié B : le site pose alors l'accessoire statique), puis le tracteur, puis
 -- l'attelage. Renvoie "hitched", "unhitched" (deux véhicules dételés), "trailer" (la remorque seule), "failed" (rien)
 -- ou "none" (pas les scripts).
-function S.placeConvoy(fx, fy, z, heading)
+-- only (menu de debug, 0.4.0) : "tractor" ou "trailer" pour poser un seul des deux, à sa place dans le convoi (essai
+-- du tracteur seul : il démarrait mais ne bougeait pas, attelé, le 02/12/2026).
+function S.placeConvoy(fx, fy, z, heading, only)
     if S.convoyMode() ~= "vehicles" then return "none" end
     local L = S.convoyLayout(fx, fy, heading)
     if not L then
         log("convoy: bad heading " .. tostring(heading))
         return "failed"
+    end
+    if only == "tractor" or only == "trailer" then
+        local alone = S.spawnConvoyVehicle(S.CONVOY[only], L[only][1], L[only][2], z, L.h)
+        if not alone then
+            log("convoy: " .. only .. " alone not placed")
+            return "failed"
+        end
+        S.prepareConvoyVehicle(alone, only == "tractor")
+        S.stats.vehicles = (S.stats.vehicles or 0) + 1
+        log(string.format("convoy: %s alone at %d,%d heading %s", only, L[only][1], L[only][2], heading))
+        return only .. " alone"
     end
     local trailer = S.spawnConvoyVehicle(S.CONVOY.trailer, L.trailer[1], L.trailer[2], z, L.h)
     if not trailer then
@@ -1262,7 +1275,8 @@ function S.onConvoyDebug(player, args)
         log("debug command refused for " .. who .. ": target too far or bad heading")
         return
     end
-    local res = S.placeConvoy(x, y, pz, args.heading)
+    local only = (args.only == "tractor" or args.only == "trailer") and args.only or nil
+    local res = S.placeConvoy(x, y, pz, args.heading, only)
     local text = string.format("KV debug: convoy %s, front at %d,%d heading %s", res, x, y, args.heading)
     log(text)
     if isServer() then

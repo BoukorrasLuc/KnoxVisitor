@@ -2,6 +2,38 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.4.0 — en préparation
+
+### Le camion du convoi qui ne roulait pas
+
+Essai du joueur du 02/12/2026 (vidéo) : le tracteur M-994 du site, attelé, **démarre mais ne bouge pas**. Le joueur :
+« Tu peux te baser sur la logique in game du fonctionnement des véhicules pour faire fonctionner le camion. » La cause
+n'est pas encore sûre : la physique des véhicules est dans le code natif du jeu (Bullet), illisible ici. Ce qui a été
+vérifié dans le jar (`VehicleScript.toBullet` @144-300 et @472-805) : les roues sont 0,52 case sous le châssis du
+tracteur (0,31 pour un step van du jeu), donc le châssis ne touche pas le sol au repos ; l'attelage d'une remorque est
+une liaison à 6 degrés (`BaseVehicle.addPointConstraint` @263-281, `Bullet.add6DofConstraint`, lacet ± 90°, roulis
+± 3°). Changements, d'après les véhicules et la remorque du jeu :
+- **remorque** : plus de boîte de collision au-dessus de la sellette (col de cygne, 0,06 case au-dessus du châssis du
+  tracteur) ni juste derrière le tracteur (0,15 case) : comme la flèche des remorques du jeu, rien ne touche le
+  tracteur ; ses boîtes commencent 0,57 case derrière lui. `updateconstraint = false` sur son attache, comme
+  `vehicle_trailer.txt` ; `isSmallVehicle = false` ;
+- **tracteur** : `isSmallVehicle = false`, `engineRPMType = van`, `stoppingMovementForce = 1.0` (comme
+  `vehicle_stepvan_template.txt`) ; `zoffset` sur ses attaches, comme les véhicules du jeu ;
+- **menu de debug** (*[KV debug] > Convoy*) : *Place army tractor alone here* et *Place lowboy trailer alone here*,
+  pour essayer le tracteur seul ;
+- **journal de conduite** (mode `-debug` seulement, `client/KnoxVisitor/KV_ConvoyDrive.lua`) : quand le joueur
+  conduit le tracteur, une ligne `[KnoxVisitor] convoy drive:` toutes les 2 secondes environ (vitesse, régime, moteur,
+  pédales, position, physique, remorque).
+
+Bancs : `test_site` 44 cas OK (menu du convoi : 6 options, tracteur seul et remorque seule posés), 1 mutation de plus
+tuée ; `convoi_mesures.py` OK ; `kahlua_limits` 32 fichiers.
+
+En jeu (⏳) :
+1. *[KV debug] > Convoy > Place army tractor alone here* dans un champ plat : démarrer, avancer, reculer, tourner.
+2. *Place army convoy (hitched) here* au même endroit : avancer avec la remorque, tourner.
+3. Le convoi du site (nouvelle partie) : sortir de sa place.
+4. Après chaque essai, `console.txt` : les lignes `convoy drive:`.
+
 ## 0.3.0 — 02/12/2026 (pas encore essayée en jeu)
 
 Faite sur la branche `v0.3/pilote` (partie de la 0.2.0), réunie avec la 0.2.1 le 02/12/2026.

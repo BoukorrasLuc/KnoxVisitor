@@ -32,6 +32,11 @@ function Client.buildDebugMenu(sub, player, x, y)
         sub:addOption("Place army convoy (hitched) here, heading " .. h[2], player, Client.send,
             { x = x, y = y, heading = h[1] })
     end
+    -- 0.4.0 : le tracteur seul et la remorque seule, à leur place dans le convoi vers le nord (essai de conduite)
+    sub:addOption("Place army tractor alone here, heading north", player, Client.send,
+        { x = x, y = y, heading = "N", only = "tractor" })
+    sub:addOption("Place lowboy trailer alone here, heading north", player, Client.send,
+        { x = x, y = y, heading = "N", only = "trailer" })
 end
 
 function Client.onServerCommand(module, command, args)
