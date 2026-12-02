@@ -956,6 +956,8 @@ function Zombie.methods:dressInPersistentOutfitID(id)
     self._female = outfitIdFemale(id)
     if clothesReady(self._proc, self._outfit) then self._visual = self._outfit; self._bare = nil end
     if badSeed(id) then self._bare = true end   -- nom de tenue, mais aucun vêtement (vu en jeu, 0.4.0)
+    self._topOnly = nil
+    if outfitIdName(id) == "KV_Pilot" and (id % 65536) % 3 == 0 then self._topOnly = true end   -- pilote : un haut seul
 end
 function Zombie.methods:resetModelNextFrame() self._resets = (self._resets or 0) + 1 end
 -- 0.4.0 (balayage du site, KV_Dress.lua D.sweep) : position, mort, vêtements visibles (IsoGameCharacter.getItemVisuals :
@@ -963,9 +965,18 @@ function Zombie.methods:resetModelNextFrame() self._resets = (self._resets or 0)
 function Zombie.methods:getX() return self._x end
 function Zombie.methods:getY() return self._y end
 function Zombie.methods:isDead() return self._dead == true end
+-- (0.4.0 : la pièce que la tenue porte toujours, KV_Dress.lua D.SIGNATURE ; _topOnly = tirage raté du pilote : un haut
+-- au hasard seulement, vu en jeu le 02/12/2026)
+local SIG_ITEM = { KV_ArmyCombat = "Base.Vest_BulletArmy", KV_ArmyNBC = "Base.Hat_NBCmask",
+    KV_HazmatArmy = "KnoxVisitor.HazmatSuitArmy", KV_Pilot = "Base.Boilersuit_Flying" }
 function Zombie.methods:getItemVisuals()
     local zb = self
-    return { size = function() return (zb._visual == nil or zb._bare) and 0 or 1 end }
+    local function item()
+        if zb._topOnly then return "Base.Vest_DefaultTEXTURE" end
+        return SIG_ITEM[zb._visual] or ("Base.Clothes_" .. tostring(zb._visual))
+    end
+    return { size = function() return (zb._visual == nil or zb._bare) and 0 or 1 end,
+             get = function(_, i) return { getItemType = function() return item() end } end }
 end
 
 -- Joueurs
@@ -6350,6 +6361,14 @@ scenario("habillage (0.4.0) : nos zombies habillés avant leur fiche, rhabillés
             if z._record ~= z._id then rec = rec + 1 end
         end
         check(nk == 0 and rec == 0, "graines qui laissent nu : retirées à la naissance (" .. nk .. " nus, " .. rec .. " fiches différentes sur 90)")
+        -- le pilote : un tirage raté lui laisse un haut au hasard (pas nu) ; sa combinaison de vol manque : nouveau tirage
+        local topOnly = 0
+        for i = 1, 30 do
+            local z = D.spawn(plan.x + 420 + (i % 6), plan.y + 3 + math.floor(i / 6), 0, "KV_Pilot", 15):get(0)
+            made[#made + 1] = z
+            if z._topOnly or z._bare then topOnly = topOnly + 1 end
+        end
+        check(topOnly == 0, "pilote : jamais sans sa combinaison de vol (" .. topOnly .. " sur 30)")
         for _, z in ipairs(made) do
             for k = #solo.zombies, 1, -1 do if solo.zombies[k] == z then table.remove(solo.zombies, k) end end
         end
@@ -7417,6 +7436,7 @@ local MUTATIONS = {
     { "balayage : hors du site aussi (0.4.0)", "server/KnoxVisitor/KV_Dress.lua", "if x >= x0 and x < x1 and y >= y0 and y < y1 and not zb:isDead() then", "if not zb:isDead() then" },
     { "template entier après les boîtes du tracteur (0.4.0 : les efface)", "media/scripts/KnoxVisitor/KV_Convoy.txt", "        useChassisPhysicsCollision = false,\n        physics box\n        {\n            /* châssis arrière et sellette */", "        useChassisPhysicsCollision = false,\n        template = Radio,\n        physics box\n        {\n            /* châssis arrière et sellette */" },
     { "habillage : pas de nouveau tirage pour une graine qui laisse nu (0.4.0)", "server/KnoxVisitor/KV_Dress.lua", "D.RESEED = 8\n", "D.RESEED = 0\n" },
+    { "habillage : pièce obligatoire pas regardée (pilote en débardeur, 0.4.0)", "server/KnoxVisitor/KV_Dress.lua", "    return sig ~= nil and not D.hasItem(zb, sig)\n", "    return false\n" },
     { "debug : tracteur seul ignoré (0.4.0)", "server/KnoxVisitor/KV_SiteServer.lua", "local only = (args.only == \"tractor\" or args.only == \"trailer\") and args.only or nil", "local only = nil" },
     { "convoi et camp : cône sur la place du convoi (retiré en silence)", "shared/KnoxVisitor/KV_SiteLayouts.lua", "{ kind = \"cone_line\", u = 3, v = 27,", "{ kind = \"cone_line\", u = -3, v = 30," },
     { "convoi et camp : grillage sur la place du convoi (retiré en silence)", "shared/KnoxVisitor/KV_SiteLayouts.lua", "{\"heras\",-5,26,\"N\"}", "{\"heras\",-5,26,\"N\"}, {\"heras\",-4,30,\"W\"}" },

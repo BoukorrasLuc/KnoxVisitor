@@ -74,12 +74,36 @@ D.log = log
 D.RESEED = 8
 -- Seulement un zombie habillé « pour de faux » : nom de tenue posé (habillage fait, pas en attente de vêtements) mais
 -- aucun vêtement visible. Un zombie en attente (nom nil) est laissé à la surveillance (D.watch).
-function D.badSeed(zb)
-    return zb:getOutfitName() ~= nil and D.isNaked(zb)
+-- 0.4.0, essai du 02/12/2026 (soir, capture du joueur) : le pilote (KV_Pilot, copie de la tenue AirCrew du jeu, qui
+-- laisse le jeu ajouter un haut au hasard) est mort en débardeur, sans combinaison ni casque : le même tirage raté, mais
+-- pas « nu ». Chaque tenue à nous a une pièce qu'elle porte toujours ; sans elle, le tirage est raté aussi.
+D.SIGNATURE = {
+    KV_ArmyCombat = "Vest_BulletArmy",       -- gilet pare-balles, toujours
+    KV_ArmyNBC = "Hat_NBCmask",              -- masque à gaz, toujours
+    KV_HazmatArmy = "HazmatSuitArmy",        -- la combinaison NBC de l'armée
+    KV_Pilot = "Boilersuit_Flying",          -- la combinaison de vol
+}
+function D.hasItem(zb, frag)
+    local ok, found = pcall(function()
+        local v = zb:getItemVisuals()
+        for i = 0, v:size() - 1 do
+            local t = v:get(i):getItemType()
+            if t ~= nil and string.find(t, frag, 1, true) then return true end
+        end
+        return false
+    end)
+    return ok and found
+end
+function D.badSeed(zb, outfit)
+    local name = zb:getOutfitName()
+    if name == nil then return false end
+    if D.isNaked(zb) then return true end
+    local sig = D.SIGNATURE[outfit or name]
+    return sig ~= nil and not D.hasItem(zb, sig)
 end
 function D.reseed(zb, outfit)
     local n = 0
-    while n < D.RESEED and D.badSeed(zb) do
+    while n < D.RESEED and D.badSeed(zb, outfit) do
         zb:dressInPersistentOutfit(outfit)
         n = n + 1
     end
@@ -209,7 +233,7 @@ function D.sweep()
             n = n + 1
             local name = zb:getOutfitName()
             local key = name ~= nil and tostring(name) or "none"
-            if D.isNaked(zb) then
+            if D.isNaked(zb) or (name ~= nil and D.badSeed(zb, name)) then
                 naked = naked + 1
                 key = key .. " (naked)"
                 local id = zb:getPersistentOutfitID()

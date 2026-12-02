@@ -61,13 +61,25 @@ end
 -- 0.4.0, essai du 02/12/2026 (soir) : « impossible d'entrer dans le convoi avec la remorque », le tracteur seul oui.
 -- À pied près d'un véhicule du convoi : une ligne quand son état change (vitesse, position, inclinaison, physique,
 -- attelage) : un convoi qui glisse ou tremble ne laisse peut-être pas monter.
-function D.nearLine(v)
+local function doorText(v, id)
+    local ok, p = pcall(function() return v:getPartById(id) end)
+    if not ok or p == nil then return id .. " none" end
+    local okd, door = pcall(function() return p:getDoor() end)
+    if not okd or door == nil then return id .. " nodoor" end
+    return string.format("%s locked %s open %s", id, fmt(call(door, "isLocked")), fmt(call(door, "isOpen")))
+end
+
+function D.nearLine(v, player)
     local towing, towedBy = call(v, "getVehicleTowing"), call(v, "getVehicleTowedBy")
+    local useable = player ~= nil and call(player, "getUseableVehicle") or nil
+    local doors = doorText(v, "DoorFrontLeft") .. ", " .. doorText(v, "DoorFrontRight") .. ", targeted " ..
+        tostring(useable ~= nil and call(useable, "getScriptName") or "none")
     return string.format("[KnoxVisitor] convoy near: %s speed %s km/h at %s,%s z %s up %s angles %s/%s physics %s towing %s towed by %s driver %s",
         tostring(call(v, "getScriptName")), fmt(call(v, "getCurrentSpeedKmHour")), fmt(call(v, "getX")), fmt(call(v, "getY")),
         fmt(call(v, "getZ")), fmt(call(v, "getUpVectorDot")), fmt(call(v, "getAngleX")), fmt(call(v, "getAngleZ")),
         fmt(call(v, "isPhysicsActive")), tostring(towing ~= nil and call(towing, "getScriptName") or "none"),
-        tostring(towedBy ~= nil and call(towedBy, "getScriptName") or "none"), tostring(call(v, "getDriver") ~= nil))
+        tostring(towedBy ~= nil and call(towedBy, "getScriptName") or "none"), tostring(call(v, "getDriver") ~= nil)) ..
+        " | " .. doors
 end
 
 function D.onFoot(player)
@@ -78,12 +90,14 @@ function D.onFoot(player)
     D.count = D.count + 1
     if D.count % D.EVERY ~= 1 then return end
     local sp = tonumber(call(v, "getCurrentSpeedKmHour")) or 0
-    local k = string.format("near|%s|%.1f|%.1f|%.1f|%s", name, sp, tonumber(call(v, "getX")) or 0, tonumber(call(v, "getY")) or 0,
-        tostring(call(v, "getVehicleTowing") ~= nil or call(v, "getVehicleTowedBy") ~= nil))
+    local useable = call(player, "getUseableVehicle")
+    local k = string.format("near|%s|%.1f|%.1f|%.1f|%s|%s|%s", name, sp, tonumber(call(v, "getX")) or 0, tonumber(call(v, "getY")) or 0,
+        tostring(call(v, "getVehicleTowing") ~= nil or call(v, "getVehicleTowedBy") ~= nil), doorText(v, "DoorFrontLeft"),
+        tostring(useable ~= nil and call(useable, "getScriptName") or "none"))
     if k == D.last then return end
     D.last = k
     D.lines = D.lines + 1
-    print(D.nearLine(v))
+    print(D.nearLine(v, player))
 end
 
 function D.onPlayerUpdate(player)

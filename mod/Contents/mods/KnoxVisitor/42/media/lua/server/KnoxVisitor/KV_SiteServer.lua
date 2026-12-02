@@ -1257,6 +1257,20 @@ end
 -- a peu d'essence, une batterie qui marche, ses portes fermées sans être verrouillées (l'équipage est parti en hâte)
 -- et pas d'alarme. Les transmit* préviennent les joueurs (VehicleCommands.lua : setPartCondition,
 -- setContainerContentAmount, setRust) ; dans le même tick que la création, tout part aussi avec le paquet complet.
+function S.unlockCabDoors(v)
+    if v == nil then return end
+    for _, id in ipairs({ "DoorFrontLeft", "DoorFrontRight" }) do
+        local part = v:getPartById(id)
+        local door = part ~= nil and part:getDoor() or nil
+        if door ~= nil and door:isLocked() then
+            door:setLocked(false)
+            door:setLockBroken(false)
+            v:transmitPartDoor(part)
+            log("convoy: cab door " .. id .. " was locked after hitching, unlocked")
+        end
+    end
+end
+
 function S.prepareConvoyVehicle(v, isTractor)
     local C = S.CONVOY
     for i = 0, v:getPartCount() - 1 do
@@ -1359,6 +1373,10 @@ function S.placeConvoy(fx, fy, z, heading, only, test)
     S.stats.vehicles = (S.stats.vehicles or 0) + 2
     local hitched = S.hitchConvoy(tractor, trailer)
     if S.placingDebug then S.debugHotwire(tractor) end
+    -- 0.4.0, essai du 02/12/2026 (soir) : attelé, « la barre de progression a lieu mais il ne se passe rien » en ouvrant
+    -- la portière du tracteur (ISOpenVehicleDoor.complete n'ouvre qu'une porte non verrouillée, sans message) : les
+    -- portes sont déverrouillées de nouveau APRÈS l'attelage, et le journal de debug dit leur état (KV_ConvoyDrive.lua).
+    S.unlockCabDoors(tractor)
     log(string.format("convoy: tractor at %d,%d and trailer at %d,%d heading %s, %s%s", L.tractor[1], L.tractor[2],
         L.trailer[1], L.trailer[2], heading, hitched and "hitched" or "not hitched", T and (" (test trailer " .. test .. ")") or ""))
     return hitched and "hitched" or "unhitched"

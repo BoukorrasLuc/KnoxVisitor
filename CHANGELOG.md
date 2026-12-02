@@ -294,6 +294,21 @@ pare-balles toujours).
 - **Banc** : le jeu simulé laisse nu une graine sur trois de ces deux tenues ; 90 naissances : aucun nu, fiches justes ;
   1 mutation de plus (pas de nouveau tirage), tuée.
 
+### Essai du 02/12/2026 (fin de soirée)
+
+- ✅ **Zombies nus : réglé.** À la construction du site, 33 zombies sur 166 sont nés avec une graine ratée et ont été
+  retirés aussitôt (`dressed at birth (33 with another seed)`) ; ensuite le balayage compte **0 nu**, minute après minute.
+- ✅ **Le pilote** apparaît à sa place ; à sa mort, son cadavre a le parachute de Knox Parachute. ❌ Mais il ne portait
+  qu'un débardeur (capture du joueur) : sa tenue, copiée d'`AirCrew`, laisse le jeu ajouter un haut au hasard, et sa
+  graine était ratée. **Correction** : chaque tenue à nous a une pièce qu'elle porte toujours (`D.SIGNATURE` : gilet
+  pare-balles, masque à gaz, combinaison NBC, combinaison de vol) ; sans elle, nouveau tirage, comme pour un zombie nu.
+  Banc : 30 pilotes, jamais sans combinaison ; 1 mutation de plus, tuée.
+- ✅ **Le tracteur seul roule très bien.** ❌ **Attelé, la portière ne s'ouvre pas** : « la barre de progression a lieu
+  mais à la fin il ne se passe rien ». `ISOpenVehicleDoor.complete` n'ouvre qu'une porte non verrouillée, sans message.
+  Le journal montre aussi le tracteur attelé penché (environ 5° vers l'avant, une fois 16° de côté). **Essai** : les
+  portes du tracteur sont déverrouillées de nouveau après l'attelage (`S.unlockCabDoors`, une ligne au journal si elles
+  l'étaient), et le journal de debug du convoi vu à pied donne l'état des portes et le véhicule visé par le joueur. ⏳
+
 ### La panne du camion attelé : trouvée (⏳ à confirmer en jeu)
 
 **Nos boîtes de collision n'étaient jamais utilisées.** Dans un script de véhicule, une ligne `template = X` qui
