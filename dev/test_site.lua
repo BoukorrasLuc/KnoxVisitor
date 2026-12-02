@@ -5619,6 +5619,21 @@ scenario("fichiers : options, traductions FR/EN, chaînes ASCII, syntaxe Kahlua,
             check((scriptMass(full) or 1e9) <= 500, "remorque " .. full .. " : masse du script au plus 500 (charge du pivot sur le tracteur)")
         end
     end
+    -- 0.4.0 (même essai) : la marche jusqu'au siège vise l'étage plancher(origine.y / 2,449), sans marge
+    -- (PathFindBehavior2.pathToVehicleSeat @506-526) : l'origine du tracteur doit rester bien au-dessus du sol même
+    -- penché. Hauteur au repos = rayon - (roue.y + model.y) (VehicleScript.toBullet @218-254 : attache de la roue à
+    -- roue.y + model.y + repos, roue au bout du ressort au repos) ; les véhicules du jeu : 0,21 à 0,46.
+    local tb = convoyBodies["Base.KV_ArmyTractor"] or ""
+    local mb = tb:match("\n%s*model%s*(%b{})") or ""
+    local my = tonumber((mb:match("offset%s*=%s*[%-%d%.]+%s+([%-%d%.]+)"))) or 0
+    local originH = 1e9
+    for wb in tb:gmatch("\n%s*wheel%s+[%w_]+%s*(%b{})") do
+        local wy = tonumber((wb:match("offset%s*=%s*[%-%d%.]+%s+([%-%d%.]+)")))
+        local r = tonumber((wb:match("radius%s*=%s*([%d%.]+)")))
+        if wy and r and r - (wy + my) < originH then originH = r - (wy + my) end
+    end
+    check(originH >= 0.30 and originH < 1e9,
+        "tracteur : origine au moins 0,30 au-dessus du sol au repos (" .. tostring(originH) .. ") : attelé et penché, la marche jusqu'au siège ne vise pas l'étage -1")
     check(nv == 9 and MOD_VEHICLES["Base.KV_PickUpTruckCamo"] and MOD_VEHICLES["Base.KV_PickUpVanCamo"]
         and MOD_VEHICLES["Base.KV_VanAmbulance"] and MOD_VEHICLES["Base.KV_CarLightsKST"] and VEHICLE_GEOM["Base.KV_ArmyTractor"] and VEHICLE_GEOM["Base.KV_ArmyLowboyTrailer"]
         and VEHICLE_GEOM["Base.KV_ArmyLowboyTrailerT1"] and VEHICLE_GEOM["Base.KV_ArmyLowboyTrailerT2"] and VEHICLE_GEOM["Base.KV_ArmyLowboyTrailerT3"],
@@ -7591,6 +7606,7 @@ local MUTATIONS = {
     { "convoi, essai : la remorque proche pas suivie jusqu'au tracteur", "client/KnoxVisitor/KV_ConvoyClient.lua", "        v = v:getVehicleTowedBy()", "        v = v" },
     { "convoi : tracteur de nouveau trop lourd (1 800 : roues arrière au plafond une fois attelé)", "media/scripts/KnoxVisitor/KV_Convoy.txt", "        mass = 1200,", "        mass = 1800," },
     { "convoi : remorque de nouveau trop lourde (1 400)", "media/scripts/KnoxVisitor/KV_Convoy.txt", "        mass = 400,", "        mass = 1400," },
+    { "convoi : origine du tracteur de nouveau au ras du sol (étage -1 une fois penché)", "media/scripts/KnoxVisitor/KV_Convoy.txt", "            offset = 0.0 -0.40 0.0,", "            offset = 0.0 0.0 0.0," },
 }
 
 -- 0.4.0 : la boucle des mutations dans sa propre fonction (le bloc principal du banc approchait la limite de 200

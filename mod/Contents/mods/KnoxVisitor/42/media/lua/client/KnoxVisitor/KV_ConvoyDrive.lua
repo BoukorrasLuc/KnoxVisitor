@@ -75,12 +75,14 @@ function D.nearLine(v, player)
     local doors = doorText(v, "DoorFrontLeft") .. ", " .. doorText(v, "DoorFrontRight") .. ", targeted " ..
         tostring(useable ~= nil and call(useable, "getScriptName") or "none")
     -- 0.4.0 : masses en jeu (script + pièces, BaseVehicle.updateTotalMass) : chaque roue porte au plus environ 6 000 N
-    return string.format("[KnoxVisitor] convoy near: %s speed %s km/h at %s,%s z %s up %s angles %s/%s physics %s towing %s towed by %s driver %s mass %s towing mass %s",
+    return string.format("[KnoxVisitor] convoy near: %s speed %s km/h at %s,%s z %s up %s angles %s/%s physics %s towing %s towed by %s driver %s mass %s towing mass %s debugZ %s",
         tostring(call(v, "getScriptName")), fmt(call(v, "getCurrentSpeedKmHour")), fmt(call(v, "getX")), fmt(call(v, "getY")),
         fmt(call(v, "getZ")), fmt(call(v, "getUpVectorDot")), fmt(call(v, "getAngleX")), fmt(call(v, "getAngleZ")),
         fmt(call(v, "isPhysicsActive")), tostring(towing ~= nil and call(towing, "getScriptName") or "none"),
         tostring(towedBy ~= nil and call(towedBy, "getScriptName") or "none"), tostring(call(v, "getDriver") ~= nil),
-        fmt(call(v, "getMass")), fmt(towing ~= nil and call(towing, "getMass") or nil)) ..
+        fmt(call(v, "getMass")), fmt(towing ~= nil and call(towing, "getMass") or nil),
+        -- origine.y / 2,449 (BaseVehicle.getDebugZ @0-13) : la marche jusqu'au siège vise l'étage plancher(debugZ)
+        fmt(call(v, "getDebugZ"))) ..
         " | " .. doors
 end
 
@@ -143,11 +145,11 @@ function D.enterState(chr, v, seat)
         return chr:DistToSquared(wp:x(), wp:y())
     end)
     return string.format("seat %s area %s in %s enterBlocked %s exitBlocked %s occupied %s doorLocked %s doorOpen %s " ..
-        "dist2 outside %s player %.2f,%.2f vehicle in %s towing %s",
+        "dist2 outside %s player %.2f,%.2f vehicle in %s towing %s debugZ %s",
         tostring(seat), tostring(okA and a), tostring(okI and inA), tostring(okB and eb), tostring(okX and xb),
         tostring(okO and occ), tostring(okD and door and call(door, "isLocked")), tostring(okD and door and call(door, "isOpen")),
         tostring(okW and dist2), call(chr, "getX") or -1, call(chr, "getY") or -1,
-        tostring(call(chr, "getVehicle") ~= nil), tostring(call(v, "getVehicleTowing") ~= nil))
+        tostring(call(chr, "getVehicle") ~= nil), tostring(call(v, "getVehicleTowing") ~= nil), tostring(call(v, "getDebugZ")))
 end
 function D.wrapActions()
     if D.wrapped or not getDebug() then return end

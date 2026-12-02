@@ -335,6 +335,22 @@ pare-balles toujours).
   semi-remorque Tesla B42 qui roule attelé (MIT : 1 250 et 400). Le journal à pied donne maintenant les masses en jeu
   des deux véhicules et l'état des deux portes. Banc : masses bornées (tracteur 1 300, remorques 500), 2 mutations de
   plus, tuées. ⏳
+- **Pourquoi la porte ne s'ouvrait pas : trouvé dans le code du jeu.** Pour marcher jusqu'au siège, le jeu vise l'étage
+  `plancher(hauteur de l'origine du véhicule / 2,449)`, sans aucune marge (`PathFindBehavior2.pathToVehicleSeat`
+  @506-526 ; pour le capot, le coffre ou une roue il prend l'étage arrondi du véhicule, d'où la différence). L'origine
+  de notre tracteur n'était qu'à 0,06 case du sol (les véhicules du jeu : 0,21 à 0,46). Attelé, l'arrière affaissé
+  sur sa boîte de collision le penche de 5,2° (calcul : la boîte touche le sol à 5,22°, mesuré 5,2°) : l'origine passe
+  à -0,14, l'étage visé devient -1, la marche échoue et le jeu annule « ouvrir la porte, monter, refermer » sans un
+  mot (`ISPathFindAction:update` → `forceStop` → file vidée). À 20 h 53, l'ancienne boîte touchait le sol à 0,6°
+  seulement : l'origine restait au-dessus du sol, on montait, mais le ventre frottait. Analyse faite par un agent,
+  points clés revérifiés dans le jar.
+- **Correction** (en plus des masses) : l'origine du tracteur remonte de 0,40 sans que rien ne bouge dans le monde :
+  décalage du modèle -0,40 (le jeu l'ajoute aux roues, aux attaches et aux places), centre de masse et boîtes de
+  collision abaissés de 0,40. Origine à environ 0,46 du sol : on peut monter même penché d'une dizaine de degrés.
+  Calcul des charges par roue (plafond 612 kg) : avant, attelé, 785 kg (et 632 kg avec la remorque d'essai T1, ce qui
+  explique sa pente identique) ; maintenant 460 kg seul + remorque, 25 % de marge. Le journal donne aussi `debugZ`
+  (hauteur de l'origine en étages). Banc : origine du tracteur au moins 0,30 au-dessus du sol, 1 mutation de plus,
+  tuée. ⏳
 
 ### La panne du camion attelé : trouvée (⏳ à confirmer en jeu)
 
