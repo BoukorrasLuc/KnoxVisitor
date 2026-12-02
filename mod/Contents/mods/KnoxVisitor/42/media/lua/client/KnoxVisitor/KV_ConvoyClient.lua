@@ -41,6 +41,39 @@ function Client.buildDebugMenu(sub, player, x, y)
     sub:addOption("TEST 1: convoy with light trailer, heading north", player, Client.send, { x = x, y = y, heading = "N", test = "T1" })
     sub:addOption("TEST 2: convoy with single-box trailer, heading north", player, Client.send, { x = x, y = y, heading = "N", test = "T2" })
     sub:addOption("TEST 3: convoy hitched further back, heading north", player, Client.send, { x = x, y = y, heading = "N", test = "T3" })
+    -- 0.4.0, ESSAI : s'asseoir au volant du tracteur le plus proche sans passer par la porte (pour savoir si le convoi
+    -- attelé roule pendant qu'on cherche pourquoi la porte ne laisse pas monter)
+    sub:addOption("TEST: sit at the wheel of the nearby army tractor (skips the door)", player, Client.sitInTractor)
+end
+
+-- Le tracteur proche : le véhicule à moins de 4 cases (BaseVehicle.getNearVehicle), ou celui qui tire la remorque proche.
+function Client.nearTractor(player)
+    local v = player:getNearVehicle()
+    if v ~= nil and v:getScriptName() ~= "Base.KV_ArmyTractor" and v:getVehicleTowedBy() ~= nil then
+        v = v:getVehicleTowedBy()
+    end
+    if v ~= nil and v:getScriptName() == "Base.KV_ArmyTractor" then return v end
+    return nil
+end
+
+-- Comme l'action du jeu ISEnterVehicle (start puis perform), sans sa marche, sa porte ni sa limite de 2 cases.
+function Client.sitInTractor(player)
+    if player == nil or player:getVehicle() ~= nil then return end
+    local v = Client.nearTractor(player)
+    if v == nil then player:Say("No army tractor within 4 squares") return end
+    if v:isSeatOccupied(0) then player:Say("The driver seat is taken") return end
+    ISTimedActionQueue.clear(player)
+    local trace = KV.ConvoyDrive and KV.ConvoyDrive.enterState
+    if trace then print("[KnoxVisitor] convoy enter: debug sit, before | " .. trace(player, v, 0)) end
+    local ok = v:enter(0, player)
+    if ok then
+        v:setCharacterPosition(player, 0, "inside")
+        v:transmitCharacterPosition(0, "inside")
+        v:playPassengerAnim(0, "idle")
+        triggerEvent("OnEnterVehicle", player)
+    end
+    print("[KnoxVisitor] convoy enter: debug sit -> " .. tostring(ok))
+    if not ok then player:Say("The game refused: vehicle:enter returned false") end
 end
 
 function Client.onServerCommand(module, command, args)

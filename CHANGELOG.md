@@ -309,6 +309,22 @@ pare-balles toujours).
   portes du tracteur sont déverrouillées de nouveau après l'attelage (`S.unlockCabDoors`, une ligne au journal si elles
   l'étaient), et le journal de debug du convoi vu à pied donne l'état des portes et le véhicule visé par le joueur. ⏳
 
+### Monter dans le tracteur attelé (essai du 02/12/2026, nuit)
+
+- ❌ Nouvelle partie, convoi attelé posé par le menu de debug : toujours impossible de monter. Le journal montre les
+  deux portes **non verrouillées** et jamais ouvertes : ce n'est donc pas le verrou.
+- Lu dans le jeu : la touche E dans la zone d'une porte appelle `Vehicles.Use.Door` → `ISVehicleMenu.onEnter` →
+  `processEnter` (`isEnterBlocked` : une ligne de l'intérieur vers l'extérieur, les autres véhicules comptent) →
+  `onEnterAux` : marcher jusqu'au siège, ouvrir la porte (`ISOpenVehicleDoor`), monter (`ISEnterVehicle`). Plusieurs
+  arrêts sont **muets** : une montée « bloquée » sans autre siège libre ; `ISEnterVehicle.start` qui ne fait rien si le
+  joueur est à plus de 2 cases de la position « outside » du siège ; une action devenue non valide.
+- **Journal (mode `-debug`)** : chaque étape sur un véhicule du convoi écrit une ligne `convoy enter:` (porte utilisée,
+  menu, marche jusqu'au siège, ouverture de la porte, montée : début, fin, arrêt, devenue non valide), avec la zone du
+  siège, `isEnterBlocked`, `isExitBlocked`, le siège occupé, la porte, et la distance à la position « outside ».
+- **Option d'essai** *[KV debug] > Convoy > TEST: sit at the wheel of the nearby army tractor* : s'asseoir au volant
+  sans passer par la porte (comme `ISEnterVehicle`, sans sa marche ni sa limite de 2 cases), pour savoir si le convoi
+  attelé roule pendant qu'on cherche la panne de la porte. Banc : 3 contrôles, 2 mutations de plus, tuées. ⏳
+
 ### La panne du camion attelé : trouvée (⏳ à confirmer en jeu)
 
 **Nos boîtes de collision n'étaient jamais utilisées.** Dans un script de véhicule, une ligne `template = X` qui

@@ -445,6 +445,18 @@ function Vehicle.methods:cheatHotwire(h, b) self._hotwired = h == true; self._ho
 function Vehicle.methods:isHotwired() return self._hotwired == true end
 function Vehicle.methods:getVehicleTowing() return self._towing end
 function Vehicle.methods:getVehicleTowedBy() return self._towedBy end
+-- 0.4.0 (option d'essai « sit at the wheel ») : nom du script, sièges, entrée (BaseVehicle.enter -> setPassenger)
+function Vehicle.methods:getScriptName() return self._script end
+function Vehicle.methods:isSeatOccupied(seat) return self._seats ~= nil and self._seats[seat] ~= nil end
+function Vehicle.methods:enter(seat, chr)
+    self._seats = self._seats or {}
+    self._seats[seat] = chr
+    chr._vehicle = self
+    return true
+end
+function Vehicle.methods:setCharacterPosition(chr, seat, pos) self._charPos = pos end
+function Vehicle.methods:transmitCharacterPosition(seat, pos) vehicleTransmit(self, "charPos") end
+function Vehicle.methods:playPassengerAnim(seat, anim) self._anim = anim end
 
 -- Point d'une attache dans le monde : origine + attache tournée du lacet (lacet 0 : +Z du véhicule vers le sud ;
 -- +X du véhicule = gauche).
@@ -994,6 +1006,8 @@ function Player.methods:getUsername() return self._user end
 function Player.methods:getOnlineID() return self._onlineID end
 function Player.methods:getPlayerNum() return self._num end
 function Player.methods:Say(text) table.insert(self._said, text) end
+function Player.methods:getVehicle() return self._vehicle end
+function Player.methods:getNearVehicle() return self._near end
 -- Lame du Visiteur (KV_Blade*.lua) : objets en main, état du joueur
 function Player.methods:isDead() return false end
 function Player.methods:getPrimaryHandItem() return self._primary end
@@ -3926,8 +3940,8 @@ scenario("intégration 0.1.0 : infobulles Rayon + Lame enchaînées une fois, me
     local sub = m._options[1].subMenu._options
     check(#sub == 3 and sub[1].name == "Saucer" and sub[2].name == "Convoy" and sub[3].name == "Visitor's Core"
         and sub[1].subMenu and sub[2].subMenu and sub[3].subMenu, "[KV debug] > Saucer, Convoy, Visitor's Core")
-    check(#sub[1].subMenu._options == 12 and #sub[2].subMenu._options == 9 and #sub[3].subMenu._options == 2,
-        "options de la soucoupe (12), du convoi (9 : 4 sens, tracteur seul, remorque seule, 3 remorques d'essai) et du Coeur (2)")
+    check(#sub[1].subMenu._options == 12 and #sub[2].subMenu._options == 10 and #sub[3].subMenu._options == 2,
+        "options de la soucoupe (12), du convoi (10 : 4 sens, tracteur seul, remorque seule, 3 remorques d'essai, s'asseoir au volant) et du Coeur (2)")
     -- multijoueur : un administrateur (sans -debug) demande, le serveur vérifie et agit
     resetWorld()
     local server = newProcess("server", "serveur")
@@ -4424,7 +4438,7 @@ scenario("convoi 0.2.0 : posé, tourné juste, attelé par le serveur, état de 
     sd:fire("OnFillWorldObjectContextMenu", 0, menu, { { getSquare = function() return sqAt(sd, 100, 100) end } }, false)
     local conv
     for _, o in ipairs(menu._options[1].subMenu._options) do if o.name == "Convoy" then conv = o end end
-    check(conv and #conv.subMenu._options == 9, "[KV debug] > Convoy : 4 sens de marche, tracteur seul, remorque seule, 3 remorques d'essai")
+    check(conv and #conv.subMenu._options == 10, "[KV debug] > Convoy : 4 sens de marche, tracteur seul, remorque seule, 3 remorques d'essai, s'asseoir au volant")
     local south
     for _, o in ipairs(conv.subMenu._options) do if o.name:find("south") then south = o end end
     south.onSelect(south.target, table.unpack(south.params))
@@ -4455,6 +4469,23 @@ scenario("convoi 0.2.0 : posé, tourné juste, attelé par le serveur, état de 
     local trB, tlB = convoyOf(sd)
     check(#trB == 2 and #tlB == 2 and logged(sd, "convoy: trailer alone at"), "debug (solo) : la remorque seule")
     -- 0.4.0, ESSAI : les 3 remorques d'essai, attelées ; T3 tirée de plus loin (origines à 4 cases) ; chacune à sa place
+    -- 0.4.0, ESSAI : s'asseoir au volant du tracteur qui tire la remorque proche, sans passer par la porte
+    local sit
+    for _, o in ipairs(conv.subMenu._options) do if o.name:find("sit at the wheel", 1, true) then sit = o end end
+    sd.env.ISTimedActionQueue = sd.env.ISTimedActionQueue or { clear = function() end }
+    local entered = {}
+    sd.env.triggerEvent = sd.env.triggerEvent or function(name, chr) table.insert(entered, name) end
+    pd._near = tlD[1]
+    sit.onSelect(sit.target, table.unpack(sit.params))
+    check(trD[1]._seats and trD[1]._seats[0] == pd and pd._vehicle == trD[1] and trD[1]._charPos == "inside"
+        and entered[1] == "OnEnterVehicle" and logged(sd, "convoy enter: debug sit -> true"),
+        "debug : assis au volant du tracteur qui tire la remorque proche (comme ISEnterVehicle)")
+    local said = #pd._said
+    sit.onSelect(sit.target, table.unpack(sit.params))
+    check(#pd._said == said, "debug : déjà dans un véhicule : rien")
+    pd._vehicle, trD[1]._seats, pd._near = nil, nil, nil
+    sit.onSelect(sit.target, table.unpack(sit.params))
+    check(pd._said[#pd._said] == "No army tractor within 4 squares", "debug : pas de tracteur proche : le personnage le dit")
     for i, t in ipairs({ "T1", "T2", "T3" }) do
         local opt
         for _, o in ipairs(conv.subMenu._options) do if o.name:find("TEST " .. t:sub(2), 1, true) then opt = o end end
@@ -7543,6 +7574,8 @@ local MUTATIONS = {
     { "barrage : tout sol accepté (route comprise)", "server/KnoxVisitor/KV_SiteServer.lua", "return type(name) == \"string\" and string.sub(name, 1, 18) == \"blends_natural_01_\"", "return type(name) == \"string\"" },
     { "barrage : une ligne de journal par morceau sauté", "server/KnoxVisitor/KV_SiteServer.lua", "    if S.rbLogged then return end\n", "" },
     { "barrage : pas de ligne au journal pour le plan", "server/KnoxVisitor/KV_SiteServer.lua", "        S.logRoadblock(planCache)\n", "" },
+    { "convoi, essai : « sit at the wheel » n'entre pas dans le tracteur", "client/KnoxVisitor/KV_ConvoyClient.lua", "    local ok = v:enter(0, player)", "    local ok = true" },
+    { "convoi, essai : la remorque proche pas suivie jusqu'au tracteur", "client/KnoxVisitor/KV_ConvoyClient.lua", "        v = v:getVehicleTowedBy()", "        v = v" },
 }
 
 -- 0.4.0 : la boucle des mutations dans sa propre fonction (le bloc principal du banc approchait la limite de 200

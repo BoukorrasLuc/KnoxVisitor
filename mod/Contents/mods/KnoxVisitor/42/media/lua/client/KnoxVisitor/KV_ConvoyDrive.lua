@@ -117,7 +117,122 @@ function D.onPlayerUpdate(player)
     print(D.line(vehicle))
 end
 
+-- 0.4.0, essai du 02/12/2026 (fin de soirée) : attelé, monter dans le tracteur échoue sans message (« la barre de
+-- progression a lieu mais à la fin il ne se passe rien ») ; portes NON verrouillées (journal). En mode -debug, on suit
+-- les actions du jeu pour monter (ISOpenVehicleDoor, ISEnterVehicle) sur un véhicule du convoi : début, validité, fin,
+-- et les contrôles du jeu (BaseVehicle.isEnterBlocked / isExitBlocked, isInArea, siège occupé).
+local function isConvoy(v)
+    local name = call(v, "getScriptName")
+    return type(name) == "string" and (name == D.TRACTOR or string.sub(name, 1, #D.TRAILER) == D.TRAILER)
+end
+function D.enterState(chr, v, seat)
+    local okA, a = pcall(function() return v:getPassengerArea(seat) end)
+    local okI, inA = pcall(function() return v:isInArea(a, chr) end)
+    local okB, eb = pcall(function() return v:isEnterBlocked(chr, seat) end)
+    local okX, xb = pcall(function() return v:isExitBlocked(seat) end)
+    local okO, occ = pcall(function() return v:isSeatOccupied(seat) end)
+    local okD, door = pcall(function() local p = v:getPassengerDoor(seat); return p and p:getDoor() end)
+    -- ISEnterVehicle.start (jeu) ne fait rien si le joueur est à plus de 2 cases (carré > 4) de la position « outside »
+    local okW, dist2 = pcall(function()
+        local outside = v:getPassengerPosition(seat, "outside")
+        local wp = Vector3f.new()
+        v:getWorldPos(outside:getOffset(), wp)
+        return chr:DistToSquared(wp:x(), wp:y())
+    end)
+    return string.format("seat %s area %s in %s enterBlocked %s exitBlocked %s occupied %s doorLocked %s doorOpen %s " ..
+        "dist2 outside %s player %.2f,%.2f vehicle in %s towing %s",
+        tostring(seat), tostring(okA and a), tostring(okI and inA), tostring(okB and eb), tostring(okX and xb),
+        tostring(okO and occ), tostring(okD and door and call(door, "isLocked")), tostring(okD and door and call(door, "isOpen")),
+        tostring(okW and dist2), call(chr, "getX") or -1, call(chr, "getY") or -1,
+        tostring(call(chr, "getVehicle") ~= nil), tostring(call(v, "getVehicleTowing") ~= nil))
+end
+function D.wrapActions()
+    if D.wrapped or not getDebug() then return end
+    D.wrapped = true
+    local function wrap(cls, name, fn)
+        if cls == nil or type(cls[name]) ~= "function" then return end
+        local orig = cls[name]
+        cls[name] = function(self, ...)
+            local r = orig(self, ...)
+            local ok = pcall(function()
+                if self.vehicle ~= nil and isConvoy(self.vehicle) then fn(self, r) end
+            end)
+            return r
+        end
+    end
+    local function line(tag, self, r)
+        print("[KnoxVisitor] convoy enter: " .. tag .. " -> " .. tostring(r) .. " | " ..
+            D.enterState(self.character, self.vehicle, self.seat or 0))
+    end
+    wrap(ISOpenVehicleDoor, "start", function(self, r) line("open door start", self, r) end)
+    wrap(ISOpenVehicleDoor, "complete", function(self, r) line("open door complete", self, r) end)
+    wrap(ISOpenVehicleDoor, "stop", function(self, r) line("open door stopped", self, r) end)
+    wrap(ISEnterVehicle, "start", function(self, r) line("enter start", self, r) end)
+    wrap(ISEnterVehicle, "perform", function(self, r) line("enter perform", self, r) end)
+    wrap(ISEnterVehicle, "stop", function(self, r) line("enter stopped", self, r) end)
+    wrap(ISEnterVehicle, "complete", function(self, r) line("enter complete", self, r) end)
+    -- validité : une seule ligne par action, la première fois qu'elle devient fausse
+    local function onInvalid(tag)
+        return function(self, r)
+            if r == false and not self.kvInvalidLogged then
+                self.kvInvalidLogged = true
+                line(tag, self, r)
+            end
+        end
+    end
+    wrap(ISOpenVehicleDoor, "isValid", onInvalid("open door invalid"))
+    wrap(ISEnterVehicle, "isValid", onInvalid("enter invalid"))
+    -- la marche jusqu'au siège (ISPathFindAction:pathToVehicleSeat : goal = { 'VehicleSeat', vehicle, seat })
+    local function pathLine(tag)
+        return function(self, ...)
+            local g = self.goal
+            if type(g) == "table" and g[1] == "VehicleSeat" and g[2] ~= nil and isConvoy(g[2]) then
+                print("[KnoxVisitor] convoy enter: " .. tag .. " | " .. D.enterState(self.character, g[2], g[3] or 0))
+            end
+        end
+    end
+    local function wrapAny(cls, name, fn)
+        if cls == nil or type(cls[name]) ~= "function" then return end
+        local orig = cls[name]
+        cls[name] = function(self, ...)
+            local r = orig(self, ...)
+            pcall(fn, self, r)
+            return r
+        end
+    end
+    wrapAny(ISPathFindAction, "perform", pathLine("walk to seat done"))
+    wrapAny(ISPathFindAction, "stop", pathLine("walk to seat stopped"))
+    -- les fonctions du menu (appelées avec des points, pas des méthodes) : on note l'appel avant de le laisser faire
+    local function wrapFn(tbl, name, tag)
+        if tbl == nil or type(tbl[name]) ~= "function" then return end
+        local orig = tbl[name]
+        tbl[name] = function(a, b, c, ...)
+            pcall(function()
+                local chr, v, seat = a, b, c
+                if tag == "use door" then
+                    chr, v, seat = c, a, nil
+                    for i = 0, (call(a, "getMaxPassengers") or 1) - 1 do
+                        if seat == nil and a:getPassengerDoor(i) == b then seat = i end
+                    end
+                    seat = seat or 0
+                end
+                if v ~= nil and isConvoy(v) then
+                    local extra = ""
+                    if tag == "use door" then extra = " part " .. tostring(call(b, "getId")) end
+                    print("[KnoxVisitor] convoy enter: " .. tag .. extra .. " | " .. D.enterState(chr, v, seat))
+                end
+            end)
+            return orig(a, b, c, ...)
+        end
+    end
+    if Vehicles ~= nil then wrapFn(Vehicles.Use, "Door", "use door") end
+    wrapFn(ISVehicleMenu, "onEnter", "menu onEnter")
+    wrapFn(ISVehicleMenu, "processEnter", "menu processEnter")
+    wrapFn(ISVehicleMenu, "onEnterAux", "menu onEnterAux")
+end
+
 if not D.installed then
     D.installed = true
     Events.OnPlayerUpdate.Add(function(player) return D.onPlayerUpdate(player) end)
+    Events.OnGameStart.Add(function() return D.wrapActions() end)
 end
