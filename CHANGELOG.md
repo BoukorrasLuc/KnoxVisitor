@@ -19,12 +19,83 @@ Déjà fait (branche `v0.4/zone`) :
   protection, le cuisinier et le mécanicien en soldats ; parts : 63 % de soldats, 37 % de combinaisons (avant : 60 %,
   25 %, et 15 % de civils). L'infobulle de l'option « Zombies du site » le dit.
 
-À venir dans cette version, après les choix du joueur sur la page : **l'ambulance**, **la tenue des combinaisons**, et
-**les zombies ordinaires de la région** qui entrent dans le site (étude en cours).
+**Plus de zombies nus** (vidéo du joueur du 02/12/2026 : autour du convoi, beaucoup de zombies du poste en
+sous-vêtements) — nouveau `server/KnoxVisitor/KV_Dress.lua`, par lequel passent tous nos zombies (site, poste, pilote) :
+- la cause, lue dans le jeu 42.22.2 (`dev/jdis.py`) : `addZombiesInOutfit` crée le zombie, lance `OnZombieCreate`, le
+  note dans la réserve de la population avec sa tenue **de ce moment** (0 en solo, celle de la zone sur un serveur),
+  tire son sexe, puis l'habille (`LuaManager$GlobalObject.addZombiesInOutfit` @129-320 ;
+  `VirtualZombieManager.createRealZombieAlways` @39-44 puis `ZombiePopulationManager.registerZombie` @184-193). La ligne
+  « Spawning new … Zed, Dressed in … » de la console est écrite avant l'habillage (@186-302) : elle ne prouve rien. Le
+  zombie reste **nu** si un vêtement de sa tenue n'est pas encore chargé (`IsoZombie.dressInNamedOutfit` @51-67 :
+  chargement asynchrone ; seul un zombie déjà affiché est rhabillé quand il arrive, `IsoZombie.clothingItemChanged`
+  @5-71, `IsoGameCharacter.setAddedToModelManager` @36, `ModelManager.Add` @85 puis @246 : les nôtres naissent hors de
+  l'écran) ⏳ (déclencheur exact non prouvé sans le jeu : la console le dira), ou si sa tenue n'existe pas pour son sexe
+  (`PersistentOutfits.pickOutfitFemale` @12-17 rend 0, `IsoZombie.dressInPersistentOutfitID` @24-28 s'arrête) ;
+- **Ghillie : 0 % de femmes** au poste (avant 10 %) : la tenue n'existe qu'en homme dans le `clothing.xml` du jeu ;
+- le zombie est habillé **dans `OnZombieCreate`**, avant sa fiche de réserve : la fiche a la bonne tenue (avant : 0 ou
+  celle de la zone ; un zombie revenu de la réserve par elle était rhabillé au hasard, en civil) ; son sexe, tiré par le
+  mod, est passé à `addZombiesInOutfit` (100 ou 0 %) ; après l'appel, il reprend le même numéro de tenue que sa fiche
+  (`dressInPersistentOutfitID`, même aspect avant et après la réserve) ;
+- un zombie né nu est **rhabillé** quelques instants plus tard avec le même numéro (`dressInPersistentOutfitID`,
+  `resetModelNextFrame`), jusqu'à 6 fois ; le numéro est comparé avant (le jeu réutilise les objets zombie,
+  `createZombieOutsideWorld` @173-230) ;
+- **une ligne « dress: » par minute de jeu** dans la console : nés, habillés à la naissance, nés nus, sans tenue pour
+  leur sexe, rhabillés, habillés par le jeu, encore nus, perdus ;
+- multijoueur : tout sur le serveur ; les joueurs reçoivent le numéro de tenue avec le zombie (`ZombiePacket.set`
+  @15-18) et habillent par lui (`NetworkZombieSimulator.parseZombie` @156-164) ; le rhabillage garde le même numéro.
+  Il habille aussi la copie du serveur, qui compte pour le cadavre (`IsoZombie.DoZombieInventory` @22-33 ne rhabille
+  pas) et pour reconnaître **le pilote**, qui passe maintenant par le même chemin.
 
-Bancs : `test_site` 44 cas OK (comptes revus : 7 véhicules au lieu de 9, glissade de 13 cases sans le dortoir, que des
-soldats et des combinaisons sur les 27 plans) ; 2 mutations de plus (« scientifiques civils revenus », « plus de
-combinaisons ») et « peu de soldats » remise à jour : tuées.
+**Les zombies de la région en tenue de l'armée sur le site** — nouveau `shared/KnoxVisitor/KV_SiteZone.lua` et
+section 7 de `KV_SiteServer.lua` :
+- le jeu habille un zombie ordinaire selon la zone de sa case : en solo à son premier affichage, sur un serveur dès sa
+  création (`ZombiesZoneDefinition.dressInRandomOutfit` @8-106, `pickPersistentOutfit` @0-35, `getDefinitionZoneAt`
+  @0-84) ; un mod peut ajouter une définition à la table Lua `ZombiesZoneDefinition` (relue après chaque fichier Lua :
+  `LuaManager.RunLuaInternal` @266-267) ;
+- définition **`ZombiesZoneDefinition.KV_Site`** : `KV_ArmyCombat` 70, `HazardSuit` 31 (deux sexes chacune), total 101
+  > 100 : le tirage se fait sur le total, toujours une de nos tenues (`getRandomOutfitInSetList` @36-61) ;
+  `maleChance = 70` (environ 15 % de femmes). La zone « Army » du jeu ne suffirait pas : 15 sur 100, le reste en civil
+  (`media/lua/shared/NPCs/ZombiesZoneDefinition.lua:1248-1277`) ;
+- le serveur (et le solo) pose à `OnLoadedMapZones` une zone `ZombiesType` nommée `KV_Site` sur le rectangle du plan
+  (camp et poste) **plus 8 cases** (`getWorld():registerZone` : `IsoWorld.registerZone` @0-18 →
+  `IsoMetaGrid.registerZone` @12-204) ; les zones sont **enregistrées avec la carte** (`map_zone.bin` :
+  `IsoMetaGrid.saveZone` @36-69) et reviennent avant `OnLoadedMapZones` (`IsoWorld.init` @3157-3178,
+  `IsoMetaGrid.loadZone` @70-331) : il cherche d'abord la sienne (nom et type, `getZonesIntersecting`), retire les
+  doublons et l'ancienne taille (`removeZone`), et n'en pose pas si le site est coupé avant d'avoir commencé ;
+- rien chez les joueurs (ils habillent par le numéro reçu : `ModelManager.dressInRandomOutfit` @29-61) ;
+- limite : un zombie déjà vu ailleurs (sa tenue est dans sa fiche) garde sa tenue en entrant ; le nombre de zombies de
+  la région ne peut pas être baissé depuis Lua (densité lue une fois, en natif : `MapCollisionData.init` @317-336).
+
+À venir dans cette version, après les choix du joueur sur la page : **l'ambulance** et **la tenue des combinaisons**.
+
+Essais en jeu à faire (⏳) :
+- ⏳ **aucun zombie nu** au site et au poste (autour du convoi aussi), en solo ; la console a des lignes
+  `[KnoxVisitor] dress:` (s'il y a « waiting for clothes » puis « re-dressed », le cas des vêtements en retard existait) ;
+- ⏳ **les zombies de la région en tenue de l'armée dans le site** : une ligne `[KnoxVisitor] site: zone KV_Site at …`
+  au début d'un nouveau monde ; sur le site et à quelques cases autour, seulement des soldats et des combinaisons (sauf
+  ceux qui suivent le joueur depuis ailleurs) ; dehors, des tenues ordinaires ;
+- ⏳ après une sauvegarde et un rechargement : toujours une seule ligne de zone (pas de « zone … at » de nouveau), mêmes
+  tenues ;
+- ⏳ le pilote (avec Knox Parachute) habillé et reconnu à sa mort (parachute sur le cadavre) ;
+- ⏳ en multijoueur (serveur dédié) : mêmes tenues chez les joueurs, aucun nu.
+
+Bancs :
+- `test_site` **47 cas OK** (44 avant), dont 3 nouveaux : « tenues » (chaque tenue tirée par le site, le poste, le
+  pilote et la zone existe pour le sexe tiré, dans le `clothing.xml` du jeu ou du mod ; zone : total > 100, deux sexes),
+  « habillage » (vêtements en retard simulés : des zombies nés nus, tous rhabillés, fiche = tenue, retour de la réserve
+  identique, objet réutilisé pas touché, journal ; serveur et joueur), « zone KV_Site » (1 500 zombies de la région dans
+  la zone : 68 % de soldats, 32 % de combinaisons, 17 % de femmes ; dehors : ordinaires ; la zone Army du jeu : surtout
+  des civils ; une seule zone après rechargement ; taille changée, site coupé, site commencé puis coupé ; serveur
+  seulement). Le jeu simulé suit maintenant l'ordre du jeu dans `addZombiesInOutfit`, les numéros de tenue, les
+  vêtements chargés en retard, et charge les définitions de zones du jeu. **17 nouvelles mutations, toutes tuées**
+  (lancées une à une) ; 30 anciennes qui touchent aux zombies refaites : tuées ; ⏳ le passage complet des 300 ;
+- `test_pilote` **418 contrôles OK**, **44 mutations tuées sur 44** (2 nouvelles : pilote sans `KV_Dress`,
+  `KV_Dress.lua` pas chargé ; « deux zombies » et « autre forme d'appel » refaites sur le nouvel appel) ;
+- `kahlua_limits.py mod` : 33 fichiers, 128 locales au plus.
+
+Avant (même branche) : `test_site` 44 cas OK (comptes revus : 7 véhicules au lieu de 9, glissade de 13 cases sans le
+dortoir, que des soldats et des combinaisons sur les 27 plans) ; 2 mutations de plus (« scientifiques civils revenus »,
+« plus de combinaisons ») et « peu de soldats » remise à jour : tuées.
 
 ## 0.3.0 — 02/12/2026 (pas encore essayée en jeu)
 

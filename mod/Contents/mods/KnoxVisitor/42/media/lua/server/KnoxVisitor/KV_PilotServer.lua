@@ -11,7 +11,10 @@
 -- eux. Le serveur choisit la case, crée le zombie et ajoute le parachute à sa mort ; le jeu envoie le reste :
 --   - le zombie : addZombiesInOutfit sur le serveur, la forme à 6 arguments déjà utilisée pour les soldats du site
 --     (KV_SiteServer.lua, S.processSquare) ; les joueurs le reçoivent avec son numéro de tenue (ZombiePacket :
---     outfitId = getPersistentOutfitID) ;
+--     outfitId = getPersistentOutfitID) ; 0.4.0 : par KnoxVisitor.Dress.spawn (server/KnoxVisitor/KV_Dress.lua), comme
+--     les soldats : habillé AVANT sa fiche de réserve (sinon la fiche garde la tenue 0 en solo, celle de la zone sur un
+--     serveur, et un pilote revenu de la réserve par elle n'est plus un pilote), et rhabillé s'il naît nu (sinon
+--     getOutfitName() rend nil à sa mort pendant la session : pas de parachute) ;
 --   - la mort, sur le serveur et en solo (vérifié avec dev/jdis.py, jeu 42.22.2) : IsoGameCharacter.die @15-27
 --     appelle Kill -> IsoZombie.onKilled, qui remplit l'inventaire avec les vêtements de la tenue (DoZombieInventory,
 --     @38-45, sauf chez un joueur ; sur un serveur, il habille d'abord le zombie dans sa tenue s'il ne l'est pas
@@ -50,6 +53,7 @@ if isClient() then return end
 require "KnoxVisitor/KV_Site"
 require "KnoxVisitor/KV_SitePlan"
 require "KnoxVisitor/KV_SiteRoutes"
+require "KnoxVisitor/KV_Dress"
 
 local KV = KnoxVisitor
 local Site = KV.Site
@@ -175,7 +179,7 @@ function P.spawn(d, spot, zone)
     if sq == nil then return false end
     d.pilot = { done = true, x = spot.x, y = spot.y, z = spot.z, at = getGameTime():getWorldAgeHours() }
     sq:getModData().KV_pilot = true
-    local made = addZombiesInOutfit(spot.x, spot.y, spot.z, 1, P.OUTFIT, P.FEMALE_CHANCE)
+    local made = KV.Dress.spawn(spot.x, spot.y, spot.z, P.OUTFIT, P.FEMALE_CHANCE)   -- KV_Dress.lua (0.4.0)
     local n = made and made:size() or 0
     d.pilot.made = n
     log(string.format("pilot at %d,%d (window %d,%d): %d zombie", spot.x, spot.y, zone.x, zone.y, n))
