@@ -36,6 +36,7 @@ load("shared/KnoxVisitor/KV_SiteLayouts.lua")
 load("shared/KnoxVisitor/KV_SitePost.lua")
 load("shared/KnoxVisitor/KV_SiteRoutes.lua")
 load("shared/KnoxVisitor/KV_SitePlan.lua")
+load("shared/KnoxVisitor/KV_SiteBuildings.lua")   -- 0.1.3 : la guérite et le mirador
 load("server/KnoxVisitor/KV_SaucerData.lua")
 load("server/KnoxVisitor/KV_PropsData.lua")
 load("server/KnoxVisitor/KV_Props.lua")
@@ -146,5 +147,11 @@ for i, g in ipairs(signs) do
     table.insert(out, (i > 1 and "," or "") .. '[' .. g[1] .. ',' .. g[2] .. ',' .. s(g[3]) .. ',' .. s(g[4]) .. ',' .. n .. ']')
 end
 local cor = Site.LAYOUTS[SIZE].corridor
-table.insert(out, '],"corridor":[' .. table.concat(cor or {}, ",") .. "]}")
+table.insert(out, '],"corridor":[' .. table.concat(cor or {}, ",") .. "]")
+-- 0.1.3 : la guérite (intérieur x0, y0, w, h) et le mirador (coin nord-ouest du bloc de 5 x 6), endroit Z : monde = local
+if plan.guard then
+    table.insert(out, ',"guard":[' .. plan.guard.x0 .. "," .. plan.guard.y0 .. "," .. plan.guard.w .. "," .. plan.guard.h .. "]")
+end
+if plan.tower then table.insert(out, ',"tower":[' .. plan.tower.x0 .. "," .. plan.tower.y0 .. "]") end
+table.insert(out, "}")
 io.write(table.concat(out))

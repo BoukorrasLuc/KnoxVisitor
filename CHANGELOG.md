@@ -2,6 +2,128 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.1.3 — 02/12/2026
+
+**La guérite et le mirador**, version **A « Barrage de Louisville »** (choisie par le joueur le 02/12/2026 parmi trois :
+A « Barrage de Louisville », B « Monté dans la nuit », C « Shelter et tour de chantier ») : une guérite préfabriquée
+grise à toit vert à l'entrée du camp, à côté du couloir du convoi, jamais dedans ; en M et L, le mirador métallique du
+barrage de Louisville recopié case par case (deux volées, cabine au 2e étage, toit au 3e), près de l'anneau du cratère.
+
+**La zone « LA CHARGE »** du poste d'écoute ne fait plus naître ses zombies contre le camion (trouvé par la fusion de la
+0.1.2 dans la branche du convoi, corrigé de la même façon que dans `v0.2/convoi`).
+
+### En jeu
+
+- ⏳ 0.1.3 : **la guérite** : grise à toit vert, à côté du couloir, porte côté couloir ; on entre par l'encadrement, le
+  toit se cache quand on est dedans ; la radio sur la table, la chaise, le casier ; la lampe au-dessus de la porte ;
+  dans les 4 rotations (entrée au nord, à l'est, au sud, à l'ouest), les meubles restent dedans.
+- ⏳ 0.1.3 : **le mirador** (M et L) : monter et descendre les deux volées à pied, et en cliquant pour y aller ; les
+  zombies suivent dans l'escalier ; la coursive, la cabine et le toit se cachent quand on passe dessous ou derrière ;
+  de la cabine, on voit par-dessus les clôtures, les tentes et les véhicules du camp.
+- ⏳ 0.1.3 : posés **une seule fois** : quitter et revenir, quitter brutalement (fermer le jeu) et revenir ;
+  `console.txt` : `building tower: 150 tiles, 6 steps` et `roof roofGuard: 6 tiles` une seule fois.
+- ⏳ 0.1.3 : **à plusieurs** : un joueur connecté voit la guérite et le mirador se poser ; un joueur qui se connecte
+  après la construction les voit en entier (étages, escaliers, toits).
+- ⏳ 0.1.3 : le couloir du convoi et la porte de 7 cases restent libres (passer en véhicule) ; en L, le pick-up du parc
+  a reculé d'une case.
+- ⏳ 0.1.3 : au poste (L), les zombies de « LA CHARGE » ne sont plus collés au camion.
+
+À essayer : un **nouveau monde** en taille L (puis M, puis S : guérite seule), les points ⏳ ci-dessus et ceux de la
+0.1.2 ; à plusieurs, un deuxième joueur qui se connecte après la construction du mirador.
+
+### Ce qui change
+
+**La guérite et le mirador** (nouveau `shared/KnoxVisitor/KV_SiteBuildings.lua`, étape 5c du plan, `P.stepBuildings`,
+appelée avant `stepUnits` ; prototype de l'étude « bâtiments militaires » du 01/12/2026 porté sur le code de `main`) :
+- les emplacements sont des données : clé `buildings` de chaque taille dans `KV_SiteLayouts.lua` (S : guérite
+  u = 4..6, v = 9..10 ; M : guérite v = 14..15, mirador dans le carré u = 11..16, v = 3..8 ; L : guérite v = 21..22,
+  mirador u = 13..18, v = 5..10) ; pour leur faire la place, le nid de sacs est de la porte est retiré (sacs, projecteur,
+  caisse, déchet ; M : le carton, L : les pneus), le projecteur va contre le mur est de la guérite, et en L le pick-up du
+  parc recule d'une case (v = 16 → 15) ;
+- **la guérite** tourne avec le plan : intérieur 3 × 2 réservé, sol de carreaux gris sali ; murs en panneaux de remorque
+  gris (`industry_trucks_01_0`-`_3`, fenêtres `_8`/`_9`, encadrement `_10`/`_11`), face intérieure ou extérieure choisie
+  après la rotation, coin nord-ouest et pilier sud-est du monde, grilles sur les fenêtres du dehors, crasse sur les murs,
+  lampe éteinte au-dessus de la porte ; porte côté couloir, sur la case la plus proche de la porte du camp ; table
+  pliante et radio de l'armée, chaise, casier vide ; toit plat `roofs_03_55` sali, unité « roof » sur ses 6 cases ;
+- **le mirador** est posé tel quel dans le repère du monde (son escalier monte toujours vers l'ouest, comme tous les
+  miradors de la carte) ; seul son carré de 6 × 6 tourne ; au sol, sa dalle de tôle, ses pieds et leur socle (posés avec
+  les cases) ; les marches et les niveaux 1 à 3 (150 tuiles, dont 59 sols et 6 marches) sont une unité « building »,
+  triée par niveau, sols d'abord ; seules les vitres de Louisville deviennent des cadres sans vitre ;
+- rien du plan n'est posé sur leurs cases (réserve `building`) ni sur un mur de la guérite (`B.bldEdges`) ;
+- **correction du prototype** : ses meubles sortaient de la guérite quand l'entrée du site regarde l'est ou l'ouest
+  (largeur et hauteur tournées lues dans le repère local) ; aux 5 endroits concernés (A, C, D, E, F), la table, la
+  radio, la chaise et le casier sont maintenant dedans. Hors de cela, le plan est le même que celui du prototype, case
+  par case, aux 9 endroits, dans les 3 tailles et les 4 rotations (contrôlé).
+
+**Le serveur** (`KV_SiteServer.lua`) :
+- `S.placeBuilding` pose le mirador une fois toutes les cases de son bloc construites : cases de l'étage créées comme
+  pour le toit (`isValidSquare`, `createNewGridSquare(x, y, z, true)`, `EnsureSurroundNotNull`), sols par `addFloor` puis
+  `transmitCompleteItemToClients` (sauf sur le plancher d'un joueur), marches et objets comme tout le site, case
+  au-dessus de chaque marche créée, `RecalcAllWithNeighbours(true)` ;
+- **jamais deux fois** : marque `KV_bld` sur chaque case du mirador (enregistrée avec sa case : le mirador peut
+  couvrir deux morceaux de carte) ; après un arrêt brutal, seules les cases sans marque sont posées ; le toit de la
+  guérite garde `KV_roof` ;
+- **pas sur un monde d'avant la 0.1.3** : `S.processSquare` marque `KV_bsq` les cases construites avec la guérite ou
+  le mirador ; leur toit et le mirador ne se posent que si toutes leurs cases l'ont (`S.builtWithBuildings`), jamais
+  sur l'ancien nid de sacs ni sans pieds ; une case bloquée par un joueur : pas de mirador (journal) ;
+- aucun nouveau paquet : un joueur qui arrive plus tard reçoit le morceau de carte avec tous ses niveaux.
+
+**Un monde déjà commencé** (0.1.0 à 0.1.2) : les cases déjà construites ne sont jamais refaites. Si l'entrée ou la
+place du mirador étaient déjà construites, rien n'est posé par-dessus ; sinon, la guérite et le mirador viennent avec
+leurs cases.
+
+**La zone « LA CHARGE »** (`KV_SitePost.lua`, règle C10, même valeur que `v0.2/convoi`, commit `5bef3b6`) : u = -7 à 0
+au lieu de -6 à -1. Toutes ses cases touchaient la place du convoi : ses 4 zombies naissaient contre le camion et la
+moitié B en dernier recours (les 32 « zombies contre un véhicule » des 27 plans de la 0.1.2). Il n'y en a plus aucun.
+
+**Images** : nouvelle `docs/images/zone_batiments.png` (l'entrée avec la guérite et le mirador, puis la guérite, le
+mirador et le joueur dans la cabine au zoom 100 %) ; `zone_camp.png`, `zone_entree.png` et les plans S, M et L refaits.
+Les outils de `docs/outils/zone/` dessinent maintenant les niveaux 1 à 3, niveau par niveau (`zone_dump.lua` sort les
+morceaux du mirador) ; les plans montrent la guérite et le mirador (`docs/outils/readme/`).
+
+### Bancs d'essai (hors jeu, Lua 5.5)
+
+| Banc | Résultat |
+|---|---|
+| `test_site` | 38 cas ✅ (36 avant), 231 mutations tuées sur 231 ✅ (21 nouvelles : 20 pour la guérite et le mirador, 1 pour « LA CHARGE ») |
+| `test_lore` | 1 998 vérifications ✅ |
+| `test_effect` | 9 cas ✅ |
+| `test_blade` | 11 cas ✅ |
+| `test_saucer` | 18 cas ✅ |
+| `test_core` | 16 cas ✅ |
+| `kahlua_limits.py mod` | 29 fichiers (+ `KV_SiteBuildings.lua`), 128 locales au plus, aucune au-dessus de 200 ✅ |
+
+Nouveaux contrôles de `test_site` (§ 4.5 et § 5.5 de l'étude) :
+- **cas « bâtiments, le plan »**, sur 39 plans (9 endroits × S, M, L, et les 4 rotations de chaque taille), chacun
+  comparé au même plan sans bâtiments : aucune case ni objet de la guérite ou du mirador dans le couloir du convoi ;
+  aucune case réservée ni objet qui prend la case dans la porte de 7 cases ; tout dans le cordon ; ni sur le sol du
+  cratère (terre, argile, brûlé), de l'aire ou de la glissade, ni sur une autre réserve ; aucun objet du plan perdu
+  (seul le décor du cratère cède sa place), aucun bord changé, tous les zombies ; guérite : intérieur 3 × 2 à sa place
+  du repère local, dix segments fermés en panneaux gris, une porte côté couloir sur la case la plus proche de l'entrée
+  et la case devant libre (seulement la lampe au-dessus), trois fenêtres grillagées dehors seulement, crasse, pilier au
+  sud-est du monde, table, radio sur la table, chaise et casier dedans ; toit : unité « roof » sur les 6 cases de
+  l'intérieur seulement, z = 1, tuile de sol ; mirador (M, L ; pas en S) : bloc de 5 × 6 réservé, morceaux dans le bloc,
+  triés par niveau (sols d'abord), deux volées de 3 marches (types `stairsBW`/`MW`/`TW` lus dans les tuiles du jeu),
+  chaque marche du haut avec son palier, chaque pied libre (au sol) ou sur un sol (à l'étage), niveaux 0 à 3, toit de
+  25 cases sur la cabine seulement, près du cratère ; toutes les tuiles connues du jeu ; plan identique d'une
+  construction à l'autre ; aucun bord du plan posé sur un mur de la guérite ni dans la guérite (deux murets ajoutés pour
+  l'essai) ;
+- **cas « bâtiments, le serveur »** : rien du mirador avant que tout son bloc soit construit ; puis chaque morceau une
+  fois sur sa case et à son niveau, sols en premier objet, case au-dessus de chaque marche, marques `KV_bld` et
+  `KV_bsq` ; arrêt brutal avec le ModData global perdu : rien en double ; arrêt brutal qui perd la moitié ouest du
+  mirador (son morceau de carte revient d'avant la pose) : cette moitié est reposée, l'autre pas en double ; une case
+  du bloc bloquée par un joueur : ni marche ni étage ; un monde d'avant la 0.1.3 : ni toit de guérite ni mirador, le
+  toit de la baraque posé ;
+- **intégration** (site L entier en solo, dans l'ordre inverse des fichiers, et sur un serveur avec 2 joueurs) : la
+  guérite, son toit et le mirador entier (150 morceaux sur 4 niveaux) chez le serveur, chez les 2 joueurs connectés et
+  chez un joueur arrivé après la construction ; les joueurs ne posent rien eux-mêmes ;
+- **C10** : aucun zombie contre un véhicule, le camion ou la soucoupe sur les 27 plans ; zone « LA CHARGE » de u = -7
+  à 0 ;
+- cas existants adaptés : les meubles et les pieds sont permis sur les cases réservées aux bâtiments ; une grille ou une
+  crasse sur un mur de la guérite (`over`) ne compte pas comme un bord en double ; 3 casiers fouillés (2 au poste, 1
+  dans la guérite) ; une radio de plus sur sa table (la guérite) ; le carré du mirador ne compte pas dans la forme du
+  cratère ; le toit de la baraque est cherché par sa tuile (deux unités « roof » maintenant).
+
 ## 0.1.2 — 01/12/2026
 
 **La zone du crash refaite** : le cratère, l'aire pour hélicoptère et la baraque radio, d'après les captures du site de

@@ -302,6 +302,8 @@ FLOOR = {"burnt": (56, 53, 50), "dirt": (124, 90, 58), "clay": (156, 110, 92), "
          "fringe": (126, 122, 92), "berm": (134, 100, 68), "road": (172, 148, 106), "roadedge": (158, 146, 108),
          "helipad": (112, 92, 80), "skid": (66, 60, 54), "ruts": (150, 126, 88), "interior": (138, 126, 108)}
 SAUCER_COL = {"A": (176, 178, 170), "B": (160, 162, 156), "D": (124, 122, 114)}
+BLD_GUARD = ((156, 160, 158), (70, 96, 60))     # 0.1.3 : guérite grise à toit vert
+BLD_TOWER = ((120, 116, 110), (64, 50, 40))     # 0.1.3 : mirador (tôle, cadre rouillé)
 OBJ = {  # kind -> (couleur, contour, libellé de légende)
     "tent_green": ((84, 102, 62), (52, 66, 38), "TENTE VERTE"),
     "tent_yellow": ((196, 170, 78), (128, 106, 40), "TENTE JAUNE (DECONTAMINATION)"),
@@ -445,6 +447,19 @@ def draw_plan(size, K=13):
             f = o.get("facing")
             cab = (y + 2, K + 2) if f == "N" else (y + h - K - 4, K + 2)
             t.rect(x + 3, cab[0], w - 6, cab[1] - 2, (150, 170, 176) if "burnt" not in kind else (30, 28, 26))
+    # 0.1.3 : la guérite (intérieur, toit vert) et le mirador (bloc de 5 x 6 : pieds, escalier au nord, cabine)
+    if d.get("guard"):
+        gx, gy, gw2, gh2 = d["guard"]
+        x, y = px(gx, gy)
+        t.rect(x, y, gw2 * K, gh2 * K, BLD_GUARD[0]); t.border(x, y, gw2 * K, gh2 * K, BLD_GUARD[1])
+        t.border(x + 1, y + 1, gw2 * K - 2, gh2 * K - 2, BLD_GUARD[1])
+    if d.get("tower"):
+        tx, ty = d["tower"]
+        x, y = px(tx, ty)
+        t.rect(x, y, 5 * K, 5 * K, BLD_TOWER[0]); t.border(x, y, 5 * K, 5 * K, BLD_TOWER[1])
+        for i in range(1, 4):
+            t.rect(x + i * K + 2, y + 2, K - 4, K - 4, BLD_TOWER[1])          # les marches, au nord
+        t.border(x + K, y + K, 3 * K, 3 * K, BLD_TOWER[1])                     # la cabine (z = 2)
     # K-7 : première case réservée de l'unité k7
     for un in d["units"]:
         if un["kind"] == "k7" and un["keys"]:
@@ -520,6 +535,10 @@ def draw_plan(size, K=13):
     if size == "L":
         label("POSTE D'ECOUTE DE L'ARMEE", 9, 27)
         label("CAMION + MOITIE B", -16, 33)
+    if d.get("guard"):
+        label("GUERITE", d["guard"][0] + d["guard"][2] + 1, d["guard"][1])
+    if d.get("tower"):
+        label("MIRADOR", d["tower"][0] + 5, d["tower"][1] - 1)
     label("PISTE VERS LA ROUTE", 2, v1 - 2)
     label("(%d A %d CASES SELON L'ENDROIT)" % (d["roadMin"], d["roadMax"]), 2, v1 - 1)  # KV_SiteRoutes.lua
     # nord
@@ -541,6 +560,10 @@ def draw_plan(size, K=13):
         rows.append(("sw", FLOOR["helipad"], "AIRE : GRILLE D'ATTERRISSAGE ROUILLEE"))
     if any(q.get("floor") == "skid" for q in d["squares"]):
         rows.append(("sw", FLOOR["skid"], "SOL BRULE (GLISSADE, DORTOIR)"))
+    if d.get("guard"):
+        rows.append(("sw", BLD_GUARD[0], "GUERITE (TOIT PLAT VERT)"))
+    if d.get("tower"):
+        rows.append(("sw", BLD_TOWER[0], "MIRADOR (2 VOLEES, CABINE A Z = 2)"))
     rows.append(("sw", SAUCER_COL["A"], "SOUCOUPE 3D, MOITIE A" + ("" if size == "L" else " ET B")))
     rows.append(("sw", SAUCER_COL["D"], "SOUCOUPE 3D, DEBRIS"))
     if size == "L":

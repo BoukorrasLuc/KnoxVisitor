@@ -106,8 +106,8 @@ KnoxVisitor.Site.POST = {
     truck = { prop = "truckV1", front = { -3.50, 45.00 }, heading = "S", length = 18, width = 4 },
     zones = {
         { "ArmyCamoGreen", -6, 28, 6, 45, 10, "CONVOI" },
-        { "HazardSuit", -6, 30, -1, 38, 3, "LA CHARGE" },
-        { "ArmyServiceUniform", -6, 30, -1, 38, 1, "LA CHARGE" },
+        { "HazardSuit", -7, 30, 0, 38, 3, "LA CHARGE" },
+        { "ArmyServiceUniform", -7, 30, 0, 38, 1, "LA CHARGE" },
         { "ArmyCamoGreen", -6, 45, 6, 47, 5, "BARRAGE" },
         { "ArmyCamoGreen", 5, 33, 9, 41, 6, "PORTAIL DU POSTE" },
         { "ArmyServiceUniform", 9, 28, 14, 34, 3, "SALLE RADIO" },

@@ -18,6 +18,13 @@
 --     v + 1) ;
 --   corridor = { u0, v0, u1, v1 } : le couloir des véhicules, de la piste au cratère, rien dedans (ornières de terre) ;
 --   zones = { tenue, u0, v0, u1, v1, n } : zones de zombies (n = part de la zone dans le plan d'origine).
+--   buildings = { guard = { u, v, w, h, door }, tower = { u, v } } (0.1.3) : la guérite (intérieur w x h, coin nord-ouest
+--     en (u, v), porte du côté door, celui du couloir) et le mirador (coin nord-ouest de son carré de 6 x 6 cases) ;
+--     KV_SiteBuildings.lua. Pour leur faire la place (étude bâtiments, version A « Barrage de Louisville », choisie par
+--     le joueur le 02/12/2026) : le nid de sacs est de la porte est retiré (S : sacs u = 5 et 8, v = 10-11, projecteur,
+--     caisse, déchet ; M : v = 15-16, et le carton (5, 14) ; L : v = 22-23, et les pneus (4, 22)), son projecteur va
+--     contre le mur est de la guérite (u = 7, v = celui de la guérite), et en L le pick-up du parc recule d'une case
+--     (v = 16 -> 15). S n'a pas de mirador : aucun carré de 6 x 6 libre dans son cordon.
 -- 0.1.2, finition du camp (version B « Grillage de Louisville » choisie par le joueur le 01/12/2026, étude
 -- finition/R_finition.md ; générateur finition/proto/finition.lua, repris avec la demande du joueur) : wires (barbelé
 -- sans poteau, 15 % de trous) remplacés par walls ; les sacs, panneaux posés seuls, blocs de béton, cônes isolés, WC
@@ -39,6 +46,7 @@ KnoxVisitor.Site.LAYOUTS = {
         half = 13, cordon = 12,
         crater = { core = 4.2, edge = 6.0, flen = 15, seed = 1.3 },
         corridor = { -2, 8, 2, 14 },
+        buildings = { guard = { u = 4, v = 9, w = 3, h = 2, door = "W" } },   -- 0.1.3 : la guérite seule
         floor = {
             road = { -3,8,-3,9,-3,10,-3,11,-3,12,-2,8,-2,9,-2,10,-2,11,-2,12,-1,8,-1,9,
             -1,10,-1,11,-1,12,-1,13,-1,14,-1,15,-1,16,-1,17,-1,18,-1,19,-1,20,-1,21,
@@ -72,9 +80,6 @@ KnoxVisitor.Site.LAYOUTS = {
             { kind = "flood", u = -6, v = 10, w = 1, h = 1, facing = "S" },
             { kind = "crate", u = -7, v = 10, w = 1, h = 1, facing = "" },
             { kind = "trash", u = -5, v = 11, w = 1, h = 1, facing = "" },
-            { kind = "flood", u = 6, v = 10, w = 1, h = 1, facing = "S" },
-            { kind = "crate", u = 5, v = 10, w = 1, h = 1, facing = "" },
-            { kind = "trash", u = 7, v = 11, w = 1, h = 1, facing = "" },
             { kind = "hesco", u = -10, v = 12, w = 1, h = 1, facing = "" },
             { kind = "hesco", u = -7, v = 12, w = 1, h = 1, facing = "" },
             { kind = "hesco", u = -4, v = 12, w = 1, h = 1, facing = "" },
@@ -103,11 +108,12 @@ KnoxVisitor.Site.LAYOUTS = {
             { kind = "tires", u = 5, v = 3, w = 1, h = 1, facing = "" },
             { kind = "box", u = 7, v = 4, w = 1, h = 1, facing = "" },
             { kind = "box", u = 8, v = 3, w = 1, h = 1, facing = "" },
+            { kind = "flood", u = 7, v = 9, w = 1, h = 1, facing = "S" },   -- 0.1.3 : projecteur du nid, contre la guérite
         },
         items = { { "log", -8, -3 }, { "log", -3, -8 }, { "log", -10, -5 }, { "log", -5, -10 }, { "log", -12, -7 }, { "log", -7, -12 }, { "metal", 5, 0 }, { "metal", 3, 3 }, { "metal", 1, 4 }, { "metal", -3, 5 }, { "metal", -5, 2 }, { "metal", -6, -1 }, { "metal", -4, -4 }, { "metal", -1, -6 }, { "metal", 2, -6 }, { "metal", 4, -4 }, { "metal", -6, -5 }, { "metal", -8, -9 } },
         walls = {   -- { famille (KV_SitePlan.lua, P.EDGES), u, v, côté }
-            {"sandbag",-7,10,"W"}, {"sandbag",-7,11,"W"}, {"sandbag",-4,10,"W"}, {"sandbag",-4,11,"W"}, {"sandbag",5,10,"W"}, {"sandbag",5,11,"W"},
-            {"sandbag",8,10,"W"}, {"sandbag",8,11,"W"}, {"heras",-12,-12,"N"}, {"heras",-12,13,"N"}, {"heras",-11,-12,"N"}, {"heras",-11,13,"N"},
+            {"sandbag",-7,10,"W"}, {"sandbag",-7,11,"W"}, {"sandbag",-4,10,"W"}, {"sandbag",-4,11,"W"},
+            {"heras",-12,-12,"N"}, {"heras",-12,13,"N"}, {"heras",-11,-12,"N"}, {"heras",-11,13,"N"},
             {"heras",-10,-12,"N"}, {"heras",-10,13,"N"}, {"heras",-9,-12,"N"}, {"heras",-9,13,"N"}, {"heras",-8,-12,"N"}, {"heras",-8,13,"N"},
             {"heras",-7,-12,"N"}, {"heras",-7,13,"N"}, {"heras",-6,-12,"N"}, {"heras",-6,13,"N"}, {"heras",-5,-12,"N"}, {"heras",-5,13,"N"},
             {"heras",-4,-12,"N"}, {"heras",-4,13,"N"}, {"heras",-3,-12,"N"}, {"heras",-2,-12,"N"}, {"heras",-1,-12,"N"}, {"heras",0,-12,"N"},
@@ -145,6 +151,7 @@ KnoxVisitor.Site.LAYOUTS = {
         half = 18, cordon = 17,
         crater = { core = 5.0, edge = 7.2, flen = 21, seed = 2.1 },
         corridor = { -2, 10, 2, 19 },
+        buildings = { guard = { u = 4, v = 14, w = 3, h = 2, door = "W" }, tower = { u = 11, v = 3 } },   -- 0.1.3
         floor = {
             road = { -4,10,-4,11,-4,12,-4,13,-4,14,-4,15,-3,10,-3,11,-3,12,-3,13,-3,14,-3,15,
             -2,10,-2,11,-2,12,-2,13,-2,14,-2,15,-1,10,-1,11,-1,12,-1,13,-1,14,-1,15,
@@ -198,9 +205,6 @@ KnoxVisitor.Site.LAYOUTS = {
             { kind = "flood", u = -6, v = 15, w = 1, h = 1, facing = "S" },
             { kind = "crate", u = -7, v = 15, w = 1, h = 1, facing = "" },
             { kind = "trash", u = -5, v = 16, w = 1, h = 1, facing = "" },
-            { kind = "flood", u = 6, v = 15, w = 1, h = 1, facing = "S" },
-            { kind = "crate", u = 5, v = 15, w = 1, h = 1, facing = "" },
-            { kind = "trash", u = 7, v = 16, w = 1, h = 1, facing = "" },
             { kind = "ftable", u = 12, v = -5, w = 1, h = 2, facing = "" },
             { kind = "radio", u = 12, v = -5, w = 1, h = 1, facing = "", onTable = true },
             { kind = "chair", u = 13, v = -4, w = 1, h = 1, facing = "W" },
@@ -239,12 +243,12 @@ KnoxVisitor.Site.LAYOUTS = {
             { kind = "box", u = -14, v = 4, w = 1, h = 1, facing = "" },
             { kind = "box", u = -15, v = 7, w = 1, h = 1, facing = "" },
             { kind = "box", u = 14, v = -13, w = 1, h = 1, facing = "" },
-            { kind = "box", u = 5, v = 14, w = 1, h = 1, facing = "" },
+            { kind = "flood", u = 7, v = 14, w = 1, h = 1, facing = "S" },   -- 0.1.3 : projecteur du nid, contre la guérite
         },
         items = { { "log", -3, -9 }, { "log", -11, -6 }, { "log", -5, -11 }, { "log", -13, -8 }, { "log", -8, -13 }, { "log", -15, -10 }, { "log", -10, -15 }, { "log", -17, -12 }, { "log", -12, -17 }, { "metal", 6, 0 }, { "metal", 4, 3 }, { "metal", 3, 5 }, { "metal", 0, 6 }, { "metal", -3, 5 }, { "metal", -5, 3 }, { "metal", -7, 1 }, { "metal", -6, -3 }, { "metal", -5, -4 }, { "metal", -2, -7 }, { "metal", 1, -7 }, { "metal", 4, -5 }, { "metal", 5, -3 }, { "metal", -9, -9 }, { "metal", -12, -11 }, { "metal", -7, -6 } },
         walls = {   -- { famille (KV_SitePlan.lua, P.EDGES), u, v, côté }
-            {"sandbag",-7,15,"W"}, {"sandbag",-7,16,"W"}, {"sandbag",-4,15,"W"}, {"sandbag",-4,16,"W"}, {"sandbag",5,15,"W"}, {"sandbag",5,16,"W"},
-            {"sandbag",8,15,"W"}, {"sandbag",8,16,"W"}, {"heras",-17,-17,"N"}, {"heras",-17,18,"N"}, {"heras",-16,-17,"N"}, {"heras",-16,18,"N"},
+            {"sandbag",-7,15,"W"}, {"sandbag",-7,16,"W"}, {"sandbag",-4,15,"W"}, {"sandbag",-4,16,"W"},
+            {"heras",-17,-17,"N"}, {"heras",-17,18,"N"}, {"heras",-16,-17,"N"}, {"heras",-16,18,"N"},
             {"heras",-15,-17,"N"}, {"heras",-15,18,"N"}, {"heras",-14,-17,"N"}, {"heras",-14,18,"N"}, {"heras",-13,-17,"N"}, {"heras",-13,18,"N"},
             {"heras",-12,-17,"N"}, {"heras",-12,18,"N"}, {"heras",-11,-17,"N"}, {"heras",-11,18,"N"}, {"heras",-10,-17,"N"}, {"heras",-10,18,"N"},
             {"heras",-9,-17,"N"}, {"heras",-9,18,"N"}, {"heras",-8,-17,"N"}, {"heras",-8,18,"N"}, {"heras",-7,-17,"N"}, {"heras",-7,18,"N"},
@@ -293,6 +297,7 @@ KnoxVisitor.Site.LAYOUTS = {
         half = 25, cordon = 24,
         crater = { core = 5.6, edge = 7.8, flen = 27, seed = 3.7 },
         corridor = { -2, 11, 2, 26 },
+        buildings = { guard = { u = 4, v = 21, w = 3, h = 2, door = "W" }, tower = { u = 13, v = 5 } },   -- 0.1.3
         floor = {
             road = { -7,15,-7,16,-7,17,-7,18,-7,19,-7,20,-7,21,-7,22,-6,15,-6,16,-6,17,-6,18,
             -6,19,-6,20,-6,21,-6,22,-5,15,-5,16,-5,17,-5,18,-5,19,-5,20,-5,21,-5,22,
@@ -322,7 +327,7 @@ KnoxVisitor.Site.LAYOUTS = {
             { kind = "barrel", u = -8, v = 14, w = 1, h = 1, facing = "" },
             { kind = "barrel", u = -8, v = 13, w = 1, h = 1, facing = "" },
             { kind = "truck", u = -6, v = 16, w = 2, h = 5, facing = "N", script = "Base.KV_PickUpVanCamo" },
-            { kind = "truck", u = 4, v = 16, w = 2, h = 5, facing = "N", script = "Base.KV_PickUpTruckCamo" },
+            { kind = "truck", u = 4, v = 15, w = 2, h = 5, facing = "N", script = "Base.KV_PickUpTruckCamo" },   -- 0.1.3 : v 16 -> 15 (guérite)
             { kind = "truck_burnt", u = 4, v = 29, w = 2, h = 5, facing = "N", script = "Base.PickUpVanBurnt" },
             { kind = "generator", u = 20, v = 1, w = 1, h = 1, facing = "W" },
             { kind = "k7", u = 14, v = 3, w = 1, h = 1, facing = "" },
@@ -369,9 +374,6 @@ KnoxVisitor.Site.LAYOUTS = {
             { kind = "flood", u = -6, v = 22, w = 1, h = 1, facing = "S" },
             { kind = "crate", u = -7, v = 22, w = 1, h = 1, facing = "" },
             { kind = "trash", u = -5, v = 23, w = 1, h = 1, facing = "" },
-            { kind = "flood", u = 6, v = 22, w = 1, h = 1, facing = "S" },
-            { kind = "crate", u = 5, v = 22, w = 1, h = 1, facing = "" },
-            { kind = "trash", u = 7, v = 23, w = 1, h = 1, facing = "" },
             { kind = "hesco", u = -23, v = 22, w = 1, h = 1, facing = "" },
             { kind = "flood", u = -21, v = 20, w = 1, h = 1, facing = "W" },
             { kind = "hesco", u = 23, v = 22, w = 1, h = 1, facing = "" },
@@ -412,7 +414,6 @@ KnoxVisitor.Site.LAYOUTS = {
             { kind = "trash", u = -5, v = 14, w = 1, h = 1, facing = "" },
             { kind = "pallet", u = -7, v = 16, w = 1, h = 1, facing = "" },
             { kind = "tires", u = -8, v = 16, w = 1, h = 1, facing = "" },
-            { kind = "tires", u = 4, v = 22, w = 1, h = 1, facing = "" },
             { kind = "tires", u = 4, v = 14, w = 1, h = 1, facing = "" },
             { kind = "pallet", u = 14, v = 4, w = 1, h = 1, facing = "" },
             { kind = "box", u = 15, v = 4, w = 1, h = 1, facing = "" },
@@ -435,11 +436,12 @@ KnoxVisitor.Site.LAYOUTS = {
             { kind = "barrel", u = -2, v = -20, w = 1, h = 1, facing = "" },
             { kind = "crate", u = 6, v = -21, w = 1, h = 1, facing = "" },
             { kind = "crate", u = 6, v = -20, w = 1, h = 1, facing = "" },
+            { kind = "flood", u = 7, v = 21, w = 1, h = 1, facing = "S" },   -- 0.1.3 : projecteur du nid, contre la guérite
         },
         items = { { "log", -9, -3 }, { "log", -4, -9 }, { "log", -11, -5 }, { "log", -5, -11 }, { "log", -13, -8 }, { "log", -8, -13 }, { "log", -15, -10 }, { "log", -10, -15 }, { "log", -17, -12 }, { "log", -12, -17 }, { "log", -20, -14 }, { "log", -14, -19 }, { "log", -22, -16 }, { "log", -16, -21 }, { "metal", 6, 0 }, { "metal", 6, 2 }, { "metal", 4, 5 }, { "metal", 1, 6 }, { "metal", -1, 7 }, { "metal", -4, 6 }, { "metal", -6, 4 }, { "metal", -7, 2 }, { "metal", -8, -1 }, { "metal", -6, -3 }, { "metal", -4, -5 }, { "metal", -3, -7 }, { "metal", 0, -7 }, { "metal", 2, -6 }, { "metal", 4, -5 }, { "metal", 6, -2 }, { "metal", -10, -9 }, { "metal", -13, -12 }, { "metal", -16, -15 }, { "metal", 4, -9 } },
         walls = {   -- { famille (KV_SitePlan.lua, P.EDGES), u, v, côté }
-            {"sandbag",-7,22,"W"}, {"sandbag",-7,23,"W"}, {"sandbag",-4,22,"W"}, {"sandbag",-4,23,"W"}, {"sandbag",5,22,"W"}, {"sandbag",5,23,"W"},
-            {"sandbag",8,22,"W"}, {"sandbag",8,23,"W"}, {"sandbag",-22,23,"N"}, {"sandbag",-21,23,"N"}, {"sandbag",-20,23,"N"}, {"sandbag",-22,20,"W"},
+            {"sandbag",-7,22,"W"}, {"sandbag",-7,23,"W"}, {"sandbag",-4,22,"W"}, {"sandbag",-4,23,"W"},
+            {"sandbag",-22,23,"N"}, {"sandbag",-21,23,"N"}, {"sandbag",-20,23,"N"}, {"sandbag",-22,20,"W"},
             {"sandbag",-22,21,"W"}, {"sandbag",-22,22,"W"}, {"sandbag",20,23,"N"}, {"sandbag",21,23,"N"}, {"sandbag",22,23,"N"}, {"sandbag",23,20,"W"},
             {"sandbag",23,21,"W"}, {"sandbag",23,22,"W"}, {"potty",22,8,"N"}, {"potty_door",22,8,"W"}, {"potty",23,8,"W"}, {"potty",22,9,"N"},
             {"potty",22,10,"N"}, {"potty_door",22,10,"W"}, {"potty",23,10,"W"}, {"potty",22,11,"N"}, {"heras",-24,-24,"N"}, {"heras",-24,25,"N"},

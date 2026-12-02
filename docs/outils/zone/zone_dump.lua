@@ -3,6 +3,8 @@
 -- pour un vrai endroit et une taille, et écrit le plan en texte (lu par zone_apercus.py) :
 --   P cx cy côté | F x y sorte base fondus décalages_d_herbe | O x y tuile | R x y réservée | U id sorte tuile z clé fondus
 --   | V x y direction script (véhicule) | S x y (case de la soucoupe) | K x y (case du camion du poste) | C x y (nettoyée)
+--   | Z x y z sorte tuile (morceau du mirador : F sol, O objet, S marche ; 0.1.3) | G x0 y0 w h (intérieur de la guérite)
+--   | T x0 y0 (coin nord-ouest du mirador)
 --   lua zone_dump.lua <dossier media du mod> <endroit A..I> <S|M|L>
 local MEDIA, SPOT, SIZE = arg[1], arg[2] or "I", arg[3] or "L"
 
@@ -28,6 +30,7 @@ function require(name)
 end
 for _, f in ipairs({ "shared/KnoxVisitor/KV_Core.lua", "shared/KnoxVisitor/KV_Site.lua", "shared/KnoxVisitor/KV_SiteLayouts.lua",
                      "shared/KnoxVisitor/KV_SitePost.lua", "shared/KnoxVisitor/KV_SiteRoutes.lua", "shared/KnoxVisitor/KV_SitePlan.lua",
+                     "shared/KnoxVisitor/KV_SiteBuildings.lua",
                      "server/KnoxVisitor/KV_SaucerData.lua", "server/KnoxVisitor/KV_PropsData.lua", "server/KnoxVisitor/KV_Props.lua",
                      "server/KnoxVisitor/KV_Saucer.lua" }) do
     load(f)
@@ -65,3 +68,10 @@ for _, u in ipairs(plan.units) do
         end
     end
 end
+for _, u in ipairs(plan.units) do
+    if u.kind == "building" then
+        for _, pt in ipairs(u.parts) do print(string.format("Z %d %d %d %s %s", pt.x, pt.y, pt.z, pt.kind, pt.sprite)) end
+    end
+end
+if plan.guard then print(string.format("G %d %d %d %d", plan.guard.x0, plan.guard.y0, plan.guard.w, plan.guard.h)) end
+if plan.tower then print(string.format("T %d %d", plan.tower.x0, plan.tower.y0)) end

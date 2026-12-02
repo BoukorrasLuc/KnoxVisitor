@@ -10,7 +10,7 @@ Ce mod ajoute **le site du crash** (un seul par monde, gardé par beaucoup de zo
 en 3D**, **six papiers à lire** qui racontent l'histoire, et les trois objets des visiteurs : **le Rayon, la Lame et
 le Cœur du Visiteur**.
 
-Version **0.1.2** · jeu 42.22 et plus (écrit pour 42.22.2) · solo et multijoueur (écrit pour les deux ; en jeu, seuls
+Version **0.1.3** · jeu 42.22 et plus (écrit pour 42.22.2) · solo et multijoueur (écrit pour les deux ; en jeu, seuls
 la première soucoupe, d'avant la bâche, et le site de la 0.1.1 ont été vus, en solo : voir [Essais en jeu](#essais-en-jeu)).
 Identifiants : Mod ID `KnoxVisitor` · Workshop ID : pas encore publié.
 L'état des tests en jeu de chaque version est dans [CHANGELOG.md](CHANGELOG.md).
@@ -136,8 +136,8 @@ l'option « Site du crash » est coupée, il dit « Les coordonnées de ce rappo
 
 | Taille | Cases | Zombies (défaut) | Ce qu'on y trouve |
 |---|---|---|---|
-| **S** « le cordon » | 27 × 27 | 40 | la soucoupe entière (les deux moitiés) et les débris, 3 tentes, grillage de chantier, nids de sacs de sable, caisses, projecteurs éteints, 2 véhicules de l'armée |
-| **M** « le camp de crise » | 37 × 37 | 80 | en plus : une épave brûlée (à côté des 2 véhicules de l'armée), une tente de décontamination, une aire pour hélicoptère |
+| **S** « le cordon » | 27 × 27 | 40 | la soucoupe entière (les deux moitiés) et les débris, 3 tentes, grillage de chantier, nids de sacs de sable, une guérite à l'entrée, caisses, projecteurs éteints, 2 véhicules de l'armée |
+| **M** « le camp de crise » | 37 × 37 | 80 | en plus : un mirador métallique près du cratère, une épave brûlée (à côté des 2 véhicules de l'armée), une tente de décontamination, une aire pour hélicoptère |
 | **L** « le camp de campagne » | 51 × 51 | 120 + 60 au poste | en plus : un barbelé sur piquets autour du cratère, coin repas, deux cabines de WC, point de carburant ; au cratère, la grande moitié et les débris ; à côté, **le poste d'écoute de l'armée** |
 
 - **Le poste d'écoute** (taille L seulement) : grillage haut et portail, salle radio en panneaux militaires olive avec
@@ -153,8 +153,9 @@ l'option « Site du crash » est coupée, il dit « Les coordonnées de ce rappo
 
 <img src="docs/images/plan_site_l.png" width="760" alt="Plan vu de dessus du site L et du poste d'écoute">
 
-*Plan L « le camp de campagne » (51 × 51 cases) et le poste d'écoute avec le camion : 120 + 60 zombies. Vu de dessus,
-entrée au sud ; en jeu, le plan tourne avec la piste. Places calculées par le code du mod, zombies compris.*
+*Plan L « le camp de campagne » (51 × 51 cases), avec la guérite et le mirador, et le poste d'écoute avec le camion :
+120 + 60 zombies. Vu de dessus, entrée au sud ; en jeu, le plan tourne avec la piste. Places calculées par le code du
+mod, zombies compris.*
 
 <details><summary>Plans S et M</summary>
 
@@ -198,8 +199,29 @@ modèles 3D) sont dessinés en volumes simples ; sans la lumière du jeu.*
 
 <img src="docs/images/zone_camp.png" width="760" alt="Tout le camp du crash et le poste d'écoute, vus de loin">
 
-*Le camp entier et le poste d'écoute (site L, endroit I), réduit 4 fois.*
+*Le camp entier, avec la guérite et le mirador, et le poste d'écoute (site L, endroit I), réduit 4 fois.*
 </details>
+
+**La guérite et le mirador, version A « Barrage de Louisville »** (0.1.3, choisie par le joueur le 02/12/2026 parmi
+trois ; modèle : la guérite et le mirador du même barrage de Louisville, sur la carte du jeu) :
+
+- **La guérite** (S, M et L) : un préfabriqué gris à toit plat de tôle verte, à l'entrée du camp, **à côté du couloir du
+  convoi, jamais dedans**. Sa porte (un encadrement sans porte) donne sur le couloir, du côté de la porte du camp ;
+  trois fenêtres grillagées, une lampe éteinte au-dessus de la porte. Dedans : une table pliante avec la radio de
+  l'armée, une chaise, un casier vide. Elle prend la place d'un des deux nids de sacs de l'entrée ; son projecteur est
+  contre la guérite. Quand on entre, le jeu cache le toit.
+- **Le mirador** (M et L) : le mirador métallique du barrage de Louisville, recopié case par case, près de l'anneau du
+  cratère : des pieds en cadre métallique, **deux volées d'escalier**, une coursive en caillebotis, la **cabine** au
+  2e étage (écrans, comptoirs, radio, casier) et un toit plat au 3e. On y monte par l'escalier ⏳ ; de là-haut, on voit
+  par-dessus les clôtures, les tentes et les véhicules du camp (la vue ne porte pas plus loin : elle ne dépend pas de
+  l'étage dans le jeu). S n'a pas de mirador : son camp n'a pas la place.
+- Le couloir du convoi (5 cases) et la porte de 7 cases restent libres ; en L, le pick-up du parc a reculé d'une case.
+
+<img src="docs/images/zone_batiments.png" width="760" alt="L'entrée du camp avec la guérite grise et le mirador métallique, puis la guérite, le mirador et sa cabine de près">
+
+*L'entrée du site L à l'endroit I avec la guérite et le mirador (réduit 2 fois), puis, au zoom 100 % : la guérite, le
+mirador, et le joueur dans la cabine (le jeu cache le toit). Posés par le code du mod avec les tuiles du jeu ; véhicules,
+camion et soucoupe en volumes simples ; sans la lumière du jeu.*
 
 **Le cratère, l'aire et la baraque radio** (0.1.2, choisis par le joueur le 01/12/2026 après le premier essai en jeu) :
 
@@ -493,16 +515,42 @@ le jar avec `dev/jdis.py`, ou en jeu). ⏳ = pas encore vu en jeu.
   porte de 7 cases dans l'axe, battants rabattus, cordon complet ailleurs, piste du monde alignée sur le couloir.
 - **Zombies** : `addZombiesInOutfit` côté serveur ; les soldats portent `KV_ArmyCombat` (`clothing.xml`), une copie
   de la tenue du jeu `ArmyCamoGreen` avec casque et gilet toujours présents. Aucun ne naît sur une case qui touche un
-  véhicule, le camion ou la soucoupe (8 voisines : le modèle 3D déborde de ses cases), sauf si toute sa zone y touche
-  (32 zombies sur 2 700 aux 27 plans, avec les nombres par défaut ; en 0.1.1, 11 % des zombies naissaient contre un
-  véhicule).
+  véhicule, le camion ou la soucoupe (8 voisines : le modèle 3D déborde de ses cases), sauf si toute sa zone y touche.
+  0.1.3 : la zone « LA CHARGE » du poste prend une colonne de plus de chaque côté (u = -7 à 0) : ses 4 zombies ne
+  naissent plus contre le camion et la moitié B ; aucun zombie sur 2 700 aux 27 plans ne touche un véhicule (en 0.1.2 :
+  32, tous ceux de cette zone ; en 0.1.1, 11 % des zombies naissaient contre un véhicule).
 - **Véhicules** : `addVehicleDebug` côté serveur ; `Base.KV_PickUpTruckCamo` et `Base.KV_PickUpVanCamo` sont des
   copies des pick-up camouflés du jeu avec `neverSpawnKey = true`, donc sans clé (vérifié :
   `BaseVehicle.trySpawnKey` @15-18). Sans clé, le jeu propose « Faire les fils » à Électricité 1 et Mécanique 2, ou
   avec le trait Cambrioleur (`ISVehicleMenu.lua:94-118`). ⏳ en jeu.
-- **Ce qui prend plusieurs cases** (caisse K-7, véhicules, camion, toit de la baraque) est posé quand toutes ses cases
-  sont construites, et noté « fait » avant la pose. Une caisse K-7 sans case libre est réessayée toutes les 10 minutes
-  de jeu.
+- **Ce qui prend plusieurs cases** (caisse K-7, véhicules, camion, toits de la baraque et de la guérite, mirador) est
+  posé quand toutes ses cases sont construites, et noté « fait » avant la pose. Une caisse K-7 sans case libre est
+  réessayée toutes les 10 minutes de jeu.
+- **La guérite et le mirador** (0.1.3, `KV_SiteBuildings.lua`, étape 5c du plan ; emplacements : clé `buildings` de
+  `KV_SiteLayouts.lua`) : le plan dit tout, le serveur pose tout. La guérite tourne avec le plan (porte toujours côté
+  couloir) ; ses murs sont des tuiles de bord, comme la baraque, avec la face intérieure ou extérieure choisie après la
+  rotation, et son toit plat est une unité « toit » sur ses 6 cases seulement. Le mirador est posé tel quel dans le
+  repère du monde (son escalier monte toujours vers l'ouest, comme tous les miradors de la carte : le jeu n'a pas
+  d'escalier métallique dans l'autre sens) ; seul son emplacement tourne. Ses marches et ses étages (z = 1 à 3) sont
+  une unité « bâtiment » posée par le serveur (`S.placeBuilding`), niveau par niveau, les sols d'abord : les cases qui
+  manquent sont créées comme pour le toit, les sols par `addFloor` puis `transmitCompleteItemToClients`, les marches et
+  les objets comme tout le site. **Une marche posée ainsi est le même objet que les marches de la carte** : le jeu ne
+  fait une classe à part que pour les portes, fenêtres, lampes, radios… (`CellLoader.DoTileObjectCreation`), l'escalier
+  passe par `IsoObject.getNew` ; son type `stairsBW`/`MW`/`TW` vient de la tuile (`IsoWorld.LoadTileDefinitions`,
+  `IsoSprite.setTileType`) et `AddTileObject` → `RecalcAllWithNeighbours` → `RecalcProperties` le note dans la case
+  (`HasStairs`, `getStairs`) ; comme l'escalier construit par un joueur (`buildRecipeCode.lua:270-306`), le palier a son
+  sol et la case au-dessus de chaque marche est créée. **Jamais deux fois** : marque `KV_bld` sur chaque case du
+  mirador, enregistrée avec sa case (le mirador peut couvrir deux morceaux de carte), et `KV_roof` sous le toit de la
+  guérite ; après un arrêt brutal, seules les cases sans marque sont posées. **Pas sur un monde d'avant la 0.1.3** :
+  le toit et le mirador ne se posent que si toutes leurs cases ont été construites avec eux (marque `KV_bsq`), jamais
+  au-dessus de l'ancien nid de sacs. Un joueur qui arrive plus tard reçoit le morceau de carte avec tous ses niveaux
+  (`IsoChunk.Save` @277-402). Les étages et les toits sont des « structures orphelines » : le jeu les cache quand ils
+  passeraient devant le joueur, comme le toit de la baraque. La vue du haut ne porte pas plus loin
+  (`IsoGameCharacter.calculateVisibilityData` ne lit pas l'étage), mais passe par-dessus ce qui est au sol
+  (`LosUtil.lineClear` avance en 3D). Le banc contrôle 39 plans (9 endroits × S, M, L, plus les 4 rotations de chaque
+  taille) : rien dans le couloir ni dans la porte, rien du plan perdu, escaliers complets, toits seulement sur
+  l'intérieur, et sur un serveur simulé : posé une seule fois (aussi après un arrêt brutal qui perd la moitié du
+  mirador), vu par les joueurs connectés et par un joueur arrivé plus tard. ⏳ en jeu.
 - **Le sol du cratère** (`KV_SitePlan.lua`, en-tête § 3) : une matière par case (herbe, argile, terre, brûlé), tirée
   d'un champ de distance (ovale étiré vers l'avant, sillon qui ondule) et d'un bruit fixe calculé avec
   `KnoxVisitor.hash` dans le repère du plan : pas de hasard, la même forme à chaque chargement et chez chacun, tournée
@@ -686,11 +734,12 @@ site est recouvert, une nouvelle partie avec une autre graine choisit souvent un
 
 Pour les joueurs, presque rien ne change : chacun reçoit **son** Rayon et **sa** Lame directement dans son inventaire
 en arrivant à la caisse K-7 ; il n'y a qu'**un Cœur pour tout le serveur**, dans la caisse ; chaque lecteur du rapport
-a la marque sur sa propre carte.
+a la marque sur sa propre carte. La guérite et le mirador, étages, escaliers et toits compris, sont posés par le
+serveur : un joueur qui arrive plus tard les voit en entier.
 
 | Quoi | Qui l'exécute |
 |---|---|
-| Endroit, construction du site, sols, clôtures et panneaux, toit de la baraque, zombies, soucoupe, camion, véhicules | le **serveur**, qui envoie tout aux joueurs |
+| Endroit, construction du site, sols, clôtures et panneaux, toits de la baraque et de la guérite, mirador (étages et escaliers), zombies, soucoupe, camion, véhicules | le **serveur**, qui envoie tout aux joueurs |
 | Dons de la caisse K-7 | le **serveur** (message chez ce joueur seul) |
 | Mort d'un zombie (Rayon, Lame), squelette | le **serveur** décide de la mort ; chaque joueur applique le même effet |
 | Charges du Rayon, charge de la Lame | le **serveur** (envoyées au joueur, même arme dans un sac) |
@@ -717,9 +766,9 @@ coupé), puis un **deuxième ordinateur** qui rejoint la partie (copier `mod/Con
 étapes 28 à 33 de « À essayer en jeu » dans le [CHANGELOG](CHANGELOG.md) et lire le `console.txt` de chaque
 ordinateur.
 
-**État** : ⏳ 0.1.2 (01/12/2026) : jamais essayé à plusieurs. Hors jeu, le banc `dev/test_site.lua` simule un serveur
-et 2 joueurs (site L entier, caisse K-7, objets dans l'inventaire de leur propriétaire, toit de la baraque vu par les
-joueurs connectés et par un joueur arrivé après la construction).
+**État** : ⏳ 0.1.3 (02/12/2026) : jamais essayé à plusieurs. Hors jeu, le banc `dev/test_site.lua` simule un serveur
+et 2 joueurs (site L entier, caisse K-7, objets dans l'inventaire de leur propriétaire, toit de la baraque, guérite et
+mirador vus par les joueurs connectés et par un joueur arrivé après la construction).
 
 ## Limites connues
 
@@ -733,7 +782,14 @@ joueurs connectés et par un joueur arrivé après la construction).
 - **Deux lignes au sud du poste** : le grillage du poste et le cordon courent côte à côte, à 2 cases l'un de l'autre,
   sur 18 cases. Laissé tel quel en 0.1.2 (on le lit comme un double périmètre).
 - ⏳ **Le toit de la baraque** disparaît aussi quand le joueur passe juste derrière elle (au nord-ouest), car il serait
-  devant lui : c'est le comportement du jeu pour un étage construit par un joueur.
+  devant lui : c'est le comportement du jeu pour un étage construit par un joueur. Pareil pour le toit de la guérite et
+  pour les étages du mirador.
+- **Un site commencé avant la 0.1.3** : la guérite et le mirador ne viennent que sur des cases pas encore construites.
+  Si l'entrée ou la place du mirador étaient déjà construites, rien n'est posé par-dessus (ni toit sur l'ancien nid de
+  sacs, ni mirador sans pieds), et le journal le dit. Un nouveau monde a tout.
+- **Le mirador est une copie de celui de Louisville** : l'encadrement de la cabine n'a pas de porte, ses fenêtres sont
+  des cadres sans vitre (de vraies vitres seraient des fenêtres du jeu, à casser), ses lampes sont éteintes, ses
+  comptoirs et son casier sont vides. Ses garde-corps s'enjambent : on peut sauter du 2e étage (la chute fait mal).
 
 - **Le Cœur dans un incendie** : le jeu le traite comme un générateur plein. Il **explose** donc comme un générateur
   avec de l'essence (le feu peut s'étendre dans la base), puis il revient tout seul une fois le feu éteint. Le mod ne
@@ -768,6 +824,8 @@ joueurs connectés et par un joueur arrivé après la construction).
   et en tirets, sacs de sable en tas, panneaux qui flottent, blocs de béton isolés, WC nus dans l'herbe, radio par
   terre, comptoir et évier dehors, un zombie coincé dans un pick-up, une entrée sans forme. Refait en 0.1.2 (version B
   « Grillage de Louisville », porte grande ouverte, couloir libre jusqu'au cratère) : ⏳.
+- ⏳ **La guérite et le mirador** (0.1.3) : monter et descendre les deux volées, les zombies qui suivent, le toit et les
+  étages cachés quand on passe dessous ou derrière, posés une seule fois, vus par un joueur qui se connecte après coup.
 - ⏳ **La soucoupe actuelle « Sous la bâche »** (108 morceaux, repeinte après cet essai) : pas encore vue en jeu.
 - ⏳ **Tout le reste** : site, zombies, camion, caisse K-7, Rayon, Lame, Cœur, papiers, carte, en solo et en
   multijoueur. La liste des essais (étapes 1 à 33) est dans « À essayer en jeu » du [CHANGELOG](CHANGELOG.md).
@@ -777,13 +835,13 @@ chaque banc doit attraper) :
 
 | Banc | Cas | Mutations |
 |---|---|---|
-| `lua dev/test_site.lua` (site, cratère, aire, baraque et toit, finition du camp, porte et couloir, poste, soucoupe, camion, K-7, Rayon, infobulles, menu, intégration) | 36 cas | 210 tuées sur 210 |
+| `lua dev/test_site.lua` (site, cratère, aire, baraque et toit, finition du camp, porte et couloir, guérite et mirador, poste, soucoupe, camion, K-7, Rayon, infobulles, menu, intégration) | 38 cas | 231 tuées sur 231 |
 | `lua dev/test_lore.lua mod/Contents/mods/KnoxVisitor/42/media` (papiers, histoire) | 1 998 vérifications | 10 tuées sur 10 |
 | `lua dev/test_effect.lua` (effet du rayon) | 9 cas | 9 tuées sur 9 |
 | `lua dev/test_blade.lua` (Lame du Visiteur) | 11 cas | 40 tuées sur 40 |
 | `lua dev/test_saucer.lua` (soucoupe et camion) | 18 cas | 69 tuées sur 69 |
 | `lua dev/test_core.lua` (Cœur du Visiteur) | 16 cas | 68 tuées sur 68 |
-| `python3 -I dev/kahlua_limits.py mod` (limite de 200 variables locales par fonction de Kahlua) | 28 fichiers | — |
+| `python3 -I dev/kahlua_limits.py mod` (limite de 200 variables locales par fonction de Kahlua) | 29 fichiers | — |
 
 ## Langues
 
@@ -827,7 +885,7 @@ Donner : la version du jeu, la version du mod, la liste des mods actifs, et les 
 | `docs/outils/visuels/` | Rayon, charge, papiers (mode d'emploi dans son [README](docs/outils/visuels/README.md)) |
 | `docs/outils/lame/` | la Lame : modèles, texture, icône, sons (`assets_lame.py`) |
 | `docs/outils/readme/` | images du README, affiche, icône et aperçu du mod, carte des 9 endroits |
-| `docs/outils/zone/` | aperçus de la zone du crash vue comme dans le jeu (cratère, aire, baraque, porte et couloir, camp entier), tirés du vrai plan du mod |
+| `docs/outils/zone/` | aperçus de la zone du crash vue comme dans le jeu (cratère, aire, baraque, porte et couloir, camp entier, guérite et mirador), tirés du vrai plan du mod |
 | `dev/jdis.py`, `dev/pz_tiles.py` | lecture du code du jeu (jar) et des tuiles, sans décompilateur |
 | `dev/kahlua_limits.py` | compte les variables locales de chaque fonction comme Kahlua (plus de 200 : fichier refusé en mode debug) |
 | `dev/cartes/mods_de_carte.py`, `docs/mods_de_carte.md` | mods de carte connus et les endroits du site qu'ils recouvrent (recherche du 01/12/2026) |
@@ -866,7 +924,8 @@ python3 -I -B $K/png_tools.py sheet docs/images/icones.png $M/textures/Item_KV_{
 python3 -I -B $K/png_tools.py sheet docs/images/icones_papiers.png $M/textures/Item_KV_{TVListing1954,PawnTicket,ArmyMemo,JulietReport,VisitorJournal,NameBadge}.png --cols 6
 # zone du crash vue comme dans le jeu (zone_cratere.png, zone_aire.png, zone_baraque.png ; sprites des .pack du jeu)
 python3 -I -B docs/outils/zone/zone_apercus.py $M docs/images
-# la porte grande ouverte et le couloir (zone_entree.png), le camp entier (zone_camp.png) ; véhicules en volumes
+# la porte grande ouverte et le couloir (zone_entree.png), le camp entier (zone_camp.png), la guérite et le mirador
+# (zone_batiments.png) ; véhicules en volumes
 python3 -I -B docs/outils/zone/zone_camp.py $M docs/images
 # carte des 9 endroits (site_endroits.png) et plan de chaque endroit (site_endroits_A.png … _I.png)
 python3 -I -B docs/outils/readme/site_map.py $M $K docs/images/site_endroits
@@ -909,6 +968,10 @@ dessinés avec les tuiles du jeu installé, comme une capture d'écran : ils son
 | Toit plat posé par le serveur à z = 1, caché quand on entre | tuile de sol `industry_trucks_01_38` (`solidfloor`) ; `ISBuildIsoEntity.lua:528-537`, `ISWoodenFloor.lua:6-8`, `buildRecipeCode.lua:282-299` ; `FBORenderCutaways$OrphanStructures.calculateOrphanStructureSquare`, `shouldCutaway`, `FBORenderCutaways.shouldRenderBuildingSquare`, `IsoGridSquare.getPlayerBuiltFloor`, `IsoCell.GetBuildingsInFrontOfCharacter`, `IsoGridOcclusionData` ; chez le joueur `IsoObject.loadFromRemoteBuffer` (`IsoCell.EnsureSurroundNotNull`), `AddItemToMapPacket.processClient` ; Umbrella : `IsoGridSquare.addFloor`, `EnsureSurroundNotNull`, `RecalcAllWithNeighbours`, `IsoCell.createNewGridSquare`, `IsoWorld.isValidSquare` |
 | Finition du camp (0.1.2) : la référence | le camp de l'armée du barrage de la Dixie Highway (Route 31W) à l'entrée sud de Louisville, x 12455-12605, y 4165-4362 (cellules 48-49 × 16-17 ; `.lotheader`, `.lotpack`, `streets.xml` de `media/maps/Muldraugh, KY`) : grillage de chantier doublé d'un muret de sacs, gabion toutes les 3 cases, panneaux accrochés au grillage, petits cônes toutes les 3 cases le long de l'approche, désordre contre les structures (7,5 objets pour 1 000 cases), aucun bloc de béton ; ordre des tuiles d'une case (12504,4238 : grillage puis gabion) ; barbelé sur piquets (13985,4707 : poteau toutes les 3 ou 4 cases, coin, bout) ; cabine de WC (12458,4227) ; panneaux sur un grillage ou un mur (2542,10948 ; 1483,5518 ; 12217,1311) |
 | Finition du camp : les tuiles | grillage de chantier `fencing_01_88`/`_89` (`WallNTrans`), `_90`/`_91` (`WallWTrans`), coin `_92`, tous `CantClimb` ; barbelé sur piquets `fencing_01_20`/`_21`, avec poteau `_16`/`_17`, coin `_18` (`HoppableN`/`W`), poteau seul `_19` ; muret de sacs `carpentry_02_13` (`HoppableN`), `_12` (`HoppableW`), coin `_14`, `IsLow` ; gabion `fencing_01_96`/`_97`/`_100` (« Military Barrier », `solidtrans`) ; montant du grillage du poste `fencing_01_61`, `fencing_burnt_01_53` ; cabine de WC `fixtures_bathroom_02_20` (`WallW`), `_21` (`WallN`), `_22` (`WallNW`), `_23` (`WallSE`), encadrement `_10`/`_11` (`DoorWallW`/`N`), WC chimique `_4`/`_5`/`_14`/`_15` (`Facing` S, E, W, N) ; panneaux `location_military_generic_01_16`-`_21` (`Facing S`) et `_24`-`_29` (`Facing E`), `MoveType = WallObject` ; tables pliantes `furniture_tables_high_01_48`-`_51`, chaises pliantes `furniture_seating_indoor_01_60`-`_63` ; caisses `location_military_generic_01_0`/`_1`/`_8`/`_9` (`militarycrate`), fûts `_6`/`_14`/`_15` ; fût de balisage `street_decoration_01_27`, petit cône `_26` ; désordre `trash_01_*`, cartons `trashcontainers_01_24`/`_26`/`_27`, palettes `construction_01_5`, `location_military_knox_01_0`, pneus `location_business_machinery_01_40`/`_48`, petit groupe électrogène `appliances_misc_01_0` (`media/tile_definitions`, `dev/pz_tiles.py`) |
+| Guérite et mirador (0.1.3) : la référence | le barrage de la Dixie Highway à l'entrée sud de Louisville (`.lotheader`, `.lotpack` de `media/maps/Muldraugh, KY`) : la guérite préfabriquée en x 12502-12515, y 4351-4364 (5 × 4 cases, murs de remorque `location_trailer_01_24`-`35`, fenêtres grillagées `walls_commercial_01_40`/`41` et `location_shop_mall_01_18`/`19`, toit plat `roofs_03_55` à z = 1) ; le mirador métallique en x 12526-12530, y 4345-4350 (vue 12521-12535 × 4340-4355 ; le même aux barrages de 1514,5619 et 15649,3942) : deux volées, coursive à z = 1 et 2, cabine à z = 2, toit à z = 3 |
+| Guérite et mirador : les tuiles | guérite `industry_trucks_01_0` (`WallW`), `_1` (`WallN`), `_2` (`WallNW`), `_3` (`WallSE`), `_8`/`_9` (`WindowW`/`N`), `_10`/`_11` (`DoorWallW`/`N`), grilles `location_shop_mall_01_18`/`19` (`WallWTrans`/`NTrans`), crasse `overlay_grime_wall_01_16`/`17`/`40`/`41`, sol `floors_interior_tilesandwood_01_18`, toit `roofs_03_55` (`solidfloor`), lampe `lighting_outdoor_01_32`/`33`/`36`/`37` (`WallObject`) ; mirador : pieds `constructedobjects_01_68`-`71` (`WallWTrans`/`NTrans`, `Hoppable`), socle `walls_detailing_01_88`-`91`, marches `fixtures_stairs_01_3`/`4`/`5` (`stairsBW`/`MW`/`TW`), rampes et garde-corps `fixtures_railings_01_48`-`61`, caillebotis `industry_01_37`/`38` et tôle `industry_01_7` (`solidfloor`), bandeau `industry_01_29`, cabine `industry_trucks_01_5`/`6`/`48`, cadres sans vitre `walls_commercial_01_60`/`61`, encadrement `_26`, pilier `_115`, comptoirs `fixtures_counters_01_56`-`63`, écrans `security_01_0`/`4`, radio `appliances_com_01_11`, toit `floors_interior_tilesandwood_01_18` (`media/tile_definitions`, `dev/pz_tiles.py`) |
+| Escalier posé par le serveur = escalier de la carte | `IsoWorld.LoadTileDefinitions` @936-988 (`IsoObjectType.FromString`, `IsoSprite.setTileType`), `IsoObject.getType` ; `IsoGridSquare.AddTileObject` @72 (`RecalcAllWithNeighbours`), `RecalcProperties` @206-222 (`hasTypes`), `HasStairs`, `getStairs` ; `CellLoader.DoTileObjectCreation` (`IsoDoor` @283, `IsoWindow` @777, `IsoWindowFrame` @882, escalier par `IsoObject.getNew` @1637, @1988, @2420) ; palier et case du dessus : `server/BuildRecipeCode/buildRecipeCode.lua:270-306` ; `PolygonalMap2.squareChanged` |
+| Étages vus par un joueur arrivé plus tard ; vue depuis le mirador | `IsoChunk.Save` @277-402 (de `minLevel` à `maxLevel`), `PlayerDownloadServer`, `IsoObject.loadFromRemoteBuffer` @96 (`EnsureSurroundNotNull`) ; `IsoGridSquare.CalcVisibility` @331-372, `LosUtil.lineClear` @53-57 ; `IsoGameCharacter.calculateVisibilityData` (sans l'étage) |
 | Caisse K-7 : « déjà donné » enregistré vite | `IsoObject.transmitModData` → `flagForHotSave` → `IsoChunkMap.updateInternal` @400-424, `ServerMap$ServerCell.update` @67-76 |
 | ModData global enregistré seulement aux sauvegardes complètes | `GlobalModData.save` (`GameWindow.save` @417, `ServerMap.QueuedSaveAll` @146) |
 | Graine du monde lue avant `OnInitGlobalModData` | `WorldGenParams` `getSeed`, `getSeedString` ; `IsoWorld.init` @1949, @1970-2018, @2863 |
@@ -960,7 +1023,7 @@ Rien n'a été copié de ces mods.
 | `dev/coeur/fabrique_coeur.py` | le Cœur (modèle, texture, icône, image 2D, sons) |
 | `docs/outils/visuels/`, `docs/outils/lame/assets_lame.py` | Rayon, charge, papiers ; la Lame |
 | `docs/outils/readme/images_readme.py`, `plan_site_dump.lua`, `site_map.py` | images du README, affiche, icône, aperçu ; plans S/M/L ; carte des 9 endroits |
-| `docs/outils/zone/zone_apercus.py`, `zone_camp.py`, `zone_dump.lua`, `rendu_iso.py`, `spr.py` | aperçus de la zone du crash (cratère, aire, baraque ; porte et couloir, camp entier, avec les véhicules en volumes simples repris des outils de l'étude de la finition) : le vrai plan du mod, posé comme le serveur, dessiné en vue du jeu avec les sprites des `.pack` du jeu installé |
+| `docs/outils/zone/zone_apercus.py`, `zone_camp.py`, `zone_dump.lua`, `rendu_iso.py`, `spr.py` | aperçus de la zone du crash (cratère, aire, baraque ; porte et couloir, camp entier, guérite et mirador niveau par niveau, avec les véhicules en volumes simples repris des outils de l'étude de la finition) : le vrai plan du mod, posé comme le serveur, dessiné en vue du jeu avec les sprites des `.pack` du jeu installé |
 | `pz_where.py`, `loot_chance.py` (skill pz-mod-docs) | pièces de la carte qui tirent chaque liste de butin ; chance exacte par meuble |
 | `pz_map.py` (skill pz-mod-docs) | cartes du README, dessinées à partir des fichiers de carte du jeu (`worldmap.xml`, `streets.xml`, `forest.pyramid.zip`) |
 | `render_x.py`, `png_tools.py`, `pz_style.py`, `anim_check.swift` (skill pz-mod-docs) | rendus 3D, icônes agrandies, planches, contrôle de l'esprit graphique du jeu, contrôle de l'animation |
@@ -977,7 +1040,11 @@ forme du cratère est porté dans `KV_SitePlan.lua`. La finition du camp vient d
 (18 défauts relevés dans les vidéos du joueur, la référence vanilla de Louisville, 14 corrections et trois versions du
 cordon et de l'entrée : A « Barbelé de campagne », B « Grillage de Louisville », C « Enceinte militaire ») : le joueur a
 choisi B, en demandant une entrée grande ouverte et un couloir libre jusqu'au cratère pour le camion ; les données des
-plans viennent de son générateur, repris avec cette demande. Les mods de carte qui recouvrent un endroit du site (pages et commentaires du Workshop, API publique de Steam, 01/12/2026) : [docs/mods_de_carte.md](docs/mods_de_carte.md). Le cahier des charges de la version :
+plans viennent de son générateur, repris avec cette demande. La guérite et le mirador viennent d'une quatrième étude, du
+01/12/2026 (les références vanilla de Louisville, trois versions : A « Barrage de Louisville », B « Monté dans la
+nuit », C « Shelter et tour de chantier », 81 plans contrôlés, preuves dans le code du jeu, prototype du module) : le
+joueur a choisi A le 02/12/2026 ; le prototype est porté dans `KV_SiteBuildings.lua`, avec une correction (les meubles
+de la guérite sortaient de la guérite quand l'entrée du site regarde l'est ou l'ouest). Les mods de carte qui recouvrent un endroit du site (pages et commentaires du Workshop, API publique de Steam, 01/12/2026) : [docs/mods_de_carte.md](docs/mods_de_carte.md). Le cahier des charges de la version :
 [docs/plan_0.1.md](docs/plan_0.1.md).
 
 ### Tests en jeu

@@ -20,10 +20,12 @@
 --    (IsoGridSquare.getModData : enregistrées avec la carte, IsoGridSquare.save @577-608 et load @1083-1105) : une
 --    case n'est jamais construite deux fois, même après un arrêt brutal (la marque et les objets partent dans la même
 --    sauvegarde du morceau de carte). Les zombies d'une case naissent avec elle : bloc par bloc, comme les objets.
--- 4. Ce qui prend plusieurs cases (caisse K-7, camions, toit de la baraque radio) est posé une fois toutes ses cases
---    construites (chaque minute de jeu) ; drapeau dans le ModData global, posé AVANT, et vérification sur place (caisse
---    marquée, véhicule déjà là, marque KV_roof sur la case sous le toit) pour ne rien poser deux fois après un arrêt
---    brutal. Le toit : S.placeRoof (tuiles de sol à z = 1). La caisse K-7 sans case libre est réessayée toutes
+-- 4. Ce qui prend plusieurs cases (caisse K-7, camions, toits de la baraque radio et de la guérite, mirador) est posé
+--    une fois toutes ses cases construites (chaque minute de jeu) ; drapeau dans le ModData global, posé AVANT, et
+--    vérification sur place (caisse marquée, véhicule déjà là, marque KV_roof sur la case sous le toit, marque KV_bld
+--    sur chaque case du mirador) pour ne rien poser deux fois après un arrêt brutal. Les toits : S.placeRoof (tuiles de
+--    sol à z = 1). Le mirador (0.1.3) : S.placeBuilding (marches au sol, étages z = 1 à 3) ; la guérite et le mirador
+--    ne se posent que sur des cases construites avec eux (marque KV_bsq, S.builtWithBuildings). La caisse K-7 sans case libre est réessayée toutes
 --    les 10 minutes (S.processUnits). La soucoupe (lot « soucoupe »), elle, se pose case
 --    par case avec le reste : KnoxVisitor.Saucer.placeOne(groupe, x, y, z, rotation, case x, case y) pose le seul
 --    morceau de la case (server/KnoxVisitor/KV_Saucer.lua ; poser deux fois ne double rien). Groupes au cratère :
@@ -570,6 +572,9 @@ function S.processSquare(sq, op)
         return true
     end
     md.KV_sq = 1
+    -- 0.1.3 : case de la guérite ou du mirador construite avec eux (KV_SiteBuildings.lua) ; leur toit et leurs étages
+    -- ne se posent que si toutes leurs cases l'ont (pas sur une case construite par une version d'avant)
+    if op.bld then md.KV_bsq = true end
     local changing = op.floor ~= nil and op.floor.base ~= nil
     local free = clearSquare(sq, changing)
     if op.floor and free and setFloor(floor, op.floor) then S.stats.floors = S.stats.floors + 1 end
@@ -804,10 +809,100 @@ function S.placeRoof(p, unit)
     return n > 0
 end
 
+-- Les cases d'une unité de la guérite ou du mirador (0.1.3) ont-elles été construites avec eux, et libres (KV_sq = 1,
+-- marque KV_bsq posée par S.processSquare) ? Sinon (un objet d'un joueur, ou des cases construites par une version
+-- d'avant la 0.1.3, avec le nid de sacs à la place de la guérite) : rien, une ligne dans le journal.
+function S.builtWithBuildings(p, unit)
+    local cell = getCell()
+    for _, k in ipairs(unit.keys) do
+        local op = p.squares[k]
+        local sq = op and cell:getGridSquare(op.x, op.y, p.z)
+        local md = sq and sq:getModData()
+        if not md or md.KV_sq ~= 1 or not md.KV_bsq then
+            log(tostring(unit.id) .. ": square " .. k .. " blocked or built before 0.1.3, not placed")
+            return false
+        end
+    end
+    return #unit.keys > 0
+end
+
+-- Le mirador (unité « building » du plan, KV_SiteBuildings.lua) : les marches de l'escalier au sol et tous les niveaux du
+-- dessus (z = 1 à 3), posés une fois toutes les cases du bloc construites (S.unitReady), dans l'ordre du plan : niveau
+-- par niveau, les sols puis les objets.
+--   - toutes les cases du bloc doivent être libres et construites avec le mirador (S.builtWithBuildings) ;
+--   - une case qui manque est créée comme pour le toit (isValidSquare, createNewGridSquare(x, y, z, true)) ; un sol par
+--     addFloor puis transmitCompleteItemToClients (ISWoodenFloor.lua l. 6-8), sauf si la case du dessus a déjà un sol
+--     (celui d'un joueur reste) ; un objet ou une marche par place() (IsoObject.new + AddTileObject +
+--     transmitCompleteItemToClients, comme tout le site). Une marche est un objet simple, comme celles de la carte
+--     (CellLoader.DoTileObjectCreation ne fait une classe à part que pour portes, fenêtres, lampes, radios... :
+--     l'escalier passe par IsoObject.getNew) ; son type stairsBW/MW/TW vient de la tuile (IsoWorld.LoadTileDefinitions,
+--     IsoSprite.setTileType) et AddTileObject -> RecalcAllWithNeighbours -> RecalcProperties le note dans la case
+--     (HasStairs, getStairs) ;
+--   - puis la case au-dessus de chaque marche est créée (le joueur passe par elle en montant ; buildRecipeCode.lua
+--     l. 301-306 crée celle de la marche du haut) et chaque case touchée est recalculée (RecalcAllWithNeighbours(true),
+--     buildRecipeCode.lua l. 297-306) ;
+--   - jamais deux fois, même après un arrêt brutal : en plus de d.units[unit.id] (S.processUnits), chaque case reçoit
+--     la marque KV_bld quand ses morceaux sont posés, enregistrée avec SA case (le bloc peut couvrir deux morceaux de
+--     carte, enregistrés à des moments différents) ; une case qui l'a déjà est sautée. Un joueur qui arrive plus tard
+--     reçoit le morceau de carte avec tous ses niveaux (IsoChunk.Save @277-402, de minLevel à maxLevel).
+function S.placeBuilding(p, unit)
+    if not S.builtWithBuildings(p, unit) then return false end
+    local cell = getCell()
+    local function square(x, y, z)
+        local sq = cell:getGridSquare(x, y, z)
+        if sq == nil and getWorld():isValidSquare(x, y, z) then sq = cell:createNewGridSquare(x, y, z, true) end
+        return sq
+    end
+    local state, touched, steps = {}, {}, {}
+    local n = 0
+    for _, part in ipairs(unit.parts) do
+        local k = part.x .. "," .. part.y .. "," .. part.z
+        local st = state[k]
+        if st == nil then
+            local sq = square(part.x, part.y, part.z)
+            st = { sq = sq, skip = sq == nil or (sq:hasModData() and sq:getModData().KV_bld == true) }
+            state[k] = st
+            if not st.skip then touched[#touched + 1] = st end
+        end
+        if not st.skip then
+            local sq = st.sq
+            if part.kind == "F" then
+                if sq:getFloor() == nil then
+                    sq:EnsureSurroundNotNull()
+                    local f = sq:addFloor(part.sprite)
+                    if f then
+                        f:getModData().KV_site = true
+                        f:transmitCompleteItemToClients()
+                        n = n + 1
+                    end
+                end
+            else
+                place(sq, { sprite = part.sprite })
+                n = n + 1
+                if part.kind == "S" then steps[#steps + 1] = part end
+            end
+        end
+    end
+    for _, st in ipairs(touched) do st.sq:getModData().KV_bld = true end
+    local recalc = {}
+    for _, st in ipairs(touched) do recalc[#recalc + 1] = st.sq end
+    for _, s in ipairs(steps) do
+        local up = square(s.x, s.y, s.z + 1)
+        if up then up:EnsureSurroundNotNull(); recalc[#recalc + 1] = up end
+    end
+    for _, sq in ipairs(recalc) do sq:RecalcAllWithNeighbours(true) end
+    S.stats.building = (S.stats.building or 0) + n
+    log("building " .. tostring(unit.id) .. ": " .. n .. " tiles, " .. #steps .. " steps, " .. #touched .. " squares")
+    return n > 0
+end
+
 function S.runUnit(p, unit, d)
     local squares = unitSquares(p, unit)
     if unit.kind == "roof" then
+        if unit.bld and not S.builtWithBuildings(p, unit) then return false end   -- toit de la guérite
         return S.placeRoof(p, unit)
+    elseif unit.kind == "building" then
+        return S.placeBuilding(p, unit)
     elseif unit.kind == "k7" then
         local found = hasMarked(squares, "KV_K7")
         if found then
