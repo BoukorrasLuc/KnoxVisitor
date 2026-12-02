@@ -16,7 +16,8 @@ export FBX (réglages du calibrage : calibrage.py, docs/convoi.md), fichier .ble
   media/models_X/vehicles/KV_ArmyTractor.fbx, KV_ArmyTractorWheel.fbx, KV_ArmyTractorAxle.fbx,
                           KV_ArmyLowboyTrailer.fbx (avec la moitié B), KV_ArmyLowboyTrailerWheel.fbx, ...Axle.fbx
   media/textures/Vehicles/KV_ArmyTractor.png (512 x 512), _mask.png, _lights.png,
-                          KV_ArmyLowboyTrailer.png (1 024 x 512 : la remorque à gauche, la soucoupe à droite), _mask, _lights
+                          KV_ArmyLowboyTrailer.png (1 024 x 512 : la remorque à gauche, la moitié B de la soucoupe
+                          à droite), _mask, _lights
   dev/blender/convoi_tracteur.blend, convoi_remorque.blend, dev/blender/infos.json ; rendus : rendus.py
   (docs/images/rendu_convoi.png, rendu_tracteur.png, dev/blender/rendus/*_rgba.png et leur note pz_style).
 """
@@ -95,7 +96,7 @@ def halfb_object(hb, col):
         b = len(verts)
         verts += [C.to_mesh(p) for p in P3]
         faces.append((b, b + 1, b + 2))
-        uvs += [(0.5 + 0.5 * u, 1.0 - v) for u, v in U3]
+        uvs += [(u, 1.0 - 2.0 * v) for u, v in U3]       # carré de B (haut à droite de soucoupe.png) -> moitié droite
     me.from_pydata(verts, [], faces)
     me.update()
     uvl = me.uv_layers.new(name="UVMap")
@@ -217,10 +218,14 @@ def finish_textures(key, passes):
 
 
 def assemble_trailer(c, m, lights):
-    """Remorque : 1 024 x 512, la remorque à gauche, la texture de la soucoupe (inchangée) à droite."""
+    """Remorque : 1 024 x 512, la remorque à gauche ; à droite, le carré de la moitié B de la texture de la soucoupe
+    (0.2.0 : soucoupe.png fait 1 024 x 1 024 et la moitié B y occupe le carré du haut à droite, tel quel)."""
     sauc = bpy.data.images.load(RE.SAUCER_PNG)
     sa = C.img_to_np(sauc)[..., :3] * 255.0
     bpy.data.images.remove(sauc)
+    h, w = sa.shape[:2]
+    if (h, w) != c.shape[:2]:
+        sa = sa[h // 2:, w // 2:]                      # ligne 0 = bas : le carré du haut à droite
     full = np.concatenate([c, sa], axis=1)
     fm = np.concatenate([m, np.zeros_like(m)], axis=1)
     fl = np.concatenate([lights, np.zeros_like(lights)], axis=1)

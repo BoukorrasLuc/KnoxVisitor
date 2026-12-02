@@ -381,10 +381,17 @@ def cut_saucer(src=SOURCES, seuil=0.40, mirror=True):
     spec = manifest(src)["soucoupe"]
     tris = {g: read_part(os.path.join(src, spec["groupes"][g])) for g in GROUPS}
     area0 = {g: sum(tri_area(t[0][0], t[1][0], t[2][0]) for t in tris[g]) for g in GROUPS}
-    pe, ps = choose_phase(tris)
     allv = [v[0] for g in GROUPS for t in tris[g] for v in t]
-    oc = (tile_of((min(p[0] for p in allv) + max(p[0] for p in allv)) / 2, pe),
-          tile_of((min(p[2] for p in allv) + max(p[2] for p in allv)) / 2, ps))
+    cal = spec.get("calage")
+    if cal:
+        # calage fixé (sources.json) : celui de la soucoupe validée en jeu (0.1.x). Les cases du monde ne bougent pas
+        # quand la soucoupe est refaite ; le centre de la scène reste sur la même case.
+        pe, ps = cal["est"], cal["sud"]
+        oc = tuple(cal["centre"])
+    else:
+        pe, ps = choose_phase(tris)
+        oc = (tile_of((min(p[0] for p in allv) + max(p[0] for p in allv)) / 2, pe),
+              tile_of((min(p[2] for p in allv) + max(p[2] for p in allv)) / 2, ps))
 
     groups, pair, report = {}, {}, []
     for g in GROUPS:

@@ -1,23 +1,26 @@
 #!/usr/bin/env python3
-"""Knox Visitor 0.1 : refait TOUS les modèles découpés du lot « soucoupe » en une commande, depuis les sources.
+"""Knox Visitor : refait TOUS les modèles découpés du lot « soucoupe » en une commande, depuis les sources.
 
-    python3 -I -B dev/soucoupe/refaire.py [--depuis-constructeurs] [--seuil=0.40] [--sans-controle] [--mutations]
+    python3 -I -B dev/soucoupe/refaire.py [--camion] [--seuil=0.40] [--sans-controle] [--mutations]
 
 Sources : dev/soucoupe/sources/ (liste dans sources.json) :
   - soucoupe_A.x, soucoupe_B.x, soucoupe_D.x + soucoupe.png : la soucoupe, un .x par groupe (A grande moitié,
-    B moitié relevée, D débris), tous dans le repère de la scène entière ;
+    B moitié relevée, D débris), tous dans le repère de la scène entière ; 0.2.0 : faits dans Blender
+    (blender -b --factory-startup -P dev/blender/soucoupe.py -- tout), avec moitie_b.x (la moitié B seule) ;
   - camion_v1.x + camion_v1.png, demi_b_v1.x (+ soucoupe.png) : le prop « truckV1 », avec la place du pare-chocs
     avant (« avant », en X et Z des sources).
-Repère des sources (celui des constructeurs et des rendus choisis) : mètres, +X est, +Y haut, +Z sud, origine au
-sol, vu du sud-ouest ; faces vers l'extérieur (volume signé positif) ; uv dans 0..1, v = 0 en haut de la texture.
+Repère des sources (celui des rendus choisis) : mètres, +X est, +Y haut, +Z sud, origine au sol, vu du sud-ouest ;
+faces vers l'extérieur (volume signé positif) ; uv dans 0..1, v = 0 en haut de la texture. Le calage de la grille
+des cases (sources.json, « calage ») est celui de la 0.1.x : les cases du monde ne bougent pas.
 
-Nouvelle texture (même dépliage) : remplacer le .png dans sources/ et lancer cette commande. Nouveau maillage :
-remplacer le .x (même repère ; pour la soucoupe, un fichier par groupe) ; un nouveau prop : l'ajouter à
-sources.json. Si un constructeur Python (make_saucer.py, make_camion.py) a changé : --depuis-constructeurs.
+Nouvelle soucoupe : relancer le script Blender, puis cette commande avec --camion (le camion statique refait ses
+sangles par-dessus la nouvelle moitié B, demi_b.py la relit dans moitie_b.x). --depuis-constructeurs : ancien nom de
+--camion.
 
-Étapes : 1. (option) sources depuis les constructeurs ; 2. découpe de la soucoupe (decoupe_soucoupe.py) ;
-3. découpe des props (decoupe_props.py) ; 4. banc « lua dev/test_saucer.lua » (et ses mutations avec --mutations) ;
-5. images de contrôle docs/images/soucoupe_controle.png et props_controle.png (0 pixel de différence attendu).
+Étapes : 1. (option) camion et sa moitié B (sources_depuis_constructeurs.py) ; 2. découpe de la soucoupe
+(decoupe_soucoupe.py) ; 3. découpe des props (decoupe_props.py) ; 4. banc « lua dev/test_saucer.lua » (et ses
+mutations avec --mutations) ; 5. images de contrôle docs/images/soucoupe_controle.png et props_controle.png (0 pixel
+de différence attendu).
 """
 import importlib.util, os, subprocess, sys
 
@@ -35,8 +38,8 @@ def load(name):
 def main():
     opts = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1:] if a.startswith("--"))
     seuil = float(opts.get("seuil", "0.40"))
-    if "depuis-constructeurs" in opts:
-        print("== sources depuis les constructeurs")
+    if "camion" in opts or "depuis-constructeurs" in opts:
+        print("== camion statique et sa moitié B (make_camion.py, demi_b.py)")
         load("sources_depuis_constructeurs").main()
     print("== découpe de la soucoupe")
     DS = load("decoupe_soucoupe")

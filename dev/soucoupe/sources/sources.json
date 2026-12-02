@@ -5,6 +5,15 @@
       "A": "soucoupe_A.x",
       "B": "soucoupe_B.x",
       "D": "soucoupe_D.x"
+    },
+    "moitie_b": "moitie_b.x",
+    "calage": {
+      "est": 0.2,
+      "sud": 0.1,
+      "centre": [
+        0,
+        0
+      ]
     }
   },
   "props": {
@@ -26,8 +35,12 @@
       ],
       "avant": [
         -8.7575,
-        -0.2404
-      ]
+        -0.2729
+      ],
+      "calage": {
+        "est": -0.1,
+        "sud": -0.4
+      }
     }
   }
 }

@@ -50,11 +50,11 @@ BOX = {
     # x : rétroviseurs ; y : haut de l'échappement ; z : feux arrière -> treuil
     "tracteur": ((-1.08, 1.08), (0.0, 2.55), (-3.19, 3.34)),
     # x : moitié B ; y : béquilles -> haut de la moitié B ; z : rampes -> avant du col
-    "remorque": ((-1.725, 1.725), (0.115, 2.66), (-6.535, 3.85)),
+    "remorque": ((-1.655, 1.655), (0.115, 2.64), (-6.535, 3.85)),       # 0.2.0 : moitié B refaite dans Blender
 }
 BOX_TOL = 0.03
 # budgets de triangles (fiche) : caisse, total avec un modèle de roue par roue physique
-BUDGET = {"tracteur": {"caisse": 800, "total": (1100, 1200)}, "remorque": {"caisse_sans_moitie_B": 700, "total": (0, 2300)}}
+BUDGET = {"tracteur": {"caisse": 800, "total": (1100, 1200)}, "remorque": {"caisse_sans_moitie_B": 700, "total": (0, 2500)}}
 
 # Noms des modèles (KV_Convoy.txt) -> fichiers media/models_X/vehicles/<nom>.fbx
 MODELES = ("KV_ArmyTractor", "KV_ArmyTractorWheel", "KV_ArmyTractorAxle",

@@ -1,9 +1,10 @@
 """Moitié B de la soucoupe V2 « La Brisée », posée à plat sur le plateau surbaissé du camion.
 
-La géométrie et les uv viennent du constructeur de la soucoupe (../soucoupe/make_saucer.py, lu sans le modifier) :
-même construction que la moitié B de build_v2 (chicot du dôme, coupe déchiquetée, anneau et bobines de cuivre). La
-texture reste celle de la soucoupe (soucoupe_v2.png) : la moitié sur la remorque a donc exactement l'aspect de la
-moitié A restée dans le cratère.
+0.2.0 : la géométrie et les uv viennent de la soucoupe refaite dans Blender (dev/blender/soucoupe.py), qui écrit la
+moitié B seule dans son repère : sources/moitie_b.x (mètres ; équateur à y = 0 ; cassure le long de X, tournée vers
++Z ; corps vers -Z). C'est le même maillage que la moitié B du cratère (sources/soucoupe_B.x, posée autrement) et la
+même texture (sources/soucoupe.png, carré du haut à droite) : la moitié sur le camion et sur la remorque du convoi a
+exactement l'aspect de celle des sites S et M.
 
 Repère du camion (le même que make_camion.py) : mètres, +Y en haut ; s = X = le long du camion, de l'avant du
 pare-chocs (s = 0) vers l'arrière (+X) ; Z = côté gauche du camion (côté conducteur, +Z = sud quand l'avant
@@ -14,39 +15,47 @@ import math, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SOUCOUPE = os.path.abspath(os.path.join(HERE, "..", "soucoupe"))
 sys.path.insert(0, SOUCOUPE)
-import make_saucer as MS   # noqa: E402
+import make_saucer as MS   # noqa: E402  (outils : rotations, écriture des .x)
+from rendu3d import parse_x   # noqa: E402
+
+MOITIE_B = os.path.join(HERE, "sources", "moitie_b.x")
 
 # Pose sur la remorque (repère du camion)
 CENTRE_S = 11.15      # milieu de la moitié le long du camion (milieu du puits du plateau surbaissé)
-DECALAGE_Z = 1.30     # la moitié (z de -3.05 à +0.2 dans son repère, inclinée) est recentrée sur l'axe de la remorque
 INCLINAISON = 8.0     # degrés : le bord coupé est relevé pour que le ventre (conique) porte sur les cales
 DESSUS_PUITS = 0.95   # dessus du plancher du puits
 CALE = 0.16           # hauteur des cales de bois sous le point le plus bas du ventre
 
 
+class _Half:
+    """La moitié B lue dans moitie_b.x, comme une pièce de make_saucer (P, N, T, UV), pour xf_all."""
+
+    def __init__(self, path=MOITIE_B):
+        v, faces, n, nf, uv = parse_x(path)
+        self.P = list(v)
+        self.N = [n[i] for i in range(len(v))] if n else None
+        self.T = [tuple(f) for f in faces]
+        self.UV = list(uv)
+
+    def xf(self, M, t=(0.0, 0.0, 0.0)):
+        self.P = [MS.add(MS.apply(M, p), t) for p in self.P]
+        if self.N:
+            self.N = [MS.unit(MS.apply(M, n)) for n in self.N]
+        return self
+
+
 def pieces_b():
-    """Pièces de la moitié B (repère de la soucoupe : équateur à y = 0, coupe le long de X, corps côté -Z)."""
-    dP, dM = MS.jag(0.7), MS.jag(2.9)
-    ps = MS.saucer(list("AABAAAAAAB"), dome="stub", part=("B", dP, dM))
-    sgn = 1.0
-    for xs in (-1.9, 1.9):
-        d = dP(abs(xs)) if xs > 0 else dM(abs(xs))
-        x = math.copysign(math.sqrt(max(0.0, xs * xs - d * d)), xs)
-        ps.append(MS.cylinder((x, 0.0, d - sgn * 0.12), (x, 0.0, d + sgn * 0.20), 0.15, "cuivre", n=8))
-    for xs, yc in ((-1.15, -0.22), (1.15, -0.22), (-2.45, -0.12), (2.45, -0.12)):
-        d = dP(abs(xs)) if xs > 0 else dM(abs(xs))
-        x = math.copysign(math.sqrt(max(0.0, xs * xs - d * d)), xs)
-        top = min(MS.y_top(abs(xs)) - 0.08, yc + 0.26)
-        bot = max(MS.y_bot(abs(xs)) + 0.08, yc - 0.26)
-        ps += MS.coil((x, bot, d + sgn * 0.04), (x, top, d + sgn * 0.04), 0.16)
-    return MS.finish_saucer(ps)
+    """La moitié B (repère de la soucoupe : équateur à y = 0, coupe le long de X, corps côté -Z)."""
+    return [_Half()]
 
 
 def place_on_trailer(ps, s_shift=0.0):
-    """Incline (bord coupé relevé), recentre sur la remorque et pose sur les cales. Renvoie la hauteur de
-    l'équateur au point le plus bas et le point le plus bas (s, y, z)."""
+    """Incline (bord coupé relevé), centre sur l'axe de la remorque (milieu de la largeur réelle de la moitié) et pose
+    sur les cales. Renvoie la hauteur de l'équateur au point le plus bas et le point le plus bas (s, y, z)."""
     M = MS.rot_x(-INCLINAISON)          # +Z (bord coupé) monte
-    MS.xf_all(ps, M, (CENTRE_S + s_shift, 0.0, DECALAGE_Z))
+    MS.xf_all(ps, M, (CENTRE_S + s_shift, 0.0, 0.0))
+    zs = [p[2] for pc in ps for p in pc.P]
+    MS.xf_all(ps, MS.I3, (0.0, 0.0, -(min(zs) + max(zs)) / 2))
     low = min((p for pc in ps for p in pc.P), key=lambda p: p[1])
     dy = DESSUS_PUITS + CALE - low[1]
     MS.xf_all(ps, MS.I3, (0.0, dy, 0.0))
@@ -55,11 +64,12 @@ def place_on_trailer(ps, s_shift=0.0):
 
 
 def build(s_shift=0.0):
-    """-> V, N, UV, F de la moitié B posée, dans le repère du camion, et des infos de pose."""
+    """-> V, N, UV, F de la moitié B posée, dans le repère du camion, et des infos de pose. Les sommets de moitie_b.x
+    ont déjà leurs normales (une par sommet) et leurs uv : on ne fait que les tourner et les poser."""
     ps = pieces_b()
     dy, low = place_on_trailer(ps, s_shift)
-    V, N, UV, F = MS.finalize(ps)
-    return V, N, UV, F, {"equateur": dy, "bas": low}
+    h = ps[0]
+    return list(h.P), list(h.N), list(h.UV), list(h.T), {"equateur": dy, "bas": low}
 
 
 def section(V, F, s):
