@@ -11,7 +11,8 @@ l'histoire validés, le carnet seulement dans la caisse K-7, « un seul crash po
 02/12/2026 : leurs entrées suivent. Le convoi qui roule va avec le nouveau camp (voir
 [Le convoi dans le camp de la 0.1.2](#le-convoi-dans-le-camp-de-la-012)) et avec la guérite et le mirador (voir
 [Le convoi avec la guérite et le mirador de la 0.1.3](#le-convoi-avec-la-guérite-et-le-mirador-de-la-013)).
-`test_site` : 43 cas, 271 mutations tuées sur 271.
+Contient aussi **la soucoupe refaite dans Blender**, fusionnée le même jour (voir
+[La soucoupe refaite dans Blender](#la-soucoupe-refaite-dans-blender-02122026)). `test_site` : 43 cas, 273 mutations tuées sur 273.
 
 **Le convoi de l'armée qui roule.** Au poste d'écoute (site L), le camion statique de la 0.1.0 devient un vrai convoi
 (design B « Le lourd », choisi par le joueur) :
@@ -213,11 +214,11 @@ changer au code :
 
 | Banc | Cas | Mutations |
 |---|---|---|
-| `lua dev/test_site.lua` (site, cratère, aire, baraque et toit, finition du camp, porte et couloir, guérite et mirador, poste, **convoi** et **convoi dans le camp** avec la guérite et le mirador, soucoupe, K-7, Rayon, infobulles, menu, intégration) | 43 cas (34 de la 0.2.0 + 6 de la 0.1.2 + 1 + 2 de la 0.1.3) | 271 tuées sur 271 (165 + 72 de la 0.1.2 + 9 + 21 de la 0.1.3 + 4 nouvelles) |
+| `lua dev/test_site.lua` (site, cratère, aire, baraque et toit, finition du camp, porte et couloir, guérite et mirador, poste, **convoi** et **convoi dans le camp** avec la guérite et le mirador, soucoupe, K-7, Rayon, infobulles, menu, intégration) | 43 cas (34 de la 0.2.0 + 6 de la 0.1.2 + 1 + 2 de la 0.1.3) | 273 tuées sur 273 (165 + 72 de la 0.1.2 + 9 + 21 de la 0.1.3 + 4 du convoi avec les bâtiments + 2 de la soucoupe refaite) |
 | `lua dev/test_lore.lua mod/Contents/mods/KnoxVisitor/42/media` (avec le dossier media du jeu en 2e argument) | 2 004 vérifications (2 010 − 6 : le carnet n'a plus d'entrée de butin, 0.1.3) | 11 tuées sur 11 |
 | `lua dev/test_effect.lua mod/Contents/mods/KnoxVisitor/42/media/lua/shared/KnoxVisitor` | 9 cas | 9 tuées sur 9 |
 | `lua dev/test_blade.lua` | 11 cas | 40 tuées sur 40 |
-| `lua dev/test_saucer.lua` | 18 cas | 69 tuées sur 69 |
+| `lua dev/test_saucer.lua` | 18 cas | 72 tuées sur 72 |
 | `lua dev/test_core.lua` | 16 cas | 68 tuées sur 68 |
 
 Nouveau dans `test_site.lua` : le jeu simulé connaît les véhicules du convoi (boîtes, attaches et roues lues dans

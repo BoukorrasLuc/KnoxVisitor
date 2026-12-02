@@ -970,11 +970,11 @@ chaque banc doit attraper) :
 
 | Banc | Cas | Mutations |
 |---|---|---|
-| `lua dev/test_site.lua` (site, cratère, aire, baraque et toit, finition du camp, porte et couloir, guérite et mirador, poste, **convoi** et sa place dans le camp avec la guérite et le mirador, soucoupe, camion, K-7, Rayon, infobulles, menu, intégration) | 43 cas | 271 tuées sur 271 |
+| `lua dev/test_site.lua` (site, cratère, aire, baraque et toit, finition du camp, porte et couloir, guérite et mirador, poste, **convoi** et sa place dans le camp avec la guérite et le mirador, soucoupe, camion, K-7, Rayon, infobulles, menu, intégration) | 43 cas | 273 tuées sur 273 |
 | `lua dev/test_lore.lua mod/Contents/mods/KnoxVisitor/42/media` (papiers, histoire) | 2 004 vérifications | 11 tuées sur 11 |
 | `lua dev/test_effect.lua` (effet du rayon) | 9 cas | 9 tuées sur 9 |
 | `lua dev/test_blade.lua` (Lame du Visiteur) | 11 cas | 40 tuées sur 40 |
-| `lua dev/test_saucer.lua` (soucoupe et camion) | 18 cas | 69 tuées sur 69 |
+| `lua dev/test_saucer.lua` (soucoupe et camion) | 18 cas | 72 tuées sur 72 |
 | `lua dev/test_core.lua` (Cœur du Visiteur) | 16 cas | 68 tuées sur 68 |
 | `python3 -I dev/kahlua_limits.py mod` (limite de 200 variables locales par fonction de Kahlua) | 30 fichiers, 128 locales au plus | — |
 
