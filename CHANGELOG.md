@@ -2,6 +2,107 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.3.0 — en préparation (après la 0.2.1)
+
+Branche `v0.3/pilote`, partie de la 0.2.0 (`6352ff6`). Le numéro de version du mod (`modversion`) ne change pas encore.
+
+**Le pilote** (décision du joueur du 02/12/2026 : « il faut juste un zombie avec l'item parachute dans son
+inventaire.. pas très loin de la zone du crash. C'est tout.. » ; « Le parachute doit être non utilisé. Il doit juste
+être sur un zombie militaire. ») :
+- **un seul zombie par monde**, un aviateur de l'armée : nouvelle tenue `KV_Pilot` (`media/clothing/clothing.xml`,
+  homme et femme), faite d'après la tenue `AirCrew` du jeu avec des vêtements du jeu seulement : combinaison de vol,
+  chaussures noires, ceinture, chaussettes épaisses, **casque de vol et plaque d'identité toujours** (80 % dans
+  `AirCrew`), alliance à 30 % (homme), sans montre ni lunettes. 15 % de femmes, comme les soldats `KV_ArmyCombat` ;
+- **pas très loin du site** : dans un carré de 13 × 13 cases derrière le camp (du côté opposé à l'entrée, à la piste et
+  au poste d'écoute), à environ 40 à 60 cases du centre (jusqu'à 70 à l'endroit D en taille L), sur la première case
+  libre dans un ordre fixe en spirale : herbe ou terre en plein air, sans arbre, rocher, eau, route, pièce, véhicule,
+  ni case du site ;
+- **à sa mort**, son cadavre contient **un** parachute de Knox Parachute, **plié et prêt à servir**
+  (`KnoxParachute.Parachute`, pas le parachute à replier), aussi s'il meurt en brûlant (l'événement part alors deux
+  fois) ; ses vêtements restent ;
+- **seulement avec Knox Parachute** (lien doux, par le nom de l'objet ; Knox Visitor marche toujours seul) : sans lui,
+  pas de pilote ; s'il est ajouté plus tard à la partie, le pilote vient à son tour ;
+- **une seule fois par monde**, aussi après un plantage qui perd le ModData global (la case du pilote garde une
+  marque) ; un pilote disparu n'est jamais recréé ;
+- **multijoueur** : le serveur fait tout ; les joueurs reçoivent le zombie et son cadavre (avec le parachute) par le jeu.
+
+Rien d'autre : ni voile dans les arbres, ni carte de genou, ni ligne dans le rapport, ni objet, vêtement, texte ou
+image à nous (l'étude du 02/12/2026 en proposait ; le joueur a choisi plus simple).
+
+**Partie en cours** : la nouvelle tenue décale **une fois** les numéros des tenues du jeu (le jeu les numérote dans
+l'ordre alphabétique à chaque chargement et ne sauvegarde que leurs graines : `PersistentOutfits.init` @82-101,
+`initOutfitList` @9-62, `load` @47-85). Des zombies déjà en mémoire dans la partie peuvent donc changer de vêtements une
+fois en passant à la 0.3.0, avec ou sans Knox Parachute (seulement l'aspect ; certains peut-être sans vêtements).
+`KV_ArmyCombat` a fait pareil en 0.1.0.
+
+### Ce qui change
+
+- `media/lua/server/KnoxVisitor/KV_PilotServer.lua` (nouveau) : la place (`P.zone`, `P.SPIRAL`, `P.look`,
+  `P.choose`), la création (`P.tryPlace`, `P.spawn`, chaque minute de jeu, après `d.started`), la mort
+  (`P.onZombieDead`). S'arrête tout de suite chez un joueur en multijoueur. Ce qu'il lit du site :
+  `Site.server.data()` (ModData global `KnoxVisitor_Site` : `started`, `spot`, et son nouveau champ `pilot`) et
+  `Site.server.plan().squares`.
+- `media/clothing/clothing.xml` : la tenue `KV_Pilot` (homme et femme, GUID neuf `1786d824-…`).
+- Journal (`console.txt`) : `[KnoxVisitor] pilot: pilot at x,y (window x,y): 1 zombie` ; `already in the world …` ;
+  `no free square in the window …: no pilot` ; `pilot down: parachute in his inventory` ; `error: …` (une fois par
+  session).
+
+Vérifié dans le jar avec `dev/jdis.py` (jeu 42.22.2) :
+- sur le serveur et en solo, `OnZombieDead` part **après** le remplissage de l'inventaire et **avant** que le cadavre
+  le reprenne : `IsoGameCharacter.die` @15-27 (`Kill` → `IsoZombie.onKilled`) puis @56 (`becomeCorpse`) ;
+  `IsoZombie.onKilled` @38-45 (`DoZombieInventory`, sauf chez un joueur) puis @48-52 (`OnZombieDead`) ;
+  `IsoDeadBody.<init>` @697-702 ; envoyé aux joueurs par `DeadCharacterPacket.writeCharacterInventory` @12 ; un zombie
+  qui brûle lance l'événement une fois de plus (`IsoGameCharacter.ReduceHealthWhenBurning` @229-251) ;
+- la **tenue survit à la réserve de la population**, pas la ModData : `ZombiePopulationManager.removeChunkFromWorld`
+  @275-297 et @364-382 (`n_addZombie(…, getPersistentOutfitID(), …)`), retour par `addZombieStanding` @210-220 →
+  `VirtualZombieManager.createRealZombieAlways` @0-16 → `PersistentOutfits.applyOutfit` @64-70 ;
+  `IsoGameCharacter.getOutfitName` @0-34 lit le nom de la tenue du `HumanVisual`.
+
+### Bancs d'essai (hors jeu, Lua 5.5)
+
+| Banc | Cas | Mutations |
+|---|---|---|
+| `lua dev/test_pilote.lua` (nouveau) | 402 contrôles | 42 tuées sur 42 |
+| `lua dev/test_site.lua` (charge aussi le nouveau fichier ; sans Knox Parachute, il ne fait rien) | 43 cas OK | 273 (pas relancées : 2 h) |
+| `lua dev/test_saucer.lua` | 18 cas OK | — (pas relancées) |
+| `lua dev/test_lore.lua mod/Contents/mods/KnoxVisitor/42/media` (avec le dossier media du jeu) | 2 004 vérifications OK | — (pas relancées) |
+
+`test_pilote.lua` charge les vrais fichiers du site (et ceux de la soucoupe et des accessoires) et le vrai
+`KV_PilotServer.lua` dans un jeu simulé strict (solo, serveur, joueurs) : la place aux 9 endroits contre 45 vrais plans
+(S, M, et L avec le convoi en véhicules, en accessoire ou sans : jamais sur le plan ni sur l'emprise L, 3 cases de
+marge, du côté opposé à l'entrée) ; la spirale et 13 refus (arbre, arbre de la carte, rocher, minerai, clôture, pièce
+sans toit, sous un toit, eau, route, sans sol, case du site, case du plan, véhicule), la végétation basse acceptée,
+12 refus cumulés, la fenêtre pas chargée (attendre, une case regardée par minute), aucune case (renoncer) ; rien avant
+le début du site ; une seule fois (minutes, redémarrage, pilote disparu, ModData global perdu, erreur juste après la
+création) ; Knox Parachute absent (aucune case regardée, aucun objet demandé) puis ajouté ; la mort en solo et sur le
+serveur, normale ou en brûlant (événement en plus avant ou après le remplissage), revenu de la réserve, les autres
+tenues (`KV_ArmyCombat`, `AirCrew`, sans tenue), Knox Parachute retiré avant sa mort ; un serveur et 2 joueurs (le
+zombie et le cadavre chez les deux, rien créé chez eux) ; la tenue (homme et femme, même GUID neuf, objets du jeu
+seulement, casque et plaque toujours, alliance 30 %, ni `fileGuidTable.xml` ni `clothingItems` dans le mod) ; le
+contrat avec `KV_SiteServer.lua` ; les règles de Kahlua. `python3 -I dev/kahlua_limits.py mod` : 31 fichiers, 128
+locales au plus ; `check_readme.py` sans ❌.
+
+### ⏳ À essayer en jeu
+
+Lancer avec `-debug`, **Knox Parachute 0.1.6 actif** ; garder `~/Zomboid/console.txt` (lignes `[KnoxVisitor] pilot:`).
+
+1. ⏳ **Solo, nouveau monde** (taille L) : aller au site ; la ligne `pilot: pilot at x,y` arrive quand on approche ;
+   aller à `x,y` (derrière le camp, du côté opposé à l'entrée) : un zombie en combinaison de vol, casque de vol, plaque
+   d'identité ; il ne naît ni dans un arbre, ni dans l'eau, ni sur la piste.
+2. ⏳ **Le tuer** : sur son cadavre, un « Parachute » plié (pas « à replier »), et ses vêtements ; le prendre et
+   s'en servir (sauter d'un toit).
+3. ⏳ **Le tuer en le brûlant** (cocktail Molotov) : un seul parachute sur le cadavre.
+4. ⏳ **Une seule fois** : s'éloigner à plus de 100 cases puis revenir (le pilote revient de la réserve, toujours
+   habillé pareil, et son cadavre a toujours le parachute) ; quitter et recharger ; quitter brutalement (fermer le
+   jeu) et recharger : aucune seconde ligne `pilot at`, jamais deux pilotes.
+5. ⏳ **Sans Knox Parachute** : un nouveau monde, aller au site : pas de pilote, aucune ligne `pilot:`. Puis ajouter
+   Knox Parachute à cette partie et recharger : le pilote vient (ligne `pilot at`).
+6. ⏳ **Partie commencée avant la 0.3.0** (site déjà construit) : le pilote vient ; des zombies déjà vus peuvent avoir
+   changé de vêtements une fois (attendu, voir plus haut).
+7. ⏳ **Multijoueur** (« Héberger » + un 2e ordinateur, Knox Parachute sur les deux) : les deux joueurs voient le même
+   pilote, habillé pareil ; tué par l'un, les deux voient un seul parachute sur le cadavre ; `console.txt` sans erreur
+   des deux côtés (côté joueur, aucune ligne `pilot:`).
+
 ## 0.2.0 — 01/12/2026 (pas encore essayée en jeu)
 
 Contient **la 0.1.1** (le mod se charge en mode debug : plan du site découpé en étapes), **la 0.1.2** (la zone du

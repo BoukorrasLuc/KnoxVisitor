@@ -108,7 +108,9 @@ Dans la liste des mods du jeu, les trois copies s'appellent « Knox Retro Ray Gu
   sans fin ;
 - **les papiers de l'histoire**, dans Knox Visitor, racontent la promesse des années 50 et ses versions humaines : la
   revue de 1954 qui apprend à monter un pistolet à rayons, le jouet rouge « de l'armée » laissé chez un prêteur sur
-  gages, les projecteurs XM-58 de l'armée, « copies de l'objet 57-E ».
+  gages, les projecteurs XM-58 de l'armée, « copies de l'objet 57-E » ;
+- **avec Knox Parachute** (0.3.0, en préparation) : un zombie pilote de l'armée traîne près du site du crash, et son
+  cadavre porte un parachute plié, prêt à servir (voir [Le pilote](#le-pilote-avec-knox-parachute)).
 
 Retro Ray Gun 0.3.0 contenait lui-même le crash de la soucoupe. Depuis Knox Retro Ray Gun 0.4.0 (sortie le
 01/12/2026), le crash est dans Knox Visitor et Knox Retro Ray Gun garde seulement le pistolet rouge (voir
@@ -494,6 +496,25 @@ d'attache).
 **Si le serveur n'a pas pu les atteler** (le jeu a refusé, voir le journal), les deux véhicules sont posés dételés,
 alignés, la sellette sous le pivot : un clic dans le menu du véhicule suffit.
 
+### Le pilote (avec Knox Parachute)
+
+0.3.0, en préparation ⏳. Seulement si le mod **Knox Parachute** est actif aussi.
+
+- **Qui** : un seul zombie par monde, un aviateur de l'armée : combinaison de vol, casque de vol, plaque d'identité au
+  cou, ceinture, chaussures noires (vêtements du jeu, tenue `KV_Pilot`). Le plus souvent un homme (15 % de femmes,
+  comme les soldats du site).
+- **Où** : pas très loin du site du crash, **derrière le camp, en diagonale**, quand on arrive par la piste (du côté
+  opposé à l'entrée et au poste d'écoute), à environ 40 à 60 cases du centre du site (jusqu'à 70 à l'endroit D en taille L). Il naît
+  sur la première case libre d'un carré de 13 × 13 cases : de l'herbe ou de la terre en plein air, sans arbre, sans
+  rocher, sans eau, hors du site. Ensuite, comme tout zombie, il peut errer.
+- **Ce qu'il porte** : à sa mort, son cadavre contient **un parachute plié, prêt à servir**
+  (`KnoxParachute.Parachute`), en plus de ses vêtements. Un seul, même s'il meurt en brûlant.
+- **Quand** : dès que le site est commencé (sa première case construite) et que sa zone est chargée (un joueur passe
+  près). La ligne `[KnoxVisitor] pilot: pilot at x,y` du `console.txt` dit où il est né.
+- **Sans Knox Parachute** : pas de pilote (il n'aurait rien à donner). Si Knox Parachute est ajouté plus tard à la
+  partie, le pilote vient à son tour. Sans site du crash (option coupée), pas de pilote non plus.
+- **Une seule fois par monde** : s'il disparaît (le jeu efface parfois des zombies loin des joueurs), il ne revient pas.
+
 ### Touches (Options > Mods > « Lame du Visiteur »)
 
 | Action | Touche par défaut |
@@ -760,6 +781,32 @@ le jar avec `dev/jdis.py`, ou en jeu). ⏳ = pas encore vu en jeu.
   couloir, ni la porte et ses battants ; la voie, le pare-chocs et le sens du convoi sont les mêmes avec ou sans eux ; les
   zombies qu'ils déplacent ne naissent pas contre le convoi (banc `test_site`, cas « convoi et camp »).
 
+**Le pilote (0.3.0, en préparation)** — `server/KnoxVisitor/KV_PilotServer.lua`, tenue `KV_Pilot` dans `clothing.xml`
+- **Knox Parachute est-il là ?** `getScriptManager():FindItem("KnoxParachute.Parachute")` : rien sans le mod. Aucune
+  dépendance : Knox Visitor marche seul. Sans lui, le serveur refait ce seul contrôle chaque minute, sans regarder la
+  carte.
+- **La place** : un carré de 13 × 13 cases centré sur le point (−36, −36) du repère du plan du site (entrée au sud),
+  tourné comme le site (`KV_SitePlan.lua`, `P.rot`, côté de l'entrée de la taille L) à partir du centre de base de
+  l'endroit : il ne dépend pas de la taille. Le banc contrôle les 9 endroits contre 45 vrais plans (S, M, et L avec le
+  convoi en véhicules, en accessoire ou sans) : jamais sur le plan ni sur l'emprise L, même avec 3 cases de marge,
+  toujours du côté opposé à l'entrée, chaque case à 30-53 cases du centre en cases de déplacement.
+- **La case** : la première qui convient dans un ordre fixe, en spirale depuis le centre (distance, puis y, puis x) :
+  le même choix partout. Elle doit être chargée, avoir un sol naturel (`blends_natural_*`), être en plein air, hors
+  d'une pièce, sans eau, sans véhicule, hors du site (marque `KV_sq`, cases du plan), sans arbre ni rien d'autre que
+  de la végétation basse (herbe, buissons, plantes, feuilles, branches ; pas de rocher). Tant que tout le carré n'est
+  pas chargé, on attend la minute suivante ; si aucune case ne convient, une ligne dans le journal et pas de pilote.
+- **Une seule fois** : `pilot` est noté dans le ModData global du site **avant** `addZombiesInOutfit` (forme à 6
+  arguments, comme les soldats), et la case reçoit la marque `KV_pilot`, enregistrée avec la carte : si le ModData
+  global est perdu dans un plantage, la marque suffit. Un pilote disparu n'est jamais recréé.
+- **Sa mort** : sur le serveur (et en solo), le jeu remplit d'abord l'inventaire du zombie avec ses vêtements, puis
+  lance `OnZombieDead`, puis fait le cadavre, qui reprend cet inventaire et l'envoie aux joueurs : le parachute ajouté
+  dans `OnZombieDead` est sur le cadavre, chez tous. Un zombie qui brûle lance l'événement une fois de plus : le
+  parachute n'est ajouté que s'il n'y est pas déjà. (vérifié avec `dev/jdis.py` : voir [Sources](#code-du-jeu-42222))
+- **On le reconnaît à sa tenue** (`getOutfitName() == "KV_Pilot"`), pas à sa ModData : quand sa case se décharge, le
+  zombie part dans la réserve de la population avec son numéro de tenue, sans sa ModData, et revient habillé pareil.
+- **Rien de neuf à part la tenue** : ni objet, ni vêtement à nous, ni texte, ni image ; la tenue reprend `AirCrew` du jeu
+  (casque de vol et plaque toujours, sans montre ni lunettes).
+
 **Contrôles du code** : seulement les fonctions Lua que Kahlua possède (ni `next`, ni `math.random`, ni `goto` ;
 `math.atan2` oui, le Lua vanilla s'en sert) ; environ 70 méthodes (dont celles du toit, 0.1.2) et les 20 événements
 utilisés contrôlés dans Umbrella ; aucune clé de script obsolète. Chaque fonction déclare moins de 200 variables
@@ -773,6 +820,11 @@ locales en tout, boucles comprises (`dev/kahlua_limits.py`) : au-delà, Kahlua r
 - **Partie existante** : le mod peut être ajouté en cours de partie. L'endroit vient de la graine, le site se
   construit quand on s'en approche, les options absentes prennent leur valeur par défaut, et les papiers n'arrivent
   que dans les meubles pas encore fouillés.
+- **Passer à la 0.3.0 dans une partie en cours** (avec ou sans Knox Parachute) : la nouvelle tenue `KV_Pilot` décale
+  une fois les numéros des tenues du jeu (le jeu les numérote dans l'ordre alphabétique à chaque chargement et ne garde
+  que leurs graines : `PersistentOutfits.init` @82-101, `initOutfitList` @9-62, `load` @47-85). Des zombies déjà en
+  mémoire dans la partie peuvent donc **changer de vêtements une fois** (seulement l'aspect ; certains peut-être sans
+  vêtements). `KV_ArmyCombat` a fait pareil en 0.1.0. Un nouveau monde n'a rien de tout cela.
 - **Retirer le mod** (faire d'abord une copie de la sauvegarde) : les objets `KnoxVisitor.*` disparaissent ⏳ ; les
   morceaux de soucoupe et de camion restent en tuiles plates (des rochers qui bloquent, des débris) ; un Cœur posé
   perd sa tuile ⏳ ; tentes, clôtures, caisses et sols restent (tuiles du jeu) ; les véhicules `Base.KV_*` n'ont plus
@@ -786,7 +838,7 @@ locales en tout, boucles comprises (`dev/kahlua_limits.py`) : au-delà, Kahlua r
   `ISReadABook.start` et `displayPrintMedia` (le temps d'afficher un de nos papiers, `getText` est remplacé). Ajouts :
   des lignes dans 10 listes de butin du jeu, une icône de conteneur (`KV_K7`), une valeur `KV_Core` pour `GeneratorSound`, la
   tuile du Cœur, deux scripts de véhicules dans le module Base (`KV_PickUpTruckCamo`, `KV_PickUpVanCamo` :
-  `KV_Vehicles.txt:15-17`), la tenue `KV_ArmyCombat` (`clothing.xml`) et un type de munition
+  `KV_Vehicles.txt:15-17`), les tenues `KV_ArmyCombat` et `KV_Pilot` (0.3.0) (`clothing.xml`) et un type de munition
   (`AmmoType.register`, `registries.lua:7`).
 - **Mods en conflit connus** :
   - **Retro Ray Gun 0.3.0** construit son propre site du crash : avec Knox Visitor, prendre Retro Ray Gun **0.4.0 ou
@@ -794,7 +846,9 @@ locales en tout, boucles comprises (`dev/kahlua_limits.py`) : au-delà, Kahlua r
 - **Pas de conflit** :
   - **Ray Saber** a la même touche par défaut que la Lame (apostrophe), exprès : chaque mod n'allume que l'arme tenue
     en main (la touche de la Lame ne fait rien sans Lame du Visiteur en main) ;
-  - Ray Generator : Knox Visitor n'utilise jamais sa tuile `appliances_misc_01_1`.
+  - Ray Generator : Knox Visitor n'utilise jamais sa tuile `appliances_misc_01_1` ;
+  - **Knox Parachute** (0.3.0) : Knox Visitor lui prend seulement le nom de son objet (`KnoxParachute.Parachute`) pour le
+    pilote, sans le demander ; rien ne change dans Knox Parachute.
 
 ### Mods de carte
 
@@ -871,6 +925,7 @@ serveur : un joueur qui arrive plus tard les voit en entier.
 | Fenêtre d'infos du Cœur, infobulles, curseur de la masse | chaque joueur, affichage seulement ; la masse est aussi refusée par le serveur |
 | Marque sur la carte | le joueur demande, le serveur répond seulement s'il a le rapport |
 | Butin des papiers | le **serveur** |
+| Pilote (0.3.0) : choix de la case, création, parachute à sa mort | le **serveur** ; les joueurs reçoivent le zombie (avec sa tenue) et son cadavre (avec son inventaire) par le jeu ; le fichier `server/` s'arrête chez eux |
 | Menu de debug | le joueur demande ; le serveur vérifie les droits d'administrateur |
 
 **Pour l'administrateur**
@@ -914,6 +969,10 @@ par un joueur arrivé après la construction). ⏳ Après un redémarrage du ser
   des cadres sans vitre (de vraies vitres seraient des fenêtres du jeu, à casser), ses lampes sont éteintes, ses
   comptoirs et son casier sont vides. Ses garde-corps s'enjambent : on peut sauter du 2e étage (la chute fait mal).
 
+- **Le pilote (0.3.0)** : il n'existe qu'avec Knox Parachute ; s'il disparaît (le jeu efface parfois des zombies loin
+  des joueurs), il ne revient jamais. Si aucune case de son carré ne convient (eau, route, bâtiment d'un mod de carte),
+  il n'y a pas de pilote (une ligne dans le journal). Un zombie en tenue `KV_Pilot` posé par un administrateur (menu de
+  debug des hordes du jeu) a lui aussi un parachute à sa mort.
 - **Le Cœur dans un incendie** : le jeu le traite comme un générateur plein. Il **explose** donc comme un générateur
   avec de l'essence (le feu peut s'étendre dans la base), puis il revient tout seul une fois le feu éteint. Le mod ne
   peut pas l'éviter simplement : sans essence, le jeu éteint le générateur.
@@ -962,6 +1021,9 @@ par un joueur arrivé après la construction). ⏳ Après un redémarrage du ser
   sauvegarde, trajet par la porte et le couloir jusqu'au cratère (à côté de la guérite), collisions de la moitié B,
   nuit et feux, sens gauche/droite et échelle des modèles Blender, multijoueur à 2, journaux. Liste dans la 0.2.0 du
   [CHANGELOG](CHANGELOG.md).
+- ⏳ **Le pilote (0.3.0)** : sa place derrière le camp, sa tenue, le parachute sur son cadavre (aussi s'il brûle), une
+  seule fois, sans Knox Parachute puis avec, en solo et à 2 en multijoueur. Liste dans la 0.3.0 du
+  [CHANGELOG](CHANGELOG.md).
 - ⏳ **Tout le reste** : site, zombies, camion, caisse K-7, Rayon, Lame, Cœur, papiers, carte, en solo et en
   multijoueur. La liste des essais (étapes 1 à 33) est dans « À essayer en jeu » de la 0.1.0 du [CHANGELOG](CHANGELOG.md).
 
@@ -976,7 +1038,8 @@ chaque banc doit attraper) :
 | `lua dev/test_blade.lua` (Lame du Visiteur) | 11 cas | 40 tuées sur 40 |
 | `lua dev/test_saucer.lua` (soucoupe et camion) | 18 cas | 72 tuées sur 72 |
 | `lua dev/test_core.lua` (Cœur du Visiteur) | 16 cas | 68 tuées sur 68 |
-| `python3 -I dev/kahlua_limits.py mod` (limite de 200 variables locales par fonction de Kahlua) | 30 fichiers, 128 locales au plus | — |
+| `lua dev/test_pilote.lua` (le pilote, 0.3.0 : sa place aux 9 endroits contre 45 vrais plans, choix de la case et refus, Knox Parachute absent puis ajouté, une seule fois, mort et feu, multijoueur, tenue) | 402 contrôles | 42 tuées sur 42 |
+| `python3 -I dev/kahlua_limits.py mod` (limite de 200 variables locales par fonction de Kahlua) | 31 fichiers, 128 locales au plus | — |
 
 ## Langues
 
@@ -1129,6 +1192,13 @@ dépôt, pas dans le mod.
 | ModData global enregistré seulement aux sauvegardes complètes | `GlobalModData.save` (`GameWindow.save` @417, `ServerMap.QueuedSaveAll` @146) |
 | Graine du monde lue avant `OnInitGlobalModData` | `WorldGenParams` `getSeed`, `getSeedString` ; `IsoWorld.init` @1949, @1970-2018, @2863 |
 | Tenue des soldats | `ArmyCamoGreen` (`media/clothing/clothing.xml:491`) ; `OutfitManager` ; `IsoGameCharacter.getBodyPartClothingDefense` |
+| Pilote (0.3.0) : sa tenue, objets du jeu seulement | `AirCrew` (`media/clothing/clothing.xml:155-191` femme, `:19919-19953` homme) ; GUID → noms dans `media/fileGuidTable.xml` (`Boilersuit_Flying`, `Hat_SPHhelmet`, `Necklace_DogTag_Male`/`Female`…) |
+| Pilote : une tenue pour les deux sexes, sinon le zombie n'est pas habillé | `IsoZombie.dressInNamedOutfit` @21-50 (`OutfitManager.FindFemaleOutfit` / `FindMaleOutfit`, rien si la tenue manque) |
+| Pilote : à sa mort, `OnZombieDead` part après le remplissage de l'inventaire et avant le cadavre (serveur et solo) | `IsoGameCharacter.die` @15-27 (`Kill` → `onKilled`) puis @56 (`becomeCorpse`) ; `IsoZombie.onKilled` @38-45 (`DoZombieInventory`, sauf chez un joueur) puis @48-52 (`OnZombieDead`) ; `IsoZombie.DoZombieInventory` @15-33 (sur un serveur, habille d'abord le zombie dans sa tenue), @36-40 (inventaire vidé) ; `IsoDeadBody.<init>` @697-702 (le cadavre prend l'inventaire) ; `DeadCharacterPacket.writeCharacterInventory` @12 → `IsoDeadBody.writeInventory` (envoyé aux joueurs) |
+| Pilote : un zombie qui brûle lance `OnZombieDead` une fois de plus | `IsoGameCharacter.ReduceHealthWhenBurning` @229-251 |
+| Pilote : sa tenue survit à la réserve de la population, pas sa ModData | `ZombiePopulationManager.removeChunkFromWorld` @275-297 et @364-382 (`n_addZombie(…, getPersistentOutfitID(), …)`) ; retour : `addZombieStanding` @210-220 → `VirtualZombieManager.createRealZombieAlways` @0-16 → `createZombieOutsideWorld` @135-150 (`setPersistentOutfitID`) ; `PersistentOutfits.dressInOutfit` @67-79, `applyOutfit` @64-70 (`dressInNamedOutfit`) ; `IsoGameCharacter.getOutfitName` @0-34 (nom de la tenue du `HumanVisual`) |
+| Pilote : une nouvelle tenue décale une fois les numéros de tenue d'une partie en cours | `PersistentOutfits.init` @82-101 (femmes puis hommes), `initOutfitList` @9-62 (tri par nom), `load` @47-85 (seulement les graines) |
+| Pilote : lire une case | `IsoGridSquare.getFloor`, `isOutside`, `getRoom`, `isWaterSquare`, `getObjects`, `getVehicleContainer`, `hasModData`, `getModData` (méthodes de `IsoGridSquare.class`) |
 | Un tir du Rayon tue, squelette, mort décidée par le serveur | `IsoGameCharacter.Hit` @115-125, `processHitDamage` @261, `IsoZombie.hitConsequences` @275 ; `IsoZombie.resetForReuse` ; `CombatManager.applyRangeHitLocationDamage` ; `DeadCharacterPacket.processClient` |
 | Charges envoyées au joueur | `SyncHandWeaponFieldsPacket.setData` @196-212, `processClient` @197-256 |
 | Lame : menu, touche, état envoyé, sons | `ISInventoryPaneContextMenu.lua:866-872` ; `PZAPI.ModOptions` ; `SyncItemActivatedPacket` ; `SyncItemModDataPacket` ; `FMODSoundEmitter.stopSound` |
@@ -1202,7 +1272,12 @@ plans viennent de son générateur, repris avec cette demande. La guérite et le
 01/12/2026 (les références vanilla de Louisville, trois versions : A « Barrage de Louisville », B « Monté dans la
 nuit », C « Shelter et tour de chantier », 81 plans contrôlés, preuves dans le code du jeu, prototype du module) : le
 joueur a choisi A le 02/12/2026 ; le prototype est porté dans `KV_SiteBuildings.lua`, avec une correction (les meubles
-de la guérite sortaient de la guérite quand l'entrée du site regarde l'est ou l'ouest). Les mods de carte qui recouvrent un endroit du site (pages et commentaires du Workshop, API publique de Steam, 01/12/2026) : [docs/mods_de_carte.md](docs/mods_de_carte.md). Le cahier des charges de la version :
+de la guérite sortaient de la guérite quand l'entrée du site regarde l'est ou l'ouest). Le pilote (0.3.0) vient d'une
+cinquième étude, du 02/12/2026 (le zombie, sa tenue, sa mort en multijoueur, la réserve de la population, prouvés dans
+le jar avec `dev/jdis.py` ; trois versions d'une voile de parachute prise dans les arbres, rendues dans Blender) : le
+joueur a choisi « juste un zombie avec l'item parachute dans son inventaire, pas très loin de la zone du crash », non
+utilisé, sur un zombie militaire ; la voile n'est pas gardée, et le prototype est réduit à cela dans
+`KV_PilotServer.lua` et `dev/test_pilote.lua`. Les mods de carte qui recouvrent un endroit du site (pages et commentaires du Workshop, API publique de Steam, 01/12/2026) : [docs/mods_de_carte.md](docs/mods_de_carte.md). Le cahier des charges de la version :
 [docs/plan_0.1.md](docs/plan_0.1.md).
 
 ### Tests en jeu
