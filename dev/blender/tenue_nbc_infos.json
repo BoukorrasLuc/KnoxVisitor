@@ -1,0 +1,22 @@
+{
+ "texture": {
+  "taille": "256 x 256",
+  "pixels_repeints_%": 73.7
+ },
+ "icone": {
+  "taille": "32 x 32",
+  "pixels_opaques": 387,
+  "pixels_repeints": 387
+ },
+ "saturation_%": {
+  "olive": 29.0,
+  "olive_sombre": 24.2,
+  "noir_caoutchouc": 8.7,
+  "visiere": 7.0,
+  "poussiere": 28.6
+ },
+ "sources": {
+  "texture": "media/textures/Clothes/Hazmat/Hazmat_Yellow.png (jeu 42.22.2)",
+  "icone": "Item_Hazmatsuit (media/texturepacks/UI2.pack, jeu 42.22.2)"
+ }
+}

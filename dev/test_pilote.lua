@@ -1062,10 +1062,17 @@ local function run()
                 end
             end
         end
-        check(readFile(MEDIA .. "/fileGuidTable.xml") == nil, "pas de fileGuidTable.xml dans le mod (aucun vêtement à nous)")
-        local p = io.popen('ls "' .. MEDIA .. '/clothing" 2>/dev/null')
-        local entries = p:read("a"); p:close()
-        check(not entries:find("clothingItems"), "pas de clothingItems dans le mod")
+        -- 0.4.0 : le mod a un vêtement à lui, la combinaison NBC de l'armée (clothingItems/KV_HazmatSuitArmy.xml, tenue
+        -- KV_HazmatArmy des zombies du site) ; le pilote n'en porte aucun (objets du jeu seulement, contrôlé plus haut)
+        local mg = (readFile(MEDIA .. "/fileGuidTable.xml") or ""):gsub("<!%-%-.-%-%->", "")
+        local modClothes = {}
+        for path, g in mg:gmatch("<path>([^<]+)</path>%s*<guid>([^<]+)</guid>") do
+            table.insert(modClothes, path:match("([%w_]+)%.xml$"))
+            check(not (o and o.Male and (o.Male:find(g, 1, true) or o.Female:find(g, 1, true))),
+                "le pilote ne porte pas le vêtement du mod " .. path)
+        end
+        check(#modClothes == 1 and modClothes[1] == "KV_HazmatSuitArmy",
+            "un seul vêtement à nous, la combinaison NBC de l'armée (0.4.0) : " .. table.concat(modClothes, ", "))
         check(MOD_OUTFITS.KV_ArmyCombat and MOD_OUTFITS.KV_ArmyCombat.Male and MOD_OUTFITS.KV_ArmyCombat.Female,
             "KV_ArmyCombat toujours là (homme et femme)")
     end

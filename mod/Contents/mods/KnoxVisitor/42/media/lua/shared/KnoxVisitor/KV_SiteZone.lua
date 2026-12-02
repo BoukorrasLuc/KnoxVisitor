@@ -40,8 +40,14 @@ Site.ZONE_TYPE = "ZombiesType"      -- type des zones de tenues du jeu (objects.
 Site.ZONE_MARGIN = 8                -- cases autour du rectangle du plan (lisière comprise)
 
 ZombiesZoneDefinition = ZombiesZoneDefinition or {}   -- comme le jeu (ZombiesZoneDefinition.lua:1)
+-- 0.4.0, « tous les types de militaires » (choix du joueur du 02/12/2026) : les mêmes parts que nos zombies du site
+-- (KV_SitePlan.lua, P.SHARES et P.MIX), sur 200 : soldats en casque 45 %, en masque à gaz 18 %, combinaisons kaki de
+-- l'armée 22 %, combinaisons jaunes du jeu 15 %. Le tirage de la zone ne connaît pas la distance à la soucoupe : ici
+-- les jaunes et les kaki sont mêlés partout.
 ZombiesZoneDefinition.KV_Site = {                       -- la clé = Site.ZONE_NAME (contrôlé par le banc)
     maleChance = 70,
-    KV_ArmyCombat = { name = "KV_ArmyCombat", chance = 70 },   -- soldats en tenue de combat (casque, gilet)
-    HazardSuit = { name = "HazardSuit", chance = 31 },         -- combinaisons de protection ; total 101 > 100
+    KV_ArmyCombat = { name = "KV_ArmyCombat", chance = 90 },   -- soldats en tenue de combat (casque, gilet) : 45 %
+    KV_ArmyNBC = { name = "KV_ArmyNBC", chance = 36 },         -- soldats en masque à gaz NBC (gilet) : 18 %
+    KV_HazmatArmy = { name = "KV_HazmatArmy", chance = 44 },   -- combinaisons NBC kaki de l'armée : 22 %
+    HazardSuit = { name = "HazardSuit", chance = 30 },         -- combinaisons jaunes du jeu : 15 % ; total 200 > 100
 }

@@ -87,6 +87,9 @@
 --    scientifiques 7 %, soignants 5 %, cuisiniers et mécaniciens 3 % (s'il y a leurs zones). Chaque zombie a sa case
 --    dans sa zone : il naît quand sa case est construite, bloc par bloc comme les objets. 0.1.2 : jamais sur une case
 --    qui touche un véhicule, le convoi ou la soucoupe (B.nearBig), sauf si toute sa zone y touche.
+--    0.4.0 : plus de civils (armée 63 %, combinaisons 37 %), puis « tous les types de militaires » (P.MIX) : soldats
+--    en casque 45 % (officiers compris), en masque à gaz 18 % (KV_ArmyNBC), combinaisons kaki de l'armée 22 %
+--    (KV_HazmatArmy), combinaisons jaunes du jeu 15 % (HazardSuit, au plus près de la soucoupe).
 --
 -- Forme du plan rendu :
 --   plan.squares[« x,y »] = { x, y, clear = vrai, floor = { base, overlays = {...}, grass = { décalages }, kind },
@@ -101,6 +104,7 @@
 --     guérite, section 7c : bld = vrai). « building » : le mirador, { keys = cases du bloc, parts = { { x, y, z, kind =
 --     "F" | "O" | "S", sprite, edge } } } (section 7c).
 --   plan.bbox = { x0, y0, x1, y1 } ; plan.x, plan.y (centre), plan.side, plan.size, plan.spot, plan.zombieTotal.
+--   0.4.0 : plan.zombieByOutfit, plan.postZombieByOutfit = { [tenue] = nombre } (après le mélange P.MIX).
 -- 7. Le poste d'écoute de l'armée (« mini base », variante V1 choisie par le joueur ; KV_SitePost.lua), à côté du
 --    site L, déjà là avant le crash : grillage haut, salle radio, paraboles, tentes, dortoir brûlé, parc, et
 --    le convoi : le camion à remorque qui emportait la moitié B de la soucoupe. En accessoire 3D du lot « soucoupe »
@@ -263,7 +267,9 @@ P.POST_OUTFIT = {               -- tenues du poste : soldats en tenue de combat 
 -- 0.4.0 : Ghillie n'existe qu'en homme (clothing.xml du jeu) ; une femme en Ghillie restait nue (pickOutfitFemale
 -- @12-17 rend 0, IsoZombie.dressInPersistentOutfitID @24-28 s'arrête). Toute tenue à femmes > 0 doit exister pour
 -- les deux sexes (contrôlé par dev/test_site.lua).
-P.POST_FEMALE = { KV_ArmyCombat = 15, ArmyCamoGreen = 15, ArmyServiceUniform = 20, HazardSuit = 40, Ghillie = 0 }
+-- 0.4.0 : KV_ArmyNBC et KV_HazmatArmy viennent du mélange (P.MIX), avec les femmes de la tenue qu'ils remplacent.
+P.POST_FEMALE = { KV_ArmyCombat = 15, ArmyCamoGreen = 15, ArmyServiceUniform = 20, HazardSuit = 40, Ghillie = 0,
+                  KV_ArmyNBC = 15, KV_HazmatArmy = 40 }
 P.SIDES = { "N", "W", "E", "S" }
 local DIR = { N = { 0, -1 }, S = { 0, 1 }, E = { 1, 0 }, W = { -1, 0 } }
 P.SIDE_ANGLE = { S = 0, W = 90, N = 180, E = 270 }
@@ -285,6 +291,25 @@ P.ZOMBIE = {
 -- 0.4.0 : les parts des civils (science 7 %, médecins 5 %, intendance 3 %) rejoignent leurs nouvelles catégories.
 P.SHARES = { army = 0.63, hazmat = 0.37 }
 P.CAT_ORDER = { "army", "hazmat" }
+-- 0.4.0, « tous les types de militaires » (choix du joueur du 02/12/2026 : « J'aimerais beaucoup tous les types de
+-- militaires », variantes A + B + C de la page des tenues) : chaque catégorie mélange deux tenues. Parts sur 100 zombies
+-- du site : soldats en casque 45 (KV_ArmyCombat ; en M et L, les officiers en uniforme de service en font partie),
+-- soldats en masque à gaz 18 (KV_ArmyNBC), combinaisons kaki de l'armée 22 (KV_HazmatArmy), combinaisons jaunes du jeu
+-- 15 (HazardSuit). Les zones gardent leur place et leurs nombres ; une fois tous les zombies placés, dans chaque
+-- catégorie, round(n x share / part de la catégorie) zombies de la tenue « from » passent à la tenue « to »
+-- (mixOutfits) :
+--   - pick = "hash" : masques à gaz tirés au hasard fixe parmi les soldats en casque de toutes les zones, chaque
+--     patrouille en a ; jamais les officiers, ni les opérateurs radio du poste (tenue ArmyCamoGreen) ;
+--   - pick = "far" : les combinaisons les plus loin du centre du cratère deviennent kaki ; les jaunes restent au plus
+--     près de la soucoupe (le coeur de la zone du cratère), les kaki autour, et dans les zones des scientifiques et
+--     des médecins.
+-- Le poste d'écoute (taille L) suit la même règle avec ses propres nombres (catégorie : P.ZOMBIE de la tenue de sa
+-- zone ; le Ghillie n'en a pas) : environ 16 masques à gaz sur 60, et ses 3 combinaisons de « LA CHARGE » (loin du
+-- cratère) : 2 kaki, 1 jaune. Toutes ces tenues existent pour les deux sexes (dev/test_site.lua, cas « tenues »).
+P.MIX = {
+    { cat = "army", from = "KV_ArmyCombat", to = "KV_ArmyNBC", share = 18, pick = "hash" },
+    { cat = "hazmat", from = "HazardSuit", to = "KV_HazmatArmy", share = 22, pick = "far" },
+}
 P.DEFAULT_ZOMBIES = { S = 40, M = 80, L = 120 }
 
 -- La soucoupe cassée : groupes posés au cratère par défaut (lot « soucoupe » : A, B, D).
@@ -1388,6 +1413,41 @@ local function stepHuts(B)
     end
 end
 
+-- 0.4.0 : le mélange des tenues (P.MIX) sur les zombies placés d'un groupe (le site, ou le poste).
+-- placed = { { z = entrée { tenue, femmes % } de op.zombies, x, y, cat, n = rang de placement } } ; cx, cy = centre du
+-- cratère ; salt : un tirage différent par groupe. Rend le compte par tenue. Déterministe (même plan sur chaque
+-- machine) : clés entières, égalités départagées par le rang.
+local function mixOutfits(placed, cx, cy, salt)
+    local catCount = {}
+    for _, pz in ipairs(placed) do
+        if pz.cat then catCount[pz.cat] = (catCount[pz.cat] or 0) + 1 end
+    end
+    for mi, m in ipairs(P.MIX) do
+        local cand = {}
+        for _, pz in ipairs(placed) do
+            if pz.cat == m.cat and pz.z[1] == m.from then
+                if m.pick == "far" then
+                    pz.key = (pz.x - cx) * (pz.x - cx) + (pz.y - cy) * (pz.y - cy)
+                else
+                    pz.key = hash(pz.n, salt, 29 + mi)
+                end
+                table.insert(cand, pz)
+            end
+        end
+        local want = math.floor((catCount[m.cat] or 0) * m.share / (P.SHARES[m.cat] * 100) + 0.5)
+        if want > #cand then want = #cand end
+        table.sort(cand, function(a, b)
+            if a.key ~= b.key then return a.key > b.key end
+            return a.n < b.n
+        end)
+        for i = 1, want do cand[i].z[1] = m.to end
+    end
+    local count = {}
+    for _, pz in ipairs(placed) do count[pz.z[1]] = (count[pz.z[1]] or 0) + 1 end
+    return count
+end
+P.mixOutfits = mixOutfits
+
 -- Étape 9 de P.build : les zombies du site.
 local function stepZombies(B)
     local plan, options, layout, route, post, squares = B.plan, B.options, B.layout, B.route, B.post, B.squares
@@ -1410,6 +1470,7 @@ local function stepZombies(B)
     local perCat = apportion(plan.zombieTotal, weights)
     plan.zombieByCat = {}
     local spawned = 0
+    local placed = {}   -- 0.4.0 : pour le mélange des tenues (mixOutfits)
     for ci, c in ipairs(cats) do
         local zl = zonesByCat[c]
         local zw = {}
@@ -1435,14 +1496,17 @@ local function stepZombies(B)
                     for i = 1, n do
                         local op = cand[hash(i, z.index, 13) % #cand + 1]
                         op.zombies = op.zombies or {}
-                        table.insert(op.zombies, { z.info.outfit, z.info.female })
+                        local e = { z.info.outfit, z.info.female }
+                        table.insert(op.zombies, e)
                         spawned = spawned + 1
+                        table.insert(placed, { z = e, x = op.x, y = op.y, cat = c, n = spawned })
                     end
                 end
             end
         end
     end
     plan.zombiePlaced = spawned
+    plan.zombieByOutfit = mixOutfits(placed, cx, cy, 1)   -- 0.4.0 : masques à gaz, combinaisons kaki
 end
 
 -- Étape 9b de P.build : les zombies du poste.
@@ -1458,8 +1522,10 @@ local function stepPostZombies(B)
         local zw = {}
         for _, z in ipairs(post.zones) do table.insert(zw, z[6]) end
         local perZone = apportion(total, zw)
+        local placed = {}   -- 0.4.0 : pour le mélange des tenues (mixOutfits)
         for zi, z in ipairs(post.zones) do
             local outfit = P.POST_OUTFIT[z[1]] or z[1]
+            local info = P.ZOMBIE[z[1]]   -- catégorie de la zone (le Ghillie n'en a pas : jamais mélangé)
             if z[1] == "ArmyCamoGreen" and z[7] == "SALLE RADIO" then outfit = "ArmyCamoGreen" end   -- opérateurs radio
             local female = P.POST_FEMALE[outfit] or 20
             local dx, dy, w, h = P.rotRect(side, z[2], z[3], z[4] - z[2] + 1, z[5] - z[3] + 1)
@@ -1477,11 +1543,14 @@ local function stepPostZombies(B)
                 for i = 1, perZone[zi] do
                     local op = cand[hash(i, 100 + zi, 17) % #cand + 1]
                     op.zombies = op.zombies or {}
-                    table.insert(op.zombies, { outfit, female })
+                    local e = { outfit, female }
+                    table.insert(op.zombies, e)
                     plan.postZombiePlaced = plan.postZombiePlaced + 1
+                    table.insert(placed, { z = e, x = op.x, y = op.y, cat = info and info.cat, n = plan.postZombiePlaced })
                 end
             end
         end
+        plan.postZombieByOutfit = mixOutfits(placed, cx, cy, 2)   -- 0.4.0 : même règle, nombres du poste
     end
 end
 

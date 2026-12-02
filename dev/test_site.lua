@@ -195,16 +195,30 @@ local function parseItems(src)
     end
     return items
 end
--- tous les objets du mod (KV_Items.txt, les papiers de KV_Lore.txt, la Lame de KV_Blade.txt, le Coeur de
--- KV_VisitorCore.txt...)
-local MOD_ITEMS = {}
-do
-    local p = io.popen('find "' .. MEDIA .. '/scripts" -type f -name "*.txt" 2>/dev/null | sort')
-    for path in p:lines() do
-        for k, v in pairs(parseItems(readFile(path) or "")) do MOD_ITEMS[k] = v end
-    end
-    p:close()
+-- 0.4.0 : les fichiers de données du mod (media/...) passent par mediaFile ; une mutation « media/... » en donne une
+-- version modifiée (PATCHED_MEDIA), relue au début de chaque passage (loadModItems, loadModOutfits dans runAll).
+local PATCHED_MEDIA = nil -- { [chemin relatif à media/] = contenu modifié }
+local function mediaFile(rel)
+    if PATCHED_MEDIA and PATCHED_MEDIA[rel] then return PATCHED_MEDIA[rel] end
+    return readFile(MEDIA .. "/" .. rel)
 end
+-- tous les objets du mod (KV_Items.txt, les papiers de KV_Lore.txt, la Lame de KV_Blade.txt, le Coeur de
+-- KV_VisitorCore.txt, la combinaison NBC de KV_Clothing.txt...)
+local MOD_ITEMS = {}
+local loadModItems
+do
+    local files = {}   -- chemins relatifs à media/
+    local p = io.popen('find "' .. MEDIA .. '/scripts" -type f -name "*.txt" 2>/dev/null | sort')
+    for path in p:lines() do table.insert(files, path:sub(#MEDIA + 2)) end
+    p:close()
+    loadModItems = function()
+        for k in pairs(MOD_ITEMS) do MOD_ITEMS[k] = nil end
+        for _, rel in ipairs(files) do
+            for k, v in pairs(parseItems(mediaFile(rel) or "")) do MOD_ITEMS[k] = v end
+        end
+    end
+end
+loadModItems()
 -- modèles de sprite du mod (blocs « spriteModel Nom » : soucoupe et props), pour IsoObject:setSpriteModelName
 local MOD_SPRITE_MODELS = {}
 do
@@ -251,13 +265,26 @@ do
     p:close()
 end
 local MOD_OUTFITS = {}
-do
-    local x = readFile(MEDIA .. "/clothing/clothing.xml") or ""
+local function loadModOutfits()
+    for k in pairs(MOD_OUTFITS) do MOD_OUTFITS[k] = nil end
+    local x = mediaFile("clothing/clothing.xml") or ""
     for sex, body in x:gmatch("<m_(%a+)Outfits>(.-)</m_%a+Outfits>") do
         local name = body:match("<m_Name>([^<]+)</m_Name>")
         if name then MOD_OUTFITS[name] = MOD_OUTFITS[name] or {}; MOD_OUTFITS[name][sex] = body end
     end
 end
+loadModOutfits()
+-- 0.4.0, « tous les types de militaires » (choix du joueur du 02/12/2026) : les tenues de nos zombies du site, du poste,
+-- et les parts voulues (%) des tenues du site et de la zone KV_Site (soldats en casque 45, dont les officiers du site ;
+-- masques à gaz 18 ; combinaisons kaki de l'armée 22 ; combinaisons jaunes du jeu 15)
+local W = {
+    SITE = { KV_ArmyCombat = true, KV_ArmyNBC = true, ArmyServiceUniform = true, HazardSuit = true, KV_HazmatArmy = true },
+    POST = { KV_ArmyCombat = true, KV_ArmyNBC = true, ArmyServiceUniform = true, HazardSuit = true, KV_HazmatArmy = true,
+             ArmyCamoGreen = true, Ghillie = true },
+    SHARES = { KV_ArmyCombat = 45, KV_ArmyNBC = 18, KV_HazmatArmy = 22, HazardSuit = 15 },
+    MIXED = { ["KV_ArmyCombat>KV_ArmyNBC"] = true, ["HazardSuit>KV_HazmatArmy"] = true },   -- seuls changements permis
+    round = function(v) return math.floor(v + 0.5) end,
+}
 
 -- 0.4.0 : les numéros de tenue du jeu (PersistentOutfits, 42.22.2) : index du nom dans la liste triée des tenues
 -- (PersistentOutfits.init @82-105, initOutfit @44-54) x 65536 + graine 1 à 500 (pickOutfitMale/Female @18-56), bit 31
@@ -2064,6 +2091,7 @@ scenario("plan : 9 endroits x 3 tailles, rotation, sols sans damier, piste, rés
     check(P.rotDir("E", "N") == "W" and P.rotDir("W", "N") == "E" and P.rotDir("N", "N") == "S", "directions tournées")
     local parts = {}
     local shapes, sides, craterSize = {}, {}, {}
+    local shareSum = {}   -- 0.4.0 : zombies par tenue et par taille, sur les 9 endroits
     for _, spot in ipairs(Site.SPOTS) do
         for _, size in ipairs({ "S", "M", "L" }) do
             local want = P.DEFAULT_ZOMBIES[size]
@@ -2191,13 +2219,66 @@ scenario("plan : 9 endroits x 3 tailles, rotation, sols sans damier, piste, rés
             local civil = 0
             for _, op in pairs(plan.squares) do
                 for _, z in ipairs(op.zombies or {}) do
-                    if z[1] ~= "KV_ArmyCombat" and z[1] ~= "ArmyServiceUniform" and z[1] ~= "HazardSuit" then civil = civil + 1 end
+                    if not W.SITE[z[1]] then civil = civil + 1 end
                 end
             end
             check(civil == 0, tag .. " : que des soldats et des combinaisons (" .. civil .. " autres)")
+            -- 0.4.0, tous les types de militaires (P.MIX) : le même plan sans mélange ne diffère que par les tenues
+            -- mélangées, à la même case, même rang, mêmes femmes ; parts exactes ; jaunes au plus près de la soucoupe ;
+            -- masques à gaz mêlés aux soldats en casque (pas regroupés)
+            local savedMix = P.MIX
+            P.MIX = {}
+            local base = P.build(spot.id, size, want, {})
+            P.MIX = savedMix
+            local cnt, changed = {}, 0
+            local yellowMax, khakiMin, masks, helmets = -1, math.huge, {}, {}
+            for k2, op in pairs(plan.squares) do
+                local bop = base.squares[k2]
+                check(#(op.zombies or {}) == #((bop and bop.zombies) or {}), tag .. " : mélange : zombies déplacés en " .. k2)
+                for zi, z in ipairs(op.zombies or {}) do
+                    local bz = bop.zombies[zi]
+                    cnt[z[1]] = (cnt[z[1]] or 0) + 1
+                    check(bz[2] == z[2], tag .. " : mélange : femmes changées (" .. bz[1] .. " " .. bz[2] .. " -> " .. z[1] .. " " .. z[2] .. ")")
+                    if bz[1] ~= z[1] then
+                        changed = changed + 1
+                        check(W.MIXED[bz[1] .. ">" .. z[1]], tag .. " : mélange : " .. bz[1] .. " devenu " .. z[1])
+                    end
+                    local d = (op.x - plan.x) * (op.x - plan.x) + (op.y - plan.y) * (op.y - plan.y)
+                    if z[1] == "HazardSuit" then yellowMax = math.max(yellowMax, d)
+                    elseif z[1] == "KV_HazmatArmy" then khakiMin = math.min(khakiMin, d)
+                    elseif z[1] == "KV_ArmyNBC" then masks[#masks + 1] = d
+                    elseif z[1] == "KV_ArmyCombat" then helmets[#helmets + 1] = d end
+                end
+            end
+            for o, c in pairs(cnt) do
+                check((plan.zombieByOutfit or {})[o] == c, tag .. " : compte de " .. o .. " dans le plan (" .. tostring((plan.zombieByOutfit or {})[o]) .. "/" .. c .. ")")
+            end
+            local nArmy = (cnt.KV_ArmyCombat or 0) + (cnt.KV_ArmyNBC or 0) + (cnt.ArmyServiceUniform or 0)
+            local nHaz = (cnt.HazardSuit or 0) + (cnt.KV_HazmatArmy or 0)
+            check((cnt.KV_ArmyNBC or 0) == W.round(nArmy * 18 / 63) and (cnt.KV_HazmatArmy or 0) == W.round(nHaz * 22 / 37),
+                tag .. " : masques à gaz 18/63 de l'armée, combinaisons kaki 22/37 des combinaisons (" .. tostring(cnt.KV_ArmyNBC) ..
+                "/" .. nArmy .. ", " .. tostring(cnt.KV_HazmatArmy) .. "/" .. nHaz .. ")")
+            check(changed == (cnt.KV_ArmyNBC or 0) + (cnt.KV_HazmatArmy or 0), tag .. " : mélange : changements comptés")
+            shareSum[size] = shareSum[size] or { n = 0 }
+            for o, sh in pairs(W.SHARES) do
+                local c = (cnt[o] or 0) + (o == "KV_ArmyCombat" and (cnt.ArmyServiceUniform or 0) or 0)
+                check(c > 0 and math.abs(c / want - sh / 100) <= 0.025, tag .. " : part de " .. o .. " " .. c .. "/" .. want .. " (" .. sh .. " % voulus)")
+                shareSum[size][o] = (shareSum[size][o] or 0) + (cnt[o] or 0)
+            end
+            shareSum[size].n = shareSum[size].n + want
+            shareSum[size].ArmyServiceUniform = (shareSum[size].ArmyServiceUniform or 0) + (cnt.ArmyServiceUniform or 0)
+            check(yellowMax >= 0 and khakiMin < math.huge and yellowMax <= khakiMin,
+                tag .. " : combinaisons jaunes au plus près de la soucoupe, kaki autour (" .. yellowMax .. " / " .. khakiMin .. ")")
+            table.sort(helmets)
+            local med = helmets[math.floor(#helmets / 2) + 1]
+            table.sort(masks)
+            check(#masks > 0 and med and masks[1] < med and masks[#masks] > med,
+                tag .. " : masques à gaz mêlés aux soldats en casque (" .. #masks .. " masques, distances " .. tostring(masks[1]) ..
+                " à " .. tostring(masks[#masks]) .. ", médiane des casques " .. tostring(med) .. ")")
             parts[size] = plan.count
         end
     end
+    local postMasks = 0
     -- le poste d'écoute (taille L) aux 9 endroits : miroir à A, 60 zombies (presque tous des soldats en tenue de combat),
     -- 3 véhicules en plus, baraque fermée par ses murs, grillage, place du camion réservée
     for _, spot in ipairs(Site.SPOTS) do
@@ -2258,11 +2339,32 @@ scenario("plan : 9 endroits x 3 tailles, rotation, sols sans damier, piste, rés
         local nf = checkPlanFloors(pl, tag)
         check(nf.skid == 13 and (nf.fringe or 0) >= 6, tag .. " : glissade brûlée, voisines (" ..
             tostring(nf.skid) .. "/" .. tostring(nf.fringe) .. ")")
-        check((zo.KV_ArmyCombat or 0) >= 100 and (zo.ArmyCamoGreen or 0) >= 1 and (zo.ArmyServiceUniform or 0) >= 4 and zo.Ghillie,
-            tag .. " : soldats en tenue de combat, opérateurs radio, officiers")
+        check((zo.KV_ArmyCombat or 0) + (zo.KV_ArmyNBC or 0) >= 100 and (zo.ArmyCamoGreen or 0) >= 1 and
+            (zo.ArmyServiceUniform or 0) >= 4 and zo.Ghillie, tag .. " : soldats en tenue de combat, opérateurs radio, officiers")
+        -- 0.4.0 : le poste a son propre mélange (P.MIX) : masques à gaz parmi ses soldats en casque, ses 3 combinaisons
+        -- (LA CHARGE, loin du cratère) : 2 kaki, 1 jaune ; ni les opérateurs radio ni le Ghillie ne changent
+        local po, so = pl.postZombieByOutfit or {}, pl.zombieByOutfit or {}
+        for o, c in pairs(zo) do
+            check((so[o] or 0) + (po[o] or 0) == c, tag .. " : comptes du site et du poste = zombies du plan (" .. o .. ")")
+            check(W.POST[o], tag .. " : tenue inattendue " .. o)
+        end
+        local pArmy = (po.KV_ArmyCombat or 0) + (po.KV_ArmyNBC or 0) + (po.ArmyCamoGreen or 0) + (po.ArmyServiceUniform or 0)
+        check((po.KV_ArmyNBC or 0) == W.round(pArmy * 18 / 63) and (po.KV_ArmyNBC or 0) >= 10,
+            tag .. " : poste : masques à gaz 18/63 de ses soldats (" .. tostring(po.KV_ArmyNBC) .. "/" .. pArmy .. ")")
+        check(po.KV_HazmatArmy == 2 and po.HazardSuit == 1 and po.ArmyCamoGreen == 2 and po.Ghillie == 2,
+            tag .. " : poste : 2 combinaisons kaki, 1 jaune, 2 opérateurs radio, 2 Ghillie (" .. tostring(po.KV_HazmatArmy) ..
+            "/" .. tostring(po.HazardSuit) .. "/" .. tostring(po.ArmyCamoGreen) .. "/" .. tostring(po.Ghillie) .. ")")
+        postMasks = postMasks + (po.KV_ArmyNBC or 0)
         check(pl.truck == "debris", tag .. " : sans convoi ni soucoupe, des débris à la place du camion")
     end
     check(P.build("B", "M", 80, { post = false }).postZombiePlaced == 0, "pas de poste hors de la taille L")
+    local pct = {}   -- 0.4.0 : parts par taille sur les 9 endroits (casque = casque + officiers)
+    for _, size in ipairs({ "S", "M", "L" }) do
+        local t = shareSum[size]
+        pct[#pct + 1] = string.format("%s casque %.0f %% (officiers %.0f), masque %.0f, kaki %.0f, jaune %.0f", size,
+            100 * (t.KV_ArmyCombat + t.ArmyServiceUniform) / t.n, 100 * t.ArmyServiceUniform / t.n, 100 * t.KV_ArmyNBC / t.n,
+            100 * t.KV_HazmatArmy / t.n, 100 * t.HazardSuit / t.n)
+    end
     -- le cratère : 4 côtés vus, même forme (repère du plan), plus grand de S à L
     for _, size in ipairs({ "S", "M", "L" }) do
         check(sides[size].N and sides[size].E and sides[size].S and sides[size].W, size .. " : les 4 rotations essayées")
@@ -2296,11 +2398,19 @@ scenario("plan : 9 endroits x 3 tailles, rotation, sols sans damier, piste, rés
     -- 300 zombies, 0 zombie
     check(P.build("A", "L", 300, {}).zombiePlaced == 300 and P.build("A", "S", 0, {}).zombiePlaced == 0, "300 et 0 zombies")
     local p300 = P.build("B", "M", 300, {})
-    local combat = 0
-    for _, op in pairs(p300.squares) do for _, z in ipairs(op.zombies or {}) do if z[1] == "KV_ArmyCombat" then combat = combat + 1 end end end
-    check(combat >= 150, "les soldats portent la tenue de combat (" .. combat .. "/300)")
+    local combat, nbc = 0, 0
+    for _, op in pairs(p300.squares) do
+        for _, z in ipairs(op.zombies or {}) do
+            if z[1] == "KV_ArmyCombat" then combat = combat + 1 elseif z[1] == "KV_ArmyNBC" then nbc = nbc + 1 end
+        end
+    end
+    check(combat + nbc >= 150 and nbc >= 45, "les soldats portent la tenue de combat, casque ou masque à gaz (" .. combat ..
+        " + " .. nbc .. "/300)")
     ok("plan : 27 plans (9 endroits x S/M/L) : emprise nettoyée, piste continue, cratère sans damier, barbelés sans " ..
-        "doublon, K-7 et camions, zombies 40/80/120 (60 % armée) ; bords tournés ; D décalé ; " .. parts.S .. "/" .. parts.M .. "/" .. parts.L .. " cases")
+        "doublon, K-7 et camions, zombies 40/80/120 (63 % armée) ; bords tournés ; D décalé ; " .. parts.S .. "/" .. parts.M .. "/" .. parts.L .. " cases")
+    ok("tous les types de militaires (0.4.0) : 27 plans, mêmes cases et mêmes femmes que sans mélange ; " ..
+        table.concat(pct, " ; ") .. " ; jaunes au plus près de la soucoupe, masques mêlés aux casques ; poste : " ..
+        postMasks .. " masques sur 9 x 60, 2 kaki + 1 jaune")
     ok("cratère « terre retournée » (0.1.2) : même forme aux 9 endroits et dans les 4 rotations (repère du plan), S < M < L (" ..
         craterSize.S .. "/" .. craterSize.M .. "/" .. craterSize.L .. " cases) ; brûlé jamais tourné vers une case non brûlée ; " ..
         "aucune case isolée ; brûlé = terre + brûlé plein ; mottes, objets hors des cases réservées ; 8 fondus au plus")
@@ -2364,10 +2474,22 @@ scenario("solo L : construit au fil du chargement, case par case, jamais deux fo
         "file vidée par l'indice de tête, remise à zéro (" .. tostring(solo.headRemovals) .. " retraits en tête)")
     check(#solo.zombies == 180, "120 zombies au site et 60 au poste (" .. #solo.zombies .. ")")
     local outfits = {}
-    for _, z in ipairs(solo.zombies) do outfits[z._outfit] = (outfits[z._outfit] or 0) + 1 end
-    check((outfits.KV_ArmyCombat or 0) + (outfits.ArmyServiceUniform or 0) >= 120 and (outfits.HazardSuit or 0) >= 44
-        and not outfits.MadScientist and not outfits.Doctor and not outfits.Nurse and not outfits.Cook_Generic
-        and not outfits.Mechanic, "que des soldats et des combinaisons de protection (0.4.0 : plus de civils)")
+    for _, z in ipairs(solo.zombies) do
+        local o = z._outfit or "(sans tenue : nu)"   -- 0.4.0 : pas de version de la tenue pour son sexe
+        outfits[o] = (outfits[o] or 0) + 1
+    end
+    check(not outfits["(sans tenue : nu)"], "aucun zombie sans tenue (" .. tostring(outfits["(sans tenue : nu)"]) .. " nus)")
+    local others = 0
+    for o, c in pairs(outfits) do if not W.POST[o] then others = others + c end end
+    check((outfits.KV_ArmyCombat or 0) + (outfits.KV_ArmyNBC or 0) + (outfits.ArmyServiceUniform or 0) >= 120 and
+        (outfits.HazardSuit or 0) + (outfits.KV_HazmatArmy or 0) >= 44 and others == 0,
+        "que des soldats et des combinaisons de protection (0.4.0 : plus de civils)")
+    check((outfits.KV_ArmyNBC or 0) >= 30 and (outfits.KV_HazmatArmy or 0) >= 20 and (outfits.HazardSuit or 0) >= 10 and
+        (outfits.KV_ArmyCombat or 0) >= 60, "tous les types de militaires : casques, masques à gaz, combinaisons kaki et jaunes (" ..
+        tostring(outfits.KV_ArmyCombat) .. "/" .. tostring(outfits.KV_ArmyNBC) .. "/" .. tostring(outfits.KV_HazmatArmy) .. "/" ..
+        tostring(outfits.HazardSuit) .. ")")
+    check(logged(solo, "zombie outfits: site ") and logged(solo, "KV_ArmyNBC ") and logged(solo, "KV_HazmatArmy "),
+        "journal : compte des zombies par tenue (site et poste)")
     -- véhicules : 4 au site, 3 au poste, sans clé (scripts)
     check(solo.vehicles and #solo.vehicles == 8, "8 véhicules : 4 du site (ambulance comprise), 2 du poste et le convoi (0.4.0 : plus d'épaves)")
     local scripts = {}
@@ -5177,6 +5299,13 @@ scenario("fichiers : options, traductions FR/EN, chaînes ASCII, syntaxe Kahlua,
         else
             T[lang].IGUI_PowerConsumption = true   -- sans le jeu installé : clé vanilla connue
         end
+        -- 0.4.0 : infobulles du jeu reprises par nos objets (la combinaison NBC : Tooltip_item_SCBA_NoBackpack)
+        local gameTips = readFile(GAME .. "/lua/shared/Translate/" .. lang .. "/Tooltip.json")
+        if gameTips then
+            for k in gameTips:gmatch('"(Tooltip_[%w_]+)"%s*:') do T[lang][k] = T[lang][k] or true end
+        else
+            T[lang].Tooltip_item_SCBA_NoBackpack = true   -- sans le jeu installé : clé vanilla connue
+        end
     end
     for k in pairs(mine.EN) do check(mine.FR[k], "clé EN sans FR : " .. k) end
     for k in pairs(mine.FR) do check(mine.EN[k], "clé FR sans EN : " .. k) end
@@ -5805,9 +5934,17 @@ scenario("tenues (0.4.0) : chaque tenue tirée existe pour le sexe tiré (site, 
     for k, z in pairs(P.ZOMBIE) do uses[#uses + 1] = { z.outfit, z.female, "P.ZOMBIE." .. k } end
     for k, o in pairs(P.POST_OUTFIT) do uses[#uses + 1] = { o, P.POST_FEMALE[o] or 20, "P.POST_OUTFIT." .. k } end
     for o, f in pairs(P.POST_FEMALE) do uses[#uses + 1] = { o, f, "P.POST_FEMALE." .. o } end
+    -- 0.4.0 : le mélange (P.MIX) met la tenue « to » à un zombie de la tenue « from », avec ses femmes
+    check(type(P.MIX) == "table" and #P.MIX == 2, "P.MIX : masques à gaz et combinaisons kaki")
+    for _, m in ipairs(P.MIX) do
+        for k, z in pairs(P.ZOMBIE) do
+            if z.outfit == m.from then uses[#uses + 1] = { m.to, z.female, "P.MIX " .. m.from .. " -> " .. m.to .. " (" .. k .. ")" } end
+        end
+        uses[#uses + 1] = { m.to, P.POST_FEMALE[m.from] or 20, "P.MIX " .. m.to .. " (poste)" }
+    end
     check(Site.Pilot and Site.Pilot.OUTFIT, "pilote chargé (server/KnoxVisitor/KV_PilotServer.lua)")
     uses[#uses + 1] = { Site.Pilot.OUTFIT, Site.Pilot.FEMALE_CHANCE, "pilote" }
-    check(#uses >= 12, "tenues lues (" .. #uses .. ")")
+    check(#uses >= 20, "tenues lues (" .. #uses .. ")")
     for _, u in ipairs(uses) do
         local sx = outfitSexes(u[1])
         check(sx ~= nil, u[3] .. " : tenue inconnue des deux clothing.xml : " .. tostring(u[1]))
@@ -5824,12 +5961,13 @@ scenario("tenues (0.4.0) : chaque tenue tirée existe pour le sexe tiré (site, 
     local defs = solo.env.ZombiesZoneDefinition
     local def = defs and defs[Site.ZONE_NAME]
     check(type(def) == "table", "ZombiesZoneDefinition." .. tostring(Site.ZONE_NAME) .. " définie")
-    local total, n = 0, 0
+    local total, n, chances = 0, 0, {}
     for _, o in pairs(def or {}) do
         if type(o) == "table" then
             n = n + 1
             total = total + (tonumber(o.chance) or 0)
-            check(o.name == "KV_ArmyCombat" or o.name == "HazardSuit", "zone : seulement des soldats et des combinaisons (" .. tostring(o.name) .. ")")
+            chances[o.name] = (chances[o.name] or 0) + (tonumber(o.chance) or 0)
+            check(W.SHARES[o.name], "zone : seulement des soldats et des combinaisons (" .. tostring(o.name) .. ")")
             local sx = outfitSexes(o.name)
             check(sx and ((sx.Male and sx.Female) or o.gender), "zone : " .. tostring(o.name) ..
                 " sans les deux sexes ni gender (tenue ordinaire au hasard : applyDefinition @38-50)")
@@ -5837,10 +5975,196 @@ scenario("tenues (0.4.0) : chaque tenue tirée existe pour le sexe tiré (site, 
         end
     end
     check(n >= 2 and total > 100, "zone : total des chances " .. total .. " > 100 (sinon tiré sur 100 : getRandomOutfitInSetList @36-61)")
+    -- 0.4.0 : les parts du site (P.SHARES, P.MIX) : casque 45, masque 18, kaki 22, jaune 15
+    local want = { KV_ArmyCombat = P.SHARES.army * 100, HazardSuit = P.SHARES.hazmat * 100 }
+    for _, m in ipairs(P.MIX) do
+        want[m.to] = m.share
+        want[m.from] = want[m.from] - m.share
+    end
+    for o, sh in pairs(W.SHARES) do
+        check(math.abs((want[o] or 0) - sh) < 0.01, "plan : part de " .. o .. " " .. tostring(want[o]) .. " (" .. sh .. " voulus)")
+        check(math.abs((chances[o] or 0) / total * 100 - sh) < 0.01, "zone : part de " .. o .. " " ..
+            tostring(chances[o]) .. "/" .. total .. " (" .. sh .. " % voulus, comme le site)")
+    end
     check(def and def.chanceToSpawn == nil and def.toSpawn == nil, "zone : toujours appliquée (chanceToSpawn absent = -1)")
     check(GAME_ZZD == nil or (defs.Army and defs.Default), "définitions du jeu chargées (Army, Default)")
-    ok("tenues : " .. #uses .. " usages (site, poste, pilote) existent pour le sexe tiré ; zone KV_Site : " .. n ..
-        " tenues militaires des deux sexes, total " .. total .. " > 100")
+    ok("tenues : " .. #uses .. " usages (site, poste, mélange, pilote) existent pour le sexe tiré ; zone KV_Site : " .. n ..
+        " tenues militaires des deux sexes, total " .. total .. " > 100, parts du site (45/18/22/15)")
+end)
+
+-- 0.4.0 : la combinaison NBC de l'armée (vêtement, objet, GUID, texture, icône) et les tenues KV_ArmyNBC, KV_HazmatArmy.
+local X = {}
+function X.png(path)
+    local d = readFile(path)
+    if not d or d:sub(1, 8) ~= "\137PNG\r\n\26\n" then return nil end
+    local function u32(k) local a, b, c, e = d:byte(k, k + 3); return ((a * 256 + b) * 256 + c) * 256 + e end
+    return u32(17), u32(21)
+end
+function X.tag(x, tag) return x and x:match("<" .. tag .. ">([^<]*)</" .. tag .. ">") end
+function X.all(x, tag)
+    local t = {}
+    for v in (x or ""):gmatch("<" .. tag .. ">([^<]*)</" .. tag .. ">") do t[#t + 1] = v end
+    return t
+end
+function X.noComments(x) return ((x or ""):gsub("<!%-%-.-%-%->", "")) end
+function X.esc(g) return (g:gsub("%-", "%%-")) end
+function X.always(body, g)   -- objet toujours porté : son <m_items> sans probabilité ni remplaçant
+    return body:match("<m_items>%s*<itemGUID>" .. X.esc(g) .. "</itemGUID>%s*</m_items>") ~= nil
+end
+-- emplacements exclus par le masque NBC (BodyLocations.lua:129-135 : FULL_HAT exclut HAT, MASK, MASK_EYES, MASK_FULL,
+-- RIGHT_EYE, LEFT_EYE, EYES)
+X.FULL_HAT = { ["base:hat"] = true, ["base:mask"] = true, ["base:maskeyes"] = true, ["base:maskfull"] = true,
+               ["base:righteye"] = true, ["base:lefteye"] = true, ["base:eyes"] = true }
+
+scenario("vêtements (0.4.0) : combinaison NBC de l'armée (vêtement, objet, GUID, texture, icône), tenues KV_ArmyNBC et KV_HazmatArmy", function()
+    local SUIT, MASK = "747d7c8a-65c8-4826-af78-117fd23399a2", "3ecbd0ed-beef-4532-9823-c2a9437e8484"
+    local HELMET, VEST = "9709be80-dbd9-4f98-90a6-aaab8e87cd28", "1a437dbb-cee9-4013-8e8a-e158acf98b62"
+    -- 1. le fileGuidTable du mod : chaque vêtement existe, GUID = son m_GUID, neuf (absent du jeu), unique
+    local gameGuids = readFile(GAME .. "/fileGuidTable.xml")
+    local entries = {}
+    for path, guid in X.noComments(mediaFile("fileGuidTable.xml")):gmatch("<path>([^<]+)</path>%s*<guid>([^<]+)</guid>") do
+        entries[#entries + 1] = { path = path, guid = guid }
+    end
+    check(#entries >= 1, "media/fileGuidTable.xml du mod : au moins un vêtement")
+    local modGuid = {}
+    for _, e in ipairs(entries) do
+        local rel = e.path:match("^media/(clothing/clothingItems/[%w_]+%.xml)$")
+        check(rel, "fileGuidTable : chemin " .. e.path)
+        local x = X.noComments(mediaFile(rel))
+        check(x:find("<clothingItem>", 1, true), "fileGuidTable : vêtement absent " .. e.path)
+        check(X.tag(x, "m_GUID") == e.guid, "fileGuidTable : GUID de " .. e.path .. " différent de son m_GUID")
+        check(not modGuid[e.guid], "fileGuidTable : GUID en double " .. e.guid)
+        check(gameGuids == nil or not gameGuids:find(e.guid, 1, true), "fileGuidTable : GUID déjà pris par le jeu " .. e.guid)
+        modGuid[e.guid] = rel:match("([%w_]+)%.xml$")
+    end
+    check(modGuid[SUIT] == "KV_HazmatSuitArmy", "la combinaison NBC de l'armée dans le fileGuidTable du mod")
+    -- 2. le vêtement : maillage et masques du corps de HazmatSuit du jeu ; texture du mod (le jeu la cherche à
+    -- "media/textures/" .. textureChoices .. ".png", sans tenir compte des majuscules : ZomboidFileSystem.getString)
+    local ci = X.noComments(mediaFile("clothing/clothingItems/KV_HazmatSuitArmy.xml"))
+    local gci = readFile(GAME .. "/clothing/clothingItems/HazmatSuit.xml")
+    if gci then
+        for _, tag in ipairs({ "m_MaleModel", "m_FemaleModel", "m_AltMaleModel", "m_AltFemaleModel", "m_Static",
+                               "m_AllowRandomHue", "m_AllowRandomTint", "m_AttachBone" }) do
+            check(X.tag(ci, tag) == X.tag(gci, tag), "vêtement : " .. tag .. " comme HazmatSuit du jeu")
+        end
+        check(table.concat(X.all(ci, "m_Masks"), ",") == table.concat(X.all(gci, "m_Masks"), ","), "vêtement : masques du corps de HazmatSuit")
+    end
+    local tex = {}
+    local pf = io.popen('find "' .. MEDIA .. '/textures" -type f -name "*.png" 2>/dev/null')
+    for path in pf:lines() do tex[path:sub(#MEDIA + 2):lower()] = path end
+    pf:close()
+    local choices = X.all(ci, "textureChoices")
+    check(#choices == 1, "vêtement : une texture (" .. #choices .. ")")
+    local rel = "textures/" .. (choices[1] or ""):gsub("\\", "/") .. ".png"
+    local texPath = tex[rel:lower()]
+    check(texPath, "vêtement : texture introuvable dans le mod (media/" .. rel .. ")")
+    local tw, th = X.png(texPath)
+    local gw, gh = X.png(GAME .. "/textures/Clothes/Hazmat/Hazmat_Yellow.png")
+    check(tw == 256 and th == 256 and (gw == nil or (gw == tw and gh == th)), "vêtement : texture 256 x 256, comme celle du jeu")
+    -- 3. l'objet : le seul relié au vêtement ; copie de HazmatSuit du jeu sauf ClothingItem et Icon ; icône 32 x 32
+    local users = {}
+    for full, it in pairs(MOD_ITEMS) do if it.ClothingItem == "KV_HazmatSuitArmy" then users[#users + 1] = full end end
+    check(#users == 1 and users[1] == "KnoxVisitor.HazmatSuitArmy", "un seul objet relie le vêtement KV_HazmatSuitArmy (" ..
+        table.concat(users, ", ") .. ")")
+    local it = MOD_ITEMS["KnoxVisitor.HazmatSuitArmy"] or {}
+    local iw, ih = X.png(MEDIA .. "/textures/Item_" .. tostring(it.Icon) .. ".png")
+    check(iw == 32 and ih == 32, "objet : icône Item_" .. tostring(it.Icon) .. ".png de 32 x 32")
+    local GAME_CLOTHING, LOC = nil, nil   -- objets du jeu ; vêtement -> emplacement (BodyLocation ou CanBeEquipped)
+    local pi = io.popen('find "' .. GAME .. '/scripts/generated/items" -type f -name "*.txt" 2>/dev/null')
+    for path in pi:lines() do
+        GAME_CLOTHING, LOC = GAME_CLOTHING or {}, LOC or {}
+        for full, g in pairs(parseItems(readFile(path) or "")) do
+            GAME_CLOTHING[full] = g
+            if g.ClothingItem then LOC[g.ClothingItem] = g.BodyLocation or g.CanBeEquipped end
+        end
+    end
+    pi:close()
+    if GAME_CLOTHING then
+        local v = GAME_CLOTHING["Base.HazmatSuit"]
+        check(v, "jeu : objet Base.HazmatSuit")
+        local keys = {}
+        for k in pairs(v) do keys[k] = true end
+        for k in pairs(it) do keys[k] = true end
+        for k in pairs(keys) do
+            if k ~= "ClothingItem" and k ~= "Icon" then
+                check(it[k] == v[k], "objet : " .. k .. " = " .. tostring(it[k]) .. " (HazmatSuit du jeu : " .. tostring(v[k]) .. ")")
+            end
+        end
+        for full, g in pairs(GAME_CLOTHING) do check(g.ClothingItem ~= "KV_HazmatSuitArmy", "jeu : " .. full .. " a notre vêtement") end
+    end
+    -- 4. les tenues du mod : deux sexes, même GUID neuf pour les deux, objets connus
+    local gameCx = readFile(GAME .. "/clothing/clothing.xml")
+    local outfitGuid = {}
+    for _, name in ipairs({ "KV_ArmyCombat", "KV_ArmyNBC", "KV_HazmatArmy", "KV_Pilot" }) do
+        check(MOD_OUTFITS[name] and MOD_OUTFITS[name].Male and MOD_OUTFITS[name].Female, "tenue " .. name .. " : homme et femme")
+    end
+    for name, sexes in pairs(MOD_OUTFITS) do
+        local g = X.tag(sexes.Male or sexes.Female, "m_Guid")
+        check(g and X.tag(sexes.Female or sexes.Male, "m_Guid") == g, "tenue " .. name .. " : même GUID homme et femme")
+        check(not outfitGuid[g], "tenue " .. name .. " : GUID déjà pris par " .. tostring(outfitGuid[g]))
+        outfitGuid[g] = name
+        check(gameCx == nil or not gameCx:find(g, 1, true), "tenue " .. name .. " : GUID déjà pris par une tenue du jeu")
+        for sex, body in pairs(sexes) do
+            for ig in body:gmatch("<itemGUID>([^<]+)</itemGUID>") do
+                check(modGuid[ig] or gameGuids == nil or gameGuids:find("<guid>" .. ig .. "</guid>", 1, true),
+                    "tenue " .. name .. " (" .. sex .. ") : objet inconnu " .. ig)
+            end
+        end
+    end
+    -- 5. KV_ArmyNBC = KV_ArmyCombat, masque NBC au lieu du casque, sans ce que le masque exclut (lunettes)
+    local byGuid = {}   -- GUID -> nom du vêtement du jeu
+    for nm, g in (gameGuids or ""):gmatch("<path>media/clothing/clothingItems/([%w_]+)%.xml</path>%s*<guid>([^<]+)</guid>") do byGuid[g] = nm end
+    local function excluded(entry)   -- un <m_items> dont un objet irait sur un emplacement exclu par le masque
+        for g in entry:gmatch("<itemGUID>([^<]+)</itemGUID>") do
+            if LOC and byGuid[g] and X.FULL_HAT[LOC[byGuid[g]] or ""] then return byGuid[g] end
+        end
+        return nil
+    end
+    local function items(b)
+        local t = {}
+        for e in b:gmatch("<m_items>(.-)</m_items>") do t[#t + 1] = (e:gsub("%s+", "")) end
+        return t
+    end
+    local function flags(b)
+        return (b:gsub("<m_items>.-</m_items>", ""):gsub("<m_Name>[^<]*</m_Name>", ""):gsub("<m_Guid>[^<]*</m_Guid>", ""):gsub("%s+", ""))
+    end
+    local dropped = 0
+    for _, sex in ipairs({ "Male", "Female" }) do
+        local body, combat = (MOD_OUTFITS.KV_ArmyNBC or {})[sex] or "", (MOD_OUTFITS.KV_ArmyCombat or {})[sex] or ""
+        check(X.always(body, MASK) and X.always(body, VEST), sex .. " : KV_ArmyNBC : masque NBC et gilet pare-balles toujours portés")
+        check(not body:find(HELMET, 1, true), sex .. " : KV_ArmyNBC : pas de casque (le masque NBC l'exclut)")
+        for _, e in ipairs(items(body)) do
+            local bad = excluded(e:gsub(X.esc(MASK), ""))
+            check(bad == nil, sex .. " : KV_ArmyNBC : " .. tostring(bad) .. " avec le masque NBC (emplacement exclu)")
+        end
+        if LOC then
+            local want = {}
+            for _, e in ipairs(items(combat)) do
+                local e2 = e:gsub(X.esc(HELMET), MASK)
+                if excluded(e2:gsub(X.esc(MASK), "")) then dropped = dropped + 1 else want[#want + 1] = e2 end
+            end
+            check(table.concat(want, "|") == table.concat(items(body), "|"), sex .. " : KV_ArmyNBC = KV_ArmyCombat au masque et aux lunettes près")
+        end
+        check(flags(body) == flags(combat), sex .. " : KV_ArmyNBC : réglages de KV_ArmyCombat")
+    end
+    check(LOC == nil or dropped == 2, "KV_ArmyNBC : les lunettes de KV_ArmyCombat retirées (homme et femme : " .. dropped .. ")")
+    -- 6. KV_HazmatArmy = HazardSuit du jeu (la combinaison seule) avec notre combinaison
+    local gameHaz = {}
+    for sex, b in (gameCx or ""):gmatch("<m_(%a+)Outfits>(.-)</m_%a+Outfits>") do
+        if X.tag(b, "m_Name") == "HazardSuit" then gameHaz[sex] = b end
+    end
+    for _, sex in ipairs({ "Male", "Female" }) do
+        local body = (MOD_OUTFITS.KV_HazmatArmy or {})[sex] or ""
+        local ig = X.all(body, "itemGUID")
+        check(#ig == 1 and X.always(body, SUIT), sex .. " : KV_HazmatArmy : la combinaison NBC de l'armée seule, toujours")
+        if gameHaz[sex] then
+            check(flags(body) == flags(gameHaz[sex]), sex .. " : KV_HazmatArmy : réglages de la tenue HazardSuit du jeu")
+        end
+    end
+    ok("vêtements : combinaison NBC de l'armée (GUID neuf dans le fileGuidTable du mod = m_GUID, maillage et masques de " ..
+        "HazmatSuit, texture du mod " .. tw .. " x " .. th .. " trouvée par textureChoices, objet copie de Base.HazmatSuit sauf vêtement et " ..
+        "icône 32 x 32, seul relié au vêtement) ; tenues du mod homme et femme, GUID neufs ; KV_ArmyNBC = KV_ArmyCombat " ..
+        "avec le masque NBC sans casque ni lunettes ; KV_HazmatArmy = HazardSuit du jeu avec notre combinaison")
 end)
 
 -- Les zombies d'un processus (les nôtres) : nus, fiche différente de la tenue, comptes par tenue.
@@ -5891,9 +6215,10 @@ scenario("habillage (0.4.0) : nos zombies habillés avant leur fiche, rhabillés
     local r = dressReport(solo.zombies, reused)
     check(r.naked == 0, "aucun zombie nu (" .. r.naked .. " sur " .. r.n .. ")")
     check(r.badRecord == 0, "fiche de la réserve = tenue du zombie (" .. r.badRecord .. " différentes)")
-    local mil = (r.outfits.KV_ArmyCombat or 0) + (r.outfits.HazardSuit or 0) + (r.outfits.ArmyServiceUniform or 0) +
-        (r.outfits.ArmyCamoGreen or 0) + (r.outfits.Ghillie or 0)
+    local mil = 0
+    for o, c in pairs(r.outfits) do if W.POST[o] then mil = mil + c end end
     check(mil == r.n, "que des tenues militaires et des combinaisons (" .. mil .. "/" .. r.n .. ")")
+    check((r.outfits.KV_ArmyNBC or 0) > 0 and (r.outfits.KV_HazmatArmy or 0) > 0, "masques à gaz et combinaisons kaki habillés")
     check(reused._outfit == "Generic01" and reused._id == otherId, "objet réutilisé : pas rhabillé dans notre tenue")
     local resets = 0
     for _, z in ipairs(early) do if z ~= reused and (z._resets or 0) >= 1 then resets = resets + 1 end end
@@ -5984,15 +6309,22 @@ scenario("zone KV_Site (0.4.0) : les zombies de la région en tenue de l'armée 
         "zone : rectangle du plan (camp et poste) agrandi de " .. tostring(m) .. " cases")
     check(logged(solo, "zone KV_Site at"), "zone notée dans le journal")
     -- les zombies de la région : dans la zone, des soldats et des combinaisons ; dehors, des tenues ordinaires
-    local ins = { n = 0, army = 0, hazmat = 0, female = 0 }
+    local ins = { n = 0, army = 0, hazmat = 0, female = 0, by = {} }
     for _ = 1, 1500 do
         local z1 = solo:realizeZombie(x + solo:rand(w), y + solo:rand(h), 0, 0)
         ins.n = ins.n + 1
-        if z1._outfit == "KV_ArmyCombat" then ins.army = ins.army + 1 elseif z1._outfit == "HazardSuit" then ins.hazmat = ins.hazmat + 1 end
+        ins.by[z1._outfit or "?"] = (ins.by[z1._outfit or "?"] or 0) + 1
+        if z1._outfit == "KV_ArmyCombat" or z1._outfit == "KV_ArmyNBC" then ins.army = ins.army + 1
+        elseif z1._outfit == "HazardSuit" or z1._outfit == "KV_HazmatArmy" then ins.hazmat = ins.hazmat + 1 end
         if z1._female then ins.female = ins.female + 1 end
     end
     check(ins.army + ins.hazmat == ins.n, "zone : que des soldats et des combinaisons (" .. (ins.army + ins.hazmat) .. "/" .. ins.n .. ")")
-    check(ins.army > ins.hazmat * 1.5 and ins.hazmat > ins.n * 0.2, "zone : environ 70 % de soldats (" .. ins.army .. "/" .. ins.n .. ")")
+    check(math.abs(ins.army / ins.n - 0.63) <= 0.05, "zone : environ 63 % de soldats (" .. ins.army .. "/" .. ins.n .. ")")
+    -- 0.4.0 : tous les types de militaires, aux parts du site (45/18/22/15 %), à 4 points près
+    for o, sh in pairs(W.SHARES) do
+        check(math.abs((ins.by[o] or 0) / ins.n * 100 - sh) <= 4, "zone : " .. o .. " " .. tostring(ins.by[o]) .. "/" .. ins.n ..
+            " (" .. sh .. " % voulus)")
+    end
     check(ins.female > ins.n * 0.08 and ins.female < ins.n * 0.25, "zone : environ 15 % de femmes (" .. ins.female .. "/" .. ins.n .. ")")
     local civ = 0
     for _ = 1, 300 do
@@ -6072,11 +6404,12 @@ scenario("zone KV_Site (0.4.0) : les zombies de la région en tenue de l'armée 
     local mil = 0
     for _ = 1, 200 do
         local z3 = server:realizeZombie(px + server:rand(pw), py + server:rand(ph), 0, 0)
-        if (z3._outfit == "KV_ArmyCombat" or z3._outfit == "HazardSuit") and z3._record == z3._id then mil = mil + 1 end
+        if W.SHARES[z3._outfit or "?"] and z3._record == z3._id then mil = mil + 1 end
     end
     check(mil == 200, "serveur : zombies de la région en tenue militaire dès leur fiche (" .. mil .. "/200)")
     ok("zone KV_Site : posée à OnLoadedMapZones sur le plan + " .. m .. " cases ; 1500 zombies de la région dedans : " ..
-        ins.army .. " soldats, " .. ins.hazmat .. " combinaisons, " .. ins.female .. " femmes ; dehors : ordinaires ; " ..
+        ins.army .. " soldats (" .. tostring(ins.by.KV_ArmyNBC) .. " en masque à gaz), " .. ins.hazmat .. " combinaisons (" ..
+        tostring(ins.by.KV_HazmatArmy) .. " kaki), " .. ins.female .. " femmes ; dehors : ordinaires ; " ..
         "déjà vus : gardent leur tenue ; une seule zone après rechargement ; taille changée : remplacée ; site coupé avant " ..
         "le début : retirée ; commencé : gardée ; serveur seulement")
 end)
@@ -6085,6 +6418,8 @@ end)
 -- Lancement
 local function runAll(quiet)
     local failures = {}
+    loadModItems()       -- 0.4.0 : fichiers de données relus (une mutation « media/... » les change)
+    loadModOutfits()
     for _, sc in ipairs(SCENARIOS) do
         CURRENT = sc.name
         ALL_PROCS = {}
@@ -6411,7 +6746,7 @@ local MUTATIONS = {
     { "convoi et bâtiments : guérite et mirador posés après les zombies (zombies sur leurs cases)", "shared/KnoxVisitor/KV_SitePlan.lua", "    stepConvoy(B)\n    if P.stepBuildings then P.stepBuildings(B) end   -- 5c : guérite et mirador (KV_SiteBuildings.lua, 0.1.3)\n    stepUnits(B)\n    stepObjects(B)       -- 6\n    stepCraterDecor(B)   -- 6b\n    stepEdges(B)         -- 7, 8\n    stepHuts(B)          -- 7b\n    stepZombies(B)       -- 9\n    stepPostZombies(B)   -- 9b\n", "    stepConvoy(B)\n    stepUnits(B)\n    stepObjects(B)       -- 6\n    stepCraterDecor(B)   -- 6b\n    stepEdges(B)         -- 7, 8\n    stepHuts(B)          -- 7b\n    stepZombies(B)       -- 9\n    stepPostZombies(B)   -- 9b\n    if P.stepBuildings then P.stepBuildings(B) end\n" },
     { "convoi et bâtiments : la guérite réservée comme le convoi", "shared/KnoxVisitor/KV_SiteBuildings.lua", "            B.reserve(x, y, \"building\")\n            B.at(x, y).bld = true\n        end\n    end\n    B.bldEdges", "            B.reserve(x, y, \"convoy\")\n            B.at(x, y).bld = true\n        end\n    end\n    B.bldEdges" },
     -- 0.4.0 : tenues, habillage de nos zombies (KV_Dress.lua), zone KV_Site des zombies de la région (KV_SiteZone.lua)
-    { "tenues : Ghillie à 10 % de femmes (nues)", "shared/KnoxVisitor/KV_SitePlan.lua", "HazardSuit = 40, Ghillie = 0 }", "HazardSuit = 40, Ghillie = 10 }" },
+    { "tenues : Ghillie à 10 % de femmes (nues)", "shared/KnoxVisitor/KV_SitePlan.lua", "HazardSuit = 40, Ghillie = 0,", "HazardSuit = 40, Ghillie = 10," },
     { "habillage : plus d'OnZombieCreate (fiche en tenue 0)", "server/KnoxVisitor/KV_Dress.lua", "Events.OnZombieCreate.Add(D.onZombieCreate)\n", "" },
     { "habillage : second tirage du sexe par le jeu", "server/KnoxVisitor/KV_Dress.lua", "female and 100 or 0)", "femalePct)" },
     { "habillage : numéro de la fiche pas remis après l'appel", "server/KnoxVisitor/KV_Dress.lua", "    if zb:getPersistentOutfitID() ~= id then zb:dressInPersistentOutfitID(id) end\n", "" },
@@ -6420,27 +6755,58 @@ local MUTATIONS = {
     { "habillage : pas de resetModelNextFrame", "server/KnoxVisitor/KV_Dress.lua", "            zb:resetModelNextFrame()\n", "" },
     { "habillage : pas de ligne dans le journal", "server/KnoxVisitor/KV_Dress.lua", "Events.EveryOneMinute.Add(D.everyMinute)\n", "" },
     { "site : zombies sans KV_Dress (addZombiesInOutfit direct)", "server/KnoxVisitor/KV_SiteServer.lua", "KV.Dress.spawn(sq:getX(), sq:getY(), sq:getZ(), z[1], z[2])", "addZombiesInOutfit(sq:getX(), sq:getY(), sq:getZ(), 1, z[1], z[2])" },
-    { "zone : total des chances 99 (des tenues ordinaires)", "shared/KnoxVisitor/KV_SiteZone.lua", "chance = 31 }", "chance = 29 }" },
+    { "zone : total des chances 99 (des tenues ordinaires)", "shared/KnoxVisitor/KV_SiteZone.lua", "chance = 90 },   -- soldats en tenue de combat (casque, gilet) : 45 %\n    KV_ArmyNBC = { name = \"KV_ArmyNBC\", chance = 36 },         -- soldats en masque à gaz NBC (gilet) : 18 %\n    KV_HazmatArmy = { name = \"KV_HazmatArmy\", chance = 44 },   -- combinaisons NBC kaki de l'armée : 22 %\n    HazardSuit = { name = \"HazardSuit\", chance = 30 }", "chance = 45 },\n    KV_ArmyNBC = { name = \"KV_ArmyNBC\", chance = 18 },\n    KV_HazmatArmy = { name = \"KV_HazmatArmy\", chance = 22 },\n    HazardSuit = { name = \"HazardSuit\", chance = 14 }" },
     { "zone : la définition Army du jeu", "shared/KnoxVisitor/KV_SiteZone.lua", "Site.ZONE_NAME = \"KV_Site\"", "Site.ZONE_NAME = \"Army\"" },
-    { "zone : une tenue sans version femme dans la définition", "shared/KnoxVisitor/KV_SiteZone.lua", "    HazardSuit = { name = \"HazardSuit\", chance = 31 },", "    HazardSuit = { name = \"HazardSuit\", chance = 31 },\n    Ghillie = { name = \"Ghillie\", chance = 10 }," },
+    { "zone : une tenue sans version femme dans la définition", "shared/KnoxVisitor/KV_SiteZone.lua", "    HazardSuit = { name = \"HazardSuit\", chance = 30 },", "    HazardSuit = { name = \"HazardSuit\", chance = 30 },\n    Ghillie = { name = \"Ghillie\", chance = 10 }," },
     { "zone : sans marge", "shared/KnoxVisitor/KV_SiteZone.lua", "Site.ZONE_MARGIN = 8", "Site.ZONE_MARGIN = 0" },
     { "zone : en double à chaque chargement", "server/KnoxVisitor/KV_SiteServer.lua", "    if want and kept == nil then\n        kept = getWorld():registerZone", "    if want then\n        kept = getWorld():registerZone" },
     { "zone : posée même site coupé", "server/KnoxVisitor/KV_SiteServer.lua", "local want = d.started == true or Site.enabled()", "local want = true" },
     { "zone : ancienne taille gardée", "server/KnoxVisitor/KV_SiteServer.lua", "if want and kept == nil and zn:getX() == x and zn:getY() == y and zn:getWidth() == w and zn:getHeight() == h then", "if want and kept == nil then" },
     { "zone : jamais posée", "server/KnoxVisitor/KV_SiteServer.lua", "function S.safeZone(p)\n", "function S.safeZone(p)\n    do return end\n" },
+    -- 0.4.0, « tous les types de militaires » : le mélange des tenues (P.MIX), la zone, les fichiers de la combinaison
+    -- NBC de l'armée et des tenues KV_ArmyNBC, KV_HazmatArmy (mutations « media/... » : fichiers de données)
+    { "mélange : plus de masques à gaz", "shared/KnoxVisitor/KV_SitePlan.lua", "    { cat = \"army\", from = \"KV_ArmyCombat\", to = \"KV_ArmyNBC\", share = 18, pick = \"hash\" },\n", "" },
+    { "mélange : plus de combinaisons kaki", "shared/KnoxVisitor/KV_SitePlan.lua", "    { cat = \"hazmat\", from = \"HazardSuit\", to = \"KV_HazmatArmy\", share = 22, pick = \"far\" },\n", "" },
+    { "mélange : combinaisons jaunes loin de la soucoupe", "shared/KnoxVisitor/KV_SitePlan.lua", "if a.key ~= b.key then return a.key > b.key end", "if a.key ~= b.key then return a.key < b.key end" },
+    { "mélange : masques à gaz regroupés au bord", "shared/KnoxVisitor/KV_SitePlan.lua", "share = 18, pick = \"hash\" }", "share = 18, pick = \"far\" }" },
+    { "mélange : masques à gaz à 25 %", "shared/KnoxVisitor/KV_SitePlan.lua", "share = 18, pick", "share = 25, pick" },
+    { "mélange : officiers en masque à gaz", "shared/KnoxVisitor/KV_SitePlan.lua", "if pz.cat == m.cat and pz.z[1] == m.from then", "if pz.cat == m.cat and (pz.z[1] == m.from or pz.z[1] == \"ArmyServiceUniform\") then" },
+    { "mélange : sexe changé (masques à gaz en hommes)", "shared/KnoxVisitor/KV_SitePlan.lua", "for i = 1, want do cand[i].z[1] = m.to end", "for i = 1, want do cand[i].z[1] = m.to; cand[i].z[2] = 0 end" },
+    { "mélange : poste sans mélange", "shared/KnoxVisitor/KV_SitePlan.lua", "        plan.postZombieByOutfit = mixOutfits(placed, cx, cy, 2)", "        plan.postZombieByOutfit = {}" },
+    { "journal : pas de compte par tenue", "server/KnoxVisitor/KV_SiteServer.lua", "        log(\"zombie outfits: site \" .. S.outfitText(planCache.zombieByOutfit) .. \"; post \" ..\n            S.outfitText(planCache.postZombieByOutfit))", "" },
+    { "zone : sans masques à gaz", "shared/KnoxVisitor/KV_SiteZone.lua", "    KV_ArmyNBC = { name = \"KV_ArmyNBC\", chance = 36 },", "" },
+    { "zone : plus de combinaisons kaki que le site", "shared/KnoxVisitor/KV_SiteZone.lua", "chance = 44 }", "chance = 88 }" },
+    { "zone : une tenue civile", "shared/KnoxVisitor/KV_SiteZone.lua", "    HazardSuit = { name = \"HazardSuit\", chance = 30 },", "    HazardSuit = { name = \"HazardSuit\", chance = 30 },\n    Doctor = { name = \"Doctor\", chance = 5 }," },
+    { "vêtement : GUID du fileGuidTable différent du vêtement", "media/fileGuidTable.xml", "<guid>747d7c8a-65c8-4826-af78-117fd23399a2</guid>", "<guid>747d7c8a-65c8-4826-af78-117fd23399a3</guid>" },
+    { "vêtement : texture absente du mod (chemin)", "media/clothing/clothingItems/KV_HazmatSuitArmy.xml", "<textureChoices>Clothes\\Hazmat\\KV_HazmatSuitArmy</textureChoices>", "<textureChoices>Clothes\\KV_HazmatSuitArmy</textureChoices>" },
+    { "vêtement : la texture jaune du jeu", "media/clothing/clothingItems/KV_HazmatSuitArmy.xml", "<textureChoices>Clothes\\Hazmat\\KV_HazmatSuitArmy</textureChoices>", "<textureChoices>clothes\\hazmat\\hazmat_yellow</textureChoices>" },
+    { "vêtement : autre maillage que HazmatSuit", "media/clothing/clothingItems/KV_HazmatSuitArmy.xml", "Kate_Hazmat.X", "Kate_Boilersuit.X" },
+    { "objet : sans vêtement (« Could not find item type »)", "media/scripts/KnoxVisitor/KV_Clothing.txt", "        ClothingItem = KV_HazmatSuitArmy,\n", "" },
+    { "objet : défense différente de HazmatSuit", "media/scripts/KnoxVisitor/KV_Clothing.txt", "BiteDefense = 5,", "BiteDefense = 50," },
+    { "objet : icône introuvable", "media/scripts/KnoxVisitor/KV_Clothing.txt", "Icon = KV_HazmatSuitArmy,", "Icon = KV_HazmatSuit," },
+    { "objet : nom affiché sans traduction", "media/scripts/KnoxVisitor/KV_Clothing.txt", "    item HazmatSuitArmy\n", "    item HazmatSuitKhaki\n" },
+    { "tenue : KV_ArmyNBC sans version femme", "media/clothing/clothing.xml", "<m_FemaleOutfits>\n\t\t<m_Name>KV_ArmyNBC</m_Name>", "<m_FemaleOutfits>\n\t\t<m_Name>KV_ArmyNBC_F</m_Name>" },
+    { "tenue : KV_HazmatArmy sans version homme", "media/clothing/clothing.xml", "<m_MaleOutfits>\n\t\t<m_Name>KV_HazmatArmy</m_Name>", "<m_MaleOutfits>\n\t\t<m_Name>KV_HazmatArmyM</m_Name>" },
+    { "tenue : casque et masque NBC ensemble", "media/clothing/clothing.xml", "<itemGUID>3ecbd0ed-beef-4532-9823-c2a9437e8484</itemGUID>\n\t\t</m_items>", "<itemGUID>3ecbd0ed-beef-4532-9823-c2a9437e8484</itemGUID>\n\t\t</m_items>\n\t\t<m_items>\n\t\t\t<itemGUID>9709be80-dbd9-4f98-90a6-aaab8e87cd28</itemGUID>\n\t\t</m_items>" },
+    { "tenue : masque NBC à 50 % seulement", "media/clothing/clothing.xml", "\t\t<m_items>\n\t\t\t<itemGUID>3ecbd0ed-beef-4532-9823-c2a9437e8484</itemGUID>", "\t\t<m_items>\n\t\t\t<probability>0.5</probability>\n\t\t\t<itemGUID>3ecbd0ed-beef-4532-9823-c2a9437e8484</itemGUID>" },
+    { "tenue : KV_HazmatArmy en combinaison jaune du jeu", "media/clothing/clothing.xml", "<itemGUID>747d7c8a-65c8-4826-af78-117fd23399a2</itemGUID>", "<itemGUID>430fb60d-a1be-48bd-a6c7-3a19b3116fe5</itemGUID>" },
+    { "tenue : GUID d'une tenue du jeu (HazardSuit)", "media/clothing/clothing.xml", "<m_Guid>b104ff8f-61db-44d5-88a0-ff8a8e2886e6</m_Guid>", "<m_Guid>6f6534b3-927d-41f0-b422-ce1f72b7fbe9</m_Guid>" },
 }
 
 print("== mutations : chaque version cassée doit faire échouer le banc")
 local alive = 0
 for i, m in ipairs(MUTATIONS) do
   if ONLY_MUTATION == nil or ONLY_MUTATION == i then
-    local src = SOURCES[m[2]]
+    PATCHED, PATCHED_MEDIA = nil, nil         -- chaque mutation part des fichiers du mod
+    local media = m[2]:match("^media/(.+)$")   -- 0.4.0 : fichier de données (clothing.xml, scripts, fileGuidTable...)
+    local src = (media and mediaFile(media) or SOURCES[m[2]]) or ""
     local a, b = src:find(m[3], 1, true)
     if not a then
         print("  MUTATION " .. i .. " introuvable dans " .. m[2] .. " : " .. m[1])
         alive = alive + 1
     else
-        PATCHED = { [m[2]] = src:sub(1, a - 1) .. m[4] .. src:sub(b + 1) }
+        local patched = src:sub(1, a - 1) .. m[4] .. src:sub(b + 1)
+        if media then PATCHED_MEDIA = { [media] = patched } else PATCHED = { [m[2]] = patched } end
         n = 0
         print = function() end
         local failures = runAll(true)
@@ -6454,7 +6820,7 @@ for i, m in ipairs(MUTATIONS) do
     end
   end
 end
-PATCHED = nil
+PATCHED, PATCHED_MEDIA = nil, nil
 if alive > 0 then
     print("mutations : " .. alive .. " survivante(s)")
     os.exit(1)

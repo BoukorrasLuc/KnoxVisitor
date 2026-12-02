@@ -164,11 +164,21 @@ l'option « Site du crash » est coupée, il dit « Les coordonnées de ce rappo
   la piste, sur le bas-côté, hors du couloir et de la porte du camp, **le convoi de l'armée** emporte **l'autre moitié**
   de la soucoupe : un tracteur et une remorque surbaissée, attelés, que l'on peut conduire (voir
   [Le convoi de l'armée](#le-convoi-de-larmée)). Dans un monde commencé en 0.1.0, c'est le camion statique de la 0.1.0.
-- **Les zombies** : une zone militaire très gardée, donc **pas de civils** (0.4.0, demande du joueur) : 63 % de soldats
-  en tenue de combat (casque et gilet pare-balles : ils encaissent mieux), 37 % en combinaison de protection, autour de
-  la soucoupe et là où travaillaient les scientifiques et les médecins. Au poste : presque tous des soldats, avec des
-  opérateurs radio et des officiers. **Les zombies de la région** qui naissent ou passent sur le site (et 8 cases
-  autour) sont habillés par le jeu, eux aussi, en soldats (70 %) ou en combinaisons (30 %) : une zone militaire à nous,
+- **Les zombies** : une zone militaire très gardée, donc **pas de civils**, et **tous les types de militaires** (0.4.0,
+  demandes du joueur) : 63 % d'armée, 37 % de combinaisons de protection, soit
+
+  | Tenue | Part | Où |
+  |---|---|---|
+  | soldats en casque et gilet pare-balles (ils encaissent mieux) ; en M et L, quelques officiers | 45 % | partout |
+  | les mêmes soldats en **masque à gaz NBC**, sans casque (le jeu n'en permet pas les deux) | 18 % | mêlés aux autres, dans chaque groupe |
+  | **combinaison NBC de l'armée**, kaki-olive | 22 % | autour du cratère, là où travaillaient les scientifiques et les médecins |
+  | combinaison jaune du jeu | 15 % | au plus près de la soucoupe |
+
+  Au poste : presque tous des soldats (dont environ 16 en masque à gaz sur 60), des opérateurs radio, des officiers, et
+  3 combinaisons (2 kaki, 1 jaune) près de la moitié B. Sur les cadavres : le casque, le gilet, le masque à gaz, ou la
+  **« Combinaison NBC de l'armée »**, un vêtement du mod, copie de la combinaison du jeu (mêmes protections, bouteille
+  d'oxygène comprise) ⏳. **Les zombies de la région** qui naissent ou passent sur le site (et 8 cases
+  autour) sont habillés par le jeu, eux aussi, avec les mêmes quatre tenues aux mêmes parts : une zone militaire à nous,
   « KV_Site », posée sur le site (0.4.0) ⏳. Seuls ceux qui ont déjà été vus ailleurs gardent leur tenue (un civil qui
   vous suit depuis Rosewood reste un civil). **Plus de zombies nus** (0.4.0) ⏳ : nos zombies sont habillés avant que le
   jeu les note dans sa réserve, et ceux qui naissent sans vêtements sont rhabillés quelques instants plus tard.
@@ -628,7 +638,8 @@ le jar avec `dev/jdis.py`, ou en jeu). ⏳ = pas encore vu en jeu.
   sans eux, et qu'aucun zombie ne naît sur leurs cases ni, déplacé par eux, contre le convoi.
 - **Zombies** : `addZombiesInOutfit` côté serveur, toujours par `KnoxVisitor.Dress.spawn`
   (`server/KnoxVisitor/KV_Dress.lua`, 0.4.0) ; les soldats portent `KV_ArmyCombat` (`clothing.xml`), une copie
-  de la tenue du jeu `ArmyCamoGreen` avec casque et gilet toujours présents. Aucun ne naît sur une case qui touche un
+  de la tenue du jeu `ArmyCamoGreen` avec casque et gilet toujours présents (`KV_ArmyNBC` en 0.4.0 : voir plus bas).
+  Aucun ne naît sur une case qui touche un
   véhicule, le convoi (toute sa place), le camion ou la soucoupe (8 voisines : le modèle 3D déborde de ses cases), sauf
   si toute sa zone y touche. La zone « LA CHARGE » du poste prend une colonne de plus de chaque côté (u = -7 à 0 ;
   0.2.0, et 0.1.3 pour le camion) : ses 4 zombies ne naissent plus contre la remorque, le camion ou la moitié B ;
@@ -650,10 +661,29 @@ le jar avec `dev/jdis.py`, ou en jeu). ⏳ = pas encore vu en jeu.
   zombie). Une ligne « dress: » par minute de jeu dans la console dit combien sont nés habillés, nés nus, rhabillés.
   En multijoueur, tout se passe sur le serveur ; les joueurs reçoivent le numéro de tenue avec le zombie
   (`ZombiePacket.set` @15-18) et habillent par lui. Le pilote passe par le même chemin.
+- **Tous les types de militaires** (0.4.0, choix du joueur) : deux tenues de plus dans `clothing.xml`, homme et femme
+  chacune, GUID neufs. `KV_ArmyNBC` est `KV_ArmyCombat` avec le masque NBC du jeu (`Hat_NBCmask`) au lieu du casque,
+  et sans les lunettes : le masque (`FULL_HAT`) exclut le chapeau, les masques et les lunettes
+  (`BodyLocations.lua:129-135`). `KV_HazmatArmy` est la tenue `HazardSuit` du jeu (la combinaison seule) avec notre
+  combinaison : vêtement `clothing/clothingItems/KV_HazmatSuitArmy.xml` (copie de `HazmatSuit.xml` : mêmes maillages
+  `Bob_Hazmat`/`Kate_Hazmat`, mêmes masques du corps), GUID neuf dans le `media/fileGuidTable.xml` du mod (le jeu y
+  relie un GUID de tenue à un vêtement), texture `textures/Clothes/Hazmat/KV_HazmatSuitArmy.png`. Le jeu lit la texture
+  à `media/textures/` + `textureChoices` + `.png` (`ModelInstanceTextureCreator.addClothingItem`), sans tenir compte des
+  majuscules (`ZomboidFileSystem.getString`). L'objet `KnoxVisitor.HazmatSuitArmy` (`KV_Clothing.txt`) est une copie
+  exacte de `Base.HazmatSuit` avec son vêtement et son icône : le jeu en a besoin pour mettre la combinaison sur le
+  cadavre, et ne relie un vêtement qu'à un seul objet (d'où un vêtement à nous plutôt que `HazmatSuit`) ; la bouteille
+  d'oxygène vient de l'étiquette `scba` (`ItemCodeOnCreate.onCreateGasMask`), son modèle au sol `Hazmat_Ground` est
+  cherché dans le module Base (`ScriptBucketCollection.getScript` @45-63). Le mélange (`P.MIX` de `KV_SitePlan.lua`) se
+  fait après le placement, zones inchangées : dans chaque catégorie, round(n × part ÷ part de la catégorie) zombies
+  changent de tenue ; les combinaisons les plus loin du centre du cratère deviennent kaki (les jaunes restent au plus
+  près), les masques sont tirés au hasard fixe parmi les soldats en casque de toutes les zones (jamais les officiers ni
+  les opérateurs radio) ; le poste suit la même règle avec ses propres nombres. Le serveur écrit le compte par tenue
+  (`zombie outfits: site … ; post …`).
 - **Les zombies de la région** (0.4.0) : le jeu habille un zombie ordinaire selon la zone de sa case — en solo à son
   premier affichage, sur un serveur dès sa création (`ZombiesZoneDefinition.dressInRandomOutfit` @8-106,
   `pickPersistentOutfit` @0-35). Le mod ajoute sa définition `ZombiesZoneDefinition.KV_Site`
-  (`shared/KnoxVisitor/KV_SiteZone.lua` : `KV_ArmyCombat` 70, `HazardSuit` 31, `maleChance = 70`) et le serveur pose à
+  (`shared/KnoxVisitor/KV_SiteZone.lua` : `KV_ArmyCombat` 90, `KV_ArmyNBC` 36, `KV_HazmatArmy` 44, `HazardSuit` 30, total
+  200, les parts du site ; `maleChance = 70`) et le serveur pose à
   `OnLoadedMapZones` une zone `ZombiesType` nommée `KV_Site` sur le rectangle du plan plus 8 cases
   (`getWorld():registerZone`). La zone « Army » du jeu ne suffirait pas : ses chances font 15 sur 100, le reste est
   habillé en civil (`getRandomOutfitInSetList` @36-61) ; ici le total dépasse 100, toujours une de nos tenues. Les
@@ -871,7 +901,8 @@ locales en tout, boucles comprises (`dev/kahlua_limits.py`) : au-delà, Kahlua r
   une fois les numéros des tenues du jeu (le jeu les numérote dans l'ordre alphabétique à chaque chargement et ne garde
   que leurs graines : `PersistentOutfits.init` @82-101, `initOutfitList` @9-62, `load` @47-85). Des zombies déjà en
   mémoire dans la partie peuvent donc **changer de vêtements une fois** (seulement l'aspect ; certains peut-être sans
-  vêtements). `KV_ArmyCombat` a fait pareil en 0.1.0. Un nouveau monde n'a rien de tout cela.
+  vêtements). `KV_ArmyCombat` a fait pareil en 0.1.0, `KV_ArmyNBC` et `KV_HazmatArmy` aussi en 0.4.0. Un nouveau
+  monde n'a rien de tout cela.
 - **Retirer le mod** (faire d'abord une copie de la sauvegarde) : les objets `KnoxVisitor.*` disparaissent ⏳ ; les
   morceaux de soucoupe et de camion restent en tuiles plates (des rochers qui bloquent, des débris) ; un Cœur posé
   perd sa tuile ⏳ ; tentes, clôtures, caisses et sols restent (tuiles du jeu) ; les véhicules `Base.KV_*` n'ont plus
@@ -885,7 +916,8 @@ locales en tout, boucles comprises (`dev/kahlua_limits.py`) : au-delà, Kahlua r
   `ISReadABook.start` et `displayPrintMedia` (le temps d'afficher un de nos papiers, `getText` est remplacé). Ajouts :
   des lignes dans 10 listes de butin du jeu, une icône de conteneur (`KV_K7`), une valeur `KV_Core` pour `GeneratorSound`, la
   tuile du Cœur, deux scripts de véhicules dans le module Base (`KV_PickUpTruckCamo`, `KV_PickUpVanCamo` :
-  `KV_Vehicles.txt:15-17`), les tenues `KV_ArmyCombat` et `KV_Pilot` (0.3.0) (`clothing.xml`) et un type de munition
+  `KV_Vehicles.txt:15-17`), les tenues `KV_ArmyCombat`, `KV_Pilot` (0.3.0), `KV_ArmyNBC` et `KV_HazmatArmy` (0.4.0)
+  (`clothing.xml`), un vêtement `KV_HazmatSuitArmy` (0.4.0, GUID neuf dans le `fileGuidTable.xml` du mod) et un type de munition
   (`AmmoType.register`, `registries.lua:7`).
 - **Mods en conflit connus** :
   - **Retro Ray Gun 0.3.0** construit son propre site du crash : avec Knox Visitor, prendre Retro Ray Gun **0.4.0 ou
@@ -1086,6 +1118,9 @@ par un joueur arrivé après la construction). ⏳ Après un redémarrage du ser
 - ⏳ **Le pilote (0.3.0)** : sa place derrière le camp, sa tenue, le parachute sur son cadavre (aussi s'il brûle), une
   seule fois, sans Knox Parachute puis avec, en solo et à 2 en multijoueur. Liste dans la 0.3.0 du
   [CHANGELOG](CHANGELOG.md).
+- ⏳ **Tous les types de militaires (0.4.0)** : soldats en casque et en masque à gaz, combinaisons kaki et jaunes (les
+  jaunes au cratère), la combinaison kaki bien texturée (homme, femme, au sol, son icône) et sur les cadavres, au
+  poste et en multijoueur. Liste dans la 0.4.0 du [CHANGELOG](CHANGELOG.md).
 - ⏳ **Tout le reste** : site, zombies, camion, caisse K-7, Rayon, Lame, Cœur, papiers, carte, en solo et en
   multijoueur. La liste des essais (étapes 1 à 33) est dans « À essayer en jeu » de la 0.1.0 du [CHANGELOG](CHANGELOG.md).
 
@@ -1094,14 +1129,14 @@ chaque banc doit attraper) :
 
 | Banc | Cas | Mutations |
 |---|---|---|
-| `lua dev/test_site.lua` (site, cratère, aire, baraque et toit, finition du camp, porte et couloir, guérite et mirador, poste, **convoi** et sa place dans le camp avec la guérite et le mirador, soucoupe, camion, K-7, Rayon, infobulles, menu, intégration ; 0.4.0 : tenues des deux sexes, habillage de nos zombies, zone `KV_Site`) | 47 cas | 300 ; les 17 nouvelles de la 0.4.0 tuées une à une, et 30 anciennes qui touchent aux zombies refaites ⏳ passage complet |
-| `lua dev/test_lore.lua mod/Contents/mods/KnoxVisitor/42/media` (papiers, histoire) | 2 004 vérifications | 11 tuées sur 11 |
+| `lua dev/test_site.lua` (site, cratère, aire, baraque et toit, finition du camp, porte et couloir, guérite et mirador, poste, **convoi** et sa place dans le camp avec la guérite et le mirador, soucoupe, camion, K-7, Rayon, infobulles, menu, intégration ; 0.4.0 : tenues des deux sexes, habillage de nos zombies, zone `KV_Site`, tous les types de militaires, fichiers de la combinaison NBC de l'armée ; les mutations cassent aussi les fichiers de données) | 49 cas | 328 ; les 43 nouvelles de la 0.4.0 (17 + 26) tuées une à une, et les anciennes qui touchent aux zombies et aux zones relancées : tuées ; ⏳ passage complet |
+| `lua dev/test_lore.lua mod/Contents/mods/KnoxVisitor/42/media` (papiers, histoire) | 2 016 vérifications | 11 tuées sur 11 |
 | `lua dev/test_effect.lua` (effet du rayon) | 9 cas | 9 tuées sur 9 |
 | `lua dev/test_blade.lua` (Lame du Visiteur) | 11 cas | 40 tuées sur 40 |
 | `lua dev/test_saucer.lua` (soucoupe et camion) | 18 cas | 72 tuées sur 72 |
 | `lua dev/test_core.lua` (Cœur du Visiteur) | 16 cas | 68 tuées sur 68 |
 | `lua dev/test_pilote.lua` (le pilote, 0.3.0 : sa place aux 9 endroits contre 45 vrais plans, choix de la case et refus, Knox Parachute absent puis ajouté, une seule fois, mort et feu, multijoueur, tenue ; 0.4.0 : par `KV_Dress.lua`, né nu puis rhabillé, retour par sa fiche) | 418 contrôles | 44 tuées sur 44 |
-| `python3 -I dev/kahlua_limits.py mod` (limite de 200 variables locales par fonction de Kahlua) | 33 fichiers, 128 locales au plus | — |
+| `python3 -I dev/kahlua_limits.py mod` (limite de 200 variables locales par fonction de Kahlua) | 34 fichiers, 128 locales au plus | — |
 
 ## Langues
 
@@ -1212,8 +1247,12 @@ Aucune. Tous les modèles, textures, icônes et sons sont faits par les outils d
 maquettes de la cage pour l'échelle, jamais copié). Les sons du
 Rayon et de la Lame viennent des sons synthétisés de Retro Ray Gun et de Ray Saber (même auteur). La charge posée au
 sol utilise le maillage de la pile du jeu ; les pick-up camouflés et la tenue des soldats sont des copies des scripts du jeu
-(permis par le § 2.1 des conditions de The Indie Stone). Le mod utilise aussi, par leur nom, des sons, des tuiles et
-des objets du jeu, sans livrer aucun fichier du jeu ; le convoi se sert, par leur nom, des briques de pièces, des sons
+(permis par le § 2.1 des conditions de The Indie Stone). **La combinaison NBC de l'armée (0.4.0)** réutilise par son nom
+le maillage de la combinaison du jeu (`Bob_Hazmat`, `Kate_Hazmat`) ; sa texture et son icône sont celles du jeu
+(`textures/Clothes/Hazmat/Hazmat_Yellow.png`, `Item_Hazmatsuit` de `texturepacks/UI2.pack`) repeintes en kaki-olive par
+`dev/blender/tenue_nbc.py` (gants, bottes, visière, logo effacé, poussière) : ce sont les seuls fichiers du mod faits à
+partir de fichiers du jeu (même § 2.1). Le mod utilise aussi, par leur nom, des sons, des tuiles et
+des objets du jeu, sans livrer aucun autre fichier du jeu ; le convoi se sert, par leur nom, des briques de pièces, des sons
 de moteur et des calques de rouille, de bosses et de sang des véhicules du jeu. Les aperçus de la zone du crash
 (`docs/images/zone_*.png`) sont dessinés avec les tuiles du jeu installé, comme une capture d'écran : ils sont dans le
 dépôt, pas dans le mod.
@@ -1262,6 +1301,9 @@ dépôt, pas dans le mod.
 | Zombie nu : vêtement pas encore chargé, ou tenue sans version pour son sexe (0.4.0) | `IsoZombie.dressInNamedOutfit` @51-67 ; `Outfit.isEmpty` ; `ClothingItemAssetManager.startLoading` (FileTask) ; `IsoZombie.clothingItemChanged` @5-71 ; `IsoGameCharacter.setAddedToModelManager` @36 ; `ModelManager.Add` @85, @246 ; `PersistentOutfits.pickOutfitFemale` @12-17 ; `IsoZombie.dressInPersistentOutfitID` @0-43 ; `PersistentOutfits.applyOutfit` @0-70 ; Ghillie seulement dans `<m_MaleOutfits>` du `clothing.xml` du jeu |
 | Numéro de tenue des joueurs en multijoueur (0.4.0) | `ZombiePacket.set` @15-18 ; `NetworkZombieSimulator.parseZombie` @63, @156-164 ; `ModelManager.dressInRandomOutfit` @29-61 |
 | Zone `KV_Site` des zombies de la région (0.4.0) : tenue tirée selon la zone, définition ajoutée par un mod, total > 100, zones enregistrées avec la carte | `ZombiesZoneDefinition.init` @12-113, `initZone` @13-50, `initOutfit` @10-104, `getDefinitionZoneAt` @0-163, `pickDefinition` @43-672, `getRandomOutfitInSetList` @36-61, `applyDefinition` @38-50, `dressInRandomOutfit` @8-106, `pickPersistentOutfit` @0-35 ; `LuaManager.RunLuaInternal` @266-267 ; `KahluaTableImpl.rawgetInt` @42-43 ; `VirtualZombieManager.createZombieOutsideWorld` @86-150 ; `IsoWorld.registerZone` @0-18, `IsoMetaGrid.registerZone` @12-204, `getZonesIntersecting`, `removeZone`, `saveZone` @36-69, `loadZone` @70-331 ; `IsoWorld.init` @3117-3123, @3157-3178, @3248-3251 ; `media/lua/shared/NPCs/ZombiesZoneDefinition.lua:1248-1277` (Army : 15 sur 100) ; `metazoneHandler.lua:82-155` ; Umbrella `IsoWorld.lua:270`, `IsoMetaGrid.lua:244`, `:450`, `Zone.lua` |
+| Tous les types de militaires (0.4.0) : le masque NBC exclut le casque, les masques et les lunettes ; la combinaison exclut tout masque | `media/lua/shared/NPCs/BodyLocations.lua:129-135` (`FULL_HAT`), `:200-227` (`FULL_SUIT_HEAD`) ; `media/clothing/clothingItems/Hat_NBCmask.xml` ; emplacements des objets dans `media/scripts/generated/items/clothing.txt` (`Hat_Army` : `base:hat`, lunettes : `base:eyes`) |
+| Combinaison NBC de l'armée (0.4.0) : copie du vêtement et de l'objet du jeu ; tenue comme `HazardSuit` | `media/clothing/clothingItems/HazmatSuit.xml` ; `item HazmatSuit` (`media/scripts/generated/items/clothing.txt`) ; tenue `HazardSuit` (`media/clothing/clothing.xml:9405` femme, `:28602` homme) ; bouteille d'oxygène par l'étiquette : `ItemCodeOnCreate.onCreateGasMask` (`SCBA` → `createFilterForMask`), recettes `recipes_gasmasks.txt:186-202` (étiquettes `hazmatsuit;scba`) |
+| Vêtement d'un mod : texture à `media/textures/` + `textureChoices` + `.png`, cherchée sans majuscules ; GUID relié par le `fileGuidTable.xml` du mod ; modèle au sol d'un autre module cherché dans Base (0.4.0) | `ModelInstanceTextureCreator.addClothingItem` @0-17, @141-150, @235-242 (`ItemVisual.getTextureChoice`, `Texture.getSharedTexture`) ; `ZomboidFileSystem.getString` @18-97 (clé en minuscules, `activeFileMap`) ; `ScriptBucketCollection.getScript` @45-63 ; méthode de Knox Parachute (`KP_ParachutePack.xml`, `fileGuidTable.xml`) |
 | Pas de moyen Lua de baisser le nombre de zombies de la région (0.4.0) | `MapCollisionData.init` @317-336 (`LotHeader.getZombieIntensityForChunk` → natif) ; `LuaManager$Exposer` (pas de `LotHeader`) ; `IsoMetaChunk.getZombieIntensity` lu seulement par `IsoChunk.AddCorpses` @30 et `AddBlood` @14 |
 | Pilote : une tenue pour les deux sexes, sinon le zombie n'est pas habillé | `IsoZombie.dressInNamedOutfit` @21-50 (`OutfitManager.FindFemaleOutfit` / `FindMaleOutfit`, rien si la tenue manque) |
 | Pilote : à sa mort, `OnZombieDead` part après le remplissage de l'inventaire et avant le cadavre (serveur et solo) | `IsoGameCharacter.die` @15-27 (`Kill` → `onKilled`) puis @56 (`becomeCorpse`) ; `IsoZombie.onKilled` @38-45 (`DoZombieInventory`, sauf chez un joueur) puis @48-52 (`OnZombieDead`) ; `IsoZombie.DoZombieInventory` @15-33 (sur un serveur, habille d'abord le zombie dans sa tenue), @36-40 (inventaire vidé) ; `IsoDeadBody.<init>` @697-702 (le cadavre prend l'inventaire) ; `DeadCharacterPacket.writeCharacterInventory` @12 → `IsoDeadBody.writeInventory` (envoyé aux joueurs) |
@@ -1319,6 +1361,7 @@ Rien n'a été copié de ces mods.
 | `dev/blender/convoi.py`, `convoi_tracteur.py`, `convoi_remorque.py`, `convoi_cage.py`, `convoi_commun.py`, `convoi_mesures.py`, `rendus.py`, `lecture_modeles.py`, `calibrage.py` | convoi : modèles léger et détaillé (0.2.1 : la cage du plateau arrière de la remorque), cuisson, peinture « esprit du jeu », masque et feux, export FBX, `.blend`, rendus avec le pick-up vanilla pour l'échelle (rendu seulement), contrôle de `KV_Convoy.txt`, calibrage de l'export sur les FBX vanilla |
 | `dev/convoi/faire.py`, `convoi_b.py`, `vkit.py`, `vparts.py`, `scene_v.py`, `rendu_rgba.py`, `fbx_txt.py` | convoi : le prototype Python du design B (histoire ; sert à la planche avant/après) |
 | `dev/coeur/fabrique_coeur.py` | le Cœur (modèle, texture, icône, image 2D, sons) |
+| `dev/blender/tenue_nbc.py` (Blender, `blender -b --factory-startup --python dev/blender/tenue_nbc.py`) | combinaison NBC de l'armée (0.4.0) : texture 256 × 256 et icône 32 × 32 repeintes d'après celles du jeu, mesures dans `tenue_nbc_infos.json` |
 | `docs/outils/visuels/`, `docs/outils/lame/assets_lame.py` | Rayon, charge, papiers ; la Lame |
 | `docs/outils/readme/images_readme.py`, `plan_site_dump.lua`, `site_map.py` | images du README, affiche, icône, aperçu ; plans S/M/L ; carte des 9 endroits |
 | `docs/outils/zone/zone_apercus.py`, `zone_camp.py`, `zone_dump.lua`, `rendu_iso.py`, `spr.py` | aperçus de la zone du crash (cratère, aire, baraque ; porte et couloir, camp entier, guérite et mirador niveau par niveau, avec les véhicules en volumes simples repris des outils de l'étude de la finition) : le vrai plan du mod, posé comme le serveur, dessiné en vue du jeu avec les sprites des `.pack` du jeu installé |
@@ -1348,7 +1391,7 @@ cinquième étude, du 02/12/2026 (le zombie, sa tenue, sa mort en multijoueur, l
 le jar avec `dev/jdis.py` ; trois versions d'une voile de parachute prise dans les arbres, rendues dans Blender) : le
 joueur a choisi « juste un zombie avec l'item parachute dans son inventaire, pas très loin de la zone du crash », non
 utilisé, sur un zombie militaire ; la voile n'est pas gardée, et le prototype est réduit à cela dans
-`KV_PilotServer.lua` et `dev/test_pilote.lua`. Les mods de carte qui recouvrent un endroit du site (pages et commentaires du Workshop, API publique de Steam, 01/12/2026) : [docs/mods_de_carte.md](docs/mods_de_carte.md). Le cahier des charges de la version :
+`KV_PilotServer.lua` et `dev/test_pilote.lua`. Les tenues de la 0.4.0 viennent d'une sixième étude, du 02/12/2026 (trois variantes de la zone militaire, A, B et C, rendues dans Blender avec les vêtements du jeu, et la texture kaki-olive de la combinaison) : le joueur a voulu « tous les types de militaires », A + B + C ensemble. Les mods de carte qui recouvrent un endroit du site (pages et commentaires du Workshop, API publique de Steam, 01/12/2026) : [docs/mods_de_carte.md](docs/mods_de_carte.md). Le cahier des charges de la version :
 [docs/plan_0.1.md](docs/plan_0.1.md).
 
 ### Tests en jeu

@@ -52,8 +52,9 @@ section 7 de `KV_SiteServer.lua` :
   création (`ZombiesZoneDefinition.dressInRandomOutfit` @8-106, `pickPersistentOutfit` @0-35, `getDefinitionZoneAt`
   @0-84) ; un mod peut ajouter une définition à la table Lua `ZombiesZoneDefinition` (relue après chaque fichier Lua :
   `LuaManager.RunLuaInternal` @266-267) ;
-- définition **`ZombiesZoneDefinition.KV_Site`** : `KV_ArmyCombat` 70, `HazardSuit` 31 (deux sexes chacune), total 101
-  > 100 : le tirage se fait sur le total, toujours une de nos tenues (`getRandomOutfitInSetList` @36-61) ;
+- définition **`ZombiesZoneDefinition.KV_Site`** : d'abord `KV_ArmyCombat` 70, `HazardSuit` 31, total 101 (maintenant
+  les quatre tenues de [Tous les types de militaires](#tous-les-types-de-militaires), total 200) ; deux sexes chacune ;
+  total > 100 : le tirage se fait sur le total, toujours une de nos tenues (`getRandomOutfitInSetList` @36-61) ;
   `maleChance = 70` (environ 15 % de femmes). La zone « Army » du jeu ne suffirait pas : 15 sur 100, le reste en civil
   (`media/lua/shared/NPCs/ZombiesZoneDefinition.lua:1248-1277`) ;
 - le serveur (et le solo) pose à `OnLoadedMapZones` une zone `ZombiesType` nommée `KV_Site` sur le rectangle du plan
@@ -66,7 +67,8 @@ section 7 de `KV_SiteServer.lua` :
 - limite : un zombie déjà vu ailleurs (sa tenue est dans sa fiche) garde sa tenue en entrant ; le nombre de zombies de
   la région ne peut pas être baissé depuis Lua (densité lue une fois, en natif : `MapCollisionData.init` @317-336).
 
-À venir dans cette version, après les choix du joueur sur la page : **l'ambulance** et **la tenue des combinaisons**.
+Choix du joueur sur les pages, faits ensuite dans cette version : [l'ambulance](#lambulance) et [tous les types de
+militaires](#tous-les-types-de-militaires) (masques à gaz, combinaisons NBC kaki de l'armée).
 
 Essais en jeu à faire (⏳) :
 - ⏳ **aucun zombie nu** au site et au poste (autour du convoi aussi), en solo ; la console a des lignes
@@ -109,6 +111,79 @@ Le joueur : « Pour l'ambulance, tu peux utiliser l'ambulance dans le jeu. Pour 
 - Banc : l'ambulance est vérifiée comme copie exacte de celle du jeu (quand le jeu est installé) ; 4 véhicules au site
   L (ambulance comprise), 8 avec le poste et le convoi ; 1 mutation de plus (« épave revenue ») tuée.
 - ⏳ En jeu : l'ambulance garée au camp (M et L), sans clé, gyrophare, porte arrière.
+
+### Tous les types de militaires
+
+Le joueur, sur la page des tenues (variantes A, B et C) : « J'aimerais beaucoup tous les types de militaires ». Les
+zombies du site mélangent maintenant quatre tenues, toujours **63 % d'armée et 37 % de combinaisons** :
+
+| Tenue | Part (site) | Ce que c'est |
+|---|---|---|
+| `KV_ArmyCombat` | 45 % (officiers compris en M et L) | soldats en casque et gilet pare-balles (déjà là) |
+| `KV_ArmyNBC` (nouvelle) | 18 % | les mêmes soldats avec le **masque à gaz NBC** du jeu (`Hat_NBCmask`) au lieu du casque |
+| `KV_HazmatArmy` (nouvelle) | 22 % | **combinaison NBC de l'armée**, kaki-olive : le maillage de la combinaison du jeu, une texture à nous |
+| `HazardSuit` (jeu) | 15 % | la combinaison jaune du jeu, comme avant |
+
+Par taille, avec les nombres par défaut : **S** (40) 18 casques, 7 masques, 9 kaki, 6 jaunes ; **M** (80) 36 casques
+(dont 5 officiers), 14 masques, 18 kaki, 12 jaunes ; **L** (120) 54 casques (dont 5 officiers), 22 masques, 26 kaki,
+18 jaunes. **Au poste d'écoute** (L, 60 zombies) : la même règle sur ses propres nombres, 16 masques à gaz parmi ses
+soldats en casque, et ses 3 combinaisons de « LA CHARGE » : 2 kaki, 1 jaune (opérateurs radio, officiers et Ghillie ne
+changent pas).
+
+- **Où** : les zones de zombies ne bougent pas. Une fois les zombies placés, dans chaque catégorie, une partie change de
+  tenue (`P.MIX` de `KV_SitePlan.lua`) : les **combinaisons jaunes restent au plus près de la soucoupe** (le cœur du
+  cratère), les plus éloignées deviennent kaki (le bord de la zone du cratère, les zones des scientifiques et des
+  médecins) ; les **masques à gaz sont tirés au hasard fixe parmi les soldats en casque de toutes les zones** : chaque
+  patrouille en a, jamais les officiers ni les opérateurs radio. Même plan sur chaque machine (aucun hasard du jeu).
+- **Le masque NBC exclut le casque** : le jeu interdit les deux ensemble (`BodyLocations.lua:129-135` : `FULL_HAT`
+  exclut `HAT`, les masques et les lunettes) ; `KV_ArmyNBC` est donc `KV_ArmyCombat` avec le masque à la place du casque
+  et sans les lunettes (10 %). La combinaison, elle, exclut tout masque (`FULL_SUIT_HEAD`, `:221`) : pas de masque sur
+  les combinaisons.
+- **La combinaison NBC de l'armée** (objet `KnoxVisitor.HazmatSuitArmy`, FR « Combinaison NBC de l'armée », EN « Army
+  NBC Suit ») : vêtement `clothing/clothingItems/KV_HazmatSuitArmy.xml` (copie de `HazmatSuit.xml` du jeu : maillages
+  `Bob_Hazmat`/`Kate_Hazmat`, mêmes masques du corps) avec un GUID neuf dans le nouveau `media/fileGuidTable.xml` du mod ;
+  texture `textures/Clothes/Hazmat/KV_HazmatSuitArmy.png` (256 × 256) et icône `Item_KV_HazmatSuitArmy.png` (32 × 32),
+  repeintes d'après celles du jeu par `dev/blender/tenue_nbc.py` (Blender) : jaune → caoutchouc kaki-olive (plis
+  gardés), gants et bottes noirs, visière fumée, logo effacé, poussière en bas ; l'icône a 100/100 au contrôle de style
+  (`pz_style.py`). L'objet est une copie exacte de `Base.HazmatSuit` (défenses, bouteille d'oxygène, étiquettes, infobulle
+  du jeu) : le jeu en a besoin pour mettre la combinaison sur le cadavre (sans lui : « Could not find item type »). On
+  la trouve sur les cadavres, ni recette ni butin.
+- **La zone `KV_Site`** (zombies de la région sur le site) : les quatre tenues aux mêmes parts, sur 200 (`KV_ArmyCombat`
+  90, `KV_ArmyNBC` 36, `KV_HazmatArmy` 44, `HazardSuit` 30) ; là, jaunes et kaki sont mêlés partout (le tirage du jeu ne
+  connaît pas la distance à la soucoupe).
+- **Journal** : une ligne `[KnoxVisitor] site: zombie outfits: site … ; post …` au calcul du plan, avec le compte par
+  tenue.
+- Multijoueur : rien de neuf ; le serveur crée les zombies par `KnoxVisitor.Dress.spawn`, les joueurs reçoivent le
+  numéro de tenue. Deux tenues de plus décalent **une fois** les numéros de tenue d'une partie en cours (comme
+  `KV_Pilot` en 0.3.0) : quelques zombies gardés en réserve changent d'aspect une fois.
+
+Bancs :
+- `test_site` **49 cas OK** (47 avant) : sur les 27 plans, le plan sans mélange ne diffère que par les tenues mélangées
+  (même case, même rang, mêmes femmes), parts exactes (masques 18/63 de l'armée, kaki 22/37 des combinaisons), 45/18/22/15 %
+  à 2,5 points près, jaunes toutes plus près de la soucoupe que les kaki, masques mêlés aux casques ; poste : 16
+  masques, 2 kaki, 1 jaune ; nouveau cas « vêtements » (fileGuidTable du mod = GUID du vêtement, neuf ; maillage et
+  masques de `HazmatSuit` ; texture trouvée par `textureChoices` sans tenir compte des majuscules ; objet copie de
+  `Base.HazmatSuit` ; icône 32 px ; un seul objet relié au vêtement ; tenues homme et femme, GUID neufs ; `KV_ArmyNBC` =
+  `KV_ArmyCombat` au masque et aux lunettes près ; `KV_HazmatArmy` = `HazardSuit` du jeu avec notre combinaison) ; zone :
+  parts du site, 1 500 zombies de la région tirés à 4 points près. Les mutations peuvent maintenant casser les fichiers
+  de données (`clothing.xml`, scripts, `fileGuidTable.xml`, vêtement) : **26 nouvelles mutations, toutes tuées**
+  (lancées une à une) ; les 26 anciennes qui touchent aux zombies et aux zones relancées, dont 3 refaites sur le
+  nouveau texte : tuées ; 328 en tout, ⏳ le passage complet. Un zombie sans tenue (nu) est maintenant un échec du cas
+  « solo L », plus une erreur Lua du banc ;
+- `test_pilote` 418 contrôles OK, 44 mutations tuées sur 44 (« pas de vêtement à nous » devient « un seul, la
+  combinaison NBC, que le pilote ne porte pas ») ; `test_lore` 2016 vérifications OK, 11 mutations tuées sur 11 ;
+  `test_blade`, `test_core`, `test_effect`, `test_saucer` OK ; `kahlua_limits.py mod` : 34 fichiers, 128 locales au
+  plus ; `check_readme.py` : 0 erreur.
+
+En jeu (⏳) :
+- ⏳ au site (nouveau monde, taille L) : soldats en casque, soldats en **masque à gaz**, combinaisons **kaki** et
+  **jaunes** (les jaunes au cratère) ; aucun nu ; la ligne `zombie outfits:` dans `console.txt` ;
+- ⏳ la combinaison kaki **bien texturée** sur un homme et une femme (pas de damier rose : texture trouvée), et posée
+  au sol ; sur le cadavre, l'objet « Combinaison NBC de l'armée » avec son icône kaki, qu'on peut porter (bouteille
+  d'oxygène comme celle du jeu) ;
+- ⏳ un soldat en masque à gaz : masque visible, pas de casque, gilet pare-balles ; masque et gilet sur le cadavre ;
+- ⏳ au poste d'écoute : quelques masques à gaz, 2 combinaisons kaki et 1 jaune près de la moitié B ;
+- ⏳ en multijoueur (serveur dédié) : mêmes tenues chez les joueurs.
 
 ### Le camion du convoi qui ne roulait pas
 
