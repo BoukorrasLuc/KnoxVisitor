@@ -3112,7 +3112,10 @@ local function checkFullL(proc, plan, tag)
     local want, wantN = {}, 0
     for _, g in ipairs({ "A", "D" }) do
         local ox, oy = KVp.Saucer.pairOffset(g, plan.saucerRot)
-        local e, n2 = expectedPieces(KVp.SaucerData.groups[g], plan.x + ox, plan.y + oy, plan.saucerRot, "KnoxVisitor.")
+        -- 0.2.0 : la moitié A seule au cratère garde sa coupe face à la caméra (Saucer.groupRot)
+        local grot = KVp.Saucer.groupRot(g, plan.saucerRot, { "A", "D" })
+        check(grot == (g == "A" and 0 or plan.saucerRot), tag .. " : rotation du groupe " .. g)
+        local e, n2 = expectedPieces(KVp.SaucerData.groups[g], plan.x + ox, plan.y + oy, grot, "KnoxVisitor.")
         for k, models in pairs(e) do want[k] = want[k] or {}; for m in pairs(models) do want[k][m] = true end end
         wantN = wantN + n2
     end
@@ -4903,7 +4906,9 @@ local MUTATIONS = {
     { "le site de Retro Ray Gun 0.3.0 recouvert", "server/KnoxVisitor/KV_SiteServer.lua", "if s.id ~= avoid then table.insert(list, s) end", "table.insert(list, s)" },
     { "soucoupe jamais posée", "server/KnoxVisitor/KV_SiteServer.lua", "if op.saucer and KV.Saucer and type(KV.Saucer.placeOne) == \"function\" then", "if false then" },
     { "soucoupe pas tournée avec le site", "shared/KnoxVisitor/KV_SitePlan.lua", "        local rot = P.SIDE_ANGLE[side]", "        local rot = 0" },
-    { "groupes de la soucoupe imposés", "shared/KnoxVisitor/KV_SitePlan.lua", "for _, g in ipairs(options.saucerGroups or (post and P.CRATER_WITH_POST) or P.SAUCER_GROUPS) do", "for _, g in ipairs(P.SAUCER_GROUPS) do" },
+    { "groupes de la soucoupe imposés", "shared/KnoxVisitor/KV_SitePlan.lua", "local groups = options.saucerGroups or (post and P.CRATER_WITH_POST) or P.SAUCER_GROUPS", "local groups = P.SAUCER_GROUPS" },
+    { "cratère sans B : la moitié A tournée avec le site (coupe de dos)", "shared/KnoxVisitor/KV_SitePlan.lua", "table.insert(op.saucer, { g, gx, gy, grot })", "table.insert(op.saucer, { g, gx, gy, rot })" },
+    { "cratère sans B : empreinte de A tournée avec le site", "shared/KnoxVisitor/KV_SitePlan.lua", "local okF, fp = pcall(saucer.footprint, g, grot)", "local okF, fp = pcall(saucer.footprint, g, rot)" },
     { "lame jamais donnée", "server/KnoxVisitor/KV_SiteServer.lua", "{ id = \"blade\", type = \"KnoxVisitor.VisitorBlade\"", "{ id = \"blade\", type = \"KnoxVisitor.VisitorBladeX\"" },
     { "lame pas préparée", "server/KnoxVisitor/KV_SiteServer.lua", "if blade and type(blade.prepareNew) == \"function\" then blade.prepareNew(item, now) end", "" },
     { "butin en plus jamais appelé", "server/KnoxVisitor/KV_SiteServer.lua", "            S.extraLoot(c, def.info or {})\n", "" },

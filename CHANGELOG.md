@@ -73,10 +73,12 @@ Images : `rendu_cratere.png` et `rendu_soucoupe.png` (rendus Blender, personnage
 `rendu_camion.png`, `soucoupe_controle.png` et `props_controle.png` (0 pixel de différence entre les sources et les
 morceaux recollés) refaites ; méthode dans [docs/soucoupe.md](docs/soucoupe.md#020--la-soucoupe-refaite-dans-blender).
 
-**Rotation du site** : en rotation 0 et 90 (endroits G, H, D, E), on voit la coupe de la moitié A ; en 180 et 270
-(B, I, A, C, F), son dos : la cassure se lit par le dôme ouvert, les déchirures et la couronne dentelée, pas par la
-coupe. Proposition (pas appliquée) : au site L, poser A toujours en rotation 0 (coupe face à la caméra) ; voir
-docs/soucoupe.md.
+**La coupe toujours face à la caméra** : avant, la moitié A tournait avec le site ; en rotation 180 et 270 (endroits
+B, I, A, C, F) on voyait son dos, comme sur les captures du joueur à l'endroit I. Au cratère sans la moitié B (taille
+L), la moitié A garde maintenant toujours la rotation 0 (sa coupe regarde la caméra) ; sa place dans la scène tourne
+toujours avec le site, et les débris aussi (`KV.Saucer.groupRot`, `KV_SitePlan.lua` `stepReserved`). En S et M, la
+soucoupe entière tourne d'un bloc, comme avant. Bancs : test_saucer 72 mutations tuées sur 72, test_site 3 mutations
+de plus. ⏳ en jeu : la coupe face à soi aux endroits I et B.
 
 ### Le convoi dans le camp de la 0.1.2
 
@@ -273,10 +275,9 @@ Lancer avec `-debug` ; garder `~/Zomboid/console.txt` (lignes `[KnoxVisitor] sit
     aire, baraque et toit, cordon, panneaux, WC, zombies).
 11. ⏳ **La soucoupe refaite dans Blender** (*[KV debug] > Saucer*, puis une nouvelle partie) :
     - *Place crater (half A + debris) here* (rotation 0) puis *Place saucer here, rotation 0 / 90 / 180 / 270* (les
-      deux moitiés) : la moitié A se lit sans hésiter comme une moitié cassée (en 0 et 90 : la coupe et la structure ;
-      en 180 et 270 : le dos, avec le dôme ouvert, les déchirures et la couronne dentelée ; dire si la proposition
-      « A toujours en rotation 0 » est voulue) ; la bâche sur un bout seulement, piquets et cordes au sol, sacs
-      dessus ; débris vers la glissade ;
+      deux moitiés) : la moitié A se lit sans hésiter comme une moitié cassée ; au site L (endroit I, rotation 180),
+      la coupe et la structure regardent la caméra comme en rotation 0 ; la bâche sur un bout seulement, piquets et
+      cordes au sol, sacs dessus ; débris vers la glissade ;
     - aucun trou (face manquante) vu de la caméra du jeu, aucun morceau qui clignote ou qui manque (tuile de rocher
       `boulders_0` à la place = modèle non trouvé), pas de raccord visible entre les cases, texture nette (1 024 px) ;
     - la soucoupe entière (sites S et M) : les deux moitiés ; la coque bloque, les débris non ;

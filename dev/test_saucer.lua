@@ -1260,9 +1260,13 @@ case("cratère : moitié A et débris sans la moitié B ; soucoupe et camion ne 
         check(type(S.placeCrater) == "function", "Saucer.placeCrater absent")
         local n = S.placeCrater(100, 100, 0, rot)
         check(n == #DATA.groups.A + #DATA.groups.D, "cratère rot " .. rot .. " : " .. n .. " objets")
+        -- 0.2.0 : au cratère sans B, la moitié A garde la rotation 0 (coupe face à la caméra), sa place tourne
+        check(S.groupRot("A", rot, { "A", "D" }) == 0 and S.groupRot("D", rot, { "A", "D" }) == rot
+            and S.groupRot("A", rot) == rot and S.groupRot("A", rot, { "A", "B", "D" }) == rot,
+            "groupRot : A fixe seulement sans B")
         for _, g in ipairs({ "A", "D" }) do
             local ox, oy = brot(DATA.pair[g].dx, DATA.pair[g].dy, rot)
-            checkPlaced(p, g, 100 + ox, 100 + oy, rot, "cratère " .. g .. " rot " .. rot)
+            checkPlaced(p, g, 100 + ox, 100 + oy, g == "A" and 0 or rot, "cratère " .. g .. " rot " .. rot)
         end
         local objs, total = saucerObjects(p)
         check(total == n, "cratère : objets en trop")
@@ -1505,6 +1509,9 @@ local MUTATIONS = {
     { "placePair oublie les débris", SRV, 'Saucer.GROUPS = { "A", "B", "D" }', 'Saucer.GROUPS = { "A", "B" }' },
     { "cratère avec la moitié B", SRV, 'Saucer.CRATER_GROUPS = { "A", "D" }', 'Saucer.CRATER_GROUPS = { "A", "B", "D" }' },
     { "cratère sans les débris", SRV, 'Saucer.CRATER_GROUPS = { "A", "D" }', 'Saucer.CRATER_GROUPS = { "A" }' },
+    { "cratère : A tourne avec le site", SRV, "    return Saucer.CAMERA_ROT", "    return rot" },
+    { "cratère : A posée sans sa rotation propre", SRV, "z, Saucer.groupRot(half, r, groups))", "z, r)" },
+    { "cratère : empreinte de A sans sa rotation propre", SRV, "Saucer.footprint(half, Saucer.groupRot(half, r, groups))", "Saucer.footprint(half, r)" },
     { "Saucer.clear enlève aussi le camion", SRV, 'radius or Saucer.DEBUG_CLEAR_RADIUS, "KV_saucer")', "radius or Saucer.DEBUG_CLEAR_RADIUS, nil)" },
     { "debug permis à tous (solo sans -debug)", SRV, "    return getDebug() == true\nend\nSaucer.debugAllowed", "    return true\nend\nSaucer.debugAllowed" },
     { "debug : le -debug du serveur suffit (revue M-5)", SRV, "local function debugAllowed(player)\n    if isServer() then", "local function debugAllowed(player)\n    if getDebug() then return true end\n    if isServer() then" },

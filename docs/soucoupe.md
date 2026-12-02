@@ -84,14 +84,13 @@ bloquantes au lieu de 33. Le plan du site les lit dans les données (`KV_SaucerD
 `test_site` (41 cas, 246 mutations) passent sans changement.
 
 **La rotation 180 (et 270).** Le site tourne avec l'endroit (S : 0 ; W : 90 ; N : 180, endroits B et I ; E : 270,
-endroits A, C et F) et la moitié A avec lui. En rotation 0 et 90, on voit la coupe (structure, bobines) ; en 180 et 270,
-on voit le dos de la moitié : la cassure se lit par le dôme ouvert, les déchirures, la couronne dentelée et la bande
-arrachée vue de haut, mais pas la coupe elle-même (planche `apres_rotations.png` de la session). Proposition (pas
-appliquée) : en taille L (cratère sans B), poser A toujours en rotation 0 (sa coupe regarde le sud-est, la caméra) et
-garder sa place tournée avec le site ; les débris D sont déjà hors du disque de A (3,25 m autour de son axe) pour que
-rien ne se croise dans aucune rotation. Code à changer : `KV_SitePlan.lua` (`stepReserved` : rotation propre au
-groupe A quand B n'est pas au cratère), `KV_Saucer.lua` (`placeCrater` et `footprintPair`), `test_saucer` et `test_site`
-(pièces attendues de A en rotation 0).
+endroits A, C et F). Si la moitié A tournait avec lui, on verrait en 180 et 270 le dos de la moitié : la cassure se
+lirait par le dôme ouvert, les déchirures, la couronne dentelée et la bande arrachée vue de haut, mais pas la coupe
+elle-même. Depuis la 0.2.0, en taille L (cratère sans B), la moitié A garde toujours la rotation 0 (sa coupe regarde le
+sud-est, la caméra) et sa place reste tournée avec le site ; les débris D sont hors du disque de A (3,25 m autour de son
+axe), donc rien ne se croise dans aucune rotation. Code : `KV_Saucer.lua` (`Saucer.groupRot`, utilisé par `placePair`
+et `footprintPair`), `KV_SitePlan.lua` (`stepReserved` : rotation propre au groupe), `test_saucer` et `test_site`
+(pièces attendues de A en rotation 0, 5 mutations).
 
 ## Refaire tous les modèles découpés : une commande
 

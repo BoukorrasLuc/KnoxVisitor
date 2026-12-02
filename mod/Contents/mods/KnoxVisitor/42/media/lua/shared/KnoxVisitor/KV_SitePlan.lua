@@ -882,9 +882,17 @@ local function stepReserved(B)
         plan.saucer = "model"
         local rot = P.SIDE_ANGLE[side]
         plan.saucerRot = rot
-        for _, g in ipairs(options.saucerGroups or (post and P.CRATER_WITH_POST) or P.SAUCER_GROUPS) do
+        local groups = options.saucerGroups or (post and P.CRATER_WITH_POST) or P.SAUCER_GROUPS
+        for _, g in ipairs(groups) do
+            -- 0.2.0 : rotation propre au groupe (KnoxVisitor.Saucer.groupRot : la moitié A seule au cratère garde sa
+            -- coupe face à la caméra) ; sa place dans la scène tourne avec le site
+            local grot = rot
+            if type(saucer.groupRot) == "function" then
+                local okR, r2 = pcall(saucer.groupRot, g, rot, groups)
+                if okR and r2 ~= nil then grot = r2 end
+            end
             local okO, ox, oy = pcall(saucer.pairOffset, g, rot)
-            local okF, fp = pcall(saucer.footprint, g, rot)
+            local okF, fp = pcall(saucer.footprint, g, grot)
             if okO and okF and ox and oy and type(fp) == "table" then
                 local gx, gy = cx + ox, cy + oy
                 for _, d in ipairs(fp) do
@@ -892,7 +900,7 @@ local function stepReserved(B)
                     reserve(x, y, "saucer")
                     local op = at(x, y)
                     op.saucer = op.saucer or {}
-                    table.insert(op.saucer, { g, gx, gy, rot })
+                    table.insert(op.saucer, { g, gx, gy, grot })
                 end
             end
         end

@@ -119,6 +119,20 @@ function Saucer.pairOffset(half, rot)
     return E.rotate(o.dx, o.dy, r)
 end
 
+-- 0.2.0 : au cratère sans la moitié B (site L, placeCrater), la moitié A garde toujours la rotation CAMERA_ROT : sa
+-- coupe regarde le sud-est, la caméra du jeu, quelle que soit la rotation du site ; sa place dans la scène
+-- (pairOffset) tourne avec le site. Les débris D restent hors du disque de A (dev/blender/soucoupe.py, 3,25 m autour
+-- de son axe) : rien ne se croise, dans aucune rotation. Avec la moitié B (sites S et M), tout tourne ensemble.
+Saucer.CAMERA_ROT = 0
+
+function Saucer.groupRot(half, rot, groups)
+    if half ~= "A" then return rot end
+    for _, g in ipairs(groups or Saucer.GROUPS) do
+        if g == "B" then return rot end
+    end
+    return Saucer.CAMERA_ROT
+end
+
 function Saucer.placePair(x, y, z, rot, groups)
     local r = normRot(rot)
     if r == nil then
@@ -129,7 +143,7 @@ function Saucer.placePair(x, y, z, rot, groups)
     for _, half in ipairs(groups or Saucer.GROUPS) do
         local ox, oy = Saucer.pairOffset(half, r)
         if ox ~= nil then
-            total = total + Saucer.place(half, math.floor(x) + ox, math.floor(y) + oy, z, r)
+            total = total + Saucer.place(half, math.floor(x) + ox, math.floor(y) + oy, z, Saucer.groupRot(half, r, groups))
         end
     end
     return total
@@ -142,7 +156,7 @@ function Saucer.footprintPair(rot, groups)
     for _, half in ipairs(groups or Saucer.GROUPS) do
         local ox, oy = Saucer.pairOffset(half, r)
         if ox ~= nil then
-            local fp = Saucer.footprint(half, r)
+            local fp = Saucer.footprint(half, Saucer.groupRot(half, r, groups))
             for i = 1, #fp do
                 local c = fp[i]
                 out[#out + 1] = { ox + c[1], oy + c[2], dx = ox + c[1], dy = oy + c[2], solid = c.solid, half = half }
