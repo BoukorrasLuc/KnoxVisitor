@@ -46,6 +46,12 @@
 --    soucoupe : KnoxVisitor.Props.placeOne(nom, x, y, z, rotation, case x, case y) pose les morceaux (0, 1 ou 2) de
 --    la case ; le plan place son pare-chocs avant sur la case du poste (Props.rotFor, frontOffset, footprint) ;
 --    3) sinon rien (la moitié B est alors posée au sol à sa place par KnoxVisitor.Saucer.placeOne, ou des débris).
+-- 4c. 0.4.0 : le barrage de police à l'entrée de la piste (shared/KnoxVisitor/KV_SiteRoadblock.lua) : ses tuiles et
+--    ses zombies avec leurs cases, ses deux véhicules en unités « vehicle » (rb = vrai), comme le reste du site. Ses
+--    morceaux ne sont posés que sur un sol naturel de la carte (S.roadblockGround : jamais sur une route, un trottoir,
+--    un plancher ou l'eau) ; un morceau sauté est noté une fois dans le journal (S.roadblockSkipped). Seulement pour un
+--    site commencé avec lui (d.roadblock, S.siteRoadblock) : un monde commencé avant la 0.4.0 n'a pas de barrage ;
+--    chaque case construite avec lui reçoit la marque KV_rb, qui le retrouve après un arrêt brutal (S.markStarted).
 -- 6. Chaque minute de jeu : les Rayons du Visiteur des joueurs regagnent leurs charges et leur état.
 --
 -- Appels du jeu utilisés (vérifiés dans le code du jeu 42.22.2) :
@@ -87,6 +93,7 @@ if isClient() then return end
 
 require "KnoxVisitor/KV_Site"
 require "KnoxVisitor/KV_SitePlan"
+require "KnoxVisitor/KV_SiteRoadblock"
 require "KnoxVisitor/KV_SiteZone"
 require "KnoxVisitor/KV_Ray"
 require "KnoxVisitor/KV_Dress"
@@ -289,12 +296,14 @@ function S.plan()
     local saucerMode = (KV.Saucer and type(KV.Saucer.placeOne) == "function") and "model" or "fallback"
     local convoy = S.siteConvoyMode(d)
     local groups = S.CRATER_GROUPS and table.concat(S.CRATER_GROUPS, ",") or "auto"
-    local cacheKey = table.concat({ tostring(d.spot), size, tostring(zombies), tostring(postZombies), saucerMode, convoy, groups }, "|")
+    local roadblock = S.siteRoadblock(d)
+    local cacheKey = table.concat({ tostring(d.spot), size, tostring(zombies), tostring(postZombies), saucerMode, convoy, groups,
+        tostring(roadblock) }, "|")
     if planCache and planCache.cacheKey == cacheKey then
         return planCache
     end
     planCache = Plan.build(d.spot, size, zombies, { saucer = KV.Saucer, saucerGroups = S.CRATER_GROUPS, annex = S.buildAnnex,
-        post = size == "L", postZombies = postZombies, props = KV.Props, convoy = convoy })
+        post = size == "L", postZombies = postZombies, props = KV.Props, convoy = convoy, roadblock = roadblock })
     if planCache then planCache.cacheKey = cacheKey end
     S.sessionDone = {}
     S.resetQueue()
@@ -304,6 +313,7 @@ function S.plan()
             tostring(planCache.truck)))
         log("zombie outfits: site " .. S.outfitText(planCache.zombieByOutfit) .. "; post " ..
             S.outfitText(planCache.postZombieByOutfit))   -- 0.4.0 : tous les types de militaires (P.MIX)
+        S.logRoadblock(planCache)
         S.safeZone(planCache)            -- 0.4.0 : la zone KV_Site suit le plan (section 7)
     end
     return planCache
@@ -320,15 +330,39 @@ function S.outfitText(counts)
     return table.concat(parts, ", ")
 end
 
--- Le site est commencé : taille et zombies figés. found = vrai quand une case déjà construite est trouvée alors que le
--- ModData global dit « rien de commencé » (arrêt brutal : la carte enregistrée, pas le ModData global).
-function S.markStarted(d, found)
+-- Une case du plan déjà construite (marque KV_sq) parmi les cases chargées, ou nil.
+function S.builtSquare(p)
+    if p == nil then return nil end
+    local cell = getCell()
+    for _, op in pairs(p.squares) do
+        local sq = cell:getGridSquare(op.x, op.y, p.z)
+        if sq and sq:hasModData() and sq:getModData().KV_sq then return sq end
+    end
+    return nil
+end
+
+-- Le site est commencé : taille et zombies figés. found = vrai quand une case déjà construite (sq) est trouvée alors
+-- que le ModData global dit « rien de commencé » (arrêt brutal : la carte enregistrée, pas le ModData global).
+-- 0.4.0 : la file peut arriver d'abord sur une case pas encore construite alors que d'autres cases du site, chargées,
+-- le sont déjà : on les cherche aussi (S.builtSquare), une fois, avant de croire à un nouveau site.
+function S.markStarted(d, found, sq)
     if d.started then return end
+    if not found then
+        local b = S.builtSquare(planCache)
+        if b then found, sq = true, b end
+    end
     local size, zombies, postZombies = S.params(d)
     d.started = true
     d.startedAt = nowHours()
     d.size, d.zombies, d.postZombies = size, zombies, postZombies
     d.convoy = S.convoyMode()            -- 0.2.0 : le convoi du poste reste celui du début (S.siteConvoyMode)
+    -- 0.4.0 : le barrage de police, figé lui aussi ; après un arrêt brutal, la case trouvée dit si le site a été commencé
+    -- avec lui (marque KV_rb, S.processSquare) : un site d'avant la 0.4.0 n'en reçoit pas
+    if found then
+        d.roadblock = sq ~= nil and sq:hasModData() and sq:getModData().KV_rb == true
+    else
+        d.roadblock = true
+    end
     local p = S.plan()
     if p then d.x, d.y, d.z = p.x, p.y, p.z end
     if found then
@@ -613,11 +647,19 @@ S.erosionBatch = {}
 function S.processSquare(sq, op)
     local d = data()
     if sq:hasModData() and sq:getModData().KV_sq then
-        if not d.started then S.markStarted(d, true) end
+        if not d.started then S.markStarted(d, true, sq) end
         return false
     end
+    local before = planCache
     S.markStarted(d)
+    -- 0.4.0 : le plan peut changer au début du site (options figées, barrage d'un site d'avant la 0.4.0 reconnu après
+    -- un arrêt brutal) : la case suit le nouveau plan (et n'est pas construite si elle n'y est plus)
+    if planCache ~= before then
+        op = planCache and planCache.squares[sq:getX() .. "," .. sq:getY()]
+        if op == nil then return false end
+    end
     local md = sq:getModData()
+    if d.roadblock then md.KV_rb = true end   -- 0.4.0 : case d'un site commencé avec le barrage (S.markStarted)
     S.stats.squares = S.stats.squares + 1
     local floor = sq:getFloor()
     if floor == nil or not sq:isOutside() then
@@ -640,13 +682,17 @@ function S.processSquare(sq, op)
         S.stats.blocked = S.stats.blocked + 1
         return true
     end
+    -- 0.4.0 : les morceaux du barrage de police (def.rb, z.rb) seulement sur un sol naturel de la carte
+    local rbOk = not op.rb or S.roadblockGround(sq)
     if op.objs then
         -- trois passes : les bords (clôtures, murets, murs), puis les objets, puis les panneaux accrochés aux bords :
         -- l'ordre des tuiles d'une case de la carte du jeu (Louisville, 12504,4238 : grillage puis gabion)
         for pass = 1, 3 do
             for _, def in ipairs(op.objs) do
                 local which = (def.edge and 1) or (def.sign and 3) or 2
-                if which == pass then place(sq, def) end
+                if which == pass then
+                    if rbOk or not def.rb then place(sq, def) else S.roadblockSkipped(def.sprite, sq) end
+                end
             end
         end
     end
@@ -669,8 +715,12 @@ function S.processSquare(sq, op)
     end
     if op.zombies then
         for _, z in ipairs(op.zombies) do
-            local made = KV.Dress.spawn(sq:getX(), sq:getY(), sq:getZ(), z[1], z[2])   -- KV_Dress.lua (0.4.0)
-            if made then S.stats.zombies = S.stats.zombies + made:size() end
+            if rbOk or not z.rb then
+                local made = KV.Dress.spawn(sq:getX(), sq:getY(), sq:getZ(), z[1], z[2])   -- KV_Dress.lua (0.4.0)
+                if made then S.stats.zombies = S.stats.zombies + made:size() end
+            else
+                S.roadblockSkipped("zombie " .. tostring(z[1]), sq)
+            end
         end
     end
     return true
@@ -759,7 +809,7 @@ function S.sweep()
                     enqueue(k)
                     n = n + 1
                 elseif not d.started then
-                    S.markStarted(d, true)
+                    S.markStarted(d, true, sq)
                 end
             end
             if all then S.sessionDone[bk] = true end
@@ -1004,6 +1054,10 @@ function S.runUnit(p, unit, d)
                 log("vehicle " .. unit.id .. ": square blocked, not placed")
                 return false
             end
+            if unit.rb and not S.roadblockGround(sq) then     -- 0.4.0 : véhicule du barrage, jamais sur la route
+                S.roadblockSkipped(unit.id, sq)
+                return false
+            end
         end
         if not getScriptManager():getVehicle(unit.script) then
             log("vehicle script not found: " .. tostring(unit.script))
@@ -1051,6 +1105,44 @@ function S.processUnits()
         end
     end
     return n
+end
+
+-- 4c. Le barrage de police (0.4.0, shared/KnoxVisitor/KV_SiteRoadblock.lua).
+-- Le site a-t-il le barrage ? Un site pas encore commencé : oui. Commencé : seulement s'il l'a été avec lui (d.roadblock,
+-- S.markStarted). Un monde dont le site a commencé avant la 0.4.0 (d.started sans d.roadblock) n'en reçoit PAS, même
+-- sur des cases encore jamais construites : un barrage à moitié posé, ou des véhicules et des zombies qui apparaissent
+-- au raccord d'une partie en cours (où un joueur a peut-être garé sa voiture ou construit), serait pire que rien.
+function S.siteRoadblock(d)
+    if not (d and d.started) then return true end
+    return d.roadblock == true
+end
+
+-- Un morceau du barrage ne se pose que sur un sol naturel de la carte (herbe, terre : blends_natural_01_*, la terre
+-- de la piste comprise) : jamais sur la chaussée d'une route (blends_street_*), un trottoir, un plancher, l'eau
+-- (blends_natural_02_*), ni une case sans sol.
+function S.roadblockGround(sq)
+    local floor = sq and sq:getFloor()
+    local spr = floor and floor:getSprite()
+    local name = spr and spr:getName()
+    return type(name) == "string" and string.sub(name, 1, 18) == "blends_natural_01_"
+end
+
+-- Un morceau sauté au moment de construire : compté, et noté UNE fois par session dans le journal.
+S.rbLogged = false
+function S.roadblockSkipped(what, sq)
+    S.stats.rbSkipped = (S.stats.rbSkipped or 0) + 1
+    if S.rbLogged then return end
+    S.rbLogged = true
+    log("roadblock: " .. tostring(what) .. " not placed at " .. tostring(sq and sq:getX()) .. "," .. tostring(sq and sq:getY()) ..
+        " (not natural ground: road, sidewalk, floor or water); other skipped pieces are not logged")
+end
+
+-- Une ligne par plan : où est le barrage, combien de morceaux, ceux qui ne tiennent pas (raccord à l'étroit).
+function S.logRoadblock(p)
+    local rb = p and p.roadblock
+    if not rb then return end
+    log(string.format("roadblock at %s,%s (track toward %s): %d pieces%s", tostring(rb.x), tostring(rb.y), tostring(rb.toward),
+        rb.placed, (#rb.skipped > 0) and (", skipped: " .. table.concat(rb.skipped, "; ")) or ""))
 end
 
 -- Le convoi du poste : le camion à remorque qui emportait la moitié B de la soucoupe (docs/convoi.md). Mode, dans

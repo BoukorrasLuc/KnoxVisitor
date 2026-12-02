@@ -144,6 +144,13 @@
 --    leurs cases, le toit de la guérite en unité « roof », les marches et les étages du mirador en unité « building »
 --    (S.placeBuilding). Leurs cases sont réservées (reserved = "building") et stepEdges ne pose aucun bord sur elles ni
 --    sur un mur de la guérite (B.bldEdges).
+-- 9c. Le barrage de police (0.4.0, variante C « Contrôle mixte police-armée » choisie par le joueur le 02/12/2026 ;
+--    KV_SiteRoadblock.lua, P.stepRoadblock, après tous les zombies) : là où la piste quitte la route existante, des
+--    cônes en travers de la bouche (la voie de 5 cases reste ouverte au convoi), murets de sacs et barrières sur les
+--    bas-côtés, la voiture de la police d'État et un pick-up de l'armée garés le long de la piste (unités « vehicle »,
+--    rb = vrai), 2 policiers et 2 soldats. Ses objets et zombies portent rb = vrai, ses cases op.rb = vrai ; un
+--    morceau qui ne tient pas est sauté (plan.roadblock = { x, y, toward, side, placed, skipped, units }) ;
+--    options.roadblock == false : pas de barrage (monde commencé avant la 0.4.0).
 -- Crochet en plus : options.annex(plan, outils) est appelé avant l'index des blocs ; il peut ajouter des cases
 -- (outils.at(x, y)) et des unités (table.insert(plan.units, ...)).
 
@@ -1646,6 +1653,7 @@ function P.build(spotId, size, zombieTotal, options)
     stepHuts(B)          -- 7b
     stepZombies(B)       -- 9
     stepPostZombies(B)   -- 9b
+    if P.stepRoadblock then P.stepRoadblock(B) end   -- 9c : barrage de police (KV_SiteRoadblock.lua, 0.4.0)
 
     -- 10. crochet de la mini base (lot à venir)
     if type(options.annex) == "function" then

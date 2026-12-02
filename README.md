@@ -151,6 +151,18 @@ l'option « Site du crash » est coupée, il dit « Les coordonnées de ce rappo
   une seule fois. Il ne casse jamais une base : une case où un joueur a construit quelque chose reste telle quelle.
 - **Une piste de terre de 3 cases** relie la route la plus proche à l'entrée du site : une voiture y passe, et un
   couloir libre la prolonge jusqu'au cratère.
+- **Un barrage de police à l'entrée de la piste** (0.4.0, version C « Contrôle mixte police-armée », choisie par le
+  joueur) ⏳ : là où la piste quitte la route, pour empêcher les curieux de venir voir. Sur la bouche de la piste, une
+  ligne de **cônes** (petits cônes sur la piste, cônes hauts sur les bas-côtés) ; sur les bas-côtés seulement, des
+  **murets de sacs de sable** et des **barrières de chantier** tournées vers la route ; garés le long de la piste,
+  l'avant vers la route, **la voiture de la police d'État du Kentucky** (« Chevalier Nyala de patrouilleurs », celle du
+  jeu) et un **pick-up camouflé de l'armée**, tous deux **sans clé** ; **2 policiers** (tenue de la police d'État du jeu)
+  et **2 soldats** zombies. **Rien sur la route elle-même**, et les 5 cases de la piste restent ouvertes (des cônes
+  seulement, qu'un véhicule renverse) : **le convoi de l'armée peut sortir**. Le barrage tourne avec la piste, aux
+  9 endroits et dans les 3 tailles ; là où le raccord est à l'étroit, ce qui ne tient pas est laissé de côté (à A en L,
+  le poste d'écoute et son convoi vont jusqu'au bord de la route : pas de véhicules ni de 4e zombie au barrage ; à I en
+  S, la piste tourne tout de suite : pas de pick-up). Avec l'option « Zombies du site » à 0, pas de zombie au barrage.
+  **Un monde dont le site a commencé avant la 0.4.0 n'a pas de barrage** (voir [Limites connues](#limites-connues)).
 - **Trois tailles** (option de partie, **L par défaut**) :
 
 | Taille | Cases | Zombies (défaut) | Ce qu'on y trouve |
@@ -695,7 +707,34 @@ le jar avec `dev/jdis.py`, ou en jeu). ⏳ = pas encore vu en jeu.
 - **Véhicules** : `addVehicleDebug` côté serveur ; `Base.KV_PickUpTruckCamo` et `Base.KV_PickUpVanCamo` sont des
   copies des pick-up camouflés du jeu avec `neverSpawnKey = true`, donc sans clé (vérifié :
   `BaseVehicle.trySpawnKey` @15-18). Sans clé, le jeu propose « Faire les fils » à Électricité 1 et Mécanique 2, ou
-  avec le trait Cambrioleur (`ISVehicleMenu.lua:94-118`). ⏳ en jeu.
+  avec le trait Cambrioleur (`ISVehicleMenu.lua:94-118`). ⏳ en jeu. 0.4.0 : `Base.KV_VanAmbulance` (l'ambulance du
+  camp) et `Base.KV_CarLightsKST` (la voiture du barrage) sont des copies **exactes** de `VanAmbulance` et
+  `CarLightsKST` du jeu, avec la même ligne en plus. `CarLightsKST` n'a pas de `template!` (qui rechargerait tout le
+  véhicule d'un modèle : `VehicleScript.Load` @1742-1795) ; ses `template =` ne copient que zones, pièces, places,
+  sons, roues et physique (`VehicleScript.LoadTemplate` @89-537) : `neverSpawnKey` reste vrai (banc : copie exacte
+  contrôlée sur le script du jeu installé).
+- **Le barrage de police** (0.4.0, `shared/KnoxVisitor/KV_SiteRoadblock.lua`, étape 9c du plan, après tous les
+  zombies) : au premier point de la piste (`Site.ROUTES[endroit][taille].road[1]`, la case de la route la plus proche
+  de la piste aux 9 endroits : bord de la route goudronnée, ou du chemin de terre à I). Ses morceaux sont décrits dans
+  un repère « route au sud, piste vers le nord » (u = côté, a = distance à la route, a = 1 = première case hors de la
+  route), tourné selon le premier segment de la piste (toujours droit) par les rotations du plan (`P.rot`,
+  `P.rotEdge` pour les murets de sacs, posés sur le bord côté site de la rangée a = 1, `P.rotDir` pour les barrières
+  et les véhicules, `P.rotPoint` pour le point de pose d'un véhicule). La police et l'armée sont toujours du même côté
+  vu de la route. Cônes : 5 cases en travers de la bouche (u = -2 à 2) ; ce sont des « Road Cone » du jeu (`HitByCar`,
+  sans `solid`, `solidtrans` ni `StopCar`) : rien qui bloque un véhicule sur la voie. Murets (u = ±3, ±4), barrières
+  `solidtrans` (u = ±3, a = 2), véhicules sur une place de 2 × 6 cases (u = 3-4, a = 3-8), posés au coin de case qui
+  met leur axe à 3,5 cases de celui de la piste (`addVehicleDebug` pose au coin nord-ouest de la case donnée et tourne
+  de ±0,2 radian au hasard : `LuaManager$GlobalObject.addVehicleDebug` @60-159) ; leur boîte (extents × échelle du
+  modèle, `VehicleScript.Loaded` @0-43) reste à plus de 2,2 cases de l'axe : le convoi (3,45 cases de large) passe à
+  ±0,4 case près (banc). Un morceau sauté quand sa case est déjà prise par le camp, quand ce qui bloque tomberait sur la
+  bande de la piste (5 cases de large, 5 × 5 autour d'une diagonale), quand un zombie toucherait un véhicule ; une ligne
+  `roadblock at …` par plan dans le journal, avec ce qui est sauté. Au moment de construire, un morceau n'est posé que
+  sur un sol naturel de la carte (`blends_natural_01_*`) : jamais sur la chaussée d'une route élargie par un mod de
+  carte, un trottoir, un plancher ou l'eau (une seule ligne `roadblock: … not placed` par session). Une seule fois :
+  tuiles et zombies avec leur case (marque `KV_sq`), véhicules en unités « vehicle » du plan. Le barrage est figé au
+  début du site (`d.roadblock`) ; chaque case construite avec lui reçoit la marque `KV_rb`, qui le retrouve après un
+  arrêt brutal (ModData global perdu) ; au début, le serveur cherche aussi une case déjà construite parmi les cases
+  chargées avant de croire à un nouveau site.
 - **Ce qui prend plusieurs cases** (caisse K-7, véhicules, camion, toits de la baraque et de la guérite, mirador) est
   posé quand toutes ses cases sont construites, et noté « fait » avant la pose. Une caisse K-7 sans case libre est
   réessayée toutes les 10 minutes de jeu.
@@ -915,9 +954,10 @@ locales en tout, boucles comprises (`dev/kahlua_limits.py`) : au-delà, Kahlua r
   `ISGeneratorInfoWindow.getRichText` et `setObject`, `ISWorldObjectContextMenu.onAddFuelGenerator`,
   `ISReadABook.start` et `displayPrintMedia` (le temps d'afficher un de nos papiers, `getText` est remplacé). Ajouts :
   des lignes dans 10 listes de butin du jeu, une icône de conteneur (`KV_K7`), une valeur `KV_Core` pour `GeneratorSound`, la
-  tuile du Cœur, deux scripts de véhicules dans le module Base (`KV_PickUpTruckCamo`, `KV_PickUpVanCamo` :
-  `KV_Vehicles.txt:15-17`), les tenues `KV_ArmyCombat`, `KV_Pilot` (0.3.0), `KV_ArmyNBC` et `KV_HazmatArmy` (0.4.0)
-  (`clothing.xml`), un vêtement `KV_HazmatSuitArmy` (0.4.0, GUID neuf dans le `fileGuidTable.xml` du mod) et un type de munition
+  tuile du Cœur, des scripts de véhicules dans le module Base (`KV_PickUpTruckCamo`, `KV_PickUpVanCamo`,
+  `KV_VanAmbulance`, `KV_CarLightsKST` et les remorques d'essai du convoi : `KV_Vehicles.txt`, `KV_Convoy.txt`), les tenues
+  `KV_ArmyCombat`, `KV_Pilot` (0.3.0), `KV_ArmyNBC` et `KV_HazmatArmy` (0.4.0) (`clothing.xml`), un vêtement
+  `KV_HazmatSuitArmy` (0.4.0, GUID neuf dans le `fileGuidTable.xml` du mod) et un type de munition
   (`AmmoType.register`, `registries.lua:7`).
 - **Mods en conflit connus** :
   - **Retro Ray Gun 0.3.0** construit son propre site du crash : avec Knox Visitor, prendre Retro Ray Gun **0.4.0 ou
@@ -999,7 +1039,7 @@ serveur : un joueur qui arrive plus tard les voit en entier.
 
 | Quoi | Qui l'exécute |
 |---|---|
-| Endroit, construction du site, sols, clôtures et panneaux, toits de la baraque et de la guérite, mirador (étages et escaliers), zombies, soucoupe, camion, véhicules | le **serveur**, qui envoie tout aux joueurs |
+| Endroit, construction du site, sols, clôtures et panneaux, toits de la baraque et de la guérite, mirador (étages et escaliers), zombies, soucoupe, camion, véhicules, barrage de police (0.4.0) | le **serveur**, qui envoie tout aux joueurs |
 | Convoi : pose, état de départ, **attelage** | le **serveur** ; l'attelage part chez tous les joueurs connectés, et un joueur qui arrive plus tard le reçoit à sa connexion (`VehicleTowingState`, prouvé dans le jar : [docs/convoi.md](docs/convoi.md#multijoueur)) |
 | Conduite du convoi | le jeu de celui qui conduit (comme tout véhicule du jeu) |
 | Dons de la caisse K-7 | le **serveur** (message chez ce joueur seul) |
@@ -1032,7 +1072,8 @@ ordinateur.
 **État** : ⏳ 0.2.0 (02/12/2026) : jamais essayé à plusieurs. Hors jeu, le banc `dev/test_site.lua` simule un serveur
 et 2 joueurs (site L entier, convoi attelé vu par les deux joueurs et par un 3e qui se connecte après, caisse K-7,
 objets dans l'inventaire de leur propriétaire, toit de la baraque, guérite et mirador vus par les joueurs connectés et
-par un joueur arrivé après la construction). ⏳ Après un redémarrage du serveur, l'attelage devrait revenir tout seul
+par un joueur arrivé après la construction ; 0.4.0 : le barrage de police, ses véhicules et ses zombies, vus par un
+joueur connecté et par un joueur arrivé plus tard). ⏳ Après un redémarrage du serveur, l'attelage devrait revenir tout seul
 (`tryReconnectToTowedVehicle`) : à confirmer.
 
 ## Limites connues
@@ -1052,6 +1093,12 @@ par un joueur arrivé après la construction). ⏳ Après un redémarrage du ser
 - **Un site commencé avant la 0.1.3** : la guérite et le mirador ne viennent que sur des cases pas encore construites.
   Si l'entrée ou la place du mirador étaient déjà construites, rien n'est posé par-dessus (ni toit sur l'ancien nid de
   sacs, ni mirador sans pieds), et le journal le dit. Un nouveau monde a tout.
+- **Un site commencé avant la 0.4.0 n'a pas de barrage de police**, même sur les cases du raccord encore jamais
+  construites (choix sûr : un barrage à moitié posé, ou une voiture et des zombies qui apparaissent sous les yeux du
+  joueur là où il a peut-être garé sa voiture ou construit, seraient pires que rien). Un nouveau monde l'a.
+- **Le barrage à l'étroit** : à A en taille L, le poste d'écoute et son convoi vont jusqu'à 3 cases de la route : le
+  barrage n'y a que ses cônes, murets, barrières et 3 zombies (pas de véhicules) ; à I en taille S, la piste tourne en
+  diagonale à 7 cases de la route : pas de pick-up de l'armée.
 - **Le mirador est une copie de celui de Louisville** : l'encadrement de la cabine n'a pas de porte, ses fenêtres sont
   des cadres sans vitre (de vraies vitres seraient des fenêtres du jeu, à casser), ses lampes sont éteintes, ses
   comptoirs et son casier sont vides. Ses garde-corps s'enjambent : on peut sauter du 2e étage (la chute fait mal).
@@ -1083,6 +1130,8 @@ par un joueur arrivé après la construction). ⏳ Après un redémarrage du ser
 
 ## Essais en jeu
 
+- ⏳ **Le barrage de police (0.4.0)** : pas encore vu en jeu (étapes dans le [CHANGELOG](CHANGELOG.md), « Le barrage de
+  police »).
 - ✅ **La 0.2.0** (02/12/2026, solo, `-debug`, nouvelle partie, endroit I, taille L, avec Knox Parachute et Knox Ray
   Saber) : le site s'est construit en entier (120 + 60 zombies, toits, mirador), le convoi est posé attelé au bord de
   la piste, la caisse K-7 donne le Rayon, la Lame et le Cœur, qui tuent comme prévu ; aucune erreur du mod dans
@@ -1278,6 +1327,9 @@ dépôt, pas dans le mod.
 | Soucoupe 0.2.0 : ce que voit la caméra du jeu (d'en haut, 30° vers le bas : une face qui regarde plus de 60° sous l'horizontale n'est jamais vue ; aucune ombre portée sur le modèle, d'où la lumière d'appoint sans ombre des rendus) | `IsoUtils` (écran x = (x − y) × 32, écran y = (x + y) × 16), `IsoObjectModelDrawer.renderMain`, `media/shaders/basicEffect.frag` (lumière par les normales des sommets, une seule texture) ([docs/soucoupe.md](docs/soucoupe.md)) |
 | Convoi : format FBX, axes, échelle et côté gauche des modèles de véhicule | FBX vanilla étudiés dans Blender, rien copié (`dev/blender/calibrage.py`) : `models_X/vehicles/ModernCarWithDoors_Martin.fbx`, `Vehicles_PickUpVan.fbx`, `vehicle_livestocktrailer.fbx`, `vehicle_utilitytrailer.fbx`, `SportsCarWithDoors.fbx`, `ModernCarWithDoors.blend` ; leurs scripts `scripts/generated/vehicles/vehicle_car_modern_martin*.txt`, `vehicle_pickupvan_*.txt`, `vehicle_trailer*.txt` ; masques `textures/Vehicles/vehicle_carmodern_mask.png`, `vehicle_pickuptruck_mask.png` |
 | Convoi : nom affiché | `ISVehicleMenu.getVehicleDisplayName` (`ISVehicleMenu.lua:866-868`), `ISVehicleMechanics.lua:1155` |
+| Barrage de police (0.4.0) : les tuiles | cônes « Road Cone » `street_decoration_01_26` (petit) et `_27` (haut) : `HitByCar`, `MinimumCarSpeedDmg = 5`, ni `solid`, ni `solidtrans`, ni `StopCar` (un véhicule les renverse) ; barrière de chantier « Road Block » `construction_01_8` (`Facing = S`) et `_9` (`Facing = E`), `solidtrans` ; muret de sacs `carpentry_02_13` (`HoppableN`, `WallNTrans`) et `_12` (`HoppableW`, `WallWTrans`) ; écartés : blocs de béton `street_decoration_01_28`/`29` (`StopCar`) (`media/tile_definitions`, `dev/pz_tiles.py`) |
+| Barrage de police : la voiture et les tenues | `CarLightsKST` (`media/scripts/generated/vehicles/regionalPoliceVehicles/vehicle_car_lights_kst.txt` : modèle `Vehicles_CarLights_NoRandom`, texture `vehicle_carlights_kst`, `zombieType = PoliceState`, pas de `template!`) ; nom affiché `IGUI_VehicleNameCarLightsKST` (« State Trooper Chevalier Nyala », FR « Chevalier Nyala de patrouilleurs » : `Translate/EN` et `FR/IG_UI.json`) ; `VehicleScript.Load` @1607-1627 (`neverSpawnKey`), @1722-1795 (`template` → `LoadTemplate` @89-537 ; `template!` → `Load` du modèle), `Loaded` @0-43 (extents × échelle du modèle) ; pick-up `PickUpTruck` (`vehicle_pickuptruck.txt`, extents) ; tenue `PoliceState` (hommes et femmes, `media/clothing/clothing.xml`) |
+| Barrage de police : où est la route | `.lotheader` / `.lotpack` de `media/maps/Muldraugh, KY` autour des 10 raccords (`dev/cartes/raccords.py` → `dev/cartes/raccords_carte.lua`) : le premier point de chaque piste est la case de la route la plus proche de la piste (routes goudronnées de 5 à 8 cases à A-H, chemin de terre de 8 cases à I) ; aucune eau, aucun bâtiment, aucun objet du jeu sur la place du barrage ; des arbres à A et E (enlevés) |
 | Construction au chargement, marque par case | événement `LoadGridsquare` (`IsoChunk.doLoadGridsquare`) ; `IsoGridSquare.save` @577-608, `load` @1083-1105 |
 | Sol du cratère : tuiles et côtés des fondus (0.1.2) | `media/tile_definitions` (`newtiledefinitions`, `tiledefinitions_erosion`, contrôlées par `dev/pz_tiles.py`) : terre `blends_natural_01_64/69/70/71`, argile `96/101/102/103` (fondus `97`-`111`), mottes `120`-`127` (`FloorAttachmentN/W/E/S`), brûlé `floors_burnt_01_16`-`31` (`FloorAttachment*`), taches `overlay_grime_floor_01_12`-`15`, `21`-`23` ; objets `d_generic_1_*` (`Twigs`, `4Stones`, `FlatStone`, `Stone2`, herbe sèche) |
 | Un fondu ne se décale ni ne se teinte case par case | `IsoObject.AttachExistingAnim` (décalage et teinte écrits dans l'`IsoSprite` partagé, lu avec `dev/jdis.py`) |
@@ -1353,6 +1405,7 @@ Rien n'a été copié de ces mods.
 | `dev/jdis.py` | lire le code du jeu (jar) sans décompilateur (copie de celui de Retro Ray Gun) |
 | `dev/kahlua_limits.py` (avec `luac` 5.5) | limite de 200 variables locales par fonction de Kahlua en mode debug |
 | `dev/cartes/mods_de_carte.py` | chevauchement des cellules des mods de carte connus avec les 9 endroits |
+| `dev/cartes/raccords.py` (0.4.0) | la carte vanilla autour des raccords de la piste sur la route (`raccords_carte.lua`, relu par le banc : rien du barrage sur la route) ; `--verifier` : le fichier est-il à jour avec le jeu installé |
 | `dev/cartes/verif_endroits.py` | les 9 endroits passent le contrôle « aucun bâtiment à moins de 60 cases » sur la carte vanilla (pas de faux positif) ; relit le rayon dans `KV_Site.lua` |
 | `dev/pz_tiles.py` | contrôler les tuiles du jeu utilisées par le site |
 | `dev/soucoupe/refaire.py`, `make_camion.py`, `demi_b.py`, `make_saucer.py` | soucoupe et camion : découpe en morceaux par case, camion et sa moitié B, contrôles (`make_saucer.py` : l'ancienne soucoupe Python de la 0.1.x, gardée pour ses outils) |
@@ -1396,7 +1449,9 @@ utilisé, sur un zombie militaire ; la voile n'est pas gardée, et le prototype 
 
 ### Tests en jeu
 
-Fichier lu après les essais du 30/11/2026 et du 01/12/2026 : `~/Zomboid/console.txt` (jeu 42.22.2, lignes
+Le barrage de police (0.4.0) vient des rendus de l'étude « zone militaire » du 02/12/2026 (trois versions : A « Une
+voiture et des barrières », B « Barrage complet », C « Contrôle mixte police-armée », dessinées à l'endroit I avec la
+carte vanilla, les sprites et les modèles de véhicules du jeu) : le joueur a choisi C. Fichier lu après les essais du 30/11/2026 et du 01/12/2026 : `~/Zomboid/console.txt` (jeu 42.22.2, lignes
 `[KnoxVisitor] saucer:`, erreur de chargement de `KV_SitePlan.lua`) ; captures du site de la 0.1.1 prises par le joueur
 le 01/12/2026 (aire, cratère, baraque) ; deux vidéos du camp de la 0.1.1 filmées par le joueur le 01/12/2026 (défauts du
 cordon, de l'entrée, des sacs, des panneaux, des WC, zombie dans un pick-up). État de chaque essai : [CHANGELOG.md](CHANGELOG.md).

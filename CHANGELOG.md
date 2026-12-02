@@ -112,6 +112,82 @@ Le joueur : « Pour l'ambulance, tu peux utiliser l'ambulance dans le jeu. Pour 
   L (ambulance comprise), 8 avec le poste et le convoi ; 1 mutation de plus (« épave revenue ») tuée.
 - ⏳ En jeu : l'ambulance garée au camp (M et L), sans clé, gyrophare, porte arrière.
 
+### Le barrage de police
+
+Le joueur : « À l'entrée du site, sur le bord de la route, il pourrait y avoir un barrage de police pour éviter que les
+gens viennent voir. » Trois rendus (étude « zone militaire » du 02/12/2026, à l'endroit I, avec la carte, les sprites et
+les véhicules du jeu) ; le joueur a choisi **C « Contrôle mixte police-armée »**. Nouveau
+`shared/KnoxVisitor/KV_SiteRoadblock.lua` (étape 9c du plan, après tous les zombies) :
+- **où** : là où la piste du site quitte la route existante (premier point de `Site.ROUTES[endroit][taille].road`,
+  toujours la case de la route la plus proche de la piste sur la carte vanilla : bord de la route goudronnée à A-H, du
+  chemin de terre à I ; vérifié dans les `.lotpack` par le nouveau `dev/cartes/raccords.py`). **Rien sur la route** : le
+  barrage commence à la première case après elle ;
+- **quoi** : en travers de la bouche de la piste, sur ses 5 cases, **des cônes seulement** (`street_decoration_01_26` sur
+  la piste, les hauts `_27` sur les bas-côtés : « Road Cone » du jeu, `HitByCar`, ni `solid` ni `StopCar`, un véhicule
+  les renverse) ; sur les bas-côtés seulement, **4 murets de sacs** (`carpentry_02_12`/`_13`, sur le bord côté site de
+  la première rangée) et **2 barrières de chantier** `construction_01_8`/`_9` tournées vers la route ; garés le long
+  de la piste, l'avant vers la route, **la voiture de la police d'État du Kentucky** d'un côté et **le pick-up camouflé
+  de l'armée** (`Base.KV_PickUpTruckCamo`) de l'autre ; **2 policiers** (tenue `PoliceState` du jeu, 20 % de femmes)
+  et **2 soldats** (`KV_ArmyCombat`) zombies, habillés par `KnoxVisitor.Dress.spawn` ;
+- **la voiture** : `Base.KV_CarLightsKST`, **copie exacte** de `CarLightsKST` du jeu
+  (`regionalPoliceVehicles/vehicle_car_lights_kst.txt`, gyrophare et radio compris) avec une seule ligne en plus,
+  `neverSpawnKey = true` : **pas de clé**, il faut faire les fils. `CarLightsKST` n'a pas de `template!` (rien ne
+  recharge le véhicule après cette ligne : `VehicleScript.Load` @1607-1627 et @1742-1795, `LoadTemplate` @89-537). Nom
+  affiché du jeu : « Chevalier Nyala de patrouilleurs » / « State Trooper Chevalier Nyala »
+  (`IGUI_VehicleNameKV_CarLightsKST`) ;
+- **le convoi de l'armée sort toujours** : véhicules garés à 3,5 cases de l'axe de la piste, au coin de case qui met
+  leur axe là (`addVehicleDebug` pose au coin nord-ouest de la case et tourne de ±0,2 radian au hasard) ; leur boîte
+  reste à 2,24 cases au moins de l'axe : la remorque (3,45 cases de large) passe, même décalée de 0,4 case ;
+- **tourné selon la piste** : décrit dans un repère « route au sud, piste vers le nord » (u = côté, a = distance à la
+  route), tourné selon le premier segment de la piste par les rotations du plan (`P.rot`, `P.rotEdge`, `P.rotDir`,
+  `P.rotPoint`) : les 4 sens de piste des 9 endroits ; la police toujours du même côté vu de la route ;
+- **raccord à l'étroit** : un morceau qui ne tient pas est laissé de côté, jamais déplacé sur la route, et noté dans la
+  ligne `[KnoxVisitor] site: roadblock at x,y (track toward W): N pieces, skipped: …` (une par plan). Sur la carte
+  vanilla : **A en L** (le poste d'écoute et son convoi vont jusqu'à 3 cases de la route) : ni voiture, ni pick-up, un
+  policier de moins (14 morceaux sur 17) ; **I en S** (la piste tourne en diagonale à 7 cases de la route) : pas de
+  pick-up (16 sur 17). Les 25 autres plans ont les 17 morceaux ;
+- **au moment de construire** : un morceau n'est posé que sur un sol naturel de la carte (`blends_natural_01_*`) : rien
+  sur la chaussée d'une route élargie par un mod de carte, un trottoir, un plancher ou l'eau (une seule ligne
+  `roadblock: … not placed` par session) ; comme tout le site, rien sur une case où un joueur a construit, arbres et
+  herbes hautes enlevés (une case autour des véhicules) ;
+- **une seule fois** : tuiles et zombies avec leur case (marque `KV_sq`), véhicules en unités « vehicle » du plan
+  (`roadblock_police`, `roadblock_army` : noté « fait », et pas de second véhicule sur la place) ; multijoueur : tout
+  par le serveur ;
+- **mondes d'avant la 0.4.0** (site commencé sans barrage) : **pas de barrage du tout**, même sur les cases du raccord
+  encore jamais construites. Choix sûr : un barrage à moitié posé, ou une voiture et des zombies qui apparaissent sous
+  les yeux du joueur là où il a peut-être garé sa voiture ou construit, seraient pires que rien. Le barrage est figé au
+  début du site (`d.roadblock`) ; chaque case construite avec lui reçoit la marque `KV_rb`, qui le retrouve après un
+  arrêt brutal (ModData global perdu) ; au début, le serveur cherche aussi une case déjà construite parmi les cases
+  chargées (`S.builtSquare`) avant de croire à un nouveau site, et une case suit le plan d'après si le plan change à ce
+  moment-là ;
+- option « Zombies du site » à 0 : pas de zombie au barrage non plus.
+
+Bancs :
+- `test_site` **49 cas OK** (47 avant). Nouveau scénario « barrage de police » : les 27 plans (9 endroits × S, M, L,
+  les 4 sens de piste) comme le serveur les fait : chaque morceau à sa place dans le repère de la piste, rien sur la
+  route existante ni sur un obstacle de la carte vanilla (`dev/cartes/raccords_carte.lua`, boîtes des véhicules
+  comprises), la bande de la piste de 5 cases, des cônes seulement sur la voie, les véhicules sans clé l'avant vers la
+  route, le **convoi réel** (boîtes de `KV_Convoy.txt`, 2 835 positions, décalé de ±0,4) qui ne touche ni barrière, ni
+  muret, ni véhicule garé, le camp inchangé ; puis le serveur à I en L (posé une fois, rechargement, arrêt brutal,
+  ModData perdu), un monde d'avant la 0.4.0 (aussi après un arrêt brutal), une route élargie sous un cône et sous la
+  voiture, un serveur avec un joueur connecté et un joueur arrivé plus tard. Contrôles revus : véhicules et zombies
+  comptés avec le barrage, cônes du barrage permis sur la bouche de la piste (C7, « piste libre »), copie exacte de la
+  voiture de police (jeu installé). **26 nouvelles mutations, toutes tuées** ; **passage complet : 328 mutations
+  tuées sur 328** (sur les sources de ce commit) ; une ancienne remise à jour (« site déjà construit pas reconnu après un
+  arrêt brutal » : `S.markStarted(d, true, sq)`) ;
+- `test_pilote` 418 contrôles OK ; `test_lore` 2 016 vérifications OK ; `verif_endroits.py` ALL OK ;
+- `kahlua_limits.py mod` : 35 fichiers, 128 locales au plus ; `dev/cartes/raccords.py --verifier` : à jour ;
+  `check_readme.py` : 0 ❌.
+
+En jeu (⏳) :
+1. ⏳ Nouvelle partie : au raccord de la piste sur la route, le barrage (cônes, murets, barrières, la voiture de la
+   police d'État et le pick-up, 2 policiers et 2 soldats) ; `console.txt` : `[KnoxVisitor] site: roadblock at …`.
+2. ⏳ Rien sur la route ; la police du bon côté, les véhicules l'avant vers la route, sur l'herbe du bas-côté.
+3. ⏳ La voiture de police et le pick-up sans clé (faire les fils) ; gyrophare et sirène de la voiture.
+4. ⏳ Le convoi du site sort par la piste en renversant les cônes, sans toucher les véhicules garés.
+5. ⏳ Une partie commencée avant la 0.4.0 : pas de barrage, pas de ligne `roadblock at` dans `console.txt`.
+6. ⏳ Multijoueur : le même barrage chez tous les joueurs, aussi pour un joueur qui arrive plus tard.
+
 ### Tous les types de militaires
 
 Le joueur, sur la page des tenues (variantes A, B et C) : « J'aimerais beaucoup tous les types de militaires ». Les
