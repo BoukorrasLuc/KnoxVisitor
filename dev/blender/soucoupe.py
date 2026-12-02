@@ -52,7 +52,7 @@ SMALL = {"interieur": 0.55, "membrure": 0.5, "verre_dedans": 0.5, "pont": 0.7, "
 PLACE_A = (F.src_rot_y(195) @ F.src_rot_x(12), -0.12, (-1.9, 0.0, -0.9))
 PLACE_B = (F.src_rot_y(70) @ F.src_rot_x(-20), -0.10, (2.2, 0.0, 0.9))   # relevée de 20° (24° en 0.1 : trop haute)
 SEED_A, SEED_B = 3, 7
-TARP_ANGLE = -50.0      # bâche sur le bout ouest de A (repère de la moitié), loin de la cassure et du dôme
+TARP_ANGLE = -50.0      # bâche sur un bout de A (repère de la moitié ; sud-ouest de la scène en rotation 0), loin de la cassure
 
 # ------------------------------------------------------------------ catégories de matière
 # id (passe « edge »), couleur de base sRVB (palette « Sous la bâche » de make_saucer.py et style-pz.md § 4)

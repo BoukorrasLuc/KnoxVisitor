@@ -43,7 +43,7 @@ Blender 5.3.0** (`dev/blender/soucoupe.py`, `soucoupe_formes.py`, `soucoupe_rend
   dents de tôle, plaques retroussées et bouts de membrures tordus, épaisseur de la tôle sur chaque bord ; dôme de A
   brisé (verre en dents de scie, armature tordue, cabine ouverte, socle vide du cristal), chicot sur B ; deux
   déchirures dans la peau de A, une dans B ;
-- **la bâche ne couvre plus que le bout ouest de A** (simulation de tissu), tenue par 4 piquets et cordes et 2 sacs
+- **la bâche ne couvre plus qu'un bout de A** (simulation de tissu), tenue par des piquets, des cordes et 2 sacs
   de sable ; elle est dans le groupe A : rien ne flotte à la place de B au site L ;
 - **les débris** vont de la cassure vers la glissade (halo et cristal, plaques tordues, éclats du dôme, une bobine),
   hors du disque de A ; des éclats et un faisceau de câbles tombés devant la cassure suivent la moitié A ;
@@ -67,7 +67,8 @@ Blender 5.3.0** (`dev/blender/soucoupe.py`, `soucoupe_formes.py`, `soucoupe_rend
 
 Emprises : A + B + D = 61 cases comme avant (10 nouvelles, 10 libérées ; A 33, B 25, D 12 au lieu de 56), 34
 bloquantes au lieu de 33 ; places des groupes et pare-chocs du camion inchangés. Le plan du site les lit dans les
-données générées : `test_saucer` (18 cas, 69 mutations tuées) et `test_site` (41 cas) passent sans changement.
+données générées : `test_saucer` (18 cas, 69 mutations tuées sur 69) et `test_site` (41 cas, 246 mutations tuées sur
+246) passent sans changement ; `kahlua_limits.py` : 128 locales au plus ; `check_readme.py` : 0 erreur.
 Images : `rendu_cratere.png` et `rendu_soucoupe.png` (rendus Blender, personnage du jeu pour l'échelle),
 `rendu_camion.png`, `soucoupe_controle.png` et `props_controle.png` (0 pixel de différence entre les sources et les
 morceaux recollés) refaites ; méthode dans [docs/soucoupe.md](docs/soucoupe.md#020--la-soucoupe-refaite-dans-blender).
@@ -274,7 +275,7 @@ Lancer avec `-debug` ; garder `~/Zomboid/console.txt` (lignes `[KnoxVisitor] sit
     - *Place crater (half A + debris) here* (rotation 0) puis *Place saucer here, rotation 0 / 90 / 180 / 270* (les
       deux moitiés) : la moitié A se lit sans hésiter comme une moitié cassée (en 0 et 90 : la coupe et la structure ;
       en 180 et 270 : le dos, avec le dôme ouvert, les déchirures et la couronne dentelée ; dire si la proposition
-      « A toujours en rotation 0 » est voulue) ; la bâche sur le bout ouest seulement, piquets et cordes au sol, sacs
+      « A toujours en rotation 0 » est voulue) ; la bâche sur un bout seulement, piquets et cordes au sol, sacs
       dessus ; débris vers la glissade ;
     - aucun trou (face manquante) vu de la caméra du jeu, aucun morceau qui clignote ou qui manque (tuile de rocher
       `boulders_0` à la place = modèle non trouvé), pas de raccord visible entre les cases, texture nette (1 024 px) ;

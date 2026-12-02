@@ -27,8 +27,8 @@ des blocs), la palette « Sous la bâche », la chaîne de découpe (`refaire.py
   chicot ; chaque bord déchiré montre l'épaisseur de la tôle ;
 - **deux déchirures** dans la peau de A (une dans B), du côté du corps : on voit l'intérieur par le trou depuis les
   rotations où la cassure est de dos ;
-- **la bâche ne couvre plus que le bout ouest de A** (simulation de tissu de Blender sur un volume plein de la moitié,
-  retenue du côté du dôme, le reste glisse par-dessus le bord jusqu'au sol), tenue par quatre piquets et cordes et deux
+- **la bâche ne couvre plus qu'un bout de A** (simulation de tissu de Blender sur un volume plein de la moitié,
+  retenue du côté du dôme, le reste glisse par-dessus le bord jusqu'au sol), tenue par des piquets, des cordes et deux
   sacs de sable ; elle appartient au groupe A : plus rien ne flotte à la place de B ;
 - **les débris** (groupe D) traînent de la cassure vers la glissade (nord-ouest du monde en rotation 0) : halo de
   cuivre et cristal mort, plaques de coque tordues, éclats du dôme, une bobine ; des éclats et un faisceau de câbles
@@ -80,8 +80,8 @@ est +0,2, sud +0,1, centre de la scène en 0, 0 ; camion : est -0,1, sud -0,4) :
 B +1, -3) et le pare-chocs du camion (case 0, +9) ne bougent pas. Les emprises, elles, suivent les nouvelles formes :
 A + B + D = 61 cases comme avant (10 nouvelles, 10 libérées) ; A 33 cases (la bâche et ses piquets à l'ouest, les
 éclats devant la cassure), B 25, D 12 au lieu de 56 (sans la bâche, de la cassure vers la glissade) ; 34 cases
-bloquantes au lieu de 33. Le plan du site les lit dans les données (`KV_SaucerData.lua`) : `test_saucer` et `test_site`
-passent sans changement.
+bloquantes au lieu de 33. Le plan du site les lit dans les données (`KV_SaucerData.lua`) : `test_saucer` (18 cas, 69 mutations) et
+`test_site` (41 cas, 246 mutations) passent sans changement.
 
 **La rotation 180 (et 270).** Le site tourne avec l'endroit (S : 0 ; W : 90 ; N : 180, endroits B et I ; E : 270,
 endroits A, C et F) et la moitié A avec lui. En rotation 0 et 90, on voit la coupe (structure, bobines) ; en 180 et 270,
@@ -233,7 +233,7 @@ sources restent dans le repère des rendus.
 
 Fait le 30/11 pour la première soucoupe (rotation 0, puis 90, 180, 270 ; la coque bloque). 0.2.0, soucoupe refaite
 dans Blender (⏳) : au site L de chaque rotation (endroits G ou H : 0 ; D ou E : 90 ; B ou I : 180 ; A, C ou F : 270),
-la moitié A se lit-elle comme une moitié cassée ? la bâche reste-t-elle sur son bout ouest ? pas de trou (face
+la moitié A se lit-elle comme une moitié cassée ? la bâche reste-t-elle sur son bout ? pas de trou (face
 manquante) vu de la caméra du jeu, pas de morceau qui clignote, débris vers la glissade ; aux sites S et M, les deux
 moitiés ; la moitié B sur la remorque du convoi et sur le camion statique ; `console.txt` sans erreur de modèle.
 À faire aussi (⏳) :
