@@ -967,6 +967,8 @@ end
 
 local KNOWN_EVENTS = {
     OnWeaponHitCharacter = true, OnTick = true, OnZombieDead = true, OnInitGlobalModData = true, OnGameStart = true,
+    -- 0.2.0 : la carte est chargée (IsoWorld.init @3251, après CreateStep2 @3089 ; Umbrella events.lua:1248)
+    OnLoadedMapZones = true,
     OnEquipPrimary = true, OnWeaponSwingHitPoint = true, OnPreDistributionMerge = true, EveryOneMinute = true,
     EveryTenMinutes = true, OnClientCommand = true, OnServerCommand = true, LoadGridsquare = true,
     -- autres lots (noms vérifiés par leurs bancs : test_blade.lua, test_core.lua, test_saucer.lua ; LuaEventManager)
@@ -1040,6 +1042,23 @@ function Process:makeEnv()
     env.getWorld = function()
         return setmetatable({}, { __index = function(_, k)
             if k == "getWorld" then return function() return p.saveName end end
+            -- IsoWorld.getMetaGrid -> IsoMetaGrid.countRoomsIntersecting(x, y, w, h) (Umbrella IsoMetaGrid.lua:44) : les
+            -- pièces des bâtiments (p.mapRooms = { { x, y }, ... }, un point par pièce) dans [x, x + w) x [y, y + h) ;
+            -- 0 tant que la carte n'est pas lue (p.mapLoaded) ; p.metaGridError : la lecture échoue
+            if k == "getMetaGrid" then return function()
+                if p.metaGridError then error("IsoMetaGrid indisponible (banc)") end
+                return { countRoomsIntersecting = function(_, x, y, w, h)
+                    check(type(x) == "number" and type(y) == "number" and type(w) == "number" and type(h) == "number"
+                        and w > 0 and h > 0, "countRoomsIntersecting(x, y, w, h) attendu")
+                    p.roomQueries = (p.roomQueries or 0) + 1
+                    if not p.mapLoaded then return 0 end
+                    local n = 0
+                    for _, r in ipairs(p.mapRooms or {}) do
+                        if r.x >= x and r.x < x + w and r.y >= y and r.y < y + h then n = n + 1 end
+                    end
+                    return n
+                end }
+            end end
             if k == "isValidSquare" then return function(_, x, y, z)
                 check(type(x) == "number" and type(y) == "number" and type(z) == "number", "isValidSquare(x, y, z) attendu")
                 return z >= 0 and z <= 31
@@ -1353,6 +1372,10 @@ function Process:boot(pre)
         end
     end
     self:fire("OnInitGlobalModData", true)
+    -- IsoWorld.init : les pièces de toutes les cellules sont lues par des fils (CreateStep1), attendus par CreateStep2,
+    -- APRÈS OnInitGlobalModData ; OnLoadedMapZones vient ensuite. self.noMapZonesEvent : l'événement ne vient pas.
+    self.mapLoaded = true
+    if not self.noMapZonesEvent then self:fire("OnLoadedMapZones") end
     return self
 end
 
@@ -3553,6 +3576,77 @@ scenario("arrêt brutal (revue I-1) : l'endroit vient du monde (graine, sinon no
         "sans ModData global, même endroit, rien de reconstruit ; " .. nSeen .. " endroits sur 40 graines")
 end)
 
+scenario("mods de carte (0.2.0) : un endroit où un mod de carte a mis des bâtiments est écarté, la carte vanilla ne change rien", function()
+    resetWorld()
+    SANDBOX.SiteSize = 1
+    local SiteM = nil
+    local function boot(rooms, opts)
+        local w = newProcess("solo", "carte")
+        w.worldSeed = "Knox-1993"
+        w.mapRooms = rooms
+        for k, v in pairs(opts or {}) do w[k] = v end
+        w:boot()
+        SiteM = SiteM or w.env.KnoxVisitor.Site
+        return w, siteOf(w) and siteOf(w).spot
+    end
+    local function spotXY(id)
+        local sp = SiteM.spotById(id)
+        return sp.x, sp.y
+    end
+    -- carte vanilla : aucune pièce près des 9 endroits (dev/cartes/verif_endroits.py) : même endroit qu'avant
+    local w0, first = boot({})
+    check(first and not logged(w0, "skipped") and (w0.roomQueries or 0) >= 1, "vanilla : endroit tiré, rien d'écarté, carte lue")
+    local R = SiteM.FREE_ROOM_R
+    check(R == 60, "rayon du contrôle : 60 cases (" .. tostring(R) .. ")")
+    -- un mod de carte met une ville sur cet endroit : un autre endroit, le même à chaque démarrage
+    local fx, fy = spotXY(first)
+    local town = { { x = fx + 12, y = fy - 20 }, { x = fx - 3, y = fy + 5 } }
+    local w1, s1 = boot(town)
+    local _, s1b = boot(town)
+    check(s1 and s1 ~= first and s1 == s1b and logged(w1, "spot " .. first .. " skipped (map mod?): 2 building room(s)"),
+        "ville d'un mod sur l'endroit : écarté, autre endroit stable (" .. tostring(s1) .. ")")
+    local sx, sy = spotXY(s1)
+    check(math.abs(sx - fx) > R or math.abs(sy - fy) > R, "l'endroit pris est loin de la ville")
+    -- bord du carré : une pièce à 60 cases écarte, à 61 non (carré centre ± R)
+    local _, sEdge = boot({ { x = fx + R, y = fy - R } })
+    local _, sOut = boot({ { x = fx + R + 1, y = fy } })
+    local _, sOut2 = boot({ { x = fx, y = fy - R - 1 } })
+    check(sEdge ~= first and sOut == first and sOut2 == first, "pièce à 60 cases : écarté ; à 61 : gardé")
+    -- tous les endroits pris par des mods : on garde le choix normal (mieux qu'aucun site)
+    local all = {}
+    for _, sp in ipairs(SiteM.SPOTS) do table.insert(all, { x = sp.x, y = sp.y }) end
+    local wAll, sAll = boot(all)
+    check(sAll == first and logged(wAll, "every spot looks taken by a map mod"), "tout est pris : choix normal gardé")
+    -- la carte ne se lit pas : rien n'est écarté
+    local _, sErr = boot(town, { metaGridError = true })
+    check(sErr == first, "grille illisible : choix normal")
+    -- l'événement OnLoadedMapZones ne vient pas : rien de choisi trop tôt, rattrapé à la première minute de jeu
+    local wLate = boot(town, { noMapZonesEvent = true })
+    local early = wLate.env.KnoxVisitor.Site.server.info()      -- un joueur lit le rapport avant la fin du chargement
+    check(early == nil and (siteOf(wLate) == nil or siteOf(wLate).spot == nil), "pas d'endroit avant que la carte soit lue")
+    wLate:advance(1)
+    check(siteOf(wLate).spot == s1, "première minute : endroit choisi, la ville écartée (" .. tostring(siteOf(wLate).spot) .. ")")
+    -- l'endroit noté ne change plus, même si un mod de carte arrive ensuite sur la sauvegarde
+    local wKeep = newProcess("solo", "mod ajouté plus tard")
+    wKeep.worldSeed = "Knox-1993"
+    wKeep.moddata = deepcopy(w0.moddata)
+    wKeep.mapRooms = town
+    wKeep:boot()
+    check(siteOf(wKeep).spot == first, "endroit déjà noté : gardé")
+    -- multijoueur : seul le serveur tire, avec la carte du serveur
+    local srv = newProcess("server", "serveur")
+    srv.worldSeed = "Knox-1993"
+    srv.mapRooms = town
+    srv:boot()
+    local cli = newProcess("client", "joueur")
+    cli.mapRooms = {}
+    cli:boot()
+    check(siteOf(srv).spot == s1 and (siteOf(cli) == nil or siteOf(cli).spot == nil), "serveur : même écart ; joueur : ne tire rien")
+    ok("mods de carte : endroit avec des bâtiments à moins de 60 cases écarté (" .. first .. " -> " .. s1 ..
+        "), stable ; bord exact ; tout pris = choix normal ; grille illisible ; choix après le chargement de la carte, " ..
+        "rattrapé à la première minute ; endroit déjà noté gardé ; serveur seul")
+end)
+
 scenario("caisse K-7 (revue I-2) : « déjà donné » noté aussi dans la caisse, retrouvé après un arrêt brutal", function()
     local RAY, BLADE, CORE = "KnoxVisitor.VisitorRay", "KnoxVisitor.VisitorBlade", "KnoxVisitor.VisitorCore"
     -- solo : le joueur prend tout, pose le Coeur chez lui (plus d'objet d'inventaire), range le Rayon et la Lame dans un
@@ -5462,6 +5556,14 @@ local MUTATIONS = {
     { "infobulle : un autre objet reçoit nos lignes", "client/KnoxVisitor/KV_RayTooltip.lua", "if item == nil or item == KV.tooltipRelay or not Ray.isRay(item) then", "if item == nil or item == KV.tooltipRelay then" },
     { "chaîne non ASCII", "server/KnoxVisitor/KV_SiteServer.lua", "log(\"chosen spot \"", "log(\"endroit tir\195\169 \"" },
     { "endroit retiré à chaque démarrage", "server/KnoxVisitor/KV_SiteServer.lua", "if d.spot ~= nil then return d end", "" },
+    { "mods de carte : endroit jamais écarté", "server/KnoxVisitor/KV_SiteServer.lua", "local why = Site.spotProblem(s, grid)", "local why = nil" },
+    { "mods de carte : carré réduit au centre", "shared/KnoxVisitor/KV_Site.lua", "2 * r + 1, 2 * r + 1)", "1, 1)" },
+    { "mods de carte : carré trop petit d'une case", "shared/KnoxVisitor/KV_Site.lua", "grid:countRoomsIntersecting(spot.x - r, spot.y - r, 2 * r + 1, 2 * r + 1)", "grid:countRoomsIntersecting(spot.x - r + 1, spot.y - r + 1, 2 * r - 1, 2 * r - 1)" },
+    { "mods de carte : zéro pièce compte comme une ville", "shared/KnoxVisitor/KV_Site.lua", "if n and n > 0 then", "if n and n >= 0 then" },
+    { "mods de carte : tout pris = aucun endroit", "server/KnoxVisitor/KV_SiteServer.lua", "    if #free > 0 then\n        list = free\n", "    if true then\n        list = free\n" },
+    { "mods de carte : choix avant la lecture de la carte", "server/KnoxVisitor/KV_SiteServer.lua", "Events.OnLoadedMapZones.Add(S.onMapReady)", "Events.OnInitGlobalModData.Add(function() S.mapReady = true; S.onMapReady() end)" },
+    { "mods de carte : endroit choisi avant que la carte soit lue", "server/KnoxVisitor/KV_SiteServer.lua", "    if not S.mapReady then return d end       -- carte pas encore chargée : on ne choisirait pas en connaissance de cause\n", "" },
+    { "mods de carte : pas de rattrapage à la première minute", "server/KnoxVisitor/KV_SiteServer.lua", "        if not S.ready then S.onMapReady() end\n", "" },
     { "option « site » ignorée", "server/KnoxVisitor/KV_SiteServer.lua", "    if not Site.enabled() then return d end\n", "" },
     { "arme donnée sans être préparée (charges)", "server/KnoxVisitor/KV_SiteServer.lua", "    relic.prepare(item, nowHours())\n", "" },
     { "charges sorties gardées", "server/KnoxVisitor/KV_SiteServer.lua", "from:DoRemoveItem(charge)", "" },

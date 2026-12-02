@@ -351,7 +351,8 @@ mode debug (Téléporter) ou à un admin (`/teleportto x,y,z`).
 <img src="docs/images/site_endroits.png" width="640" alt="Carte du comté : les 9 endroits possibles du site du crash, A à I">
 
 *Un seul de ces 9 endroits existe dans un monde, calculé à partir de la graine du monde. Si la sauvegarde a déjà le
-site de Retro Ray Gun 0.3.0, cet endroit-là est évité.*
+site de Retro Ray Gun 0.3.0, cet endroit-là est évité, comme un endroit où un mod de carte a mis des bâtiments (0.2.1,
+voir [Mods de carte](#mods-de-carte)).*
 
 | Endroit | Ce que dit le jeu | Centre du site L (x, y) | Piste depuis | Caisse K-7 (L, à une case près) | Carte en ligne |
 |---|---|---|---|---|---|
@@ -555,6 +556,15 @@ le jar avec `dev/jdis.py`, ou en jeu). ⏳ = pas encore vu en jeu.
   hasard pouvait changer et faire un second site (revue I-1). (vérifié : `GlobalModData.save` appelé par
   `GameWindow.save` @417 et `ServerMap.QueuedSaveAll` @146 ; graine lue avant `OnInitGlobalModData` :
   `IsoWorld.init` @1949 et @2863 ; `WorldGenParams:getSeed` dans Umbrella)
+- **Les endroits pris par un mod de carte sont écartés** (0.2.1) : avant de hacher, le serveur retire de la liste
+  chaque endroit qui a une pièce de bâtiment à moins de 60 cases de son centre (`Site.spotProblem`,
+  `IsoMetaGrid:countRoomsIntersecting`, qui lit les pièces de toutes les cellules chargées, mods de carte compris).
+  Le choix se fait donc à `OnLoadedMapZones`, quand la carte est lue, et plus à `OnInitGlobalModData`, quand les fils
+  qui lisent les `.lotheader` tournent encore (vérifié : `IsoWorld.init` lance la lecture @2076 `CreateStep1`,
+  `GlobalModData.init` @2863, attend les fils @3089 `CreateStep2`, puis `OnLoadedMapZones` @3251 ;
+  `IsoMetaGrid.countRoomsIntersecting` et `IsoMetaCell.getRoomsIntersecting`, pièces « emptyoutside » non comptées).
+  Sur la carte vanilla, aucun endroit n'est écarté (la pièce la plus proche est à 103 cases : `dev/cartes/verif_endroits.py`),
+  donc l'endroit d'un monde ne change pas. Rattrapé à la première minute de jeu si l'événement ne vient pas.
 - **Construction case par case** : l'événement `LoadGridsquare` met chaque case chargée en file ; au plus 64 cases
   par tick ; un balayage à la première minute puis toutes les 10 minutes rattrape les cases déjà chargées. Chaque case
   construite porte une marque enregistrée avec la carte : jamais construite deux fois. (vérifié :
@@ -810,9 +820,17 @@ Ce qui se passe alors, d'après le code du site (`KV_SiteServer.lua`, `clearSqua
 - mais le camp est **en morceaux** : tentes, caisses, zombies, soucoupe et camion vont sur les cases libres qui
   restent (rues, jardins, parkings), et la marque de la carte peut tomber sur une ville.
 
-⚠️ **Le mod ne détecte pas encore les mods de carte** : il peut choisir un endroit recouvert. Les mods de carte
-« B41 seulement » ne comptent pas : ils ne se chargent pas en B42 (le jeu refuse leurs cellules de 300 × 300 cases),
-seuls leurs portages B42 comptent.
+**Depuis la 0.2.1, le mod évite les endroits pris par un mod de carte.** Au début d'une nouvelle partie, le serveur
+regarde dans la carte chargée (mods de carte compris) s'il y a un bâtiment à moins de 60 cases du centre de chaque
+endroit. Un endroit avec des bâtiments est écarté : ligne `[KnoxVisitor] site: spot X skipped (map mod?)` dans
+`console.txt`. La carte du jeu sans mod n'en écarte aucun (le bâtiment le plus proche d'un endroit est à 103 cases).
+Limites :
+- un mod de carte qui ne pose **que** des routes, des arbres, de l'eau ou des clôtures, sans bâtiment, n'est pas vu ;
+- une partie déjà commencée **garde** son endroit, même si un mod de carte arrive ensuite ;
+- si les 9 endroits étaient tous pris, le choix normal reste (mieux vaut un site en morceaux que pas de site).
+
+Les mods de carte « B41 seulement » ne comptent pas : ils ne se chargent pas en B42 (le jeu refuse leurs cellules de
+300 × 300 cases), seuls leurs portages B42 comptent.
 
 Les mods de carte B42 qui recouvrent un endroit (zone du site : centre ± 110 cases, avec le poste et la piste ;
 recherche du 01/12/2026 sur les ~90 mods de carte les plus abonnés du Workshop, détails et sources dans
@@ -845,8 +863,8 @@ de carte inconnu peut toujours tomber sur un endroit : l'outil du Workshop
 les mods de carte abonnés.
 
 Pour savoir quel endroit a été choisi : ligne `[KnoxVisitor] site: chosen spot X at x,y` dans `console.txt` (le
-tableau des endroits est dans le spoiler de [Comment l'obtenir](#spoiler--les-9-endroits-possibles-du-site)). Si votre
-site est recouvert, une nouvelle partie avec une autre graine choisit souvent un autre endroit.
+tableau des endroits est dans le spoiler de [Comment l'obtenir](#spoiler--les-9-endroits-possibles-du-site)). Si le
+site d'une partie commencée avant la 0.2.1 est recouvert, une nouvelle partie l'évitera.
 
 ## Multijoueur
 
@@ -1128,6 +1146,8 @@ dépôt, pas dans le mod.
 | Caisse K-7 : « déjà donné » enregistré vite | `IsoObject.transmitModData` → `flagForHotSave` → `IsoChunkMap.updateInternal` @400-424, `ServerMap$ServerCell.update` @67-76 |
 | ModData global enregistré seulement aux sauvegardes complètes | `GlobalModData.save` (`GameWindow.save` @417, `ServerMap.QueuedSaveAll` @146) |
 | Graine du monde lue avant `OnInitGlobalModData` | `WorldGenParams` `getSeed`, `getSeedString` ; `IsoWorld.init` @1949, @1970-2018, @2863 |
+| Pièces des bâtiments de toute la carte (mods de carte compris) lues avant `OnLoadedMapZones`, pas avant `OnInitGlobalModData` ; `countRoomsIntersecting` exposé à Lua (0.2.1) | `IsoWorld.init` @2076 (`CreateStep1`), @2863, @3089 (`CreateStep2`), @3251 ; `IsoMetaGrid.countRoomsIntersecting`, `IsoMetaCell.getRoomsIntersecting` (`projectzomboid.jar`, `dev/jdis.py`) ; Umbrella `IsoMetaGrid.lua:44`, `events.lua:1248` |
+| Les zones Forest, DeepForest, TownZone, Farm, FarmLand, TrailerPark, Nav et Vegitation de `objects.lua` ne sont pas enregistrées par le Lua du jeu (donc pas lues par le mod) | `media/lua/server/metazones/metazoneHandler.lua` l. 93 |
 | Tenue des soldats | `ArmyCamoGreen` (`media/clothing/clothing.xml:491`) ; `OutfitManager` ; `IsoGameCharacter.getBodyPartClothingDefense` |
 | Un tir du Rayon tue, squelette, mort décidée par le serveur | `IsoGameCharacter.Hit` @115-125, `processHitDamage` @261, `IsoZombie.hitConsequences` @275 ; `IsoZombie.resetForReuse` ; `CombatManager.applyRangeHitLocationDamage` ; `DeadCharacterPacket.processClient` |
 | Charges envoyées au joueur | `SyncHandWeaponFieldsPacket.setData` @196-212, `processClient` @197-256 |
@@ -1171,6 +1191,7 @@ Rien n'a été copié de ces mods.
 | `dev/jdis.py` | lire le code du jeu (jar) sans décompilateur (copie de celui de Retro Ray Gun) |
 | `dev/kahlua_limits.py` (avec `luac` 5.5) | limite de 200 variables locales par fonction de Kahlua en mode debug |
 | `dev/cartes/mods_de_carte.py` | chevauchement des cellules des mods de carte connus avec les 9 endroits |
+| `dev/cartes/verif_endroits.py` | les 9 endroits passent le contrôle « aucun bâtiment à moins de 60 cases » sur la carte vanilla (pas de faux positif) ; relit le rayon dans `KV_Site.lua` |
 | `dev/pz_tiles.py` | contrôler les tuiles du jeu utilisées par le site |
 | `dev/soucoupe/refaire.py`, `make_camion.py`, `demi_b.py`, `make_saucer.py` | soucoupe et camion : découpe en morceaux par case, camion et sa moitié B, contrôles (`make_saucer.py` : l'ancienne soucoupe Python de la 0.1.x, gardée pour ses outils) |
 | [Blender](https://www.blender.org/) 5.3.0 (logiciel libre, GPL ; lancé sans fenêtre : `blender -b --factory-startup`) | modèles 3D du convoi et de la soucoupe : modélisation par script (booléens, épaisseurs, simulation de tissu pour la bâche), dépliage des uv, cuisson Cycles (occlusion ambiante, usure des arêtes), export FBX et `.x`, rendus à la caméra du jeu |

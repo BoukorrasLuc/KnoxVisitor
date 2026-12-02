@@ -2,6 +2,42 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.2.1 — 02/12/2026 (pas encore essayée en jeu)
+
+**Les endroits pris par un mod de carte sont écartés.** Un mod de carte remplace des cellules entières (256 × 256
+cases) ; si l'endroit choisi en faisait partie, le site se construisait en morceaux au milieu d'une ville ou d'un fort
+(`docs/mods_de_carte.md` : 13 mods de carte B42 connus recouvrent un des 9 endroits).
+
+- **Le contrôle** (`KV_Site.lua`, `Site.spotProblem`, `Site.FREE_ROOM_R = 60`) : une pièce de bâtiment à moins de
+  60 cases du centre d'un endroit l'écarte. Le jeu lit au début de la partie les pièces de toutes les cellules des
+  dossiers de carte actifs, mods compris (`IsoMetaGrid:countRoomsIntersecting`, désassemblé : il parcourt les
+  cellules et leurs morceaux de 8 × 8 cases, sans les pièces « emptyoutside »). Ça voit aussi les mods de carte
+  inconnus, s'ils posent des bâtiments.
+- **Le choix** (`KV_SiteServer.lua`, `S.choose`) : les endroits écartés sont retirés avant de hacher la graine ; un
+  endroit écarté est écrit dans `console.txt` (`spot X skipped (map mod?): N building room(s) within 60 squares`). Si
+  tous l'étaient, le choix normal reste. Sur la carte vanilla, rien n'est écarté : la liste est la même qu'avant, donc
+  **l'endroit d'un monde ne change pas** (`dev/cartes/verif_endroits.py` : le bâtiment le plus proche est à 103 cases).
+  Un endroit déjà noté n'est jamais refait.
+- **Le moment** : le choix se fait maintenant à l'événement `OnLoadedMapZones`, et plus à `OnInitGlobalModData`. À
+  `OnInitGlobalModData`, les fils qui lisent les `.lotheader` tournent encore (`IsoWorld.init` : `CreateStep1` @2076,
+  `GlobalModData.init` @2863, `CreateStep2` qui les attend @3089, `OnLoadedMapZones` @3251). `S.choose` ne choisit
+  rien avant (`S.mapReady`), et la première minute de jeu rattrape si l'événement n'est pas venu.
+- Pas de zones de `objects.lua` (routes, villes) : le Lua du jeu n'enregistre pas ces types
+  (`metazoneHandler.lua` l. 93) ; un mod qui ne pose que des routes ou des arbres n'est pas vu (README, Mods de carte).
+
+Bancs : `test_site` 44 cas, **281 mutations tuées sur 281** (passe complète du 02/12/2026 ; nouveau : « mods de carte », 1 cas : ville d'un mod sur l'endroit, bord exact à 60/61
+cases, tout pris, grille illisible, événement absent, endroit déjà noté, serveur et joueur), 8 mutations de plus
+(endroit jamais écarté, carré réduit, carré trop petit d'une case, zéro pièce = ville, tout pris = aucun endroit, choix
+à `OnInitGlobalModData`, choix avant la lecture de la carte, pas de rattrapage) ; `kahlua_limits` : 128 locales au
+plus ; `verif_endroits.py` : ALL OK.
+
+En jeu :
+- ⏳ nouvelle partie sans mod de carte : `console.txt` a `chosen spot X` et **aucune** ligne `skipped` ; l'endroit est
+  le même qu'en 0.2.0 avec la même graine ;
+- ⏳ nouvelle partie avec un mod de carte qui couvre un endroit (par exemple Grapeseed : E et I ; Tikitown : D) : ligne
+  `spot X skipped (map mod?)` pour ces endroits, site construit ailleurs ;
+- ⏳ serveur dédié : même chose dans le journal du serveur.
+
 ## 0.2.0 — 02/12/2026
 
 Contient **la 0.1.1** (le mod se charge en mode debug : plan du site découpé en étapes), **la 0.1.2** (la zone du

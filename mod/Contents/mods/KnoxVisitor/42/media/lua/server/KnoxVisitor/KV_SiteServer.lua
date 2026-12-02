@@ -6,8 +6,10 @@
 -- Rayons (et les Lames) du Visiteur et recharge les rayons ; le jeu envoie ensuite tout cela aux joueurs. En solo, le
 -- même code tourne dans le jeu du joueur.
 --
--- 1. Au début du monde (OnInitGlobalModData), le serveur choisit UN endroit parmi KnoxVisitor.Site.SPOTS (pas celui où
---    Retro Ray Gun 0.3.0 a déjà construit son site, si la sauvegarde en a un) et le note dans son ModData global
+-- 1. Au début du monde (OnLoadedMapZones, depuis la 0.2.0 ; avant : OnInitGlobalModData), le serveur choisit UN
+--    endroit parmi KnoxVisitor.Site.SPOTS (pas celui où Retro Ray Gun 0.3.0 a déjà construit son site, si la
+--    sauvegarde en a un ; pas un endroit où un mod de carte a mis des bâtiments, Site.spotProblem) et le note dans son
+--    ModData global
 --    « KnoxVisitor_Site ». Il ne change plus jamais : le choix est calculé depuis la graine du monde (ou le nom de la
 --    sauvegarde), et redonne le même endroit si le ModData global est perdu dans un arrêt brutal (S.choose).
 -- 2. Le plan (KV_SitePlan.lua) dit quoi faire sur chaque case. Taille et nombre de zombies sont lus dans les options
@@ -188,6 +190,7 @@ function S.choose()
     local d = data()
     if d.spot ~= nil then return d end
     if not Site.enabled() then return d end
+    if not S.mapReady then return d end       -- carte pas encore chargée : on ne choisirait pas en connaissance de cause
     -- l'endroit où Retro Ray Gun 0.3.0 a peut-être déjà construit son site (même liste d'endroits) : pas là
     local avoid = nil
     if ModData.exists(S.OLD_RRG_SITE) then
@@ -197,6 +200,25 @@ function S.choose()
     local list = {}
     for _, s in ipairs(Site.SPOTS) do
         if s.id ~= avoid then table.insert(list, s) end
+    end
+    -- 0.2.0 : écarter les endroits où un mod de carte a mis des bâtiments (Site.spotProblem). Sur la carte vanilla,
+    -- aucun n'est écarté : la liste et donc l'endroit restent ceux des versions d'avant. Si tous l'étaient, on garde
+    -- la liste entière (mieux vaut un site en morceaux que pas de site).
+    local grid = S.metaGrid()
+    local free, taken = {}, {}
+    for _, s in ipairs(list) do
+        local why = Site.spotProblem(s, grid)
+        if why then
+            table.insert(taken, s.id)
+            log("spot " .. tostring(s.id) .. " skipped (map mod?): " .. why)
+        else
+            table.insert(free, s)
+        end
+    end
+    if #free > 0 then
+        list = free
+    elseif #taken > 0 then
+        log("every spot looks taken by a map mod: normal choice kept")
     end
     local n, source = S.worldNumber()
     local index
@@ -213,6 +235,15 @@ function S.choose()
         " (from " .. tostring(source) .. ")" ..
         (avoid and (" (not " .. tostring(avoid) .. ": Retro Ray Gun 0.3.0 site)") or ""))
     return d
+end
+
+-- La grille de la carte (pièces des bâtiments), ou nil. Lue seulement une fois la carte chargée (S.mapReady) : à
+-- OnInitGlobalModData, les fils qui lisent les .lotheader tournent encore (Site.spotProblem).
+function S.metaGrid()
+    if not S.mapReady then return nil end
+    local ok, g = pcall(function() return getWorld():getMetaGrid() end)
+    if ok then return g end
+    return nil
 end
 
 -- Taille et nombre de zombies : ceux des options tant que rien n'est construit, figés ensuite.
@@ -1437,7 +1468,13 @@ end
 
 ---------------------------------------------------------------------------------------------------
 -- Événements.
-function S.onInit()
+-- OnLoadedMapZones (IsoWorld.init @3251) : la carte est chargée (pièces de toutes les cellules : CreateStep2 @3089).
+-- Avant la 0.2.0, ce travail se faisait à OnInitGlobalModData (@2863), trop tôt pour lire les bâtiments ; le ModData
+-- global, lui, est déjà là (GlobalModData.init @2860). Rattrapé à la première minute de jeu si l'événement n'est pas
+-- venu (S.everyMinute).
+function S.onMapReady()
+    if S.ready then return end
+    S.mapReady = true
     S.choose()
     S.ready = true
     S.plan()
@@ -1447,6 +1484,7 @@ local firstMinute = true
 function S.everyMinute()
     if firstMinute then
         firstMinute = false
+        if not S.ready then S.onMapReady() end
         S.sweep()
     end
     S.processUnits()
@@ -1481,7 +1519,7 @@ function S.onClientCommand(module, command, player, args)
     end
 end
 
-Events.OnInitGlobalModData.Add(S.onInit)
+Events.OnLoadedMapZones.Add(S.onMapReady)
 Events.LoadGridsquare.Add(S.onLoadGridsquare)
 Events.OnTick.Add(S.onTick)
 Events.EveryOneMinute.Add(S.everyMinute)
