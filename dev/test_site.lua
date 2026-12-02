@@ -134,7 +134,9 @@ do
                     n:find("^fixtures_stairs_01_") or n:find("^fixtures_railings_01_") or n:find("^constructedobjects_01_") or
                     n:find("^walls_detailing_01_") or n:find("^walls_commercial_01_") or n:find("^roofs_03_") or
                     n:find("^floors_interior_tilesandwood_01_") or n:find("^location_shop_mall_01_") or
-                    n:find("^lighting_outdoor_01_") or n:find("^overlay_grime_wall_01_") then
+                    n:find("^lighting_outdoor_01_") or n:find("^overlay_grime_wall_01_") or
+                    -- 0.4.0 : le barrage de police (cônes, barrières de chantier)
+                    n:find("^street_decoration_01_") or n:find("^construction_01_") then
                     local pr = TILE_PROPS[n] or {}    -- le correctif (patch) complète la tuile, comme le jeu
                     for k, val in body:gmatch("\n%s*([%w_]+)%s*=[ \t]*([^\n]*)") do pr[k] = val:gsub("%s+$", "") end
                     TILE_PROPS[n] = pr
@@ -1366,7 +1368,7 @@ function Process:makeEnv()
         end
         -- PickUp : environ 2 x 5 cases, dans l'axe de la direction
         local ns = dir._dir == "N" or dir._dir == "S"
-        local v = { _script = full, _dir = dir._dir, _md = {}, _id = newId(),
+        local v = { _script = full, _dir = dir._dir, _md = {}, _id = newId(), _sx = sq._x, _sy = sq._y,
                     _x0 = sq._x - (ns and 0 or 2), _x1 = sq._x + (ns and 1 or 2),
                     _y0 = sq._y - (ns and 2 or 0), _y1 = sq._y + (ns and 2 or 1) }
         function v.getModData(self) return self._md end
@@ -1788,6 +1790,16 @@ local function loadPlan(proc, plan, margin)
     loadRect(proc, bb.x0 - m, bb.y0 - m, bb.x1 + m, bb.y1 + m)
 end
 local function sqAt(proc, x, y) return proc.world.squares[key(x, y, 0)] end
+-- 0.4.0 : ce que le barrage de police (KV_SiteRoadblock.lua) met dans un plan : zombies, véhicules, objets (rb = vrai)
+local function rbCount(plan)
+    local n = { zombies = 0, vehicles = 0, objs = 0 }
+    for _, op in pairs(plan.squares) do
+        for _, z in ipairs(op.zombies or {}) do if z.rb then n.zombies = n.zombies + 1 end end
+        for _, o in ipairs(op.objs or {}) do if o.rb then n.objs = n.objs + 1 end end
+    end
+    for _, u in ipairs(plan.units) do if u.rb then n.vehicles = n.vehicles + 1 end end
+    return n
+end
 -- objets posés par le mod sur les cases du plan (marque KV_site)
 local function siteObjects(proc, plan)
     local out = {}
@@ -2176,7 +2188,7 @@ scenario("plan : 9 endroits x 3 tailles, rotation, sols sans damier, piste, rés
             -- unités : caisse K-7 avec plusieurs cases possibles, camions selon la taille, direction tournée
             local trucks, k7 = 0, nil
             for _, u in ipairs(plan.units) do
-                if u.kind == "vehicle" then
+                if u.kind == "vehicle" and not u.rb then      -- 0.4.0 : les véhicules du barrage : scénario « barrage »
                     trucks = trucks + 1
                     check(u.dir == P.rotDir(route.side, "N"), tag .. " : camion mal tourné")
                 elseif u.kind == "k7" then k7 = u end
@@ -2191,7 +2203,8 @@ scenario("plan : 9 endroits x 3 tailles, rotation, sols sans damier, piste, rés
             local civil = 0
             for _, op in pairs(plan.squares) do
                 for _, z in ipairs(op.zombies or {}) do
-                    if z[1] ~= "KV_ArmyCombat" and z[1] ~= "ArmyServiceUniform" and z[1] ~= "HazardSuit" then civil = civil + 1 end
+                    -- 0.4.0 : les 2 policiers du barrage de police (z.rb) ne sont pas des zombies du camp
+                    if not z.rb and z[1] ~= "KV_ArmyCombat" and z[1] ~= "ArmyServiceUniform" and z[1] ~= "HazardSuit" then civil = civil + 1 end
                 end
             end
             check(civil == 0, tag .. " : que des soldats et des combinaisons (" .. civil .. " autres)")
@@ -2221,7 +2234,7 @@ scenario("plan : 9 endroits x 3 tailles, rotation, sols sans damier, piste, rés
             if op.reserved == "convoy" then propSq = propSq + 1; check(not op.objs and not op.zombies, tag .. " : place du convoi occupée") end
             if op.floor then check(op.floor.base == nil or GAME_TILES == nil or GAME_TILES[op.floor.base], tag .. " : sol inconnu") end
         end
-        for _, u in ipairs(pl.units) do if u.kind == "vehicle" then vehicles = vehicles + 1 end end
+        for _, u in ipairs(pl.units) do if u.kind == "vehicle" and not u.rb then vehicles = vehicles + 1 end end
         check(vehicles == 6, tag .. " : 4 + 2 véhicules (ambulance comprise), sans épave (" .. vehicles .. ")")
         check(walls == 19 and fence >= 70 and propSq >= 60, tag .. " : baraque (19 murs), grillage, place du camion (" .. walls .. "/" .. fence .. "/" .. propSq .. ")")
         -- la baraque (0.1.2, B) : panneaux olive, fenêtre et porte ; pilier au coin sud-est DU MONDE ; toit sur l'intérieur
@@ -2362,19 +2375,20 @@ scenario("solo L : construit au fil du chargement, case par case, jamais deux fo
     -- revue M-3 : la file se vide par son indice de tête, jamais par table.remove(file, 1) (N²/2 décalages dans Kahlua)
     check(S.queueSize() == 0 and S.qhead == 1 and S.qtail == 0 and (solo.headRemovals or 0) == 0,
         "file vidée par l'indice de tête, remise à zéro (" .. tostring(solo.headRemovals) .. " retraits en tête)")
-    check(#solo.zombies == 180, "120 zombies au site et 60 au poste (" .. #solo.zombies .. ")")
+    check(#solo.zombies == 184, "120 zombies au site, 60 au poste, 4 au barrage de police (" .. #solo.zombies .. ")")
     local outfits = {}
     for _, z in ipairs(solo.zombies) do outfits[z._outfit] = (outfits[z._outfit] or 0) + 1 end
     check((outfits.KV_ArmyCombat or 0) + (outfits.ArmyServiceUniform or 0) >= 120 and (outfits.HazardSuit or 0) >= 44
         and not outfits.MadScientist and not outfits.Doctor and not outfits.Nurse and not outfits.Cook_Generic
         and not outfits.Mechanic, "que des soldats et des combinaisons de protection (0.4.0 : plus de civils)")
     -- véhicules : 4 au site, 3 au poste, sans clé (scripts)
-    check(solo.vehicles and #solo.vehicles == 8, "8 véhicules : 4 du site (ambulance comprise), 2 du poste et le convoi (0.4.0 : plus d'épaves)")
+    check(solo.vehicles and #solo.vehicles == 10, "10 véhicules : 4 du site (ambulance comprise), 2 du poste, le convoi, " ..
+        "2 au barrage de police (0.4.0 : plus d'épaves)")
     local scripts = {}
     for _, v in ipairs(solo.vehicles) do scripts[v._script] = (scripts[v._script] or 0) + 1; check(v._md.KV_site, "camion marqué") end
-    check(scripts["Base.KV_PickUpVanCamo"] == 2 and scripts["Base.KV_PickUpTruckCamo"] == 3 and not scripts["Base.PickUpVanBurnt"]
-        and not scripts["Base.PickupBurnt"] and scripts["Base.KV_VanAmbulance"] == 1,
-        "fourgons et pick-ups camouflés sans clé, l'ambulance du jeu, aucune épave brûlée")
+    check(scripts["Base.KV_PickUpVanCamo"] == 2 and scripts["Base.KV_PickUpTruckCamo"] == 4 and not scripts["Base.PickUpVanBurnt"]
+        and not scripts["Base.PickupBurnt"] and scripts["Base.KV_VanAmbulance"] == 1 and scripts["Base.KV_CarLightsKST"] == 1,
+        "fourgons et pick-ups camouflés sans clé, l'ambulance du jeu, la voiture de la police d'État, aucune épave brûlée")
     -- le poste : caisse J-07 de la salle radio (note de l'armée), casiers fouillés
     local j07, lockers = nil, 0
     for _, o in ipairs(siteObjects(solo, plan)) do
@@ -2476,7 +2490,7 @@ scenario("solo L : construit au fil du chargement, case par case, jamais deux fo
     solo:advance(40)
     check(#siteObjects(solo, plan) == nObj and #solo.zombies == nZ and #solo.vehicles == nV and #roofTiles(solo) == 25, "rien de reposé")
     ok("solo L : construit au fil du chargement (centre, puis tout) : " .. plan.count .. " cases, " .. nObj ..
-        " objets, 120 + 60 zombies, 8 véhicules (convoi et ambulance compris), poste d'écoute ; forêt rasée dans l'emprise ; objet et culture du joueur " ..
+        " objets, 120 + 60 + 4 zombies, 10 véhicules (convoi, ambulance et barrage de police compris), poste d'écoute ; forêt rasée dans l'emprise ; objet et culture du joueur " ..
         "laissés ; cratère (brûlé, argile, herbe d'origine), aire, piste, route existante intacte ; toit de 25 tuiles ; rien de reposé")
 
     -- rechargement : même ModData, même carte (et ses véhicules), tout a été pris ou cassé
@@ -2491,8 +2505,8 @@ scenario("solo L : construit au fil du chargement, case par case, jamais deux fo
     for _, sq in pairs(world.squares) do sq._proc = again end
     again:boot()
     again:advance(30)
-    check(#siteObjects(again, planOf(again)) == 0 and #again.zombies == 0 and #again.vehicles == 8,
-        "rien ne se recrée après rechargement")
+    check(#siteObjects(again, planOf(again)) == 0 and #again.zombies == 0 and #again.vehicles == nV and nV == 10,
+        "rien ne se recrée après rechargement (ni tuile, ni zombie, ni véhicule, barrage compris)")
     -- une case déchargée puis rechargée (LoadGridsquare à nouveau) : pas reconstruite
     for _, sq in pairs(world.squares) do again:fire("LoadGridsquare", sq) end
     again:advance(10)
@@ -2514,7 +2528,7 @@ scenario("arrêt brutal : la carte enregistrée, pas le ModData global", functio
     solo.players = { p }
     solo:advance(10)
     local d = siteOf(solo)
-    check(d.started and d.k7 and #solo.zombies == 40, "construit (S : 40 zombies)")
+    check(d.started and d.k7 and #solo.zombies == 44, "construit (S : 40 zombies, et 4 au barrage de police)")
     p._x, p._y = d.k7.x + 2.5, d.k7.y + 0.5
     solo:advance(1)
     local gun
@@ -2543,7 +2557,8 @@ scenario("arrêt brutal : la carte enregistrée, pas le ModData global", functio
     check(siteOf(q).started and siteOf(q).k7, "site reconnu dès le rechargement de ses cases")
     q:advance(5)
     local dq = siteOf(q)
-    check(#siteObjects(q, planOf(q)) == nObj and #q.zombies == 0 and #q.vehicles == 2, "rien de reposé, ni zombie ni camion en plus")
+    check(#siteObjects(q, planOf(q)) == nObj and #q.zombies == 0 and #q.vehicles == 4,
+        "rien de reposé, ni zombie ni camion en plus (2 camions du site, 2 véhicules du barrage)")
     check(dq.k7 and dq.k7.x == d.k7.x and dq.k7.y == d.k7.y and logged(q, "K-7 crate already there"), "caisse K-7 retrouvée")
     check(countType(k7Container(q), "KnoxVisitor.VisitorRay") == 0 and countType(qp._inv, "KnoxVisitor.VisitorRay") == 1, "pas de 2e rayon")
     k7Container(q):AddItem(gun)
@@ -3114,8 +3129,10 @@ scenario("multijoueur : le serveur seul construit, les joueurs voient tout, chaq
     check(#so > 100 and #ao == #so and #bo == #so, "les joueurs voient la même scène (" .. #so .. "/" .. #ao .. "/" .. #bo .. ")")
     local ghosts = 0
     for _, z in ipairs(a.zombies) do if z._ghost then ghosts = ghosts + 1 end end
-    check(#server.zombies == 40 and #a.zombies == 40 and ghosts == 0, "zombies du serveur, pas de fantôme")
-    check(a.vehicles and #a.vehicles == 2 and #server.vehicles == 2, "camions du serveur vus par les joueurs")
+    -- 0.4.0 : + 4 zombies et la voiture de police du barrage (à I en S, le pick-up du barrage ne tient pas : la piste
+    -- tourne en diagonale sous sa place)
+    check(#server.zombies == 44 and #a.zombies == 44 and ghosts == 0, "zombies du serveur, pas de fantôme")
+    check(a.vehicles and #a.vehicles == 3 and #server.vehicles == 3, "camions du serveur vus par les joueurs")
     -- sols et arbres chez le joueur ; érosion coupée chez lui aussi
     local floorsSame, erosion = true, 0
     for _, op in pairs(plan.squares) do
@@ -3520,8 +3537,10 @@ local function checkFullL(proc, plan, tag)
     checkBuildings(proc, plan, tag)
     local vehicles = 0
     for _, v in ipairs(proc.vehicles or {}) do if v._md.KV_site then vehicles = vehicles + 1 end end
-    check(vehicles == 8, tag .. " : 8 véhicules : 4 du site (ambulance comprise), 2 du poste, le convoi (" .. vehicles .. ")")
-    check(#proc.zombies == 180, tag .. " : 120 + 60 zombies (" .. #proc.zombies .. ")")
+    local rbn = rbCount(plan)          -- 0.4.0 : le barrage de police (2 véhicules et 4 zombies, sauf raccord à l'étroit)
+    check(vehicles == 8 + rbn.vehicles, tag .. " : 8 véhicules : 4 du site (ambulance comprise), 2 du poste, le convoi ; + " ..
+        rbn.vehicles .. " du barrage (" .. vehicles .. ")")
+    check(#proc.zombies == 180 + rbn.zombies, tag .. " : 120 + 60 zombies, + " .. rbn.zombies .. " du barrage (" .. #proc.zombies .. ")")
 end
 
 -- La caisse K-7 : contenu par type.
@@ -3615,7 +3634,7 @@ scenario("intégration 0.1.0 : site L entier, soucoupe A + D, camion avec la moi
             cl.name .. " : voit la soucoupe et le camion du serveur (" .. #cSa .. "/" .. #sSa .. ", " .. #cPr .. "/" .. #sPr .. ")")
         for _, o in ipairs(cPr) do check(o._spriteModel and o._spriteModel:find("^KnoxVisitor%.TruckV1"), cl.name .. " : modèle du camion reçu") end
         for _, o in ipairs(cSa) do check(o._spriteModel and o._spriteModel:find("^KnoxVisitor%.Saucer[AD]_"), cl.name .. " : modèle de la soucoupe reçu") end
-        check(#cl.zombies == 180, cl.name .. " : les zombies du serveur (" .. #cl.zombies .. ")")
+        check(#cl.zombies == 180 + rbCount(splan).zombies, cl.name .. " : les zombies du serveur (" .. #cl.zombies .. ")")
         local seen, why = clientSeesHitched(cl)
         check(seen, cl.name .. " : voit le convoi attelé du serveur (" .. why .. ")")
         for _, op in pairs(splan.squares) do
@@ -4367,8 +4386,14 @@ scenario("piste libre (revue M-6) : 3 cases pour les véhicules, 9 endroits, en 
                 for k in pairs(band) do
                     local op = plan.squares[k]
                     check(op and op.floor and op.floor.base, tag .. " : piste sans terre en " .. k)
-                    check(not op.objs and not op.props and not op.saucer and not op.reserved and not unitOf[k],
-                        tag .. " : piste bouchée en " .. k .. " (" .. tostring(op.objs and op.objs[1].sprite or op.props and "camion" or
+                    -- 0.4.0 : les cônes du barrage de police sont sur la bouche de la piste, voulus : un véhicule les
+                    -- renverse (HitByCar, ni solid ni StopCar : scénario « barrage ») ; rien d'autre
+                    local objs = nil
+                    for _, o in ipairs(op.objs or {}) do
+                        if not (o.rb and o.sprite:find("^street_decoration_01_2[67]$")) then objs = objs or {}; table.insert(objs, o) end
+                    end
+                    check(not objs and not op.props and not op.saucer and not op.reserved and not unitOf[k],
+                        tag .. " : piste bouchée en " .. k .. " (" .. tostring(objs and objs[1].sprite or op.props and "camion" or
                         op.saucer and "soucoupe" or op.reserved or unitOf[k]) .. ")")
                 end
                 -- aucun véhicule du plan sur la place du camion ; rien de supprimé en silence (mêmes objets partout)
@@ -4384,7 +4409,8 @@ scenario("piste libre (revue M-6) : 3 cases pour les véhicules, 9 endroits, en 
                 local objs, fence, gate, signs = 0, 0, 0, 0
                 for _, op in pairs(plan.squares) do
                     for _, o in ipairs(op.objs or {}) do
-                        if o.edge then
+                        if o.rb then                     -- 0.4.0 : le barrage (sauté à A, où le poste va jusqu'à la route)
+                        elseif o.edge then
                             if o.edge ~= "P" and not o.bld then fence = fence + #o.edge end   -- guérite : selon la rotation
                         elseif o.sign then signs = signs + 1
                         elseif not o.sprite:find("^d_generic_1_") then objs = objs + 1 end   -- décor du cratère : selon l'endroit
@@ -4644,8 +4670,9 @@ local function finitionChecks(P, Site, plan, tag, st, natural)
             check(not spr:find("^street_decoration_01_2[89]$"), tag .. " : bloc de béton " .. k)
             check(not spr:find("^location_restaurant_") and not spr:find("^fixtures_sinks_"), tag .. " : comptoir, évier ou pique-nique " .. spr)
             check(not spr:find("^furniture_tables_high_02_") or v > c + 1, tag .. " : longue table blanche dans le camp " .. k)
-            -- C7 : petits cônes seulement le long de la piste, dehors
-            if spr == "street_decoration_01_26" then
+            -- C7 : petits cônes seulement le long de la piste, dehors (0.4.0 : ceux du barrage de police, en travers de la
+            -- bouche de la piste au raccord sur la route : scénario « barrage »)
+            if spr == "street_decoration_01_26" and not o.rb then
                 check(v > c + 1 and math.abs(u) <= 3 and math.abs(u) >= 2, tag .. " : cône hors de l'approche en (" .. u .. "," .. v .. ")")
             end
             -- C8 : radio sur une table
@@ -5298,14 +5325,27 @@ scenario("fichiers : options, traductions FR/EN, chaînes ASCII, syntaxe Kahlua,
                     local mine = body:gsub("%s*neverSpawnKey%s*=%s*true,%s*/%*.-%*/", "", 1):gsub("%s*neverSpawnKey%s*=%s*true,", "", 1)
                     check(gb and norm(mine):find(norm(gb:sub(2, -2)), 1, true), "ambulance : copie exacte de VanAmbulance du jeu")
                 end
+            elseif full == "Base.KV_CarLightsKST" then
+                -- 0.4.0, le barrage de police : copie entière de CarLightsKST du jeu, qui n'a pas de template! (rien ne
+                -- recharge le véhicule après neverSpawnKey ; les « template = » ne copient que pièces, places, zones,
+                -- sons, roues et physique : VehicleScript.LoadTemplate) ; la seule ligne en plus : neverSpawnKey = true
+                check(k and not t and select(2, body:gsub("neverSpawnKey", "")) == 1, "voiture de police : neverSpawnKey = true, pas de template!")
+                local game = readFile(GAME .. "/scripts/generated/vehicles/regionalPoliceVehicles/vehicle_car_lights_kst.txt")
+                if game then
+                    local norm = function(x) return (x:gsub("%s+", " ")) end
+                    local gb = game:match("vehicle CarLightsKST%s*(%b{})")
+                    local mine = body:gsub("%s*neverSpawnKey%s*=%s*true,", "", 1)
+                    check(gb and norm(mine) == norm(gb), "voiture de police : copie exacte de CarLightsKST du jeu")
+                end
             else
                 check(full:find("^Base%.KV_") and t and k and k > t, "véhicule " .. full .. " : neverSpawnKey = true après template!")
             end
         end
     end
-    check(nv == 5 and MOD_VEHICLES["Base.KV_PickUpTruckCamo"] and MOD_VEHICLES["Base.KV_PickUpVanCamo"]
-        and MOD_VEHICLES["Base.KV_VanAmbulance"] and VEHICLE_GEOM["Base.KV_ArmyTractor"] and VEHICLE_GEOM["Base.KV_ArmyLowboyTrailer"],
-        "deux camions camouflés, l'ambulance (0.4.0) et le convoi, sans clé")
+    check(nv == 6 and MOD_VEHICLES["Base.KV_PickUpTruckCamo"] and MOD_VEHICLES["Base.KV_PickUpVanCamo"]
+        and MOD_VEHICLES["Base.KV_VanAmbulance"] and MOD_VEHICLES["Base.KV_CarLightsKST"] and VEHICLE_GEOM["Base.KV_ArmyTractor"]
+        and VEHICLE_GEOM["Base.KV_ArmyLowboyTrailer"],
+        "deux camions camouflés, l'ambulance et la voiture de police (0.4.0) et le convoi, sans clé")
     -- 0.2.0, le convoi (KV_Convoy.txt) : la remorque a « Trailer » dans son nom, le tracteur non ; les modèles, textures
     -- et briques de pièces cités existent (mod ou jeu) ; une attache « trailer » de chaque côté, à 5 cases d'écart
     check(not ("Base.KV_ArmyTractor"):find("Trailer") and ("Base.KV_ArmyLowboyTrailer"):find("Trailer"), "« Trailer » dans le nom de la remorque seulement")
@@ -5887,13 +5927,15 @@ scenario("habillage (0.4.0) : nos zombies habillés avant leur fiche, rhabillés
     local otherId = pickOutfitId(solo, "Generic01", reused._female == true)
     reused._id, reused._outfit, reused._visual, reused._record = otherId, "Generic01", "Generic01", otherId
     solo:advance(12)
-    check(#solo.zombies == 180, "120 + 60 zombies (" .. #solo.zombies .. ")")
+    check(#solo.zombies == 180 + rbCount(plan).zombies, "120 + 60 zombies, et ceux du barrage (" .. #solo.zombies .. ")")
     local r = dressReport(solo.zombies, reused)
     check(r.naked == 0, "aucun zombie nu (" .. r.naked .. " sur " .. r.n .. ")")
     check(r.badRecord == 0, "fiche de la réserve = tenue du zombie (" .. r.badRecord .. " différentes)")
     local mil = (r.outfits.KV_ArmyCombat or 0) + (r.outfits.HazardSuit or 0) + (r.outfits.ArmyServiceUniform or 0) +
         (r.outfits.ArmyCamoGreen or 0) + (r.outfits.Ghillie or 0)
-    check(mil == r.n, "que des tenues militaires et des combinaisons (" .. mil .. "/" .. r.n .. ")")
+    -- 0.4.0 : et les 2 policiers du barrage de police (tenue PoliceState du jeu)
+    check(mil + (r.outfits.PoliceState or 0) == r.n and (r.outfits.PoliceState or 0) == 2,
+        "que des tenues militaires et des combinaisons, et les 2 policiers du barrage (" .. mil .. "/" .. r.n .. ")")
     check(reused._outfit == "Generic01" and reused._id == otherId, "objet réutilisé : pas rhabillé dans notre tenue")
     local resets = 0
     for _, z in ipairs(early) do if z ~= reused and (z._resets or 0) >= 1 then resets = resets + 1 end end
@@ -5933,19 +5975,20 @@ scenario("habillage (0.4.0) : nos zombies habillés avant leur fiche, rhabillés
     server:advance(12)
     flush()
     local rs = dressReport(server.zombies)
-    check(#server.zombies == 180 and rs.naked == 0 and rs.badRecord == 0,
-        "serveur : 180 zombies, aucun nu, fiches justes (" .. rs.naked .. ", " .. rs.badRecord .. ")")
+    local nz = 180 + rbCount(sp).zombies      -- 0.4.0 : et les 4 du barrage de police
+    check(#server.zombies == nz and rs.naked == 0 and rs.badRecord == 0,
+        "serveur : " .. nz .. " zombies, aucun nu, fiches justes (" .. rs.naked .. ", " .. rs.badRecord .. ")")
     local ra = dressReport(a.zombies)
-    check(#a.zombies == 180 and ra.naked == 0, "joueur : 180 zombies habillés (" .. ra.naked .. " nus)")
+    check(#a.zombies == nz and ra.naked == 0, "joueur : " .. nz .. " zombies habillés (" .. ra.naked .. " nus)")
     local sameA = 0
     for i, z in ipairs(server.zombies) do
         local c = a.zombies[i]
         if c and c._outfit == z._outfit and c._female == z._female then sameA = sameA + 1 end
     end
-    check(sameA == 180, "joueur : même tenue et même sexe que le serveur (" .. sameA .. ")")
+    check(sameA == nz, "joueur : même tenue et même sexe que le serveur (" .. sameA .. ")")
     ok("habillage : " .. r.n .. " zombies en solo (" .. #early .. " nés nus, rhabillés par le même numéro, " ..
         "resetModelNextFrame), fiche = tenue, retour de la réserve identique ; objet réutilisé pas touché ; journal ; " ..
-        "serveur et joueur : 180 habillés, même tenue chez le joueur")
+        "serveur et joueur : " .. nz .. " habillés (barrage compris), même tenue chez le joueur")
 end)
 
 -- Nos zones KV_Site d'un processus.
@@ -6083,6 +6126,545 @@ end)
 
 ---------------------------------------------------------------------------------------------------
 -- Lancement
+---------------------------------------------------------------------------------------------------
+-- 0.4.0 : le barrage de police à l'entrée de la piste (variante C « Contrôle mixte police-armée », choisie par le joueur
+-- le 02/12/2026 ; shared/KnoxVisitor/KV_SiteRoadblock.lua). La carte vanilla autour des 9 raccords (dev/cartes/
+-- raccords_carte.lua, écrit par dev/cartes/raccords.py depuis les .lotpack du jeu) : R route goudronnée, D chemin de
+-- terre, W eau, B objet qui bloque, T arbre, . herbe.
+-- (dans un bloc do ... end : les aides du barrage ne comptent pas dans les 200 variables locales du fichier)
+do
+    local RACCORDS = nil
+    do
+        local f = loadfile((arg[0]:gsub("test_site%.lua$", "")) .. "cartes/raccords_carte.lua")
+        if f then RACCORDS = f() end
+    end
+    local RB_CONES = { street_decoration_01_26 = true, street_decoration_01_27 = true }
+    -- boîte d'un véhicule du jeu (extents et centerOfMassOffset x échelle du modèle : VehicleScript.Loaded @0-43), lue dans
+    -- son script (le nôtre s'il le contient, sinon celui du jeu installé, sinon les valeurs de 42.22.2)
+    local function vehicleBox(full)
+        local body = MOD_VEHICLES[full] or ""
+        local base = { ["Base.KV_PickUpTruckCamo"] = { "vehicle_pickuptruck.txt", "PickUpTruck", { 0.8681, 2.1868, 0.0, 1.82 } },
+                       ["Base.KV_CarLightsKST"] = { "regionalPoliceVehicles/vehicle_car_lights_kst.txt", "CarLightsKST", { 0.8901, 2.6044, 0.0, 1.82 } } }
+        local b = base[full]
+        if not body:find("\n%s*extents%s*=") and b then
+            local g = readFile(GAME .. "/scripts/generated/vehicles/" .. b[1])
+            body = g and (g:match("vehicle " .. b[2] .. "%s*(%b{})") or "") or ""
+        end
+        local ext = numbers(body:match("\n%s*extents%s*=%s*([^,\n]+),"))
+        local com = numbers(body:match("\n%s*centerOfMassOffset%s*=%s*([^,\n]+),"))
+        local scale = tonumber(body:match("model%s*%b{}") and body:match("model%s*(%b{})"):match("scale%s*=%s*([%d%.]+)") or "")
+        if #ext == 3 and #com == 3 and scale then return { ext[1] * scale, ext[3] * scale, com[3] * scale } end
+        return b and { b[3][1] * b[3][4], b[3][2] * b[3][4], b[3][3] * b[3][4] } or nil
+    end
+    -- coins d'une boîte (largeur w, longueur l, décalage avant cz) posée en (x, y), lacet en degrés (0 : l'avant vers le sud)
+    local function boxCorners(x, y, yaw, w, l, cz)
+        local t = math.rad(yaw)
+        local out = {}
+        for _, c in ipairs({ { 1, 1 }, { -1, 1 }, { -1, -1 }, { 1, -1 } }) do
+            local lx, lz = c[1] * w / 2, cz + c[2] * l / 2
+            table.insert(out, { x + lx * math.cos(t) + lz * math.sin(t), y - lx * math.sin(t) + lz * math.cos(t) })
+        end
+        return out
+    end
+    local function squarePoly(x, y) return { { x, y }, { x + 1, y }, { x + 1, y + 1 }, { x, y + 1 } } end
+    local DIR_YAW = { N = 180, W = 270, S = 0, E = 90 }   -- comme addVehicleDebug (toAngle + pi) : lacet de l'avant
+    local DXY = { N = { 0, -1 }, S = { 0, 1 }, E = { 1, 0 }, W = { -1, 0 } }
+    local OPP = { N = "S", S = "N", E = "W", W = "E" }
+
+    -- Contrôles d'un plan : le barrage dans le repère de la piste, rien sur la route, voie de 5 cases libre, convoi réel
+    -- qui passe ; rend { placed, skipped, vehicles = { [id] = unité }, zombies = { tenue = n } }.
+    local function roadblockPlanChecks(P, Site, S, plan, tag, st)
+        local rb = plan.roadblock
+        local road = Site.ROUTES[plan.spot][plan.size].road
+        check(rb and rb.x == road[1][1] and rb.y == road[1][2], tag .. " : barrage au raccord de la piste sur la route")
+        local tx, ty = road[2][1] - road[1][1], road[2][2] - road[1][2]
+        tx = (tx > 0 and 1) or (tx < 0 and -1) or 0
+        ty = (ty > 0 and 1) or (ty < 0 and -1) or 0
+        check(tx == 0 or ty == 0, tag .. " : premier segment droit")
+        local toward = (tx == -1 and "W") or (tx == 1 and "E") or (ty == -1 and "N") or "S"
+        check(rb.toward == toward and rb.side == OPP[toward], tag .. " : repère tourné selon la piste (" .. tostring(rb.toward) .. ")")
+        local nx, ny = -ty, tx
+        local jx, jy = rb.x, rb.y
+        local function frame(x, y) local dx, dy = x - jx, y - jy; return dx * tx + dy * ty, dx * nx + dy * ny end
+        -- continu : a depuis le bord de la route (bord de la case du raccord côté piste), l depuis l'axe de la piste
+        local function frameC(x, y)
+            local dx, dy = x - (jx + 0.5), y - (jy + 0.5)
+            return dx * tx + dy * ty - 0.5, dx * nx + dy * ny
+        end
+        local J = RACCORDS and RACCORDS.junctions[jx .. "," .. jy]
+        local function mapAt(x, y)
+            if not J then return "." end
+            local row = J.rows[y - jy + RACCORDS.R + 1]
+            local c = row and row:sub(x - jx + RACCORDS.R + 1, x - jx + RACCORDS.R + 1) or ""
+            return (c == "") and " " or c
+        end
+        local function onMapOk(x, y, what)
+            local c = mapAt(x, y)
+            check(c == "." or c == "T", tag .. " : " .. what .. " sur la route existante ou un obstacle de la carte (« " .. c ..
+                " ») en " .. x .. "," .. y)
+        end
+        -- la bande de la piste (P.roadBand) : 5 cases de large sur un segment droit, 5 x 5 autour d'un point de diagonale,
+        -- comme le nettoyage de la piste (stepClasses) ; toutes ses cases sont nettoyées dans le plan
+        local band = P.roadBand(road)
+        for kb in pairs(band) do check(plan.squares[kb] and plan.squares[kb].clear, tag .. " : bande de la piste pas nettoyée en " .. kb) end
+        local segLen = math.max(math.abs(road[2][1] - road[1][1]), math.abs(road[2][2] - road[1][2]))
+        for a = 0, segLen do
+            for l = -3, 3 do
+                local bx, by = jx + tx * a + nx * l, jy + ty * a + ny * l
+                if math.abs(l) <= 2 then check(band[bx .. "," .. by], tag .. " : bande de la piste trop étroite en (" .. a .. "," .. l .. ")")
+                elseif a < segLen - 2 then check(not band[bx .. "," .. by], tag .. " : bande de la piste trop large en (" .. a .. "," .. l .. ")") end
+            end
+        end
+        for i = 2, #road - 1 do
+            if road[i + 1][1] ~= road[i][1] and road[i + 1][2] ~= road[i][2] then
+                for _, c in ipairs({ { -2, -2 }, { 2, -2 }, { -2, 2 }, { 2, 2 } }) do
+                    check(band[(road[i][1] + c[1]) .. "," .. (road[i][2] + c[2])], tag .. " : bande d'une diagonale sans ses coins")
+                end
+            end
+        end
+        local unitOf = {}
+        local out = { placed = rb.placed, skipped = #rb.skipped, vehicles = {}, zombies = {}, cones = 0, sandbags = 0, barriers = 0 }
+        for _, u in ipairs(plan.units) do
+            for _, k in ipairs(u.keys) do unitOf[k] = u end
+            if u.rb then out.vehicles[u.id] = u end
+        end
+        local blocking = {}         -- carrés et bords qui bloquent un véhicule : { poly }
+        local lane0 = 0
+        for k, op in pairs(plan.squares) do
+            local a, l = frame(op.x, op.y)
+            local rbHere = false
+            for _, o in ipairs(op.objs or {}) do
+                if o.rb then
+                    rbHere = true
+                    check(a >= 1, tag .. " : " .. o.sprite .. " sur la route (a = " .. a .. ")")
+                    onMapOk(op.x, op.y, o.sprite)
+                    local pr = TILE_PROPS[o.sprite]
+                    if RB_CONES[o.sprite] then
+                        out.cones = out.cones + 1
+                        check(a == 1 and math.abs(l) <= 2, tag .. " : cône hors de la bouche de la piste (" .. a .. "," .. l .. ")")
+                        check(pr == nil or (pr.HitByCar and not pr.solid and not pr.solidtrans and not pr.StopCar and not pr.WallN
+                            and not pr.WallW), tag .. " : un cône qui bloque les véhicules " .. o.sprite)
+                        check(o.sprite == ((math.abs(l) == 2) and "street_decoration_01_27" or "street_decoration_01_26"),
+                            tag .. " : petits cônes sur la piste, cônes hauts sur les bas-côtés")
+                    elseif o.edge then
+                        out.sandbags = out.sandbags + 1
+                        check(o.sprite == P.EDGES.sandbag[o.edge][1] and op.edges and op.edges[o.edge] == "sandbag",
+                            tag .. " : muret de sacs " .. o.sprite .. " sur un bord " .. o.edge)
+                        -- l'autre case du bord : celle du nord (bord N) ou de l'ouest (bord W) ; le bord est entre a = 1 et 2
+                        local ox, oy = op.x - ((o.edge == "W") and 1 or 0), op.y - ((o.edge == "N") and 1 or 0)
+                        local a2, l2 = frame(ox, oy)
+                        check(math.min(a, a2) == 1 and math.max(a, a2) == 2 and l == l2 and math.abs(l) >= 3 and math.abs(l) <= 4,
+                            tag .. " : muret de sacs hors des bas-côtés (" .. a .. "/" .. a2 .. "," .. l .. ")")
+                        onMapOk(ox, oy, "muret (case voisine)")
+                        local poly = (o.edge == "N") and { { op.x, op.y - 0.05 }, { op.x + 1, op.y - 0.05 }, { op.x + 1, op.y + 0.05 }, { op.x, op.y + 0.05 } }
+                            or { { op.x - 0.05, op.y }, { op.x + 0.05, op.y }, { op.x + 0.05, op.y + 1 }, { op.x - 0.05, op.y + 1 } }
+                        table.insert(blocking, { poly = poly, what = o.sprite })
+                    else
+                        out.barriers = out.barriers + 1
+                        local face = DXY[OPP[toward]]
+                        check(a == 2 and math.abs(l) == 3 and o.sprite == ((face[1] == 0) and "construction_01_8" or "construction_01_9"),
+                            tag .. " : barrière " .. o.sprite .. " hors de sa place ou pas tournée vers la route (" .. a .. "," .. l .. ")")
+                        check(pr == nil or pr.solidtrans ~= nil, tag .. " : barrière « Road Block » (solidtrans)")
+                        table.insert(blocking, { poly = squarePoly(op.x, op.y), what = o.sprite })
+                    end
+                    -- la voie de 5 cases (l = -2 à 2) : rien qui bloque, des cônes seulement
+                    if math.abs(l) <= 2 and a <= 10 then check(RB_CONES[o.sprite], tag .. " : " .. o.sprite .. " sur la voie des véhicules") end
+                    if a == 1 and math.abs(l) <= 2 then lane0 = lane0 + 1 end
+                end
+            end
+            for _, z in ipairs(op.zombies or {}) do
+                if z.rb then
+                    rbHere = true
+                    out.zombies[z[1]] = (out.zombies[z[1]] or 0) + 1
+                    check(a >= 2 and math.abs(l) <= 1, tag .. " : zombie du barrage hors de la piste derrière les cônes (" .. a .. "," .. l .. ")")
+                    onMapOk(op.x, op.y, "zombie")
+                    check(hasSex(z[1], false) and (z[2] == 0 or hasSex(z[1], true)), tag .. " : tenue " .. z[1] .. " sans version pour un sexe tiré")
+                    check((z[1] == "PoliceState" and z[2] == 20) or (z[1] == "KV_ArmyCombat" and z[2] == 15), tag .. " : tenue du barrage " .. z[1])
+                    for ddx = -1, 1 do
+                        for ddy = -1, 1 do
+                            local nb = plan.squares[(op.x + ddx) .. "," .. (op.y + ddy)]
+                            check(not (nb and (nb.reserved == "vehicle" or nb.reserved == "convoy" or nb.reserved == "saucer")),
+                                tag .. " : zombie du barrage contre un véhicule en " .. k)
+                        end
+                    end
+                end
+            end
+            -- une case du barrage n'a rien du camp (objet, zombie, soucoupe, camion) ; le barrage n'a rien pris au camp
+            if rbHere then
+                for _, o in ipairs(op.objs or {}) do check(o.rb, tag .. " : objet du camp sous le barrage en " .. k .. " : " .. o.sprite) end
+                check(not op.saucer and not op.props and not op.items and not op.bld and (op.reserved == nil), tag .. " : case du camp prise par le barrage " .. k)
+            end
+        end
+        check(lane0 == out.cones and out.cones <= 5, tag .. " : les cônes sur les 5 cases de la bouche (" .. lane0 .. ")")
+        -- les véhicules : copies sans clé, l'avant vers la route, garés à 3,5 cases de l'axe, place hors de la piste ; leur
+        -- boîte (lacet de addVehicleDebug +-0,2 radian) ne touche ni la route ni la voie des véhicules
+        local parked = {}
+        for id, u in pairs(out.vehicles) do
+            check(MOD_VEHICLES[u.script] and MOD_VEHICLES[u.script]:find("neverSpawnKey%s*=%s*true"), tag .. " : " .. id .. " : véhicule du mod sans clé")
+            check(u.dir == OPP[toward], tag .. " : " .. id .. " : l'avant pas vers la route (" .. tostring(u.dir) .. ")")
+            local ac, lc = frameC(u.x, u.y)
+            check(ac == 5 and math.abs(lc) == 3.5, tag .. " : " .. id .. " posé au point (" .. ac .. "," .. lc .. ") au lieu de (5, 3,5)")
+            check((id == "roadblock_police") == (lc > 0) and (u.script == "Base.KV_CarLightsKST") == (id == "roadblock_police")
+                and (u.script == "Base.KV_PickUpTruckCamo") == (id == "roadblock_army"), tag .. " : " .. id .. " : véhicule ou côté")
+            check(#u.keys == 12, tag .. " : " .. id .. " : place de 2 x 6 cases")
+            for _, k in ipairs(u.keys) do
+                local op = plan.squares[k]
+                local a, l = frame(op.x, op.y)
+                check(op.reserved == "vehicle" and op.rb and a >= 3 and a <= 8 and math.abs(l) >= 3 and math.abs(l) <= 4,
+                    tag .. " : " .. id .. " : case de sa place " .. k)
+                check(not op.objs and not op.zombies, tag .. " : quelque chose sur la place de " .. id)
+                onMapOk(op.x, op.y, id)
+            end
+            local box = vehicleBox(u.script)
+            check(box, tag .. " : boîte de " .. u.script)
+            for _, dyaw in ipairs({ -11.46, 0, 11.46 }) do
+                local c = boxCorners(u.x, u.y, DIR_YAW[u.dir] + dyaw, box[1], box[2], box[3])
+                table.insert(parked, { poly = c, what = id })
+                for _, q in ipairs(c) do
+                    local qa, ql = frameC(q[1], q[2])
+                    check(qa > 1.5 and math.abs(ql) > 2.2, tag .. " : " .. id .. " : un coin dans la voie ou près de la route (" ..
+                        string.format("%.2f, %.2f", qa, ql) .. ")")
+                    st.minLat = math.min(st.minLat or 99, math.abs(ql))
+                end
+                if J then
+                    for y = jy - RACCORDS.R, jy + RACCORDS.R do
+                        for x = jx - RACCORDS.R, jx + RACCORDS.R do
+                            local m = mapAt(x, y)
+                            if m ~= "." and m ~= "T" then
+                                check(not polysOverlap(c, squarePoly(x, y)), tag .. " : " .. id .. " déborde sur la route ou un obstacle (« " ..
+                                    m .. " ») en " .. x .. "," .. y)
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        -- le convoi de l'armée (tracteur M-994 + remorque M-377 avec la moitié B, 3,45 cases de large : boîtes de
+        -- KV_Convoy.txt) sort par la piste : centré sur l'axe à +-0,4 case près, l'avant vers la route, de a = 14 jusque
+        -- sur la route ; il ne touche aucune barrière, aucun muret, aucun véhicule garé
+        local yaw = DIR_YAW[OPP[toward]]
+        local passes = 0
+        for _, off in ipairs({ -0.4, 0, 0.4 }) do
+            for step = -6, 28 do
+                local a0 = step / 2
+                -- origine du tracteur à a0 de la route (côté piste), sur l'axe décalé de off ; la remorque 5 cases derrière
+                local function at(aa)
+                    return jx + 0.5 + tx * (aa + 0.5) + nx * off, jy + 0.5 + ty * (aa + 0.5) + ny * off
+                end
+                local x1, y1 = at(a0)
+                local x2, y2 = at(a0 + S.CONVOY.gap)
+                for _, v in ipairs({ { _script = "Base.KV_ArmyTractor", _x = x1, _y = y1, _yaw = yaw },
+                                     { _script = "Base.KV_ArmyLowboyTrailer", _x = x2, _y = y2, _yaw = yaw } }) do
+                    local c = vehicleCorners(v)
+                    for _, bl in ipairs(blocking) do
+                        check(not polysOverlap(c, bl.poly), tag .. " : le convoi touche " .. bl.what .. " (décalé de " .. off .. ")")
+                    end
+                    for _, pk in ipairs(parked) do
+                        check(not polysOverlap(c, pk.poly), tag .. " : le convoi touche " .. pk.what .. " (décalé de " .. off .. ")")
+                    end
+                end
+                passes = passes + 1
+            end
+        end
+        st.convoyPasses = (st.convoyPasses or 0) + passes
+        return out
+    end
+
+    scenario("barrage de police (0.4.0, C « Contrôle mixte police-armée ») : 9 endroits x 3 tailles, tourné selon la piste, jamais sur la route, voie du convoi libre ; serveur une seule fois, monde d'avant la 0.4.0, arrêt brutal, route élargie ; multijoueur, joueur en retard", function()
+        resetWorld()
+        local solo = newProcess("solo", "barrage"):boot()
+        local KVp = solo.env.KnoxVisitor
+        local Site, P, S = KVp.Site, KVp.Site.Plan, srvOf(solo)
+        check(RACCORDS and RACCORDS.junctions, "carte des raccords (dev/cartes/raccords_carte.lua) lue")
+        -- 1. les 27 plans, comme le serveur les fait (soucoupe, poste et convoi en L)
+        local st, totals, seenSides = {}, { placed = 0, skipped = 0 }, {}
+        -- raccords à l'étroit (carte vanilla) : à A en L, le poste d'écoute et son convoi vont jusqu'à 3 cases de la route
+        -- (les deux véhicules et un policier sautés) ; à I en S, la piste tourne en diagonale à 7 cases de la route, sous la
+        -- place du pick-up de l'armée
+        local SKIPPED = { AL = { "vehicle police", "vehicle army", "zombie" }, IS = { "vehicle army" } }
+        for _, spot in ipairs(Site.SPOTS) do
+            for _, size in ipairs({ "S", "M", "L" }) do
+                local tag = spot.id .. size
+                local plan = P.build(spot.id, size, P.DEFAULT_ZOMBIES[size], { saucer = KVp.Saucer, post = size == "L", postZombies = 60,
+                    props = KVp.Props, convoy = (size == "L") and "vehicles" or "none" })
+                local r = roadblockPlanChecks(P, Site, S, plan, tag, st)
+                seenSides[plan.roadblock.toward] = true
+                local want = SKIPPED[tag] or {}
+                check(#plan.roadblock.skipped == #want and r.placed == 17 - #want,
+                    tag .. " : morceaux " .. r.placed .. ", sautés : " .. table.concat(plan.roadblock.skipped, "; "))
+                for i, w in ipairs(want) do
+                    check(plan.roadblock.skipped[i]:sub(1, #w) == w, tag .. " : sauté " .. plan.roadblock.skipped[i] .. " au lieu de " .. w)
+                end
+                if #want == 0 then
+                    check(r.cones == 5 and r.sandbags == 4 and r.barriers == 2 and r.vehicles.roadblock_police and r.vehicles.roadblock_army
+                        and r.zombies.PoliceState == 2 and r.zombies.KV_ArmyCombat == 2,
+                        tag .. " : 5 cônes, 4 murets, 2 barrières, 2 véhicules, 2 policiers, 2 soldats")
+                end
+                -- le reste du site ne change pas avec le barrage
+                local base = P.build(spot.id, size, P.DEFAULT_ZOMBIES[size], { saucer = KVp.Saucer, post = size == "L", postZombies = 60,
+                    props = KVp.Props, convoy = (size == "L") and "vehicles" or "none", roadblock = false })
+                check(base.roadblock == nil and base.zombiePlaced == plan.zombiePlaced and base.postZombiePlaced == plan.postZombiePlaced
+                    and #base.units == #plan.units - rbCount(plan).vehicles, tag .. " : plan sans barrage (options.roadblock = false)")
+                local nb = 0
+                for k, op in pairs(base.squares) do
+                    local o2 = plan.squares[k]
+                    local function nonRb(list) local n = 0; for _, o in ipairs(list or {}) do if not o.rb then n = n + 1 end end; return n end
+                    if nonRb(op.objs) ~= nonRb(o2.objs) or #(op.zombies or {}) ~= nonRb(o2.zombies) then nb = nb + 1 end
+                end
+                check(nb == 0, tag .. " : le barrage a changé " .. nb .. " case(s) du camp")
+                totals.placed, totals.skipped = totals.placed + r.placed, totals.skipped + r.skipped
+            end
+        end
+        check(seenSides.N and seenSides.S and seenSides.E and seenSides.W, "barrage : les 4 sens de piste essayés")
+        -- l'option « Zombies du site » à 0 : pas de zombie au barrage non plus ; même plan sur une autre machine
+        local p0 = P.build("B", "M", 0, {})
+        check(rbCount(p0).zombies == 0 and rbCount(p0).vehicles == 2 and p0.roadblock.noZombies, "0 zombie du site : pas de zombie au barrage")
+        local other = newProcess("server", "barrage, autre machine"):boot()
+        check(planText(other.env.KnoxVisitor.Site.Plan.build("I", "L", 120, { post = true })) == planText(P.build("I", "L", 120, { post = true })),
+            "barrage : même plan sur une autre machine")
+        ok("barrage (plan) : 27 plans (9 endroits x S/M/L, les 4 sens de piste) : " .. totals.placed .. " morceaux, " .. totals.skipped ..
+            " sautés (A en L : le poste d'écoute et son convoi au bord de la route ; I en S : la piste tourne sous le pick-up) ; " ..
+            "rien sur la route existante (carte vanilla des raccords : route goudronnée, chemin de terre, eau, obstacles), cônes " ..
+            "seulement sur les 5 cases de la bouche, murets et barrières sur les bas-côtés, véhicules sans clé l'avant vers la " ..
+            "route, à " .. string.format("%.2f", st.minLat) .. " case au moins de l'axe ; convoi réel (" .. st.convoyPasses ..
+            " positions, décalé de +-0,4) sans rien toucher ; le camp inchangé")
+
+        -- 2. serveur solo, I en L (l'endroit de l'essai du joueur) : tout posé une fois, au bon endroit
+        resetWorld()
+        local s1 = newProcess("solo", "barrage I L")
+        forceSpot(s1, "I")
+        s1:boot()
+        local plan = planOf(s1)
+        local rb = plan.roadblock
+        check(plan.size == "L" and rb and rb.placed == 17 and logged(s1, "roadblock at 7698,10803 (track toward W): 17 pieces"),
+            "plan du serveur avec le barrage, noté dans le journal")
+        loadPlan(s1, plan, 3)
+        s1:advance(12)
+        local d = siteOf(s1)
+        check(d.started and d.roadblock == true, "site commencé avec le barrage (d.roadblock)")
+        local tiles, want = {}, {}
+        for _, op in pairs(plan.squares) do
+            for _, o in ipairs(op.objs or {}) do if o.rb then want[op.x .. "," .. op.y .. ":" .. o.sprite] = true end end
+            local sq = sqAt(s1, op.x, op.y)
+            check(sq._md.KV_rb == true, "marque KV_rb sur chaque case construite")
+            for i, o in ipairs(sq._objects) do
+                if i > 1 and o._md.KV_site and (RB_CONES[o._sprite._name] or o._sprite._name:find("^construction_01_[89]$")
+                    or (op.rb and o._sprite._name:find("^carpentry_02_1[23]$"))) then
+                    local k = op.x .. "," .. op.y .. ":" .. o._sprite._name
+                    check(not tiles[k], "morceau du barrage posé deux fois " .. k)
+                    tiles[k] = true
+                end
+            end
+        end
+        local nT, nW = 0, 0
+        for k in pairs(want) do nW = nW + 1; if tiles[k] then nT = nT + 1 end end
+        check(nW == 11 and nT == 11, "les 11 tuiles du barrage posées chacune une fois sur sa case (" .. nT .. "/" .. nW .. ")")
+        local police, army = nil, nil
+        for _, v in ipairs(s1.vehicles) do
+            if v._sx == 7693 and v._sy == 10800 then police = v end
+            if v._sx == 7693 and v._sy == 10807 then army = v end
+        end
+        check(police and police._script == "Base.KV_CarLightsKST" and police._dir == "E" and police._md.KV_site,
+            "voiture de la police d'État au nord de la piste, l'avant vers la route (à l'est)")
+        check(army and army._script == "Base.KV_PickUpTruckCamo" and army._dir == "E" and army._md.KV_site,
+            "pick-up camouflé de l'armée au sud de la piste, l'avant vers la route")
+        for _, v in ipairs({ police, army }) do
+            check(MOD_VEHICLES[v._script]:find("neverSpawnKey%s*=%s*true"), v._script .. " : sans clé (neverSpawnKey du script)")
+        end
+        local zs = {}
+        for _, z in ipairs(s1.zombies) do
+            if z._x >= 7690 and z._x <= 7697 and z._y >= 10800 and z._y <= 10806 then zs[z._outfit] = (zs[z._outfit] or 0) + 1 end
+        end
+        check(zs.PoliceState == 2 and zs.KV_ArmyCombat == 2, "2 policiers (PoliceState) et 2 soldats (KV_ArmyCombat) au barrage")
+        check(sqAt(s1, 7698, 10803)._objects[1]._sprite._name:find("^blends_natural_01_") and #sqAt(s1, 7698, 10803)._objects >= 1,
+            "rien posé sur le raccord (la route)")
+        for _, o in ipairs(sqAt(s1, 7698, 10803)._objects) do check(not o._md.KV_site, "objet du site sur le chemin de terre existant") end
+        local nV, nZ, nObj = #s1.vehicles, #s1.zombies, #siteObjects(s1, plan)
+        s1:advance(40)
+        check(#s1.vehicles == nV and #s1.zombies == nZ and #siteObjects(s1, plan) == nObj, "une seule fois : rien de reposé")
+        -- arrêt brutal : les unités du barrage oubliées par le ModData global : pas de 2e voiture (place déjà prise)
+        d.units.roadblock_police, d.units.roadblock_army = nil, nil
+        s1:advance(3)
+        check(#s1.vehicles == nV and logged(s1, "vehicle roadblock_police: a vehicle is already there"), "arrêt brutal : pas de 2e voiture")
+        -- rechargement (même carte, même ModData) : rien de plus
+        local s1b = reboot(s1, "barrage, rechargé")
+        s1b.vehicles = s1.vehicles
+        s1b:advance(20)
+        check(#s1b.zombies == 0 and #s1b.vehicles == nV and #siteObjects(s1b, planOf(s1b)) == nObj, "rechargé : rien de reposé")
+        noErrorLogged(s1, "barrage I L")
+
+        -- 3. arrêt brutal, ModData global perdu : la marque KV_rb des cases retrouve le barrage ; rien en double
+        local s1c = newProcess("solo", "barrage, ModData perdu")
+        s1c.world, s1c.vehicles = s1.world, s1.vehicles
+        for _, sq in pairs(s1.world.squares) do sq._proc = s1c end
+        forceSpot(s1c, "I")
+        s1c:boot()
+        s1c:advance(12)
+        check(siteOf(s1c).started and siteOf(s1c).roadblock == true and #s1c.zombies == 0 and #s1c.vehicles == nV,
+            "ModData perdu, site de la 0.4.0 : barrage retrouvé (KV_rb), rien en double")
+
+        -- 4. un monde dont le site a commencé avant la 0.4.0 : pas de barrage, même sur les cases encore jamais construites
+        resetWorld()
+        local old = newProcess("solo", "monde de la 0.3.0")
+        old.moddata.KnoxVisitor_Site = { spot = "I", x = 7648, y = 10864, z = 0, started = true, startedAt = 100, size = "L",
+            zombies = 120, postZombies = 60, convoy = "vehicles", units = {}, given = {}, givenBlade = {} }
+        old:boot()
+        local po = planOf(old)
+        check(po.roadblock == nil and rbCount(po).objs == 0 and not logged(old, "roadblock at"), "site d'avant la 0.4.0 : plan sans barrage")
+        loadPlan(old, po, 3)
+        old:advance(12)
+        for _, v in ipairs(old.vehicles or {}) do check(v._script ~= "Base.KV_CarLightsKST", "site d'avant la 0.4.0 : voiture de police posée") end
+        for _, z in ipairs(old.zombies) do check(z._outfit ~= "PoliceState", "site d'avant la 0.4.0 : policier posé") end
+        for x = 7689, 7697 do
+            for y = 10798, 10808 do
+                for i, o in ipairs((sqAt(old, x, y) or { _objects = {} })._objects) do
+                    check(i == 1 or not (RB_CONES[o._sprite._name] or o._sprite._name:find("^construction_01_")), "site d'avant la 0.4.0 : tuile du barrage en " .. x .. "," .. y)
+                end
+                check(sqAt(old, x, y) == nil or not sqAt(old, x, y)._md.KV_rb, "site d'avant la 0.4.0 : marque KV_rb")
+            end
+        end
+        -- le même monde, arrêt brutal et ModData perdu : les cases déjà construites (sans KV_rb) disent « pas de barrage »
+        resetWorld()
+        local o2 = newProcess("solo", "0.3.0, centre construit")
+        forceSpot(o2, "I")
+        o2:boot()
+        local po2 = planOf(o2)
+        loadArea(o2, po2.x, po2.y, 10)
+        o2:advance(3)
+        for _, sq in pairs(o2.world.squares) do sq._md.KV_rb = nil end            -- construites par la 0.3.0
+        local o3 = newProcess("solo", "0.3.0, ModData perdu")
+        o3.world = o2.world
+        for _, sq in pairs(o2.world.squares) do sq._proc = o3 end
+        forceSpot(o3, "I")
+        o3:boot()
+        -- le raccord se charge en premier (le joueur arrive par la route) : la file commence par la case du cône du milieu,
+        -- pas encore construite ; le centre, construit par la 0.3.0, est déjà chargé
+        check(planOf(o3).roadblock ~= nil, "0.3.0, ModData perdu : avant la 1re case, le plan croit à un nouveau site")
+        loadRect(o3, 7697, 10803, 7697, 10803)
+        o3:advance(1)
+        loadArea(o3, 7694, 10803, 4)
+        o3:advance(1)
+        loadPlan(o3, planOf(o3), 3)
+        o3:advance(12)
+        local d3 = siteOf(o3)
+        check(d3.started and d3.roadblock == false and planOf(o3).roadblock == nil, "0.3.0, ModData perdu : pas de barrage (marque KV_rb absente)")
+        for _, v in ipairs(o3.vehicles or {}) do check(v._script ~= "Base.KV_CarLightsKST", "0.3.0, ModData perdu : voiture de police posée") end
+        for _, z in ipairs(o3.zombies) do check(z._outfit ~= "PoliceState", "0.3.0, ModData perdu : policier posé") end
+        for x = 7689, 7697 do
+            for y = 10798, 10808 do
+                for i, o in ipairs((sqAt(o3, x, y) or { _objects = {} })._objects) do
+                    check(i == 1 or not (RB_CONES[o._sprite._name] or o._sprite._name:find("^construction_01_")),
+                        "0.3.0, ModData perdu : tuile du barrage en " .. x .. "," .. y)
+                end
+            end
+        end
+        check(sqAt(o3, 7697, 10803)._md.KV_sq == 1, "0.3.0, ModData perdu : la case du raccord construite sans le barrage")
+
+        -- 5. une route élargie par un mod de carte : la chaussée sous un cône et sous la voiture de police : rien dessus, une
+        -- seule ligne dans le journal
+        resetWorld()
+        local s5 = newProcess("solo", "route élargie")
+        forceSpot(s5, "I")
+        s5:boot()
+        local p5 = planOf(s5)
+        FLOOR_AT = function(x, y)
+            if (x == 7697 and y == 10803) or (x == 7693 and y == 10799) then return "blends_street_01_80" end
+        end
+        loadPlan(s5, p5, 3)
+        s5:advance(12)
+        local cone = false
+        for _, o in ipairs(sqAt(s5, 7697, 10803)._objects) do if RB_CONES[o._sprite._name] then cone = true end end
+        local car = false
+        for _, v in ipairs(s5.vehicles) do if v._script == "Base.KV_CarLightsKST" then car = true end end
+        local lines = 0
+        for _, l in ipairs(s5.logs) do if l:find("roadblock: ", 1, true) then lines = lines + 1 end end
+        check(not cone and not car and lines == 1 and (srvOf(s5).stats.rbSkipped or 0) == 2 and sqAt(s5, 7697, 10803)._md.KV_sq == 1,
+            "route sous un cône et sous la voiture : ni l'un ni l'autre posé, une ligne au journal (" .. lines .. " lignes, " ..
+            tostring(srvOf(s5).stats.rbSkipped) .. " sautés)")
+        local others = 0
+        for _, o in ipairs(sqAt(s5, 7697, 10802)._objects) do if RB_CONES[o._sprite._name] then others = others + 1 end end
+        check(others == 1, "les autres morceaux posés")
+        FLOOR_AT = nil
+
+        -- 6. multijoueur : le serveur seul pose le barrage ; un joueur connecté le voit ; un joueur qui arrive plus tard
+        -- reçoit les morceaux de carte (tuiles et leurs ModData), les véhicules et les zombies, et ne construit rien
+        resetWorld()
+        local server = newProcess("server", "serveur barrage")
+        SERVER = server
+        forceSpot(server, "G")
+        server:boot()
+        local sp = planOf(server)
+        local a = newProcess("client", "joueur A"); a.user = "alice"
+        CLIENTS = { a }
+        a:boot()
+        check(a.env.KnoxVisitor.Site.server == nil, "le joueur ne construit rien (server/ s'arrête chez lui)")
+        loadPlan(server, sp, 3); loadPlan(a, sp, 3)
+        server:advance(12)
+        flush()
+        local function rbTiles(proc)
+            local n = 0
+            for _, op in pairs(sp.squares) do
+                if op.rb then
+                    for i, o in ipairs((sqAt(proc, op.x, op.y) or { _objects = {} })._objects) do
+                        local nm = o._sprite._name
+                        if i > 1 and (RB_CONES[nm] or nm:find("^construction_01_[89]$") or nm:find("^carpentry_02_1[23]$")) then n = n + 1 end
+                    end
+                end
+            end
+            return n
+        end
+        local function rbVehicles(proc)
+            local n = 0
+            for _, v in ipairs(proc.vehicles or {}) do
+                if v._script == "Base.KV_CarLightsKST" or (v._script == "Base.KV_PickUpTruckCamo" and v._y0 and v._y0 >= 11850) then n = n + 1 end
+            end
+            return n
+        end
+        local function police(proc)
+            local n = 0
+            for _, z in ipairs(proc.zombies) do if z._outfit == "PoliceState" then n = n + 1 end end
+            return n
+        end
+        check(rbTiles(server) == 11 and rbTiles(a) == 11 and rbVehicles(server) == 2 and rbVehicles(a) == 2 and police(a) == 2,
+            "serveur et joueur connecté : 11 tuiles, 2 véhicules, 2 policiers (" .. rbTiles(a) .. ", " .. rbVehicles(a) .. ", " .. police(a) .. ")")
+        local late = newProcess("client", "joueur B, plus tard"); late.user = "bob"
+        late:boot()
+        loadPlan(late, sp, 3)
+        table.insert(CLIENTS, late)
+        -- à sa connexion, le joueur reçoit les morceaux de carte comme le serveur les a enregistrés (tuiles, ModData), les
+        -- véhicules et les zombies qui y sont (ServerMap / VehicleManager / ZombiePacket)
+        for _, op in pairs(sp.squares) do
+            local ssq = sqAt(server, op.x, op.y)
+            for i, o in ipairs(ssq._objects) do
+                if i > 1 and o._md.KV_site then
+                    table.insert(late.inbox, { kind = "addObject", x = op.x, y = op.y, id = o._id,
+                        data = { sprite = o._sprite._name, md = o._md, anims = o._anims, containers = {} } })
+                end
+            end
+        end
+        for _, v in ipairs(server.vehicles) do
+            if v._geom then table.insert(late.inbox, { kind = "vehicle", script = v._script, ref = v })
+            else table.insert(late.inbox, { kind = "vehicle", script = v._script, x0 = v._x0, y0 = v._y0, x1 = v._x1, y1 = v._y1 }) end
+        end
+        for _, z in ipairs(server.zombies) do table.insert(late.inbox, { kind = "zombie", x = z._x, y = z._y, ref = z }) end
+        flush()
+        late:advance(10)
+        flush()
+        check(rbTiles(late) == 11 and rbVehicles(late) == 2 and police(late) == 2 and rbTiles(server) == 11 and rbVehicles(server) == 2,
+            "joueur arrivé plus tard : le même barrage, rien en double (" .. rbTiles(late) .. ", " .. rbVehicles(late) .. ", " .. police(late) .. ")")
+        for _, op in pairs(sp.squares) do
+            local sq = sqAt(late, op.x, op.y)
+            check(sq and not sq._md.KV_sq and not sq._md.KV_rb, "joueur arrivé plus tard : ne construit rien lui-même")
+        end
+        noErrorLogged(server, "serveur barrage")
+        ok("barrage (serveur) : I en L posé une fois (11 tuiles, voiture de la police d'État et pick-up de l'armée sans clé, " ..
+            "l'avant vers la route, 2 policiers et 2 soldats), marque KV_rb, rien sur le chemin de terre ; arrêt brutal et " ..
+            "rechargement : rien en double ; ModData perdu : retrouvé ; monde d'avant la 0.4.0 (et ModData perdu) : aucun " ..
+            "barrage ; route élargie : rien sur la chaussée, une ligne au journal ; multijoueur : joueur connecté et joueur " ..
+            "arrivé plus tard voient le même barrage, ne construisent rien")
+    end)
+end
+
 local function runAll(quiet)
     local failures = {}
     for _, sc in ipairs(SCENARIOS) do
@@ -6169,7 +6751,7 @@ local MUTATIONS = {
     { "une case construite deux fois", "server/KnoxVisitor/KV_SiteServer.lua", "    if sq:hasModData() and sq:getModData().KV_sq then\n        if not d.started", "    if false then\n        if not d.started" },
     { "case construite sans marque", "server/KnoxVisitor/KV_SiteServer.lua", "    md.KV_sq = 1\n", "" },
     { "chargement des cases ignoré (balayage seulement)", "server/KnoxVisitor/KV_SiteServer.lua", "Events.LoadGridsquare.Add(S.onLoadGridsquare)", "" },
-    { "site déjà construit pas reconnu après un arrêt brutal", "server/KnoxVisitor/KV_SiteServer.lua", "        if not d.started then S.markStarted(d, true) end\n        return false", "        return false" },
+    { "site déjà construit pas reconnu après un arrêt brutal", "server/KnoxVisitor/KV_SiteServer.lua", "        if not d.started then S.markStarted(d, true, sq) end\n        return false", "        return false" },
     { "emprise nettoyée en partie seulement (l'arbre de la 0.3.0)", "shared/KnoxVisitor/KV_SitePlan.lua", "    for u = -half, half do", "    for u = -10, 10 do" },
     { "sols du plan une case sur deux (damier)", "shared/KnoxVisitor/KV_SitePlan.lua", "            for i = 1, #list - 1, 2 do\n                local x, y = world(list[i], list[i + 1])", "            for i = 1, #list - 1, 4 do\n                local x, y = world(list[i], list[i + 1])" },
     { "piste trouée", "shared/KnoxVisitor/KV_SitePlan.lua", "        for s = 0, steps do", "        for s = 0, steps, 2 do" },
@@ -6428,6 +7010,33 @@ local MUTATIONS = {
     { "zone : posée même site coupé", "server/KnoxVisitor/KV_SiteServer.lua", "local want = d.started == true or Site.enabled()", "local want = true" },
     { "zone : ancienne taille gardée", "server/KnoxVisitor/KV_SiteServer.lua", "if want and kept == nil and zn:getX() == x and zn:getY() == y and zn:getWidth() == w and zn:getHeight() == h then", "if want and kept == nil then" },
     { "zone : jamais posée", "server/KnoxVisitor/KV_SiteServer.lua", "function S.safeZone(p)\n", "function S.safeZone(p)\n    do return end\n" },
+    -- 0.4.0 : le barrage de police à l'entrée de la piste (KV_SiteRoadblock.lua ; scénario « barrage »)
+    { "barrage : jamais posé (étape du plan oubliée)", "shared/KnoxVisitor/KV_SitePlan.lua", "    if P.stepRoadblock then P.stepRoadblock(B) end   -- 9c", "    -- 9c" },
+    { "barrage : une case trop près, sur la route", "shared/KnoxVisitor/KV_SiteRoadblock.lua", "        local x, y = P.rot(side, u, -a)", "        local x, y = P.rot(side, u, 1 - a)" },
+    { "barrage : pas tourné selon la piste (toujours le même sens)", "shared/KnoxVisitor/KV_SiteRoadblock.lua", "toward = toward, side = P.RB_OPPOSITE[toward] }", "toward = toward, side = \"S\" }" },
+    { "barrage : posé du côté de la route (sens de la piste inversé)", "shared/KnoxVisitor/KV_SiteRoadblock.lua", "toward = toward, side = P.RB_OPPOSITE[toward] }", "toward = toward, side = toward }" },
+    { "barrage : véhicule sur la piste (bande pas regardée)", "shared/KnoxVisitor/KV_SiteRoadblock.lua", "                    elseif band[k] and ok then ok, why = false, \"on the track\" end", "                    end" },
+    { "barrage : bande de la piste trop étroite (diagonale de I en S)", "shared/KnoxVisitor/KV_SiteRoadblock.lua", "            for ox = -2, 2 do\n                for oy = -2, 2 do", "            for ox = -1, 1 do\n                for oy = -1, 1 do" },
+    { "barrage : véhicule sur une case du camp (A en L)", "shared/KnoxVisitor/KV_SiteRoadblock.lua", "if taken(k) or (mine[k] and (mine[k].obj or mine[k].vehicle or mine[k].zombie)) then ok, why", "if (mine[k] and (mine[k].obj or mine[k].vehicle or mine[k].zombie)) then ok, why" },
+    { "barrage : véhicules tournés vers le site", "shared/KnoxVisitor/KV_SiteRoadblock.lua", "    local facing = P.rotDir(side, \"S\")", "    local facing = P.rotDir(side, \"N\")" },
+    { "barrage : voiture garée dans la voie du convoi (axe à 2,5 cases)", "shared/KnoxVisitor/KV_SiteRoadblock.lua", "corner = { 4, 5 } }", "corner = { 3, 5 } }" },
+    { "barrage : voiture de police du jeu (avec sa clé)", "shared/KnoxVisitor/KV_SiteRoadblock.lua", "script = \"Base.KV_CarLightsKST\", u0 = 3", "script = \"Base.CarLightsKST\", u0 = 3" },
+    { "barrage : un bloc de béton au lieu d'un cône (bloque le convoi)", "shared/KnoxVisitor/KV_SiteRoadblock.lua", "{ kind = \"cone\", u = 0, a = 1, sprite = \"street_decoration_01_26\" },", "{ kind = \"cone\", u = 0, a = 1, sprite = \"street_decoration_01_28\" }," },
+    { "barrage : murets de sacs posés en tas (objet)", "shared/KnoxVisitor/KV_SiteRoadblock.lua", "edge = s2, rb = true })", "rb = true })" },
+    { "barrage : murets du côté de la route", "shared/KnoxVisitor/KV_SiteRoadblock.lua", "P.rotEdge(side, p0.u, -p0.a, \"N\")", "P.rotEdge(side, p0.u, 1 - p0.a, \"N\")" },
+    { "barrage : policier en soldat", "shared/KnoxVisitor/KV_SiteRoadblock.lua", "{ kind = \"zombie\", u = 1, a = 2, outfit = \"PoliceState\", female = 20 },", "{ kind = \"zombie\", u = 1, a = 2, outfit = \"KV_ArmyCombat\", female = 20 }," },
+    { "barrage : zombies malgré l'option « 0 zombie »", "shared/KnoxVisitor/KV_SiteRoadblock.lua", "            if (plan.zombieTotal or 0) <= 0 then", "            if false then" },
+    { "barrage : posé dans un monde d'avant la 0.4.0", "server/KnoxVisitor/KV_SiteServer.lua", "    return d.roadblock == true\n", "    return true\n" },
+    { "barrage : retrouvé après un arrêt brutal même d'avant la 0.4.0", "server/KnoxVisitor/KV_SiteServer.lua", "        d.roadblock = sq ~= nil and sq:hasModData() and sq:getModData().KV_rb == true", "        d.roadblock = true" },
+    { "barrage : marque KV_rb jamais posée", "server/KnoxVisitor/KV_SiteServer.lua", "    if d.roadblock then md.KV_rb = true end", "" },
+    { "barrage : cases déjà construites pas cherchées au début (arrêt brutal)", "server/KnoxVisitor/KV_SiteServer.lua", "        local b = S.builtSquare(planCache)\n", "        local b = nil\n" },
+    { "barrage : case construite sur le plan d'avant", "server/KnoxVisitor/KV_SiteServer.lua", "    if planCache ~= before then", "    if false then" },
+    { "barrage : plan pas refait quand le barrage change", "server/KnoxVisitor/KV_SiteServer.lua", "        tostring(roadblock) }, \"|\")", "        \"\" }, \"|\")" },
+    { "barrage : morceau posé sur la chaussée (sol pas regardé)", "server/KnoxVisitor/KV_SiteServer.lua", "    local rbOk = not op.rb or S.roadblockGround(sq)", "    local rbOk = true" },
+    { "barrage : véhicule posé sur la chaussée", "server/KnoxVisitor/KV_SiteServer.lua", "            if unit.rb and not S.roadblockGround(sq) then", "            if false then" },
+    { "barrage : tout sol accepté (route comprise)", "server/KnoxVisitor/KV_SiteServer.lua", "return type(name) == \"string\" and string.sub(name, 1, 18) == \"blends_natural_01_\"", "return type(name) == \"string\"" },
+    { "barrage : une ligne de journal par morceau sauté", "server/KnoxVisitor/KV_SiteServer.lua", "    if S.rbLogged then return end\n", "" },
+    { "barrage : pas de ligne au journal pour le plan", "server/KnoxVisitor/KV_SiteServer.lua", "        S.logRoadblock(planCache)\n", "" },
 }
 
 print("== mutations : chaque version cassée doit faire échouer le banc")
