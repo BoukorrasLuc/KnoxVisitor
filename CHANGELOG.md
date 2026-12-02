@@ -324,6 +324,17 @@ pare-balles toujours).
 - **Option d'essai** *[KV debug] > Convoy > TEST: sit at the wheel of the nearby army tractor* : s'asseoir au volant
   sans passer par la porte (comme `ISEnterVehicle`, sans sa marche ni sa limite de 2 cases), pour savoir si le convoi
   attelé roule pendant qu'on cherche la panne de la porte. Banc : 3 contrôles, 2 mutations de plus, tuées. ⏳
+- **Trop lourds : la vraie piste.** Les anciens journaux montrent qu'à 20 h 53 le joueur était bien monté dans le
+  tracteur attelé (qui ne bougeait pas, ventres au sol). Depuis que nos boîtes de collision comptent (21 h 32), personne
+  n'a pu y monter, et le tracteur attelé penche de 5°, **avec la remorque de 1 400 comme avec celle d'essai de 500** :
+  une pente qui ne dépend pas de la charge, donc l'arrière posé sur sa boîte. Chaque roue du moteur physique porte au
+  plus environ 6 000 N (valeur fixe du moteur, aucune clé de script ne la change) ; d'autres l'ont mesuré : au-delà de
+  1,8 à 1,9 t sur 4 roues, la caisse s'affaisse (bus Citaro B42, MIT). Notre tracteur faisait 1 800 + ses pièces
+  (environ 2,1 t en jeu) : à la limite seul, au-delà une fois la remorque attelée. **Correction** : tracteur 1 200
+  (force moteur 7 000 au lieu de 9 000, même rapport force / masse), remorque 400 au lieu de 1 400, comme le
+  semi-remorque Tesla B42 qui roule attelé (MIT : 1 250 et 400). Le journal à pied donne maintenant les masses en jeu
+  des deux véhicules et l'état des deux portes. Banc : masses bornées (tracteur 1 300, remorques 500), 2 mutations de
+  plus, tuées. ⏳
 
 ### La panne du camion attelé : trouvée (⏳ à confirmer en jeu)
 

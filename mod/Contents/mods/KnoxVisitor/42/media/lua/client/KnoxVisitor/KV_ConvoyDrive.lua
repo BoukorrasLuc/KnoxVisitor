@@ -74,11 +74,13 @@ function D.nearLine(v, player)
     local useable = player ~= nil and call(player, "getUseableVehicle") or nil
     local doors = doorText(v, "DoorFrontLeft") .. ", " .. doorText(v, "DoorFrontRight") .. ", targeted " ..
         tostring(useable ~= nil and call(useable, "getScriptName") or "none")
-    return string.format("[KnoxVisitor] convoy near: %s speed %s km/h at %s,%s z %s up %s angles %s/%s physics %s towing %s towed by %s driver %s",
+    -- 0.4.0 : masses en jeu (script + pièces, BaseVehicle.updateTotalMass) : chaque roue porte au plus environ 6 000 N
+    return string.format("[KnoxVisitor] convoy near: %s speed %s km/h at %s,%s z %s up %s angles %s/%s physics %s towing %s towed by %s driver %s mass %s towing mass %s",
         tostring(call(v, "getScriptName")), fmt(call(v, "getCurrentSpeedKmHour")), fmt(call(v, "getX")), fmt(call(v, "getY")),
         fmt(call(v, "getZ")), fmt(call(v, "getUpVectorDot")), fmt(call(v, "getAngleX")), fmt(call(v, "getAngleZ")),
         fmt(call(v, "isPhysicsActive")), tostring(towing ~= nil and call(towing, "getScriptName") or "none"),
-        tostring(towedBy ~= nil and call(towedBy, "getScriptName") or "none"), tostring(call(v, "getDriver") ~= nil)) ..
+        tostring(towedBy ~= nil and call(towedBy, "getScriptName") or "none"), tostring(call(v, "getDriver") ~= nil),
+        fmt(call(v, "getMass")), fmt(towing ~= nil and call(towing, "getMass") or nil)) ..
         " | " .. doors
 end
 
@@ -92,7 +94,8 @@ function D.onFoot(player)
     local sp = tonumber(call(v, "getCurrentSpeedKmHour")) or 0
     local useable = call(player, "getUseableVehicle")
     local k = string.format("near|%s|%.1f|%.1f|%.1f|%s|%s|%s", name, sp, tonumber(call(v, "getX")) or 0, tonumber(call(v, "getY")) or 0,
-        tostring(call(v, "getVehicleTowing") ~= nil or call(v, "getVehicleTowedBy") ~= nil), doorText(v, "DoorFrontLeft"),
+        tostring(call(v, "getVehicleTowing") ~= nil or call(v, "getVehicleTowedBy") ~= nil),
+        doorText(v, "DoorFrontLeft") .. doorText(v, "DoorFrontRight"),
         tostring(useable ~= nil and call(useable, "getScriptName") or "none"))
     if k == D.last then return end
     D.last = k

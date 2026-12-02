@@ -5606,6 +5606,19 @@ scenario("fichiers : options, traductions FR/EN, chaînes ASCII, syntaxe Kahlua,
             check(body:find("useChassisPhysicsCollision%s*=%s*false") ~= nil, "véhicule " .. full .. " : boîtes sans useChassisPhysicsCollision = false")
         end
     end
+    -- 0.4.0 (essai du 02/12/2026, nuit) : chaque roue du moteur physique porte au plus environ 6 000 N ; au-delà de
+    -- 1,8 t de masse en jeu sur 4 roues la caisse s'affaisse (attelé, le tracteur penchait de 5°, posé sur sa boîte)
+    local function scriptMass(full)
+        local b = convoyBodies[full]
+        return b and tonumber(b:match("\n%s*mass%s*=%s*([%d%.]+)"))
+    end
+    check((scriptMass("Base.KV_ArmyTractor") or 1e9) <= 1300,
+        "tracteur : masse du script au plus 1 300 (environ 1,6 t en jeu avec ses pièces ; roues arrière sous leur plafond une fois attelé)")
+    for full in pairs(convoyBodies) do
+        if full:find("Trailer", 1, true) then
+            check((scriptMass(full) or 1e9) <= 500, "remorque " .. full .. " : masse du script au plus 500 (charge du pivot sur le tracteur)")
+        end
+    end
     check(nv == 9 and MOD_VEHICLES["Base.KV_PickUpTruckCamo"] and MOD_VEHICLES["Base.KV_PickUpVanCamo"]
         and MOD_VEHICLES["Base.KV_VanAmbulance"] and MOD_VEHICLES["Base.KV_CarLightsKST"] and VEHICLE_GEOM["Base.KV_ArmyTractor"] and VEHICLE_GEOM["Base.KV_ArmyLowboyTrailer"]
         and VEHICLE_GEOM["Base.KV_ArmyLowboyTrailerT1"] and VEHICLE_GEOM["Base.KV_ArmyLowboyTrailerT2"] and VEHICLE_GEOM["Base.KV_ArmyLowboyTrailerT3"],
@@ -7576,6 +7589,8 @@ local MUTATIONS = {
     { "barrage : pas de ligne au journal pour le plan", "server/KnoxVisitor/KV_SiteServer.lua", "        S.logRoadblock(planCache)\n", "" },
     { "convoi, essai : « sit at the wheel » n'entre pas dans le tracteur", "client/KnoxVisitor/KV_ConvoyClient.lua", "    local ok = v:enter(0, player)", "    local ok = true" },
     { "convoi, essai : la remorque proche pas suivie jusqu'au tracteur", "client/KnoxVisitor/KV_ConvoyClient.lua", "        v = v:getVehicleTowedBy()", "        v = v" },
+    { "convoi : tracteur de nouveau trop lourd (1 800 : roues arrière au plafond une fois attelé)", "media/scripts/KnoxVisitor/KV_Convoy.txt", "        mass = 1200,", "        mass = 1800," },
+    { "convoi : remorque de nouveau trop lourde (1 400)", "media/scripts/KnoxVisitor/KV_Convoy.txt", "        mass = 400,", "        mass = 1400," },
 }
 
 -- 0.4.0 : la boucle des mutations dans sa propre fonction (le bloc principal du banc approchait la limite de 200
