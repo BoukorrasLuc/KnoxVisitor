@@ -58,10 +58,39 @@ function D.key(vehicle)
         tostring(call(vehicle, "isHotwired")), math.floor(x), math.floor(y), tostring(call(vehicle, "getVehicleTowing") ~= nil))
 end
 
+-- 0.4.0, essai du 02/12/2026 (soir) : « impossible d'entrer dans le convoi avec la remorque », le tracteur seul oui.
+-- À pied près d'un véhicule du convoi : une ligne quand son état change (vitesse, position, inclinaison, physique,
+-- attelage) : un convoi qui glisse ou tremble ne laisse peut-être pas monter.
+function D.nearLine(v)
+    local towing, towedBy = call(v, "getVehicleTowing"), call(v, "getVehicleTowedBy")
+    return string.format("[KnoxVisitor] convoy near: %s speed %s km/h at %s,%s z %s up %s angles %s/%s physics %s towing %s towed by %s driver %s",
+        tostring(call(v, "getScriptName")), fmt(call(v, "getCurrentSpeedKmHour")), fmt(call(v, "getX")), fmt(call(v, "getY")),
+        fmt(call(v, "getZ")), fmt(call(v, "getUpVectorDot")), fmt(call(v, "getAngleX")), fmt(call(v, "getAngleZ")),
+        fmt(call(v, "isPhysicsActive")), tostring(towing ~= nil and call(towing, "getScriptName") or "none"),
+        tostring(towedBy ~= nil and call(towedBy, "getScriptName") or "none"), tostring(call(v, "getDriver") ~= nil))
+end
+
+function D.onFoot(player)
+    local v = call(player, "getNearVehicle")
+    if v == nil then return end
+    local name = call(v, "getScriptName")
+    if type(name) ~= "string" or (name ~= D.TRACTOR and string.sub(name, 1, #D.TRAILER) ~= D.TRAILER) then return end
+    D.count = D.count + 1
+    if D.count % D.EVERY ~= 1 then return end
+    local sp = tonumber(call(v, "getCurrentSpeedKmHour")) or 0
+    local k = string.format("near|%s|%.1f|%.1f|%.1f|%s", name, sp, tonumber(call(v, "getX")) or 0, tonumber(call(v, "getY")) or 0,
+        tostring(call(v, "getVehicleTowing") ~= nil or call(v, "getVehicleTowedBy") ~= nil))
+    if k == D.last then return end
+    D.last = k
+    D.lines = D.lines + 1
+    print(D.nearLine(v))
+end
+
 function D.onPlayerUpdate(player)
     if not getDebug() or D.lines >= D.MAX_LINES or player == nil then return end
     local vehicle = call(player, "getVehicle")
-    if vehicle == nil or call(vehicle, "getDriver") ~= player then return end
+    if vehicle == nil then return D.onFoot(player) end
+    if call(vehicle, "getDriver") ~= player then return end
     local name = call(vehicle, "getScriptName")
     local towing = call(vehicle, "getVehicleTowing")
     if name ~= D.TRACTOR and not (towing ~= nil and call(towing, "getScriptName") == D.TRAILER) then return end
