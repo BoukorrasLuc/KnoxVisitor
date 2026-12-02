@@ -173,7 +173,6 @@ KnoxVisitor.Site.LAYOUTS = {
             { kind = "saucer", u = -3, v = -3, w = 6, h = 6, facing = "" },
             { kind = "truck", u = -8, v = 9, w = 2, h = 5, facing = "N", script = "Base.KV_PickUpVanCamo" },
             { kind = "truck", u = 9, v = 10, w = 2, h = 5, facing = "N", script = "Base.KV_PickUpTruckCamo" },
-            { kind = "truck_burnt", u = 5, v = 22, w = 2, h = 5, facing = "N", script = "Base.PickUpVanBurnt" },
             { kind = "k7", u = 10, v = 1, w = 1, h = 1, facing = "" },
             { kind = "crate", u = 11, v = 1, w = 1, h = 1, facing = "" },
             { kind = "crate", u = 12, v = 1, w = 1, h = 1, facing = "" },
@@ -328,7 +327,6 @@ KnoxVisitor.Site.LAYOUTS = {
             { kind = "barrel", u = -8, v = 13, w = 1, h = 1, facing = "" },
             { kind = "truck", u = -6, v = 16, w = 2, h = 5, facing = "N", script = "Base.KV_PickUpVanCamo" },
             { kind = "truck", u = 4, v = 15, w = 2, h = 5, facing = "N", script = "Base.KV_PickUpTruckCamo" },   -- 0.1.3 : v 16 -> 15 (guérite)
-            { kind = "truck_burnt", u = 4, v = 29, w = 2, h = 5, facing = "N", script = "Base.PickUpVanBurnt" },
             { kind = "generator", u = 20, v = 1, w = 1, h = 1, facing = "W" },
             { kind = "k7", u = 14, v = 3, w = 1, h = 1, facing = "" },
             { kind = "crate", u = 15, v = 3, w = 1, h = 1, facing = "" },

@@ -270,14 +270,18 @@ P.ZOMBIE = {
     ArmyCamoGreen = { cat = "army", outfit = "KV_ArmyCombat", female = 15 },
     ArmyServiceUniform = { cat = "army", outfit = "ArmyServiceUniform", female = 20 },
     HazardSuit = { cat = "hazmat", outfit = "HazardSuit", female = 40 },
-    MadScientist = { cat = "science", outfit = "MadScientist", female = 40 },
-    Doctor = { cat = "medic", outfit = "Doctor", female = 50 },
-    Nurse = { cat = "medic", outfit = "Nurse", female = 80 },
-    Cook_Generic = { cat = "staff", outfit = "Cook_Generic", female = 40 },
-    Mechanic = { cat = "staff", outfit = "Mechanic", female = 0 },   -- tenue d'homme seulement (clothing.xml)
+    -- 0.4.0 (essai du joueur du 02/12/2026 : « que des militaires, en combinaison contre les maladies ») : plus de
+    -- civils. Les zones des scientifiques, médecins et infirmières du plan d'origine gardent leur place, en combinaison
+    -- de protection ; celles du cuisinier et du mécanicien, en soldats.
+    MadScientist = { cat = "hazmat", outfit = "HazardSuit", female = 40 },
+    Doctor = { cat = "hazmat", outfit = "HazardSuit", female = 50 },
+    Nurse = { cat = "hazmat", outfit = "HazardSuit", female = 80 },
+    Cook_Generic = { cat = "army", outfit = "KV_ArmyCombat", female = 15 },
+    Mechanic = { cat = "army", outfit = "KV_ArmyCombat", female = 15 },
 }
-P.SHARES = { army = 0.60, hazmat = 0.25, science = 0.07, medic = 0.05, staff = 0.03 }
-P.CAT_ORDER = { "army", "hazmat", "science", "medic", "staff" }
+-- 0.4.0 : les parts des civils (science 7 %, médecins 5 %, intendance 3 %) rejoignent leurs nouvelles catégories.
+P.SHARES = { army = 0.63, hazmat = 0.37 }
+P.CAT_ORDER = { "army", "hazmat" }
 P.DEFAULT_ZOMBIES = { S = 40, M = 80, L = 120 }
 
 -- La soucoupe cassée : groupes posés au cratère par défaut (lot « soucoupe » : A, B, D).

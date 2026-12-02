@@ -69,7 +69,7 @@
 --     getScriptManager():getVehicle(nom) (ScriptManager.getVehicle -> ScriptBucketCollection.getScript : « Module.Nom »
 --     ou module Base) ; case:getVehicleContainer() (IsoGridSquare.getVehicleContainer : véhicule à moins de 4 cases
 --     qui couvre la case) ; pas de clé : scripts à neverSpawnKey = true
---     (BaseVehicle.trySpawnKey @15-18 ; scripts/KnoxVisitor/KV_Vehicles.txt et PickUpVanBurnt du jeu) ;
+--     (BaseVehicle.trySpawnKey @15-18 ; scripts/KnoxVisitor/KV_Vehicles.txt) ;
 --   objet:addItemToObjectSurface (IsoObject, passe par case:AddWorldInventoryItem, envoyé aux joueurs) ;
 --   ModData.exists / ModData.get (zombie/world/moddata/ModData, Umbrella ; ModData.get dans le Lua vanilla) : le
 --     ModData global d'un autre mod reste dans la sauvegarde ;
