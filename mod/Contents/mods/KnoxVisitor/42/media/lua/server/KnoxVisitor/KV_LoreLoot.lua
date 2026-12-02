@@ -49,10 +49,8 @@ Lore.LOOT = {
         { 0.5, "LockerArmyBedroom" },       -- les soldats du cordon sont rentrés au camp
         { 0.5, "PoliceDesk" },              -- bureaux des commissariats
     },
-    -- Journal du visiteur : surtout dans la caisse du site ; une rare copie partie au laboratoire.
-    ["KnoxVisitor.VisitorJournal"] = {
-        { 0.1, "TestingLab" },              -- laboratoires (bureaux et meubles)
-    },
+    -- Le carnet de bord du visiteur et le badge de Junior : seulement dans la caisse K-7 du site (KnoxVisitor.SITE_LORE_ITEMS,
+    -- KV_Lore.lua). 0.1.3 : la copie rare des laboratoires (TestingLab, 0,1) est retirée, avec l'accord du joueur.
 }
 
 local touched = {}

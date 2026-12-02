@@ -14,7 +14,7 @@
 --   - Lore.onCreate : la fonction OnCreate de ces objets. Elle leur pose la donnée « printMedia » que le jeu lit pour
 --     ouvrir sa fenêtre des imprimés (menu « Inspecter ») : comme le jeu pour ses prospectus
 --     (RecipeCodeHelper.setPrintMediaInfo : {id, title, info, text} et literatureTitle = title) ;
---   - KnoxVisitor.SITE_LORE_ITEMS : les objets à mettre dans la caisse « pièce à conviction K-7 » du site du crash
+--   - KnoxVisitor.SITE_LORE_ITEMS : les objets à mettre dans la caisse « pièces à conviction K-7 » du site du crash
 --     (lue par le code du site, qui crée les objets sur le serveur) ;
 --   - Lore.revealSite : la marque du site sur la carte du lecteur du rapport de la Zone Juliette, par
 --     KnoxVisitor.Site.revealOnMap(player), appelée seulement si elle existe, sans jamais planter.
@@ -34,7 +34,7 @@ Lore.MEDIA = {
     PawnTicket = "KV_PawnTicket",           -- Reçu du prêteur sur gages, 12 mars 1984
     ArmyMemo = "KV_ArmyMemo",               -- Note de l'armée du 6 juillet 1993 (« ressortez les XM-58 »)
     JulietReport = "KV_JulietReport",       -- Rapport du cordon, Zone Juliette (marque le site sur la carte)
-    VisitorJournal = "KV_VisitorJournal",   -- Journal de bord miniature d'un des visiteurs
+    VisitorJournal = "KV_VisitorJournal",   -- Carnet de bord miniature d'un des visiteurs
     NameBadge = "KV_NameBadge",             -- Badge « Bonjour, je m'appelle : Junior »
 }
 local OUR_IDS = {}
@@ -44,7 +44,7 @@ for _, id in pairs(Lore.MEDIA) do OUR_IDS[id] = true end
 Lore.REPORT_ID = "KV_JulietReport"
 Lore.REPORT_TYPE = "KnoxVisitor.JulietReport"
 
--- Les objets de l'histoire à mettre dans la caisse « pièce à conviction K-7 » du site (noms complets, pour
+-- Les objets de l'histoire à mettre dans la caisse « pièces à conviction K-7 » du site (noms complets, pour
 -- container:AddItem). Le code du site les crée sur le serveur ; OnCreate leur pose leur texte.
 KV.SITE_LORE_ITEMS = { "KnoxVisitor.VisitorJournal", "KnoxVisitor.NameBadge" }
 

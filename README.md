@@ -2,9 +2,9 @@
 
 <img src="docs/images/affiche.png" width="320" alt="Knox Visitor : la soucoupe cassée sous une bâche, dans un cratère">
 
-Le 4 juillet 1993 au soir, le jour où l'épidémie commence, une soucoupe tombe sur un poste de l'armée dans les bois
-du comté de Knox et se casse en deux. L'armée boucle la « Zone Juliette », parle d'une pluie de météores et commence
-à emporter l'épave. Puis les morts se relèvent.
+Le 4 juillet 1993 au soir, le jour où l'épidémie commence, une soucoupe tombe sur un poste de l'armée, quelque part
+dans le comté de Knox, et se casse en deux. Le soir même, les morts se relèvent. L'armée boucle la « Zone Juliette »,
+parle d'une pluie de météores et tente d'emporter l'épave. L'épave n'est jamais partie.
 
 Ce mod ajoute **le site du crash** (un seul par monde, gardé par beaucoup de zombies en tenue), **la soucoupe cassée
 en 3D**, **six papiers à lire** qui racontent l'histoire, et les trois objets des visiteurs : **le Rayon, la Lame et
@@ -24,7 +24,7 @@ L'état des tests en jeu de chaque version est dans [CHANGELOG.md](CHANGELOG.md)
 | <img src="docs/images/icone_coeur.png" width="64" alt="Cœur du Visiteur"> | **Cœur du Visiteur** (`KnoxVisitor.VisitorCore`) | Une source d'énergie à brancher comme un générateur : sans fin, sans essence, sans fumée. Un seul par monde. |
 | <img src="docs/images/icone_rapport_juliette.png" width="64" alt="Rapport de l'armée : Zone Juliette"> | **Six papiers de l'histoire** | À lire. Le rapport de l'armée marque le site du crash sur votre carte. Liste dans [Les papiers](#les-papiers). |
 
-Les trois objets attendent dans la caisse « pièce à conviction K-7 », au site du crash. Rien ne se fabrique.
+Les trois objets attendent dans la caisse « pièces à conviction K-7 », au site du crash. Rien ne se fabrique.
 
 <img src="docs/images/rendu_cratere.png" width="640" alt="La moitié A de la soucoupe sous une bâche, dans un cratère">
 
@@ -67,35 +67,38 @@ lumière.
 
 ## La série Knox Visitor
 
-Knox Visitor est le cœur d'une série de **quatre mods liés par la même histoire** : les visiteurs sont arrivés avec
-trois objets, et les humains les ont copiés.
+Dans les années 50, les revues pulp et la télé pour enfants promettaient des pistolets à rayons, des sabres à rayons et l'énergie sans fin. Des bricoleurs en ont monté des copies qui marchent à moitié. Le 4 juillet 1993 au soir, quelque chose est tombé dans le comté de Knox avec les vrais. La série compte **cinq mods** ; chacun marche seul.
 
-| Original du Visiteur (Knox Visitor) | Copie humaine | Mod de la copie (dépôts privés) | Comment on obtient la copie |
-|---|---|---|---|
-| **Rayon du Visiteur** | un pistolet à rayons rouge et chromé des années 50 | **Knox Retro Ray Gun** ([fb1cc8d3/KnoxVisitor-RayGun](https://github.com/fb1cc8d3/KnoxVisitor-RayGun)) | à trouver ou à fabriquer ; marche avec des cellules d'énergie fabriquées avec une pile ou une batterie de voiture |
-| **Lame du Visiteur** | un sabre à lame d'énergie | **Knox Ray Saber**, autrefois Plasma Saber ([fb1cc8d3/KnoxVisitor-RaySaber](https://github.com/fb1cc8d3/KnoxVisitor-RaySaber)) | à trouver ou à fabriquer ; marche avec une cellule rechargée sur le chargeur de batterie du jeu |
-| **Cœur du Visiteur** | un générateur fait maison, rouge et chrome | **Knox Ray Generator** ([fb1cc8d3/KnoxVisitor-RayGenerator](https://github.com/fb1cc8d3/KnoxVisitor-RayGenerator)) | à fabriquer (recette apprise dans une revue rare, ou d'office à Électricité 8) ; marche avec des cellules à rayons |
+**Knox Visitor est le centre de la série** : les vrais objets, faits par les visiteurs, sont ici, au site du crash : ils
+ne s'usent pas et se rechargent seuls. Les copies humaines n'ont pas été faites d'après eux : des bricoleurs les ont
+montées d'après les mêmes promesses des années 50, bien avant le 4 juillet 1993. Elles demandent des cellules et
+s'usent.
+
+| La promesse des années 50 | Le vrai objet, fait par les visiteurs (Knox Visitor) | La version humaine | Mod (dépôt) | Comment l'obtenir |
+|---|---|---|---|---|
+| le pistolet à rayons (revue pulp de 1954, télé pour enfants) | **Rayon du Visiteur** | **Pistolet à rayons rétro**, à l'émail rouge passé | **Knox Retro Ray Gun** ([fb1cc8d3/KnoxVisitor-RayGun](https://github.com/fb1cc8d3/KnoxVisitor-RayGun)) | à trouver ou à fabriquer ; marche avec des cellules d'énergie fabriquées avec une pile ou une batterie de voiture |
+| le sabre à rayons (couvertures pulp) | **Lame du Visiteur** | **Sabre à rayons**, à lame blanc chaud | **Knox Ray Saber** ([fb1cc8d3/KnoxVisitor-RaySaber](https://github.com/fb1cc8d3/KnoxVisitor-RaySaber)) | à trouver ou à fabriquer ; marche avec une cellule rechargée sur le chargeur de batterie du jeu |
+| l'énergie sans fin (revue de bricolage) | **Cœur du Visiteur**, un seul par monde | **Générateur à rayons**, rouge et chrome | **Knox Ray Generator** ([fb1cc8d3/KnoxVisitor-RayGenerator](https://github.com/fb1cc8d3/KnoxVisitor-RayGenerator)) | à fabriquer (recette apprise dans une revue rare, ou d'office à Électricité 8) ; marche avec des cellules à rayons |
+| — | — | **Parachute** | **Knox Parachute** ([fb1cc8d3/KnoxParachute](https://github.com/fb1cc8d3/KnoxParachute)) | à coudre, ou à trouver dans les surplus de l'armée |
 
 Dans la liste des mods du jeu, les trois copies s'appellent « Knox Retro Ray Gun », « Knox Ray Saber » et « Knox Ray Generator » (depuis le 01/12/2026, pour coller à la série). Leurs Mod ID ne changent pas.
 
-L'original et sa copie : l'original ne s'use pas, se recharge tout seul et ne se trouve qu'au site du crash ; la copie
-se trouve ou se fabrique, et demande des cellules.
-
 **Chaque mod marche seul** : aucun n'a besoin d'un autre. En installer plusieurs ajoute des liens :
-- **la caisse « pièce à conviction K-7 »** du site du crash donne un Rayon et une Lame du Visiteur **par compte** en
+- **la caisse « pièces à conviction K-7 »** du site du crash donne un Rayon et une Lame du Visiteur **par compte** en
   multijoueur, directement dans l'inventaire (un de chaque par monde en solo), et **un seul Cœur par monde** ; elle
-  donne aussi des cellules pour les autres mods de la série installés : 3 à 5 cellules d'énergie de Retro Ray Gun
-  (`RetroRayGun.EnergyCell`), 1 à 2 cellules de Ray Saber (`PlasmaSaber.SaberCell` : le mod a changé de nom, pas
-  ses objets), 1 à 2 cellules à rayons de Ray Generator (`RayGenerator.RayCell`) ;
-- **Ray Generator accepte les cellules d'énergie de Retro Ray Gun**, une cellule chacune (option de Ray Generator
-  `RayGunCells`, activée par défaut) ; il **refuse la cellule de Ray Saber**, qui se recharge sur le chargeur de
-  batterie du jeu : Ray Generator peut alimenter le chargeur, et l'accepter en ferait un générateur sans fin ;
-- **les papiers de l'histoire**, dans Knox Visitor, expliquent d'où viennent les copies : la revue de 1954 qui
-  apprend à monter un pistolet à rayons, le jouet rouge « de l'armée » laissé chez un prêteur sur gages, les
-  projecteurs XM-58 de l'armée, « copies de l'objet 57-E ».
+  donne aussi des cellules pour les autres mods de la série installés : 3 à 5 cellules d'énergie de Knox Retro Ray Gun
+  (`RetroRayGun.EnergyCell`), 1 à 2 cellules de Knox Ray Saber (`PlasmaSaber.SaberCell` : le mod a changé de nom, pas
+  ses objets), 1 à 2 cellules à rayons de Knox Ray Generator (`RayGenerator.RayCell`) ;
+- **Knox Ray Generator accepte les cellules d'énergie de Knox Retro Ray Gun**, une cellule chacune (option de Knox Ray
+  Generator `RayGunCells`, activée par défaut) ; il **refuse la cellule de Knox Ray Saber**, qui se recharge sur le
+  chargeur de batterie du jeu : Knox Ray Generator peut alimenter le chargeur, et l'accepter en ferait un générateur
+  sans fin ;
+- **les papiers de l'histoire**, dans Knox Visitor, racontent la promesse des années 50 et ses versions humaines : la
+  revue de 1954 qui apprend à monter un pistolet à rayons, le jouet rouge « de l'armée » laissé chez un prêteur sur
+  gages, les projecteurs XM-58 de l'armée, « copies de l'objet 57-E ».
 
-Retro Ray Gun 0.3.0 contenait lui-même le crash de la soucoupe. À partir de Retro Ray Gun 0.4.0 (prête, pas encore
-fusionnée), le crash est dans Knox Visitor et Retro Ray Gun garde seulement le pistolet rouge (voir
+Retro Ray Gun 0.3.0 contenait lui-même le crash de la soucoupe. Depuis Knox Retro Ray Gun 0.4.0 (sortie le
+01/12/2026), le crash est dans Knox Visitor et Knox Retro Ray Gun garde seulement le pistolet rouge (voir
 [Compatibilité](#compatibilité)).
 
 ## Installer
@@ -104,13 +107,13 @@ fusionnée), le crash est dans Knox Visitor et Retro Ray Gun garde seulement le 
    Pas encore sur le Workshop.
 2. Menu principal > Mods : cocher **Knox Visitor**. Pour une partie existante : Charger > choisir la partie >
    « Choisir les mods ». Le mod peut s'ajouter à une partie commencée.
-3. Dépendances : aucune. Ordre de chargement : aucun. Va bien avec Retro Ray Gun, Ray Saber et Ray Generator, sans
-   les demander.
+3. Dépendances : aucune. Ordre de chargement : aucun. Va bien avec Knox Retro Ray Gun, Knox Ray Saber et Knox Ray
+   Generator, sans les demander.
 
 ## Comment l'obtenir
 
 Il n'y a **ni recette ni butin au hasard** pour le Rayon, la Lame et le Cœur : ils sont **au site du crash**, dans la
-caisse « pièce à conviction K-7 ». Le chemin du joueur :
+caisse « pièces à conviction K-7 ». Le chemin du joueur :
 
 1. trouver le papier **« Rapport de l'armée : Zone Juliette »** dans le butin de l'armée ou de la police (voir
    [Les papiers dans le butin](#les-papiers-dans-le-butin)) ;
@@ -251,7 +254,7 @@ lumière du jeu et sans la soucoupe 3D (elle couvre le cœur brûlé).*
 *La baraque radio vue du dehors, avec son toit plat ; à droite, le joueur est dedans et le jeu cache le toit.*
 </details>
 
-### La caisse « pièce à conviction K-7 »
+### La caisse « pièces à conviction K-7 »
 
 Quand un joueur arrive **à 3 cases de la caisse** (au même étage), le serveur lui donne les objets du Visiteur :
 
@@ -260,7 +263,7 @@ Quand un joueur arrive **à 3 cases de la caisse** (au même étage), le serveur
 | **Rayon du Visiteur** | un **par compte** en multijoueur ; un par monde en solo | multijoueur : **directement dans l'inventaire**, avec le message « Vous trouvez le Rayon du Visiteur dans la caisse K-7 » ; solo : dans la caisse |
 | **Lame du Visiteur** | un par compte en multijoueur ; un par monde en solo | pareil (« Vous trouvez la Lame du Visiteur dans la caisse K-7 ») |
 | **Cœur du Visiteur** | **un seul par monde**, même sur un serveur | dans la caisse : le premier qui le prend le garde (voulu) |
-| **Journal de bord miniature**, **Badge « Bonjour, je m'appelle »** | un de chaque | dans la caisse, dès sa pose |
+| **Carnet de bord miniature**, **Badge « Bonjour, je m'appelle »** | un de chaque | dans la caisse, dès sa pose |
 | Cellules des autres mods de la série | 3 à 5, 1 à 2, 1 à 2 | dans la caisse, seulement si le mod est installé (voir [La série](#la-série-knox-visitor)) |
 
 On ne reçoit pas un deuxième Rayon ou une deuxième Lame, même après un arrêt brutal : ce qui est donné est noté deux
@@ -281,7 +284,7 @@ alcoolisées, une aiguille de suture, des gants chirurgicaux ; **caisse J-07** d
 | **Note de l'armée du 6 juillet 1993** (`KnoxVisitor.ArmyMemo`) | comptoirs des réserves de l'armée et des salles de contrôle ; casiers militaires des réserves ; casiers des tentes | mêmes lieux de l'armée ; **toujours une** dans la caisse J-07 du poste d'écoute (site L) | ≈ 2,4 % par comptoir ; ≈ 1,2 % par casier militaire ; ≈ 0,7 % par casier de tente |
 | **Programme télé du 14 mars 1954** (`KnoxVisitor.TVListing1954`) | comptoirs des cinémas et de leur snack ; vitrines, présentoirs et réserve des magasins de BD ; 1re vitrine des prêteurs sur gages | cinémas : Louisville, March Ridge, Riverside, Crossroads Mall (sud de Valley Station), snack du ciné-parc de Rosewood ; magasins de BD : Louisville (7e étage), Muldraugh (Perrine St), West Point (6th St), au sud-ouest d'Irvington | ≈ 2,4 % par comptoir de snack et pour le 1er comptoir d'un cinéma (puis ≈ 0,4 %) ; ≈ 1,2 % par vitrine de BD ; ≈ 0,5 à 1 % par présentoir ; ≈ 0,6 % pour la 1re vitrine d'un prêteur |
 | **Reçu de prêteur sur gages (1984)** (`KnoxVisitor.PawnTicket`) | casiers à armes du bureau du prêteur de Louisville ; étagères des prêteurs | le bureau : Louisville, Scholars Lane (le seul de la carte) ; prêteurs de Louisville, Rosewood, Brandenburg, Muldraugh | **≈ 4,7 % par casier à armes du bureau** ; ≈ 0,2 % par étagère |
-| **Journal de bord miniature** (`KnoxVisitor.VisitorJournal`) | bureaux et meubles des laboratoires ; **toujours un** dans la caisse K-7 | 13 laboratoires : Louisville (5), près de l'aéroport de Louisville, hors de la ville à environ 2,5 km au sud-est d'Echo Creek (2, dont un complexe souterrain), Fallas Lake, Riverside, Rosewood, West Point (sous-sol), à l'est d'Irvington | ≈ 0,08 % par meuble (presque introuvable ainsi) |
+| **Carnet de bord miniature** (`KnoxVisitor.VisitorJournal`) | seulement dans la caisse K-7 (**toujours un**) ; plus dans les laboratoires depuis la 0.1.3 | — | — |
 | **Badge « Bonjour, je m'appelle »** (`KnoxVisitor.NameBadge`) | seulement dans la caisse K-7 | — | — |
 
 La chance est celle qu'**un** meuble de ce type contienne le papier quand on le fouille, avec le préréglage
@@ -298,9 +301,9 @@ placards, salons) : ≤ 0,05 % par meuble, ou jamais.
 
 <img src="docs/images/ou_trouver_muldraugh.png" width="480" alt="Plan : Muldraugh, commissariat, prêteur et magasin de BD">
 
-<img src="docs/images/ou_trouver_west_point.png" width="480" alt="Plan : West Point, laboratoire, commissariat et magasin de BD">
+<img src="docs/images/ou_trouver_west_point.png" width="480" alt="Plan : West Point, commissariat et magasin de BD">
 
-<img src="docs/images/ou_trouver_rosewood.png" width="720" alt="Plan : Rosewood, commissariats, prêteurs, laboratoire et snack du ciné-parc">
+<img src="docs/images/ou_trouver_rosewood.png" width="720" alt="Plan : Rosewood, commissariats, prêteurs et snack du ciné-parc">
 
 | Lieu | Ville, rue | x, y, étage | Carte en ligne |
 |---|---|---|---|
@@ -417,12 +420,12 @@ autres mods de la [série](#la-série-knox-visitor).
 <img src="docs/images/icones_papiers.png" width="660" alt="Les six icônes des papiers de l'histoire">
 
 *Les six papiers, dans l'ordre : programme télé de 1954, reçu du prêteur, note de l'armée, rapport de la Zone
-Juliette, journal de bord miniature, badge.*
+Juliette, carnet de bord miniature, badge.*
 
 Clic droit sur un papier > **Inspecter** : il s'ouvre comme un journal du jeu. Six papiers racontent l'histoire, du
 « Club de l'espace de l'Oncle Fusée » de 1954 à la nuit du 4 juillet 1993 :
 **Programme télé du 14 mars 1954**, **Reçu de prêteur sur gages (1984)**, **Note de l'armée du 6 juillet 1993**,
-**Rapport de l'armée : Zone Juliette** (il marque le site sur la carte), **Journal de bord miniature**,
+**Rapport de l'armée : Zone Juliette** (il marque le site sur la carte), **Carnet de bord miniature**,
 **Badge « Bonjour, je m'appelle »**.
 
 ### Touches (Options > Mods > « Lame du Visiteur »)
@@ -666,7 +669,7 @@ locales en tout, boucles comprises (`dev/kahlua_limits.py`) : au-delà, Kahlua r
   `ISTakeGenerator.complete`, `ISDestroyStuffAction.isValid`, `ISDestroyCursor.canDestroy`,
   `ISGeneratorInfoWindow.getRichText` et `setObject`, `ISWorldObjectContextMenu.onAddFuelGenerator`,
   `ISReadABook.start` et `displayPrintMedia` (le temps d'afficher un de nos papiers, `getText` est remplacé). Ajouts :
-  des lignes dans 11 listes de butin du jeu, une icône de conteneur (`KV_K7`), une valeur `KV_Core` pour `GeneratorSound`, la
+  des lignes dans 10 listes de butin du jeu, une icône de conteneur (`KV_K7`), une valeur `KV_Core` pour `GeneratorSound`, la
   tuile du Cœur, deux scripts de véhicules dans le module Base (`KV_PickUpTruckCamo`, `KV_PickUpVanCamo` :
   `KV_Vehicles.txt:15-17`), la tenue `KV_ArmyCombat` (`clothing.xml`) et un type de munition
   (`AmmoType.register`, `registries.lua:7`).
@@ -727,14 +730,15 @@ de carte inconnu peut toujours tomber sur un endroit : l'outil du Workshop
 les mods de carte abonnés.
 
 Pour savoir quel endroit a été choisi : ligne `[KnoxVisitor] site: chosen spot X at x,y` dans `console.txt` (le
-tableau des endroits est dans le spoiler de [Comment l'obtenir](#spoiler--les-9-endroits-possibles-du-site)). Si ton
+tableau des endroits est dans le spoiler de [Comment l'obtenir](#spoiler--les-9-endroits-possibles-du-site)). Si votre
 site est recouvert, une nouvelle partie avec une autre graine choisit souvent un autre endroit.
 
 ## Multijoueur
 
-Pour les joueurs, presque rien ne change : chacun reçoit **son** Rayon et **sa** Lame directement dans son inventaire
-en arrivant à la caisse K-7 ; il n'y a qu'**un Cœur pour tout le serveur**, dans la caisse ; chaque lecteur du rapport
-a la marque sur sa propre carte. La guérite et le mirador, étages, escaliers et toits compris, sont posés par le
+**Un seul crash pour tout le serveur**, partagé par tous les joueurs : même endroit, même soucoupe, mêmes zombies,
+même caisse K-7. Chaque compte reçoit quand même **son** Rayon et **sa** Lame (directement dans son inventaire, en
+arrivant à la caisse), et il n'y a qu'**un Cœur par monde**, dans la caisse. Chaque lecteur du rapport a la marque sur
+sa propre carte. La guérite et le mirador, étages, escaliers et toits compris, sont posés par le
 serveur : un joueur qui arrive plus tard les voit en entier.
 
 | Quoi | Qui l'exécute |
@@ -836,7 +840,7 @@ chaque banc doit attraper) :
 | Banc | Cas | Mutations |
 |---|---|---|
 | `lua dev/test_site.lua` (site, cratère, aire, baraque et toit, finition du camp, porte et couloir, guérite et mirador, poste, soucoupe, camion, K-7, Rayon, infobulles, menu, intégration) | 38 cas | 231 tuées sur 231 |
-| `lua dev/test_lore.lua mod/Contents/mods/KnoxVisitor/42/media` (papiers, histoire) | 1 998 vérifications | 10 tuées sur 10 |
+| `lua dev/test_lore.lua mod/Contents/mods/KnoxVisitor/42/media` (papiers, histoire) | 1 992 vérifications | 11 tuées sur 11 |
 | `lua dev/test_effect.lua` (effet du rayon) | 9 cas | 9 tuées sur 9 |
 | `lua dev/test_blade.lua` (Lame du Visiteur) | 11 cas | 40 tuées sur 40 |
 | `lua dev/test_saucer.lua` (soucoupe et camion) | 18 cas | 69 tuées sur 69 |

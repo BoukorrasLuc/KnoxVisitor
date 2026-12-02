@@ -1,6 +1,6 @@
 /*
     Knox Visitor : le Rayon du Visiteur (EN « Visitor's Ray »), l'arme des visiteurs, saisie par l'armée et
-    étiquetée « pièce à conviction K-7 ». C'est l'ancien « pistolet de politesse » de Retro Ray Gun 0.3.0, modèle
+    étiquetée « pièces à conviction K-7 ». C'est l'ancien « pistolet de politesse » de Retro Ray Gun 0.3.0, modèle
     « Goutte » (V1 de la direction « Nacre et verre », choisi par le joueur).
 
     Trouvé seulement dans la caisse K-7 du site du crash (lua/server/KnoxVisitor/KV_SiteServer.lua) : un par compte

@@ -30,7 +30,7 @@
 --    par case avec le reste : KnoxVisitor.Saucer.placeOne(groupe, x, y, z, rotation, case x, case y) pose le seul
 --    morceau de la case (server/KnoxVisitor/KV_Saucer.lua ; poser deux fois ne double rien). Groupes au cratère :
 --    S.CRATER_GROUPS (A, B, D ; la moitié B pourra partir sur la remorque de la mini base).
--- 5. La caisse « pièce à conviction K-7 » : quand un joueur arrive à 3 cases d'elle, le serveur lui donne UN Rayon du
+-- 5. La caisse « pièces à conviction K-7 » : quand un joueur arrive à 3 cases d'elle, le serveur lui donne UN Rayon du
 --    Visiteur s'il n'en a jamais reçu (un par compte en multijoueur, un par monde en solo), et une Lame du Visiteur si
 --    le lot « lame » est là (même règle) : dans la caisse en solo, directement dans son inventaire en multijoueur. Pas
 --    de 2e s'il en porte déjà un à son nom, ou si la caisse en contient un à son nom. Le Coeur du Visiteur (lot

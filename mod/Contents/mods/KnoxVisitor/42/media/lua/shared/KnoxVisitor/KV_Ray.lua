@@ -1,4 +1,4 @@
--- Knox Visitor : le Rayon du Visiteur (ex « pistolet de politesse » de Retro Ray Gun 0.3.0, « pièce à conviction K-7 »).
+-- Knox Visitor : le Rayon du Visiteur (ex « pistolet de politesse » de Retro Ray Gun 0.3.0, « pièces à conviction K-7 »).
 --
 -- Même rayon que le pistolet à rayons (KV_Effect.lua : un tir qui porte tue, squelette, désintégration), mais :
 --   - pas de cellules : 6 charges internes (munition KnoxVisitor.VisitorRayCharge, qui n'existe jamais comme objet) ;

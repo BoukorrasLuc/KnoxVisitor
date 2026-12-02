@@ -12,6 +12,11 @@ barrage de Louisville recopié case par case (deux volées, cabine au 2e étage,
 **La zone « LA CHARGE »** du poste d'écoute ne fait plus naître ses zombies contre le camion (trouvé par la fusion de la
 0.1.2 dans la branche du convoi, corrigé de la même façon que dans `v0.2/convoi`).
 
+**Les textes de l'histoire** suivent l'histoire canonique validée par le joueur (relecture L3 du 01/12/2026, décisions
+1A 2A 3A 4C 5A) : 5 occupants dans la soucoupe, le Cœur dans les objets saisis, un seul nom pour chaque chose en
+français, le vouvoiement, la section « La série Knox Visitor » commune aux cinq mods. Ni l'avion ni le pilote : ils
+arrivent avec la V2. Le carnet de bord des visiteurs ne se trouve plus que dans la caisse K-7.
+
 ### En jeu
 
 - ⏳ 0.1.3 : **la guérite** : grise à toit vert, à côté du couloir, porte côté couloir ; on entre par l'encadrement, le
@@ -27,6 +32,12 @@ barrage de Louisville recopié case par case (deux volées, cabine au 2e étage,
 - ⏳ 0.1.3 : le couloir du convoi et la porte de 7 cases restent libres (passer en véhicule) ; en L, le pick-up du parc
   a reculé d'une case.
 - ⏳ 0.1.3 : au poste (L), les zombies de « LA CHARGE » ne sont plus collés au camion.
+- ⏳ 0.1.3 : **les papiers** en français et en anglais : le rapport de la Zone Juliette (5 occupants, 3 sous garde,
+  « une boule qui ronronne ») et la note de l'armée (points 4 et 5) tiennent dans la fenêtre d'imprimé ; le programme
+  télé parle de la famille Maplewood ; la caisse s'appelle « Pièces à conviction K-7 », le carnet « Carnet de bord
+  miniature » ; le nouveau conseil de l'écran de chargement.
+- ⏳ 0.1.3 : le carnet de bord ne sort plus des laboratoires, même avec l'option « Papiers de l'histoire dans le
+  butin » à 5 ; toujours un dans la caisse K-7.
 
 À essayer : un **nouveau monde** en taille L (puis M, puis S : guérite seule), les points ⏳ ci-dessus et ceux de la
 0.1.2 ; à plusieurs, un deuxième joueur qui se connecte après la construction du mirador.
@@ -76,6 +87,40 @@ leurs cases.
 au lieu de -6 à -1. Toutes ses cases touchaient la place du convoi : ses 4 zombies naissaient contre le camion et la
 moitié B en dernier recours (les 32 « zombies contre un véhicule » des 27 plans de la 0.1.2). Il n'y en a plus aucun.
 
+**Les textes de l'histoire** (FR et EN ; corrections M1, M2, M3, M6, m1 à m5, m7 et G1 de la relecture L3, avec le
+butin validé par le joueur) :
+- **M1, le rapport de la Zone Juliette** : « Occupants : 5 », « 1 mort, 3 sous garde, 1 introuvable » ; les objets
+  saisis : « pistolets, lames qui s'allument, une boule qui ronronne » (le Cœur) ; la ligne de Junior raccourcie :
+  « Occupant manquant : « Junior » (badge trouvé dans l'herbe). Ne pas tirer. » (FR 810 octets, EN 688 ; 900 au plus) ;
+- **M2, la note de l'armée** : point 4 « Pas assez de cellules en stock » (EN « Not enough cells in stock ») ; point 5
+  « suivent le même plan » (EN « follow the same plan ») ; le point 1 ne change pas (FR 858 octets, EN 755) ;
+- **M3, le résumé du mod** (`mod/workshop.txt`, `mod.info`, README) : la soucoupe tombe sur un poste de l'armée,
+  « quelque part dans le comté de Knox » (3 endroits sur 9 sont des champs) ; « Le soir même, les morts se
+  relèvent » ; l'armée « tente d'emporter l'épave. L'épave n'est jamais partie. » Les anciennes entrées du journal
+  restent telles quelles. `docs/plan_0.1.md` : note « tombée, jamais abattue » ;
+- **M6** : « LA FAMILLE MAPLEWOOD. Les Maplewood… » (EN « THE MAPLEWOODS ») à la place des Hollister, une vraie série de
+  livres ;
+- **m1** : l'infobulle du rapport parle du croquis « de l'endroit » (EN « the spot »), plus d'une clairière ;
+  **m2** : la Lame est « une des lames des visiteurs » (EN « One of the visitors' blades ») ; **m3** : un seul nom en
+  français : « Carnet de bord miniature » (objet, option de partie, README) et « Pièces à conviction K-7 » (titre de la
+  caisse, infobulle du Rayon, option de partie) ; le reçu dit « rangé au casier à armes » ;
+- **m4, le vouvoiement**, comme le jeu : « Posez-le, branchez-le et allumez-le » (infobulle du Cœur), « Prenez la lame en
+  main » ;
+- **m5** : le conseil de chargement n'est plus en double avec Knox Retro Ray Gun : « « Personne ne fait la guerre aux
+  morts. » Rapport d'essai n° 14, 1962. » ;
+- **m7** (Knox Visitor) : README, Knox Retro Ray Gun 0.4.0 est sortie ; noms longs « Knox … » ; commentaires de
+  `KV_Blade.txt` (« métal patiné ») et de `KV_Lore.txt` (« sa femme ») ;
+- **G1, la section « La série Knox Visitor »** du README et de `workshop.txt` : la phrase de la série et le tableau à 5
+  lignes, mot pour mot ceux des quatre autres mods (copiés de Knox Parachute) ; Knox Visitor y reste le centre de la
+  série (les vrais objets sont ici) ;
+- **le multijoueur, dit clairement** (README, `workshop.txt`) : un seul crash pour tout le serveur, partagé par tous
+  les joueurs (même endroit, même soucoupe, mêmes zombies, même caisse) ; chaque compte reçoit son Rayon et sa Lame ; un
+  seul Cœur par monde.
+
+**Le butin** (validé par le joueur) : le carnet des visiteurs (`KnoxVisitor.VisitorJournal`) ne se trouve plus que dans
+la caisse K-7 ; la ligne `{ 0.1, "TestingLab" }` des laboratoires est retirée de `KV_LoreLoot.lua` (10 listes de butin
+du jeu au lieu de 11). Les cartes « Où le trouver » du README sont refaites sans les laboratoires.
+
 **Images** : nouvelle `docs/images/zone_batiments.png` (l'entrée avec la guérite et le mirador, puis la guérite, le
 mirador et le joueur dans la cabine au zoom 100 %) ; `zone_camp.png`, `zone_entree.png` et les plans S, M et L refaits.
 Les outils de `docs/outils/zone/` dessinent maintenant les niveaux 1 à 3, niveau par niveau (`zone_dump.lua` sort les
@@ -86,7 +131,7 @@ morceaux du mirador) ; les plans montrent la guérite et le mirador (`docs/outil
 | Banc | Résultat |
 |---|---|
 | `test_site` | 38 cas ✅ (36 avant), 231 mutations tuées sur 231 ✅ (21 nouvelles : 20 pour la guérite et le mirador, 1 pour « LA CHARGE ») |
-| `test_lore` | 1 998 vérifications ✅ |
+| `test_lore` | 1 992 vérifications ✅ (le carnet n'a plus d'entrée de butin), 11 mutations tuées sur 11 ✅ (1 nouvelle : le carnet encore dans les laboratoires) |
 | `test_effect` | 9 cas ✅ |
 | `test_blade` | 11 cas ✅ |
 | `test_saucer` | 18 cas ✅ |
@@ -123,6 +168,11 @@ Nouveaux contrôles de `test_site` (§ 4.5 et § 5.5 de l'étude) :
   crasse sur un mur de la guérite (`over`) ne compte pas comme un bord en double ; 3 casiers fouillés (2 au poste, 1
   dans la guérite) ; une radio de plus sur sa table (la guérite) ; le carré du mirador ne compte pas dans la forme du
   cratère ; le toit de la baraque est cherché par sa tuile (deux unités « roof » maintenant).
+
+Textes : les papiers FR et EN passés aux règles de `test_lore` et de l'outil `verifie_textes.py` de la relecture (4 à 10
+lignes, 900 octets au plus, pas de `< > ^ % {`, phrases protégées, mots interdits, aucun avion, pilote ni « abattu ») :
+rapport FR 810 octets, EN 688 ; note FR 858, EN 755 ; programme télé FR 720, EN 605 ; conseils de chargement 73 et 65
+octets. JSON lus ; mêmes clés en FR et en EN dans les 7 fichiers.
 
 ## 0.1.2 — 01/12/2026
 

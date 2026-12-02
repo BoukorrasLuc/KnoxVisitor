@@ -1,5 +1,5 @@
 {
-    "IGUI_ContainerTitle_KV_K7": "Pièce à conviction K-7",
+    "IGUI_ContainerTitle_KV_K7": "Pièces à conviction K-7",
     "IGUI_KV_MapNote": "Zone Juliette",
     "IGUI_KV_SiteMarked": "Zone Juliette marquée sur la carte",
     "IGUI_KV_SiteNoMap": "Le rapport place la Zone Juliette %1.",
@@ -21,7 +21,7 @@
     "IGUI_KV_BladeEmpty": "Lame vide, pleine dans",
     "IGUI_KV_BladeLow": "Lame faible",
     "IGUI_KV_BladeDepleted": "Lame épuisée",
-    "IGUI_KV_BladeNotInHand": "Prends la lame en main",
+    "IGUI_KV_BladeNotInHand": "Prenez la lame en main",
     "IGUI_KV_BladeMinutes": "%1 min",
     "IGUI_KV_BladeHoursMinutes": "%1 h %2 min",
     "IGUI_KV_CoreName": "Cœur du Visiteur",
