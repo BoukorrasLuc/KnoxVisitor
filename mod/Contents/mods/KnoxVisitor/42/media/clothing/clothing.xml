@@ -13,6 +13,21 @@
     contre les balles pour une arme à feu), multipliée par l'option du jeu « armure des zombies » (ZombiesArmorFactor,
     2 par défaut) et plafonnée (ZombiesMaxDefense, 85 % par défaut). Le casque et le gilet restent sur le cadavre :
     butin à prendre.
+
+    0.3.0 : tenue du pilote, KV_Pilot (homme et femme, même GUID neuf ; sans tenue pour son sexe, un zombie n'est pas
+    habillé : IsoZombie.dressInNamedOutfit @21-50). Un seul zombie par monde la porte, posé par
+    server/KnoxVisitor/KV_PilotServer.lua, qui le reconnaît à sa mort par le nom de sa tenue (getOutfitName).
+    D'après la tenue AirCrew du jeu (media/clothing/clothing.xml:155-191 femme, :19919-19953 homme), objets du jeu
+    seulement (GUID -> nom : media/fileGuidTable.xml) :
+      25b7d5d3 Boilersuit_Flying (combinaison de vol), 593bea3d Shoes_Black, 86a018e3 Belt, 6d9f4838 Socks_Heavy :
+        toujours, comme AirCrew ;
+      28c04952 Hat_SPHhelmet (casque de vol) et la plaque d'identité, 49c8541a Necklace_DogTag_Male (homme) ou
+        6881c7a5 Necklace_DogTag_Female (femme) : toujours (80 % dans AirCrew) ;
+      4cbb081e Ring_Left_RingFinger_Gold ou, à sa place, e4b3135f Ring_Left_RingFinger_Silver (alliance) : 30 %,
+        homme seulement, comme AirCrew ;
+      sans la montre ni les lunettes d'AirCrew.
+    Ajouter une tenue décale une fois les numéros de tenue d'une partie en cours (PersistentOutfits) : certains
+    zombies gardés en réserve changent d'aspect une fois.
 -->
 <outfitManager>
 	<m_MaleOutfits>
@@ -204,6 +219,59 @@
 			<subItems>
 				<itemGUID>a5643cfa-9468-4815-8057-d192730b9344</itemGUID>
 			</subItems>
+		</m_items>
+	</m_FemaleOutfits>
+	<m_MaleOutfits>
+		<m_Name>KV_Pilot</m_Name>
+		<m_Guid>1786d824-f9f3-435e-9089-8e35537e8d16</m_Guid>
+		<m_Pants>false</m_Pants>
+		<m_items>
+			<itemGUID>25b7d5d3-c92f-4aaa-8fe7-a8563871621c</itemGUID>
+		</m_items>
+		<m_items>
+			<itemGUID>593bea3d-c127-4574-ac1e-2197dc56e486</itemGUID>
+		</m_items>
+		<m_items>
+			<itemGUID>28c04952-0f67-45fa-a325-2288b032fe5d</itemGUID>
+		</m_items>
+		<m_items>
+			<probability>0.3</probability>
+			<itemGUID>4cbb081e-0e9a-4248-bec1-0aa226e082e1</itemGUID>
+			<subItems>
+				<itemGUID>e4b3135f-a541-4870-a7b9-2ba6f730bc5c</itemGUID>
+			</subItems>
+		</m_items>
+		<m_items>
+			<itemGUID>49c8541a-7929-4752-bac3-4e303c9b9baf</itemGUID>
+		</m_items>
+		<m_items>
+			<itemGUID>86a018e3-8701-4f67-9751-afd478c81f3f</itemGUID>
+		</m_items>
+		<m_items>
+			<itemGUID>6d9f4838-ed93-449a-9603-4b43e630b5b8</itemGUID>
+		</m_items>
+	</m_MaleOutfits>
+	<m_FemaleOutfits>
+		<m_Name>KV_Pilot</m_Name>
+		<m_Guid>1786d824-f9f3-435e-9089-8e35537e8d16</m_Guid>
+		<m_Pants>false</m_Pants>
+		<m_items>
+			<itemGUID>25b7d5d3-c92f-4aaa-8fe7-a8563871621c</itemGUID>
+		</m_items>
+		<m_items>
+			<itemGUID>593bea3d-c127-4574-ac1e-2197dc56e486</itemGUID>
+		</m_items>
+		<m_items>
+			<itemGUID>28c04952-0f67-45fa-a325-2288b032fe5d</itemGUID>
+		</m_items>
+		<m_items>
+			<itemGUID>6881c7a5-b977-49b8-97f0-b9ff4ec4cfc9</itemGUID>
+		</m_items>
+		<m_items>
+			<itemGUID>86a018e3-8701-4f67-9751-afd478c81f3f</itemGUID>
+		</m_items>
+		<m_items>
+			<itemGUID>6d9f4838-ed93-449a-9603-4b43e630b5b8</itemGUID>
 		</m_items>
 	</m_FemaleOutfits>
 </outfitManager>
