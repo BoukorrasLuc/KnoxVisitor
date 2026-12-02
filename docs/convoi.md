@@ -43,7 +43,12 @@ Fichiers :
 1. **Le plan** (`KV_SitePlan.lua`) réserve la voie du camion au poste (4 × 18 cases, sur le bas-côté, jamais sur la
    piste). En mode « vehicles », il ajoute une unité `convoy` : `fx, fy` = le point du pare-chocs avant (un coin de
    case, au milieu de la voie, sur le bord avant de la case du pare-chocs), `heading` = le sens de marche dans le
-   monde (vers la route).
+   monde (vers la route). Avec le camp de la 0.1.2 (porte de 7 cases grande ouverte, couloir de 5 cases en ornières
+   de la piste au cratère) : la voie est dehors, à l'ouest de l'entrée (à l'est quand le poste est en miroir), à 2
+   rangées au moins des battants rabattus de la porte ; rien n'y est posé (le plan saute ses cases : ni objet, ni
+   clôture, ni zombie), et aucun zombie ne naît sur une case qui la touche (règle C10). Le banc `test_site`
+   (cas « convoi et camp ») le vérifie sur 72 plans (9 endroits × 4 rotations, miroir ou non) avec les boîtes des
+   deux véhicules.
 2. **Quand toutes les cases de la voie sont chargées et construites**, le serveur appelle
    `S.placeConvoy(fx, fy, z, heading)` (`KV_SiteServer.lua`).
 3. **Les places** (`S.convoyLayout`) : l'origine du tracteur à `ceil(3,34) = 4` cases derrière le point du

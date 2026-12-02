@@ -3,7 +3,7 @@
     "Sandbox_KnoxVisitor_SiteEnabled": "Site du crash (Zone Juliette)",
     "Sandbox_KnoxVisitor_SiteEnabled_tooltip": "Un seul site par monde, tiré parmi 9 endroits en forêt ou en champ, à l'écart des villes, et construit quand on s'en approche : cordon de l'armée abandonné, épave, zombies en tenue, et la caisse « pièce à conviction K-7 » avec le Rayon du Visiteur (un par joueur). Désactivé : pas de nouveau site ; un site déjà commencé reste en place, avec sa caisse et sa marque sur la carte.",
     "Sandbox_KnoxVisitor_SiteSize": "Taille du site du crash",
-    "Sandbox_KnoxVisitor_SiteSize_tooltip": "S : le cordon (27 x 27 cases, 3 tentes). M : le camp de crise (37 x 37, 3 camions, tente de décontamination, aire en gravier). L : le camp de campagne (51 x 51, deux lignes de barbelés, réfectoire, latrines, point de carburant), et le poste d'écoute de l'armée à côté. Compte tant que rien n'est construit : un site commencé garde sa taille.",
+    "Sandbox_KnoxVisitor_SiteSize_tooltip": "S : le cordon (27 x 27 cases, 3 tentes). M : le camp de crise (37 x 37, 3 camions, tente de décontamination, aire pour hélicoptère). L : le camp de campagne (51 x 51, barbelé autour du cratère, coin repas, latrines, point de carburant), et le poste d'écoute de l'armée à côté. Compte tant que rien n'est construit : un site commencé garde sa taille.",
     "Sandbox_KnoxVisitor_SiteSize_option1": "S : le cordon",
     "Sandbox_KnoxVisitor_SiteSize_option2": "M : le camp de crise",
     "Sandbox_KnoxVisitor_SiteSize_option3": "L : le camp de campagne",

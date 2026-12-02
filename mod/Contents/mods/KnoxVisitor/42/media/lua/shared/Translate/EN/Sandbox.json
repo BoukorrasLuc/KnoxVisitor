@@ -3,7 +3,7 @@
     "Sandbox_KnoxVisitor_SiteEnabled": "Crash site (Zone Juliet)",
     "Sandbox_KnoxVisitor_SiteEnabled_tooltip": "One site per world, picked among 9 places in woods or fields away from towns, and built when someone gets close: an abandoned Army cordon, the wreck, zombies in uniform, and the 'Evidence K-7' crate with the Visitor's Ray (one per player). Off: no new site; a site already started stays, with its crate and its map mark.",
     "Sandbox_KnoxVisitor_SiteSize": "Crash site size",
-    "Sandbox_KnoxVisitor_SiteSize_tooltip": "S: the cordon (27 x 27 squares, 3 tents). M: the crisis camp (37 x 37, 3 trucks, decontamination tent, gravel pad). L: the field camp (51 x 51, two barbed wire lines, mess, latrines, fuel point), and the Army listening post next to it. Used until something is built: a site already started keeps its size.",
+    "Sandbox_KnoxVisitor_SiteSize_tooltip": "S: the cordon (27 x 27 squares, 3 tents). M: the crisis camp (37 x 37, 3 trucks, decontamination tent, helipad). L: the field camp (51 x 51, barbed wire around the crater, mess, latrines, fuel point), and the Army listening post next to it. Used until something is built: a site already started keeps its size.",
     "Sandbox_KnoxVisitor_SiteSize_option1": "S: the cordon",
     "Sandbox_KnoxVisitor_SiteSize_option2": "M: the crisis camp",
     "Sandbox_KnoxVisitor_SiteSize_option3": "L: the field camp",

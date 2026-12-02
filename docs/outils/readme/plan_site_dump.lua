@@ -13,6 +13,7 @@ function isClient() return false end
 function isServer() return false end
 function getDebug() return false end
 SandboxVars = { KnoxVisitor = {} }
+math.atan2 = math.atan2 or function(y, x) return math.atan(y, x) end   -- Kahlua l'a ; Lua 5.4+ : math.atan(y, x)
 
 local loaded = {}
 local function load(rel)
@@ -121,12 +122,15 @@ end
 table.insert(out, '],"objects":[')
 local objs = {}
 for _, o in ipairs(Site.LAYOUTS[SIZE].objects) do table.insert(objs, o) end
-local edges = {}
-for _, w in ipairs(Site.LAYOUTS[SIZE].wires) do table.insert(edges, { w[1], w[2], w[3], "wire" }) end
+-- bords (0.1.2 : walls = { famille, u, v, côté }) et panneaux accrochés (signs = { u, v, côté, sorte })
+local edges, signs = {}, {}
+for _, w in ipairs(Site.LAYOUTS[SIZE].walls or {}) do table.insert(edges, { w[2], w[3], w[4], w[1] }) end
+for _, g in ipairs(Site.LAYOUTS[SIZE].signs or {}) do table.insert(signs, g) end
 if POST then
     local post = P.postLayer(Site.POST, false)
     for _, o in ipairs(post.objects) do table.insert(objs, o) end
     for _, e in ipairs(post.edges) do table.insert(edges, e) end
+    for _, g in ipairs(post.signs or {}) do table.insert(signs, g) end
 end
 for i, o in ipairs(objs) do
     table.insert(out, (i > 1 and "," or "") .. '{"kind":' .. s(o.kind) .. ',"u":' .. o.u .. ',"v":' .. o.v .. ',"w":' .. o.w
@@ -136,5 +140,11 @@ table.insert(out, '],"edges":[')
 for i, e in ipairs(edges) do
     table.insert(out, (i > 1 and "," or "") .. '[' .. e[1] .. ',' .. e[2] .. ',' .. s(e[3]) .. ',' .. s(e[4]) .. ']')
 end
-table.insert(out, "]}")
+table.insert(out, '],"signs":[')
+for i, g in ipairs(signs) do
+    local n = #P.SIGNS[g[4]].N
+    table.insert(out, (i > 1 and "," or "") .. '[' .. g[1] .. ',' .. g[2] .. ',' .. s(g[3]) .. ',' .. s(g[4]) .. ',' .. n .. ']')
+end
+local cor = Site.LAYOUTS[SIZE].corridor
+table.insert(out, '],"corridor":[' .. table.concat(cor or {}, ",") .. "]}")
 io.write(table.concat(out))

@@ -11,21 +11,68 @@
 --    (en 0.3.0 seul un disque l'était, et un arbre restait dans le cordon). Les bas-côtés de la piste aussi.
 -- 3. Les sols : le sol de la case change de sprite et reçoit des fondus accrochés (pas d'objet posé dessus), comme la
 --    carte du jeu et la commande vanilla shovelGround (media/lua/server/ClientCommands.lua, Commands.object.shovelGround).
---    Le cratère et le sillon sont des zones pleines (cases paires et impaires) : plus de damier (étude technique § 4).
---      ash    : terre + les quatre moitiés de brûlé doux floors_burnt_01_24 à _27 (la case est couverte, bords flous) ;
---      scorch : terre + brûlé vers les cases de cendre (moitiés 24 E+S, 25 N+W, 26 S+W, 27 E+N, bandes 16 N, 17 W,
---               18 E, 19 S : propriétés FloorAttachment des tuiles) + une tache de suie une fois sur deux ;
---      fringe : l'herbe garde son sol ; bandes de brûlé vers le brûlé, tache de suie une fois sur trois ;
---      berm, road : terre blends_natural_01_64/69/70/71 ; helipad : gravier blends_street_01_48/53/54/55 ;
---      bords : sur une case de terre, la bande d'herbe du côté de l'herbe (bloc d'herbe du sol d'origine : +8 N,
---      +9 W, +10 E, +11 S), comme les chemins de la carte.
---    Seul un sol naturel (blends_natural_01_*) change : la chaussée de la route existante, un plancher ou une dalle
---    posés par un joueur restent tels quels.
--- 4. Les objets : tentes, caisses, sacs de sable, projecteurs... en tuiles du jeu. Les tuiles orientées changent avec
---    le plan : tente 2 x 4 (camping_04_96 à _103, conteneur sur _100) ou 4 x 2 (camping_04_112 à _119, conteneur sur
---    _119), placées selon leur SpriteGridPos (media/tile_definitions) ; projecteurs, groupe, évier : une tuile par
---    direction ; barbelés : fencing_01_21 sur le bord nord d'une case, fencing_01_20 sur le bord ouest (le bord tourne
---    avec le plan).
+--    Règle des fondus de la carte du jeu, partout : un fondu accroché ne peut être ni décalé ni teinté case par case
+--    (IsoObject.AttachExistingAnim écrit décalage et teinte dans l'IsoSprite partagé) ; on choisit donc des tuiles
+--    entières, de la bonne matière, du bon côté : deux côtés qui se suivent -> demi-case (+1 N+W, +2 E+S, +3 S+W,
+--    +4 E+N), un côté seul -> bande (+8 N, +9 W, +10 E, +11 S, ou la 2e série +12..+15) ; propriétés FloorAttachment
+--    des tuiles (media/tile_definitions 42.22.2).
+--    a) Le cratère et son sillon (0.1.2, version B « terre retournée » choisie par le joueur le 01/12/2026 ; en 0.1.1,
+--       un disque, un anneau et une bande droite, recouverts d'une dalle de brûlé uni, avec des dents noires) :
+--       - forme organique, la même à chaque chargement et chez chacun, calculée dans le repère local du plan (u vers
+--         l'est, v vers le sud, soucoupe en (0, 0), sillon venu du nord-ouest : elle tourne avec le site) : champ de
+--         distance (ovale étiré vers l'avant, bord ondulé ; sillon dont l'axe ondule et qui s'amincit, bout arrondi)
+--         + bruit de valeur fixe (grille de KnoxVisitor.hash lissée, deux échelles : craterNoise) ; réglages
+--         layout.crater (KV_SiteLayouts.lua) et P.CRATER_STYLE ; prototype crater_gen.py de l'étude du 01/12/2026 ;
+--       - une matière par case : 0 herbe d'origine (le halo), 1 argile (bourrelet projeté surtout devant, plaques),
+--         2 terre retournée, 3 brûlé (petit coeur, presque tout sous la soucoupe, et le début du sillon) ;
+--       - nettoyage : une case dont les 4 voisines ont une même autre matière prend cette matière (passes dans l'ordre
+--         du repère local) : aucune case isolée, aucun losange ;
+--       - sols : brûlé = terre blends_natural_01_64/69/70/71 + brûlé plein floors_burnt_01_25 (moitié N+W) et _24
+--         (E+S) ; terre = terre ; argile = blends_natural_01_96/101/102/103 ; herbe = le sol de la carte ;
+--       - fondus : la case voisine non brûlée reçoit des morceaux de brûlé tournés vers le brûlé seulement (moitiés
+--         24 E+S, 25 N+W, 26 S+W, 27 E+N ; bandes 16/20/29 N, 17/21/28 W, 18/22/30 E, 19/23/31 S) : jamais de brûlé
+--         tourné vers une case non brûlée (la cause des dents noires de la 0.1.1) ; l'herbe d'origine mord sur
+--         l'argile et la terre (f.grass) ; l'argile mord sur la terre (bloc 96) ; sur l'herbe, des mottes d'argile à
+--         bord irrégulier tournées vers l'argile (blends_natural_01_120 à _127, une par côté) ; mottes retournées sur
+--         34 % des cases de terre ; taches de suie overlay_grime_floor_01_12-15/21-23 (elles ne touchent pas les
+--         bords de la case) ;
+--       - objets : branches, cailloux, herbe sèche (d_generic_1_*), seulement sur une case libre (ni réservée, ni
+--         objet du plan, ni piste).
+--    b) La glissade de la moitié B près du poste et le dortoir brûlé (skid) : même brûlé que le cratère (terre + brûlé
+--       plein), et ses voisines reçoivent les morceaux tournés vers lui (en 0.1.1 : sol brûlé plein sans fondu).
+--    c) L'aire pour hélicoptère (helipad, version C « plaques d'atterrissage ») : terre ; au milieu, la grille
+--       d'acier rouillée industry_01_38 accrochée sur la terre (ses trous laissent voir la terre ; posée en sol, on
+--       verrait du noir) ; au bord, un anneau de terre, moitiés d'herbe aux coins et bandes ; taches de boue (P.MUD) et
+--       d'huile (P.BLOTCH). En 0.1.1 : gravier clair blends_street_01_48/53/54/55, en carré net.
+--    d) La piste, le parc et les ornières (road, berm) : terre, bande d'herbe du côté de l'herbe, comme les chemins de
+--       la carte ; la baraque radio (interior) : plancher.
+--    e) Le couloir des véhicules (ruts ; 0.1.2, demande du joueur : « bien laisser l'espace dans l'entrée de la zone,
+--       pour vraiment faire croire que le camion a pu charger la moitié de l'OVNI ») : layout.corridor = { u0, v0, u1,
+--       v1 }, de la piste (v1, juste devant la porte du cordon) au bord du cratère (v0), 5 cases de large dans l'axe de
+--       la piste : ornières de la même terre que la piste, boue sur une case sur cinq (P.RUTS_MUD) ; bords irréguliers
+--       (la bande voisine prend une case sur trois, la suivante une sur dix, P.RUTS_EDGE, seulement contre une case de
+--       terre), tirés dans le repère local (la même trace dans les 4 rotations) ; ses abords sont nettoyés. Rien n'y est
+--       posé : les données (KV_SiteLayouts.lua) n'y mettent ni objet, ni clôture, ni véhicule (dev/test_site.lua).
+--    L'herbe est notée en décalages (f.grass : +1..+4, +8..+15) : le serveur les ajoute au bloc d'herbe du sol d'origine
+--    (16, 32 ou 48), que le plan ne connaît pas, et ne pose rien si la case n'était pas de l'herbe. Seul un sol naturel
+--    (blends_natural_01_*) change : la chaussée de la route existante, un plancher ou une dalle posés par un joueur
+--    restent tels quels.
+-- 4. Les objets : tentes, caisses, gabions, projecteurs... en tuiles du jeu. Les tuiles orientées changent avec le
+--    plan : tente 2 x 4 (camping_04_96 à _103, conteneur sur _100) ou 4 x 2 (camping_04_112 à _119, conteneur sur
+--    _119), placées selon leur SpriteGridPos (media/tile_definitions) ; projecteurs, groupe, chaise pliante, WC
+--    chimique : une tuile par direction. 0.1.2, finition du camp (version B « Grillage de Louisville », choisie par le
+--    joueur le 01/12/2026, d'après le camp vanilla du barrage de la Dixie Highway à Louisville, 12455-12605 x
+--    4165-4362) : gabions (P.HESCO) au lieu des blocs de béton, fûts de balisage et petits cônes (P.DECOR), désordre
+--    (déchets, cartons, sacs, palettes, pneus) contre les tentes, les caisses et les véhicules, tables et chaises
+--    pliantes, caisses grises usées (P.CRATES), fûts surtout vert foncé (P.BARRELS), radio posée SUR sa table (onTable).
+--    Les clôtures, murets de sacs, cabines de WC et panneaux sont des bords de case (section 7 de P.build, stepEdges) :
+--    layout.walls = { { famille, u, v, côté } } (P.EDGES), layout.signs = { { u, v, côté, sorte } } (P.SIGNS).
+--    Le cordon : grillage de chantier à concertina (heras, comme le périmètre de Louisville ; on ne le franchit pas),
+--    muret de sacs une rangée derrière sur la face de l'entrée, gabion au bout et toutes les 3 cases, gabion à chaque
+--    coin ; l'entrée (demande du joueur) : une porte de chantier de 7 cases grande ouverte dans l'axe de la piste, ses
+--    battants rabattus le long de la clôture, dehors, un gabion au bout ; nids de sacs, gabions, cônes et panneaux de
+--    part et d'autre, jamais dans le passage ; pas de chicane. En L, un anneau de barbelé sur piquets autour du cratère,
+--    avec sa porte de 7 cases dans l'axe du couloir.
 -- 5. Les cases réservées : la soucoupe, les véhicules, les cases possibles de la caisse K-7. Rien d'autre n'y est posé.
 --    La soucoupe vient du lot « soucoupe » (server/KnoxVisitor/KV_Saucer.lua) : trois groupes, A (grande moitié),
 --    B (moitié relevée) et D (débris). La scène est centrée sur le centre du cratère et tourne avec le site
@@ -38,19 +85,22 @@
 --    jusqu'à 300). Parts : armée 60 % (soldats en casque et gilet pare-balles : tenue KV_ArmyCombat de
 --    media/clothing/clothing.xml ; officiers en uniforme de service), combinaisons 25 % autour de la soucoupe,
 --    scientifiques 7 %, soignants 5 %, cuisiniers et mécaniciens 3 % (s'il y a leurs zones). Chaque zombie a sa case
---    dans sa zone : il naît quand sa case est construite, bloc par bloc comme les objets.
+--    dans sa zone : il naît quand sa case est construite, bloc par bloc comme les objets. 0.1.2 : jamais sur une case
+--    qui touche un véhicule, le convoi ou la soucoupe (B.nearBig), sauf si toute sa zone y touche.
 --
 -- Forme du plan rendu :
---   plan.squares[« x,y »] = { x, y, clear = vrai, floor = { base, overlays = {...}, grass = { côtés }, kind },
---     objs = { { sprite, fill, surface, k7 } }, items = { type complet }, zombies = { { tenue, femmes % } },
+--   plan.squares[« x,y »] = { x, y, clear = vrai, floor = { base, overlays = {...}, grass = { décalages }, kind },
+--     objs = { { sprite, fill, surface, k7, edge = "N" | "W" | "NW" | "P" (bord, coin, poteau seul), sign = "N" | "W",
+--     decor } }, edges = { N = famille, W = famille } (bords posés), items = { type complet }, zombies = { { tenue, femmes % } },
 --     saucer = { { groupe, x centre, y centre, rotation } }, props = { { nom, x centre, y centre, rotation } },
 --     reserved = "saucer" | "vehicle" | "convoy" | "k7" }
 --   plan.blocks[« bx,by »] = { clés des cases } (blocs de 8 x 8 cases du monde, ceux du chargement du jeu)
---   plan.units = { { id, kind = "k7" | "vehicle" | "convoy", keys = {...}, ... } } : ce qui prend plusieurs cases ;
---     le serveur le pose quand toutes ses cases sont chargées et construites.
+--   plan.units = { { id, kind = "k7" | "vehicle" | "convoy" | "roof", keys = {...}, ... } } : ce qui prend plusieurs
+--     cases ; le serveur le pose quand toutes ses cases sont chargées et construites. « roof » : le toit plat de la
+--     baraque radio, { sprite, z = 1, keys = cases intérieures, grime = { [clé] = fondus de suie } } (section 7).
 --   plan.bbox = { x0, y0, x1, y1 } ; plan.x, plan.y (centre), plan.side, plan.size, plan.spot, plan.zombieTotal.
 -- 7. Le poste d'écoute de l'armée (« mini base », variante V1 choisie par le joueur ; KV_SitePost.lua), à côté du
---    site L, déjà là avant le crash : grillage haut, salle radio en tôle, paraboles, tentes, dortoir brûlé, parc, et
+--    site L, déjà là avant le crash : grillage haut, salle radio, paraboles, tentes, dortoir brûlé, parc, et
 --    le convoi : le camion à remorque qui emportait la moitié B de la soucoupe. En accessoire 3D du lot « soucoupe »
 --    (options.props = KnoxVisitor.Props, server/KnoxVisitor/KV_Props.lua) : son pare-chocs avant sur la case du
 --    poste (truck.front, truck.heading de KV_SitePost.lua), rotation donnée par Props.rotFor, case centre = case du
@@ -68,7 +118,18 @@
 --    objets du plan L posés devant l'entrée (v > demi-côté : le contrôle de la piste et la camionnette brûlée) sont dans
 --    la zone du poste : ils passent en miroir avec lui, pour que le camion du poste, garé du côté opposé au poste, ne
 --    tombe jamais sur eux (revue M-6). La piste (3 cases) reste libre pour les véhicules, en miroir ou non.
---    Les murs (baraque) et grillages sont des tuiles posées sur un bord de case, comme les barbelés.
+--    Les murs (baraque), grillages et murets de sacs (post.walls) sont des tuiles posées sur un bord de case, comme le
+--    cordon ; ses panneaux (post.signs) sont accrochés au grillage. 0.1.2 : le convoi est garé dehors, au bord de la
+--    piste, du côté opposé au poste : il ne touche ni la piste, ni le couloir, ni la porte du cordon.
+--    La baraque radio (0.1.2, version B choisie par le joueur ; en 0.1.1 des parois blanches de remorque, sans toit) :
+--    murs en panneaux militaires olive, ceux de la grande tente du jeu (location_military_tent_01_0 W, _1 N, _2 coin,
+--    fenêtres _9 N / _8 W, portes _11 N / _10 W) ; le pilier _3 (WallSE) ferme le coin sud-est, calculé dans le repère
+--    du monde (après rotation, le coin sud-est du plan n'est plus au sud-est) ; toit plat : la tuile de sol
+--    industry_trucks_01_38 (solidfloor) posée à z = 1 sur chaque case intérieure, salie de suie, par l'unité « roof »
+--    une fois les cases construites (sinon, sous le toit, elles ne seraient plus « dehors » et resteraient vides). Le
+--    jeu B42 cache tout seul un étage construit hors d'un bâtiment de la carte quand il passerait devant le joueur
+--    (FBORenderCutaways$OrphanStructures, IsoGridSquare.getPlayerBuiltFloor) ; un toit en pente (tuiles roofs_* ou de
+--    tente, sans solidfloor) ne le serait pas.
 -- Crochet en plus : options.annex(plan, outils) est appelé avant l'index des blocs ; il peut ajouter des cases
 -- (outils.at(x, y)) et des unités (table.insert(plan.units, ...)).
 
@@ -87,33 +148,101 @@ local function hash(a, b, salt)
 end
 
 P.BLOCK = 8
-P.DIRT = { "blends_natural_01_64", "blends_natural_01_69", "blends_natural_01_70", "blends_natural_01_71" }
-P.GRAVEL = { "blends_street_01_48", "blends_street_01_53", "blends_street_01_54", "blends_street_01_55" }
-P.BURNT_FULL = { "floors_burnt_01_24", "floors_burnt_01_25", "floors_burnt_01_26", "floors_burnt_01_27" }
-P.BURNT_BAND = { N = "floors_burnt_01_16", W = "floors_burnt_01_17", E = "floors_burnt_01_18", S = "floors_burnt_01_19" }
+-- Sols (section 3 de l'en-tête ; tuiles et propriétés vérifiées dans media/tile_definitions 42.22.2 :
+-- python3 -I dev/pz_tiles.py '<motif>' --props).
+local function tileList(prefix, list)
+    local out = {}
+    for i, n in ipairs(list) do out[i] = prefix .. n end
+    return out
+end
+P.DIRT = tileList("blends_natural_01_", { 64, 69, 70, 71 })     -- terre (FloorMaterial Dirt)
+P.CLAY = tileList("blends_natural_01_", { 96, 101, 102, 103 })  -- argile (Clay)
+P.CLAY_BLEND = 96                                           -- bloc de fondus de l'argile : 96 + 1..4, 8..15
+-- mottes d'argile à bord irrégulier : une tuile par côté (FloorAttachmentN, W, E ou S), deux dessins
+P.CLAY_BLOB = { N = tileList("blends_natural_01_", { 120, 124 }), W = tileList("blends_natural_01_", { 121, 125 }),
+                E = tileList("blends_natural_01_", { 122, 126 }), S = tileList("blends_natural_01_", { 123, 127 }) }
+-- brûlé plein : les deux moitiés douces N+W puis E+S couvrent la case (97 % du losange, étude zone_crash § 1.1)
+P.BURNT_FULL = { "floors_burnt_01_25", "floors_burnt_01_24" }
 P.BURNT_HALF = { { "N", "W", "floors_burnt_01_25" }, { "E", "S", "floors_burnt_01_24" },
                  { "S", "W", "floors_burnt_01_26" }, { "E", "N", "floors_burnt_01_27" } }
-P.GRIME = { "overlay_grime_floor_01_12", "overlay_grime_floor_01_13", "overlay_grime_floor_01_14",
-            "overlay_grime_floor_01_15", "overlay_grime_floor_01_16", "overlay_grime_floor_01_17",
-            "overlay_grime_floor_01_18", "overlay_grime_floor_01_19", "overlay_grime_floor_01_21",
-            "overlay_grime_floor_01_22", "overlay_grime_floor_01_23" }
+P.BURNT_BAND = { N = tileList("floors_burnt_01_", { 16, 20, 29 }), W = tileList("floors_burnt_01_", { 17, 21, 28 }),
+                 E = tileList("floors_burnt_01_", { 18, 22, 30 }), S = tileList("floors_burnt_01_", { 19, 23, 31 }) }
+-- petites taches rondes de suie ou d'huile (FloorOverlay ; elles ne touchent pas les bords de la case)
+P.BLOTCH = tileList("overlay_grime_floor_01_", { 12, 13, 14, 15, 21, 22, 23 })
+P.MUD = tileList("overlay_grime_floor_01_", { 27, 32, 33, 40, 41, 42, 44 })   -- taches de boue brune (aire)
+P.HELIPAD_GRATE = "industry_01_38"   -- grille d'acier rouillée, accrochée sur la terre (solidfloor, transparentFloor)
+-- un bloc de fondus du jeu : demi-cases (deux côtés qui se suivent) et bandes (un côté)
+P.BLEND_HALF = { { "N", "W", 1 }, { "E", "S", 2 }, { "S", "W", 3 }, { "E", "N", 4 } }
 P.GRASS_BAND = { N = 8, W = 9, E = 10, S = 11 }   -- + début du bloc d'herbe (16, 32 ou 48) : bande d'herbe de ce côté
-P.WIRE = { N = "fencing_01_21", W = "fencing_01_20" }
-P.BURNT_SOLID = { "floors_burnt_01_8", "floors_burnt_01_13", "floors_burnt_01_14", "floors_burnt_01_15" }
+-- Le couloir des véhicules (layout.corridor, en-tête 3e) : ornières de terre ; la bande d'à côté en prend une case
+-- sur trois, celle d'après une sur dix, à côté d'une case de terre (bords irréguliers) ; boue sur une case sur cinq.
+P.RUTS_EDGE = { 34, 10 }
+P.RUTS_MUD = 20
 P.INTERIOR = "floors_interior_tilesandwood_01_41"
+-- objets du cratère (d_generic_1_* : CustomName Twigs, 4Stones, FlatStone, Stone2 ; herbe sèche)
+P.DECOR_ROCKS = tileList("d_generic_1_", { 23, 24, 25, 40, 41, 43, 8, 11, 14, 15, 44, 45, 47 })   -- cailloux et branches
+P.DECOR_TWIGS = tileList("d_generic_1_", { 8, 11, 14, 15, 44, 45, 47 })
+P.DECOR_DRY = tileList("d_generic_1_", { 0, 1, 2, 3, 26, 27, 29, 30, 23, 41 })                    -- herbe sèche, cailloux
+-- Le cratère, version B « terre retournée » (réglages de l'étude du 01/12/2026, crater_gen.py, VERSIONS["B"]).
+P.CRATER_STYLE = { size = 0.92, core = 0.66, front = 1.2, slideLen = 1.0, slideW = 0.66, slideBurn = 0.35,
+                   edgeNoise = 0.6, burnNoise = 0.6, burn = 0.75, ring = 0.24, halo = 0.40, holes = 1.0, clayIn = 0.70,
+                   wobble = 1.4 }
+P.CRATER_KIND = { [0] = "halo", [1] = "clay", [2] = "dirt", [3] = "burnt" }   -- matière -> floor.kind
+P.CRATER_PASSES = 2   -- passes du nettoyage des cases isolées
+-- Toit de la baraque : suie le long des bords (dégradés de bord, côté sombre vers l'extérieur)
+P.ROOF_SOOT = { W = "overlay_grime_floor_01_0", N = "overlay_grime_floor_01_1", S = "overlay_grime_floor_01_8",
+                E = "overlay_grime_floor_01_9" }
 -- Tuiles posées sur un bord de case (N ou W), par famille ; corner = une tuile qui fait les deux bords d'une case
--- (media/tile_definitions 42.22.2 ; étude du poste B_base.md § 3).
+-- (media/tile_definitions 42.22.2 ; étude du poste B_base.md § 3). 0.1.2 (finition du camp) : postN / postW = la
+-- tuile avec son poteau (au coin nord-ouest de la case, comme le jeu), every = un poteau toutes les n cases, post = le
+-- poteau seul (bout de ligne ou coin qui n'est le coin nord-ouest d'aucune tuile de la famille) ; barbelé vanilla en
+-- 13985,4707 (poteau toutes les 3 ou 4 cases, coin, bout) ; grillage et murets du camp de Louisville (12455-12605 x
+-- 4165-4362) ; cabine de WC bleue en 12458,4227.
 P.EDGES = {
-    wire = { N = { "fencing_01_21" }, W = { "fencing_01_20" } },                       -- barbelés du cordon
-    fence_cl = { N = { "fencing_01_56", "fencing_01_57" }, W = { "fencing_01_58", "fencing_01_59" }, corner = "fencing_01_60" },
+    wire = { N = { "fencing_01_21" }, W = { "fencing_01_20" }, postN = "fencing_01_17", postW = "fencing_01_16",
+             corner = "fencing_01_18", post = "fencing_01_19", every = 3 },        -- barbelé sur piquets (anneau du cratère)
+    heras = { N = { "fencing_01_88", "fencing_01_89" }, W = { "fencing_01_90", "fencing_01_91" },
+              corner = "fencing_01_92" },                -- grillage de chantier à concertina (cordon ; CantClimb)
+    sandbag = { N = { "carpentry_02_13" }, W = { "carpentry_02_12" }, corner = "carpentry_02_14" },   -- murets de sacs
+    fence_cl = { N = { "fencing_01_56", "fencing_01_57" }, W = { "fencing_01_58", "fencing_01_59" }, corner = "fencing_01_60",
+                 post = "fencing_01_61" },
     fence_cl_burnt = { N = { "fencing_burnt_01_48", "fencing_burnt_01_49" }, W = { "fencing_burnt_01_50", "fencing_burnt_01_51" },
-                       corner = "fencing_burnt_01_52" },
+                       corner = "fencing_burnt_01_52", post = "fencing_burnt_01_53" },
     gate_cl = { N = { "fixtures_doors_fences_01_131" }, W = { "fixtures_doors_fences_01_130" } },   -- portail ouvert
-    wall_tin = { N = { "industry_trucks_01_5" }, W = { "industry_trucks_01_4" }, corner = "industry_trucks_01_6" },
-    window_tin = { N = { "industry_trucks_01_13" }, W = { "industry_trucks_01_12" } },
-    door_tin = { N = { "industry_trucks_01_15" }, W = { "industry_trucks_01_14" } },             -- encadrement ouvert
+    potty = { N = { "fixtures_bathroom_02_21" }, W = { "fixtures_bathroom_02_20" }, corner = "fixtures_bathroom_02_22",
+              post = "fixtures_bathroom_02_23" },        -- cabine de WC bleue
+    potty_door = { N = { "fixtures_bathroom_02_11" }, W = { "fixtures_bathroom_02_10" } },   -- son encadrement, sans porte
+    -- baraque radio : panneaux militaires olive (WallW, WallN, WallNW, pilier WallSE ; MaterialType Fabric)
+    wall_canvas = { N = { "location_military_tent_01_1" }, W = { "location_military_tent_01_0" },
+                    corner = "location_military_tent_01_2", se = "location_military_tent_01_3" },
+    window_canvas = { N = { "location_military_tent_01_9" }, W = { "location_military_tent_01_8" } },
+    door_canvas = { N = { "location_military_tent_01_11" }, W = { "location_military_tent_01_10" } },   -- encadrement ouvert
     wall_burnt = { N = { "walls_burnt_01_1" }, W = { "walls_burnt_01_0" }, corner = "walls_burnt_01_2" },
     door_burnt = { N = { "walls_burnt_01_11" }, W = { "walls_burnt_01_10" } },
+}
+-- Panneaux muraux (MoveType WallObject) : toujours accrochés à un bord, jamais posés seuls (0.1.1 : panneaux qui
+-- flottaient). Un bord N prend les tuiles « Facing S », un bord W les tuiles « Facing E » ; pancarte de 2 cases : la
+-- 2e vers +x (bord N) ou +y (bord W) (carte : 19 en x, 20 en x + 1 sur un grillage ; 28 en y, 27 en y + 1, 2542,10948).
+P.SIGNS = {
+    restricted = { N = { "location_military_generic_01_19", "location_military_generic_01_20" },
+                   W = { "location_military_generic_01_28", "location_military_generic_01_27" } },
+    army = { N = { "location_military_generic_01_16", "location_military_generic_01_17" },
+             W = { "location_military_generic_01_25", "location_military_generic_01_24" } },
+    warning = { N = { "location_military_generic_01_21" }, W = { "location_military_generic_01_29" } },
+}
+-- Gabions « Military Barrier » (solidtrans : bloquent comme une caisse ; Louisville en a 264, aucun bloc de béton)
+P.HESCO = { "fencing_01_96", "fencing_01_96", "fencing_01_96", "fencing_01_97", "fencing_01_96", "fencing_01_100" }
+-- Décor et désordre, une tuile au hasard fixe (tuiles relevées au camp de Louisville)
+P.DECOR = {
+    drum = { "street_decoration_01_27" },                        -- fût de balisage orange et noir
+    cone_line = { "street_decoration_01_26" },                   -- petit cône des lignes de l'approche (1 toutes les 3 cases)
+    trash = { "trash_01_0", "trash_01_2", "trash_01_4", "trash_01_5", "trash_01_7", "trash_01_9", "trash_01_11",
+              "trash_01_17", "trash_01_25", "trash_01_28", "trash_01_30", "trash_01_31" },
+    trashbag = { "trash_01_41", "trash_01_48" },
+    box = { "trashcontainers_01_26", "trashcontainers_01_27", "trashcontainers_01_24" },
+    pallet = { "construction_01_5", "location_military_knox_01_0" },
+    tires = { "location_business_machinery_01_40", "location_business_machinery_01_48" },
+    gen_small = { "appliances_misc_01_0" },
 }
 P.POST_MIRROR = { A = true }   -- étude du poste (place_bases.json) : à A, la route goudronnée gêne à droite
 P.POST_OUTFIT = {               -- tenues du poste : soldats en tenue de combat ; la salle radio : opérateurs sans casque
@@ -214,12 +343,13 @@ end
 P.FACED = {
     flood = FACING4("lighting_outdoor_01_", 48, 49, 50, 51),
     generator = FACING4("appliances_misc_01_", 4, 5, 6, 7),
-    sink = FACING4("fixtures_sinks_01_", 4, 5, 6, 7),
-    sandbag = FACING4("carpentry_02_", 14, 15, 12, 13),       -- 12 W, 13 N, 14 E, 15 S
     locker = FACING4("location_military_generic_01_", 23, 22, 31, 30),   -- casier (militarylocker) : 22 S, 23 E, 30 N, 31 W
 }
 P.FACED_FILL = { locker = "locker" }
-P.CRATES = { "location_military_generic_01_0", "location_military_generic_01_1" }
+-- caisses militaires : 8 et 9 = grises usées (la plus posée à Louisville), 0 et 1 = vertes
+P.CRATES = { "location_military_generic_01_0", "location_military_generic_01_8", "location_military_generic_01_1",
+             "location_military_generic_01_9" }
+P.BARRELS = { "location_military_generic_01_6", "location_military_generic_01_14", "location_military_generic_01_15" }
 P.K7_SPRITE = "location_military_generic_01_0"
 
 ---------------------------------------------------------------------------------------------------
@@ -253,7 +383,8 @@ function P.postLayer(post, mirror)
     local function mrect(u, w) if mirror then return -(u + w - 1) end return u end
     local function mface(f) if not mirror then return f end if f == "E" then return "W" elseif f == "W" then return "E" end return f end
     local function medge(u, side) if mirror and side == "W" then return -u + 1 end return mu(u) end
-    local out = { clear = {}, floor = { road = {}, berm = {}, skid = {}, interior = {} }, objects = {}, edges = {}, zones = {} }
+    local out = { clear = {}, floor = { road = {}, berm = {}, skid = {}, interior = {} }, objects = {}, edges = {}, zones = {},
+                  huts = {} }
     for _, r in ipairs(post.clear) do
         local a, b = mu(r[1]), mu(r[3])
         table.insert(out.clear, { math.min(a, b), r[2], math.max(a, b), r[4] })
@@ -270,13 +401,19 @@ function P.postLayer(post, mirror)
         c.facing = mface(o.facing)
         c.post = true
         if o.kind == "hut" or o.kind == "hut_burnt" then
-            -- murs sur les bords : nord et sud (bord nord de la rangée v + h), ouest et est (bord ouest de la colonne u + w)
+            -- murs sur les bords : nord et sud (bord nord de la rangée v + h), ouest et est (bord ouest de la colonne u + w) ;
+            -- famille des murs : P.EDGES.wall_<walls>, window_<walls>, door_<walls> (dortoir : murs brûlés, sans fenêtre)
             local burnt = o.kind == "hut_burnt"
-            local wall = burnt and "wall_burnt" or "wall_tin"
+            local fam = burnt and "burnt" or (o.walls or "canvas")
+            local wall = "wall_" .. fam
             local mid = c.u + math.floor(c.w / 2)
             for u = c.u, c.u + c.w - 1 do
-                table.insert(out.edges, { u, c.v, "N", (u == mid and not burnt) and "window_tin" or wall })
-                table.insert(out.edges, { u, c.v + c.h, "N", (u == mid) and (burnt and "door_burnt" or "door_tin") or wall })
+                table.insert(out.edges, { u, c.v, "N", (u == mid and not burnt) and ("window_" .. fam) or wall })
+                table.insert(out.edges, { u, c.v + c.h, "N", (u == mid) and ("door_" .. fam) or wall })
+            end
+            -- pilier du coin sud-est et toit plat : posés dans le repère du monde (stepHuts)
+            if not burnt then
+                table.insert(out.huts, { u = c.u, v = c.v, w = c.w, h = c.h, wall = wall, roof = o.roof })
             end
             for v = c.v, c.v + c.h - 1 do
                 table.insert(out.edges, { c.u, v, "W", wall })
@@ -291,6 +428,14 @@ function P.postLayer(post, mirror)
         else
             table.insert(out.objects, c)
         end
+    end
+    -- murets de sacs (walls = { famille, u, v, côté }, comme fences) et panneaux (signs = { u, v, côté, sorte })
+    for _, f in ipairs(post.walls or {}) do table.insert(out.edges, { medge(f[2], f[4]), f[3], f[4], f[1] }) end
+    out.signs = {}
+    for _, g in ipairs(post.signs or {}) do
+        local u, set = medge(g[1], g[3]), P.SIGNS[g[4] or "restricted"]
+        if mirror and g[3] == "N" and set then u = u - #set.N + 1 end   -- pancarte de 2 cases : elle se lit toujours vers +x
+        table.insert(out.signs, { u, g[2], g[3], g[4] })
     end
     for _, f in ipairs(post.fences) do
         table.insert(out.edges, { medge(f[2], f[4]), f[3], f[4], f[1] })
@@ -330,7 +475,7 @@ local function stepClasses(B)
     local side, cx, cy, half = B.side, B.cx, B.cy, B.half
     local key, at, world, reserve, put, free, occupied = B.key, B.at, B.world, B.reserve, B.put, B.free, B.occupied
     -- 3. les sols du plan (classe par case, coordonnées du monde)
-    local RANK = { interior = 10, skid = 9, ash = 7, scorch = 6, berm = 5, road = 4, helipad = 3, fringe = 2, roadedge = 1 }
+    local RANK = { interior = 10, skid = 9, berm = 5, ruts = 5, road = 4, helipad = 3, roadedge = 1 }
     local class = {}
     local function setClass(x, y, kind)
         local k = key(x, y)
@@ -373,70 +518,355 @@ local function stepClasses(B)
             end
         end
     end
+    -- 3e. le couloir des véhicules (layout.corridor = { u0, v0, u1, v1 }) : ornières de terre de la piste au cratère
+    local cor = layout.corridor
+    if cor then
+        local rutted = {}
+        local function rut(u, v)
+            rutted[u .. "," .. v] = true
+            local x, y = world(u, v)
+            setClass(x, y, "ruts")
+        end
+        for v = cor[2], cor[4] do
+            for u = cor[1], cor[3] do rut(u, v) end
+            for ring = 1, #P.RUTS_EDGE do
+                for _, sg in ipairs({ -1, 1 }) do
+                    local u = (sg < 0) and (cor[1] - ring) or (cor[3] + ring)
+                    if rutted[(u - sg) .. "," .. v] and hash(u, v, 71) % 100 < P.RUTS_EDGE[ring] then rut(u, v) end
+                    at(world(u, v)).clear = true                -- abords nettoyés : la porte fait 7 cases
+                end
+            end
+        end
+    end
     B.class = class
 end
 
--- Étape 4 de P.build : le sprite et les fondus de chaque case.
-local function stepFloors(B)
-    local plan, options, layout, route, post, squares = B.plan, B.options, B.layout, B.route, B.post, B.squares
-    local side, cx, cy, half = B.side, B.cx, B.cy, B.half
-    local key, at, world, reserve, put, free, occupied = B.key, B.at, B.world, B.reserve, B.put, B.free, B.occupied
-    local class = B.class
-    -- 4. les sols : sprite et fondus de chaque case
-    local DIRTLIKE = { ash = true, scorch = true, berm = true, road = true, helipad = true, skid = true, interior = true }
-    local function nclass(x, y, s)
-        local d = DIR[s]
-        return class[key(x + d[1], y + d[2])]
-    end
-    for k, kind in pairs(class) do
-        local op = squares[k]
-        local x, y = op.x, op.y
-        local h = hash(x, y, 11)
-        local f = { kind = kind, overlays = {}, grass = {} }
-        local burntSides, grassSides = {}, {}
-        for _, s in ipairs(P.SIDES) do
-            local c = nclass(x, y, s)
-            if c == "ash" or (kind == "fringe" and c == "scorch") then burntSides[s] = true end
-            if not DIRTLIKE[c] then grassSides[s] = true end
+---------------------------------------------------------------------------------------------------
+-- Les sols (en-tête, section 3).
+-- Python h >> n = math.floor(h / 2^n) (h >= 0) : Kahlua n'a pas les opérateurs binaires.
+local function shr(h, n) return math.floor(h / 2 ^ n) end
+
+-- Morceaux d'un bloc de fondus blends_natural (décalages, ajoutés à out) vers les côtés « sides » (côté -> vrai) :
+-- deux côtés qui se suivent -> une fois sur deux la demi-case (coupe droite), sinon les deux bandes ; bandes +8..+11 ou
+-- +12..+15 selon le hash, parfois les deux : les bords partent dans quatre directions, pas d'escalier régulier.
+local function blendOffsets(sides, h, out)
+    local left = {}
+    for s, v in pairs(sides) do left[s] = v end
+    for _, hf in ipairs(P.BLEND_HALF) do
+        if left[hf[1]] and left[hf[2]] and shr(h, 5 + hf[3]) % 2 == 0 then
+            table.insert(out, hf[3])
+            left[hf[1]], left[hf[2]] = nil, nil
         end
-        local function burntEdges()
-            local left = {}
-            for s in pairs(burntSides) do left[s] = true end
-            for _, hf in ipairs(P.BURNT_HALF) do
-                if left[hf[1]] and left[hf[2]] then
-                    table.insert(f.overlays, hf[3])
-                    left[hf[1]], left[hf[2]] = nil, nil
+    end
+    for i, s in ipairs(P.SIDES) do
+        if left[s] then
+            local r = shr(h, 2 * (i - 1)) % 3
+            if r ~= 1 then table.insert(out, P.GRASS_BAND[s]) end
+            if r ~= 0 then table.insert(out, P.GRASS_BAND[s] + 4) end
+        end
+    end
+    return out
+end
+
+-- Brûlé tourné vers les côtés « sides » (des cases brûlées) : demi-cases pour deux côtés qui se suivent, bandes sinon
+-- (une des trois séries). Rien d'autre ne pose de morceau de brûlé : jamais de brûlé tourné vers une case non brûlée.
+local function burntPieces(sides, h, out)
+    local left = {}
+    for s, v in pairs(sides) do left[s] = v end
+    for _, hf in ipairs(P.BURNT_HALF) do
+        if left[hf[1]] and left[hf[2]] then
+            table.insert(out, hf[3])
+            left[hf[1]], left[hf[2]] = nil, nil
+        end
+    end
+    for i, s in ipairs(P.SIDES) do
+        if left[s] then
+            local list = P.BURNT_BAND[s]
+            table.insert(out, list[shr(h, 2 * (i - 1)) % #list + 1])
+        end
+    end
+end
+
+-- Mottes d'argile sur l'herbe, une par côté tourné vers l'argile.
+local function clayBlobs(sides, h, out)
+    for i, s in ipairs(P.SIDES) do
+        if sides[s] then
+            local list = P.CLAY_BLOB[s]
+            table.insert(out, list[shr(h, i - 1) % #list + 1])
+        end
+    end
+end
+
+-- Le cratère : bruit de valeur lissé (0..1), une grille de KnoxVisitor.hash interpolée ; rien d'aléatoire, la même
+-- valeur sur chaque machine et à chaque chargement.
+local function vnoise(a, b, scale, salt)
+    local x, y = a / scale, b / scale
+    local x0, y0 = math.floor(x), math.floor(y)
+    local fx, fy = x - x0, y - y0
+    fx = fx * fx * (3 - 2 * fx)
+    fy = fy * fy * (3 - 2 * fy)
+    local g00 = hash(x0, y0, salt) % 1000 / 999
+    local g10 = hash(x0 + 1, y0, salt) % 1000 / 999
+    local g01 = hash(x0, y0 + 1, salt) % 1000 / 999
+    local g11 = hash(x0 + 1, y0 + 1, salt) % 1000 / 999
+    local p = g00 + (g10 - g00) * fx
+    local q = g01 + (g11 - g01) * fx
+    return p + (q - p) * fy
+end
+
+local function craterNoise(a, b, salt)          -- deux échelles : 3,2 et 1,6 cases
+    return 0.65 * vnoise(a, b, 3.2, salt) + 0.35 * vnoise(a, b, 1.6, salt + 7)
+end
+
+-- Au point (a, b) du repère local : d = distance normalisée au bord de la terre (1 au bord), c = au bord du brûlé.
+-- along > 0 : devant (sud-est), là où la soucoupe a poussé la terre ; t = -along : le long du sillon.
+local R2 = 0.70710678
+local function craterShape(a, b, cr, st)
+    local along, across = (a + b) * R2, (b - a) * R2
+    local th = math.atan2(across, along)
+    local stretch = 1.0
+    if along > 0 then stretch = st.front end
+    local r = math.sqrt((along / stretch) * (along / stretch) + across * across)
+    local s = cr.seed
+    local dc = r / (cr.edge * st.size * (1 + 0.10 * math.sin(3 * th + s) + 0.07 * math.sin(5 * th + 2 * s)))
+    local cc = r / (cr.core * st.core * (1 + 0.15 * math.sin(4 * th + 3 * s)))
+    local t = -along
+    local ds, cs = 9.0, 9.0
+    local L = cr.flen * st.slideLen
+    if t > 0 and t < L + 2 then
+        local f = math.min(1.0, t / L)
+        local axis = st.wobble * math.sin(t * 0.21 + s) * math.min(1.0, t / 6.0)       -- le sillon ondule
+        local w = cr.core * st.slideW * (1 - 0.6 * f) + 0.3 * math.sin(t * 0.63 + 2 * s)  -- et s'amincit
+        if t > L then w = w * (L + 2 - t) / 2.0 end                                     -- bout arrondi
+        if w > 0.15 then
+            ds = math.abs(across - axis) / w
+            cs = ds / math.max(0.05, st.slideBurn - f)                                  -- brûlé surtout au début
+        end
+    end
+    return math.min(dc, ds), math.min(cc, cs)
+end
+
+-- Matière d'une case (en-tête 3a) : 3 brûlé, 2 terre, 1 argile, 0 herbe (halo) ; nil : hors du cratère.
+local function craterMaterial(D, C, n3, n4, st)
+    if D < 1.0 then
+        if C < st.burn and not (n3 > st.holes and C > 0.2) then return 3 end
+        if n3 < st.clayIn or D < 0.45 then return 2 end
+        return 1
+    end
+    if D < 1.0 + st.ring then
+        if n4 < 0.58 then return 1 end
+        return 0
+    end
+    if D < 1.0 + st.ring + st.halo then return 0 end
+    return nil
+end
+
+-- Étape 4a de P.build : la matière de chaque case du cratère, dans le repère local (elle tourne avec le site), puis le
+-- nettoyage des cases isolées. B.crater[clé du monde] = { x, y, m } ; B.craterOrder : ces clés, dans l'ordre du repère
+-- local (v puis u) : le même résultat pour les quatre côtés.
+local function stepCraterField(B)
+    B.crater, B.craterOrder = {}, {}
+    local cr = B.layout.crater
+    if not cr then return end
+    local st = P.CRATER_STYLE
+    local lim = math.floor(cr.flen + 8)
+    local far = 1.0 + st.ring + st.halo
+    for v = -lim, lim do
+        for u = -lim, lim do
+            local a, b = u + 0.5, v + 0.5
+            local d, c = craterShape(a, b, cr, st)
+            if d - 0.5 * st.edgeNoise < far then           -- sinon, même avec le bruit, la case est hors du cratère
+                local D = d + (craterNoise(a, b, 31) - 0.5) * st.edgeNoise
+                local C = c + (craterNoise(a, b, 57) - 0.5) * st.burnNoise
+                local m = craterMaterial(D, C, craterNoise(a, b, 83), craterNoise(a, b, 97), st)
+                if m then
+                    local x, y = B.world(u, v)
+                    local k = B.key(x, y)
+                    B.crater[k] = { x = x, y = y, m = m }
+                    table.insert(B.craterOrder, k)
                 end
             end
-            for _, s in ipairs(P.SIDES) do
-                if left[s] then table.insert(f.overlays, P.BURNT_BAND[s]) end
+        end
+    end
+    -- une case dont les 4 voisines ont une même autre matière prend cette matière (sinon : un losange net)
+    local function mat(x, y)
+        local c = B.crater[B.key(x, y)]
+        return c and c.m or 0
+    end
+    for _ = 1, P.CRATER_PASSES do
+        for _, k in ipairs(B.craterOrder) do
+            local c = B.crater[k]
+            local n = mat(c.x, c.y - 1)
+            if n ~= c.m and mat(c.x - 1, c.y) == n and mat(c.x + 1, c.y) == n and mat(c.x, c.y + 1) == n then c.m = n end
+        end
+    end
+end
+
+-- Ce qu'une case voisine est, pour les fondus : la piste, l'aire, les ornières et la baraque comptent comme de la
+-- terre (2), la glissade comme du brûlé (3) ; sinon la matière du cratère, ou l'herbe (0).
+local DIRTLIKE = { berm = true, ruts = true, road = true, helipad = true, interior = true }
+local function nbMat(B, x, y)
+    local k = B.key(x, y)
+    local c = B.class[k]
+    if c == "skid" then return 3 end
+    if DIRTLIKE[c] then return 2 end
+    local cr = B.crater[k]
+    return cr and cr.m or 0
+end
+
+-- Le sol d'une case du cratère (en-tête 3a) ; c.decor : l'objet à poser si la case est libre (étape 6b).
+local function craterSquare(B, c)
+    local x, y, m = c.x, c.y, c.m
+    local h1, h2, h3, h4 = hash(x, y, 11), hash(x, y, 23), hash(x, y, 37), hash(x, y, 41)
+    local f = { kind = P.CRATER_KIND[m], overlays = {}, grass = {} }
+    local nb, edge, burntNb = {}, false, false
+    for _, s in ipairs(P.SIDES) do
+        local d = DIR[s]
+        nb[s] = nbMat(B, x + d[1], y + d[2])
+        if nb[s] >= 1 then edge = true end
+        if nb[s] == 3 then burntNb = true end
+    end
+    if m == 3 then
+        -- brûlé plein (il couvre la case : aucun fondu dessous ne se verrait)
+        f.base = P.DIRT[h1 % 4 + 1]
+        for _, o in ipairs(P.BURNT_FULL) do table.insert(f.overlays, o) end
+        if h2 % 100 < 30 then table.insert(f.overlays, P.BLOTCH[h3 % #P.BLOTCH + 1]) end
+        if h3 % 100 < 8 then c.decor = P.DECOR_TWIGS[h2 % #P.DECOR_TWIGS + 1] end
+        return f
+    end
+    if m == 1 then f.base = P.CLAY[h1 % 4 + 1] elseif m == 2 then f.base = P.DIRT[h1 % 4 + 1] end
+    -- fondus des matières voisines, de la plus faible à la plus forte
+    for k = 0, 3 do
+        local sides, any = {}, false
+        for _, s in ipairs(P.SIDES) do
+            if k ~= m and nb[s] == k then sides[s] = true; any = true end
+        end
+        if any and k == 0 then
+            blendOffsets(sides, h4, f.grass)                       -- l'herbe d'origine mord sur l'argile, la terre
+        elseif any and k == 1 and m == 0 then
+            clayBlobs(sides, h2, f.overlays)                       -- mottes d'argile projetées sur l'herbe
+        elseif any and k == 1 then
+            for _, o in ipairs(blendOffsets(sides, shr(h4, 3), {})) do   -- l'argile mord sur la terre
+                table.insert(f.overlays, "blends_natural_01_" .. (P.CLAY_BLEND + o))
+            end
+        elseif any and k == 3 then
+            burntPieces(sides, h3, f.overlays)                     -- le brûlé déborde, tourné vers lui
+        end
+    end
+    if m == 2 and not burntNb and h4 % 100 < 34 then              -- mottes retournées
+        local list = P.CLAY_BLOB[P.SIDES[shr(h4, 3) % 4 + 1]]
+        table.insert(f.overlays, list[shr(h4, 5) % #list + 1])
+    end
+    if (m == 2 and h2 % 100 < 25) or (m == 0 and h2 % 100 < 18) then
+        table.insert(f.overlays, P.BLOTCH[h3 % #P.BLOTCH + 1])
+    end
+    if m >= 1 and h3 % 100 < 9 then
+        c.decor = P.DECOR_ROCKS[h2 % #P.DECOR_ROCKS + 1]
+    elseif m == 0 and ((edge and h3 % 100 < 26) or h3 % 100 < 6) then
+        c.decor = P.DECOR_DRY[h2 % #P.DECOR_DRY + 1]
+    end
+    if f.base or #f.overlays > 0 then return f end
+    return nil
+end
+
+-- Étape 4b de P.build : le sol des cases du cratère. La piste, l'aire, le poste gardent le leur (étape 4).
+local function stepCraterFloors(B)
+    for _, k in ipairs(B.craterOrder) do
+        local c = B.crater[k]
+        local kind = B.class[k]
+        if kind == nil or kind == "roadedge" then
+            local f = craterSquare(B, c)
+            if f or c.decor then
+                local op = B.at(c.x, c.y)
+                op.clear = true
+                op.floor = f
             end
         end
-        if kind == "ash" then
-            f.base = P.DIRT[h % 4 + 1]
-            for _, o in ipairs(P.BURNT_FULL) do table.insert(f.overlays, o) end
-        elseif kind == "scorch" then
-            f.base = P.DIRT[h % 4 + 1]
-            burntEdges()
-            if h % 2 == 0 then table.insert(f.overlays, P.GRIME[h % #P.GRIME + 1]) end
-        elseif kind == "fringe" then
-            burntEdges()
-            if h % 3 == 0 then table.insert(f.overlays, P.GRIME[h % #P.GRIME + 1]) end
-        elseif kind == "berm" or kind == "road" then
-            f.base = P.DIRT[h % 4 + 1]
-        elseif kind == "helipad" then
-            f.base = P.GRAVEL[h % 4 + 1]
-        elseif kind == "skid" then
-            f.base = P.BURNT_SOLID[h % 4 + 1]     -- glissade de la moitié B, dortoir brûlé : sol brûlé plein
-        elseif kind == "interior" then
-            f.base = P.INTERIOR                   -- plancher de la baraque radio
+    end
+end
+
+-- L'aire pour hélicoptère (en-tête 3c) : terre ; au milieu la grille accrochée ; taches ; moitiés et bandes d'herbe.
+local function helipadFloor(f, x, y, h, grassSides, nGrass)
+    f.base = P.DIRT[h % 4 + 1]
+    if nGrass == 0 then table.insert(f.overlays, P.HELIPAD_GRATE) end
+    local h2 = hash(x, y, 13)
+    if nGrass == 0 and h2 % 4 == 0 then
+        table.insert(f.overlays, P.BLOTCH[h2 % #P.BLOTCH + 1])      -- huile, suie, au milieu seulement
+    elseif h2 % 2 == 0 then
+        table.insert(f.overlays, P.MUD[h2 % #P.MUD + 1])            -- boue
+    end
+    local left = {}
+    for s, v in pairs(grassSides) do left[s] = v end
+    for _, hf in ipairs(P.BLEND_HALF) do                             -- coins coupés en biais
+        if left[hf[1]] and left[hf[2]] then
+            table.insert(f.grass, hf[3])
+            left[hf[1]], left[hf[2]] = nil, nil
         end
-        if f.base and kind ~= "helipad" and kind ~= "interior" then
+    end
+    for _, s in ipairs(P.SIDES) do
+        if left[s] then table.insert(f.grass, P.GRASS_BAND[s]) end
+    end
+end
+
+-- Le sol d'une case de la piste, du poste ou de l'aire (kind), ou d'une case d'herbe voisine de la glissade (nil).
+local function squareFloor(B, x, y, kind)
+    local f = { kind = kind or "fringe", overlays = {}, grass = {} }
+    local h = hash(x, y, 11)
+    local grassSides, burntSides, nGrass, nBurnt = {}, {}, 0, 0
+    for _, s in ipairs(P.SIDES) do
+        local d = DIR[s]
+        local m = nbMat(B, x + d[1], y + d[2])
+        if m == 0 then grassSides[s] = true; nGrass = nGrass + 1 end
+        if m == 3 then burntSides[s] = true; nBurnt = nBurnt + 1 end
+    end
+    if kind == "skid" then
+        -- glissade de la moitié B, dortoir brûlé : le brûlé du cratère (terre + brûlé plein)
+        f.base = P.DIRT[h % 4 + 1]
+        for _, o in ipairs(P.BURNT_FULL) do table.insert(f.overlays, o) end
+        if hash(x, y, 23) % 100 < 30 then table.insert(f.overlays, P.BLOTCH[hash(x, y, 37) % #P.BLOTCH + 1]) end
+        return f
+    end
+    if nBurnt > 0 then burntPieces(burntSides, hash(x, y, 37), f.overlays) end
+    if kind == "berm" or kind == "road" or kind == "ruts" then
+        f.base = P.DIRT[h % 4 + 1]
+        for _, s in ipairs(P.SIDES) do
+            if grassSides[s] then table.insert(f.grass, P.GRASS_BAND[s]) end
+        end
+        local hm = hash(x, y, 73)
+        if kind == "ruts" and hm % 100 < P.RUTS_MUD then table.insert(f.overlays, P.MUD[hm % #P.MUD + 1]) end
+    elseif kind == "helipad" then
+        helipadFloor(f, x, y, h, grassSides, nGrass)
+    elseif kind == "interior" then
+        f.base = P.INTERIOR                   -- plancher de la baraque radio
+    end
+    if f.base or #f.overlays > 0 then return f end
+    return nil
+end
+
+-- Étape 4 de P.build : le sol de chaque case de la piste, du poste et de l'aire, et des cases d'herbe qui touchent la
+-- glissade (elles reçoivent le brûlé tourné vers elle).
+local function stepFloors(B)
+    local squares, class = B.squares, B.class
+    local todo = {}
+    for k, kind in pairs(class) do
+        if kind ~= "roadedge" or not B.crater[k] then todo[k] = kind end
+        if kind == "skid" then
+            local op = squares[k]
             for _, s in ipairs(P.SIDES) do
-                if grassSides[s] then table.insert(f.grass, s) end
+                local d = DIR[s]
+                local x, y = op.x + d[1], op.y + d[2]
+                local nk = B.key(x, y)
+                if class[nk] == nil and not B.crater[nk] then
+                    B.at(x, y).clear = true
+                    todo[nk] = "fringe"
+                end
             end
         end
-        if f.base or #f.overlays > 0 then op.floor = f end
+    end
+    for k, kind in pairs(todo) do
+        local op = squares[k]
+        local f = squareFloor(B, op.x, op.y, class[k])
+        if f then op.floor = f end
     end
 end
 
@@ -684,20 +1114,28 @@ local function stepObjects(B)
                 tiles = { { x0, y0, { sprite = "furniture_tables_high_02_21" } }, { x0, y0 + 1, { sprite = "furniture_tables_high_02_20" } },
                           { x0, y0 + 2, { sprite = "furniture_tables_high_02_19" } } }
             end
-        elseif kind == "picnic" then
-            tiles = { { x0, y0, { sprite = "location_restaurant_generic_01_1" } }, { x0, y0 + 1, { sprite = "location_restaurant_generic_01_0" } },
-                      { x0 + 1, y0, { sprite = "location_restaurant_generic_01_3" } }, { x0 + 1, y0 + 1, { sprite = "location_restaurant_generic_01_2" } } }
-        elseif kind == "counter" then
-            local n = 16
+        elseif kind == "ftable" then
+            -- table pliante (2 cases ; Louisville : tables et chaises pliantes près des tentes)
+            if w > h then
+                tiles = { { x0, y0, { sprite = "furniture_tables_high_01_51" } }, { x0 + 1, y0, { sprite = "furniture_tables_high_01_50" } } }
+            else
+                tiles = { { x0, y0, { sprite = "furniture_tables_high_01_49" } }, { x0, y0 + 1, { sprite = "furniture_tables_high_01_48" } } }
+            end
+        elseif kind == "hesco" then
             for ix = 0, w - 1 do
                 for iy = 0, h - 1 do
-                    table.insert(tiles, { x0 + ix, y0 + iy, { sprite = "location_restaurant_generic_01_" .. n, fill = "empty" } })
-                    n = n + 1
+                    table.insert(tiles, { x0 + ix, y0 + iy, { sprite = P.HESCO[hash(x0 + ix, y0 + iy, 21) % #P.HESCO + 1] } })
                 end
             end
-        elseif kind == "barrier" then
-            local spr = (w > h) and "street_decoration_01_28" or "street_decoration_01_29"
-            for ix = 0, w - 1 do for iy = 0, h - 1 do table.insert(tiles, { x0 + ix, y0 + iy, { sprite = spr } }) end end
+        elseif P.DECOR[kind] then
+            local list = P.DECOR[kind]
+            table.insert(tiles, { x0, y0, { sprite = list[hash(x0, y0, 22) % #list + 1] } })
+        elseif kind == "chair" or kind == "potty_toilet" then
+            -- chaise pliante (60 S, 61 E, 62 N, 63 W) ; WC chimique de la cabine, tourné vers sa porte (4 S, 5 E, 14 W, 15 N)
+            local f = P.rotDir(side, (o.facing ~= "" and o.facing) or "S")
+            local spr = (kind == "chair") and ("furniture_seating_indoor_01_" .. ({ S = 60, E = 61, N = 62, W = 63 })[f])
+                or ("fixtures_bathroom_02_" .. ({ S = 4, E = 5, W = 14, N = 15 })[f])
+            table.insert(tiles, { x0, y0, { sprite = spr } })
         elseif P.FACED[kind] then
             local f = P.rotDir(side, (o.facing ~= "" and o.facing) or "S")
             table.insert(tiles, { x0, y0, { sprite = P.FACED[kind][f], fill = P.FACED_FILL[kind] } })
@@ -715,29 +1153,29 @@ local function stepObjects(B)
                 op.items = op.items or {}
                 table.insert(op.items, it)
             end
-        elseif kind == "toilet" then
-            local f = P.rotDir(side, (o.facing ~= "" and o.facing) or "S")
-            table.insert(tiles, { x0, y0, { sprite = (f == "E" or f == "W") and "fixtures_bathroom_02_5" or "fixtures_bathroom_02_4" } })
         elseif kind == "crate" then
             crateN = crateN + 1
-            table.insert(tiles, { x0, y0, { sprite = P.CRATES[hash(x0, y0, 5) % 2 + 1], fill = "crate" .. ((crateN - 1) % 3 + 1) } })
+            table.insert(tiles, { x0, y0, { sprite = P.CRATES[hash(x0, y0, 5) % #P.CRATES + 1], fill = "crate" .. ((crateN - 1) % 3 + 1) } })
         elseif kind == "barrel" then
-            table.insert(tiles, { x0, y0, { sprite = (hash(x0, y0, 6) % 2 == 0) and "location_military_generic_01_6" or "location_military_generic_01_14" } })
+            table.insert(tiles, { x0, y0, { sprite = P.BARRELS[hash(x0, y0, 6) % #P.BARRELS + 1] } })   -- 1 sur 3 vert clair
         elseif kind == "fuel" then
             table.insert(tiles, { x0, y0, { sprite = o.propane and "industry_03_105" or "location_military_generic_01_14" } })
-        elseif kind == "cone" then
-            table.insert(tiles, { x0, y0, { sprite = (hash(x0, y0, 7) % 2 == 0) and "street_decoration_01_26" or "street_decoration_01_27" } })
-        elseif kind == "sign" then
-            table.insert(tiles, { x0, y0, { sprite = "location_military_generic_01_18" } })
         elseif kind == "radio" then
             table.insert(tiles, { x0, y0, { sprite = "appliances_com_01_10" } })
         elseif kind == "ashpile" then
             table.insert(tiles, { x0, y0, { sprite = (hash(x0, y0, 8) % 2 == 0) and "floors_burnt_01_1" or "floors_burnt_01_2" } })
         end
-        -- un objet de plusieurs cases n'est posé que si toutes ses cases sont libres
+        -- un objet de plusieurs cases n'est posé que si toutes ses cases sont libres ; onTable : seulement sur une table
+        -- déjà posée sur sa case (la radio ; 0.1.1 : posée par terre à côté)
         local ok = #tiles > 0
         for _, t in ipairs(tiles) do
-            if not free(t[1], t[2]) then ok = false end
+            if o.onTable then
+                local onTable = false
+                for _, d in ipairs((squares[key(t[1], t[2])] or {}).objs or {}) do
+                    if string.sub(d.sprite, 1, 22) == "furniture_tables_high_" then onTable = true end
+                end
+                if not onTable then ok = false end
+            elseif not free(t[1], t[2]) then ok = false end
         end
         if ok then
             for _, t in ipairs(tiles) do
@@ -753,10 +1191,17 @@ local function stepEdges(B)
     local plan, options, layout, route, post, squares = B.plan, B.options, B.layout, B.route, B.post, B.squares
     local side, cx, cy, half = B.side, B.cx, B.cy, B.half
     local key, at, world, reserve, put, free, occupied = B.key, B.at, B.world, B.reserve, B.put, B.free, B.occupied
-    -- 7. les bords : barbelés du cordon, grillage et portail du poste, murs de la baraque (sur un bord de case : ils ne
-    -- gênent pas les objets de la case). Une case qui porte les deux bords d'une famille à coin prend la tuile du coin.
+    -- 7. les bords (sur un bord de case : ils ne gênent pas les objets de la case) : cordon, anneau du cratère, murets de
+    -- sacs, cabines de WC (layout.walls = { { famille, u, v, côté } }), grillage, portail, murets et murs du poste
+    -- (post.edges). Rien sur la place d'un véhicule ou du convoi du poste. Une case qui porte les deux bords d'une
+    -- famille à coin prend la tuile du coin. Règle des points (0.1.2) : à chaque coin de case, on compte les bords d'une
+    -- même famille qui y arrivent ; un bout de ligne (1 bord) ou un coin (un bord N et un bord W) reçoit un poteau : la
+    -- tuile « avec poteau » (postN / postW) si le point est le coin nord-ouest de sa case, sinon le poteau seul (post)
+    -- sur la case du point, si elle est libre ; ailleurs, un poteau toutes les « every » cases. Le tout dans le repère
+    -- du monde, après rotation. Chaque tuile porte edge = "N", "W", "NW" (coin) ou "P" (poteau seul), et la case
+    -- op.edges = { N = famille, W = famille } : le serveur pose les bords en premier (KV_SiteServer.lua).
     local edges = {}
-    for _, wdef in ipairs(layout.wires) do table.insert(edges, { wdef[1], wdef[2], wdef[3], "wire" }) end
+    for _, wdef in ipairs(layout.walls or {}) do table.insert(edges, { wdef[2], wdef[3], wdef[4], wdef[1] }) end
     if post then for _, e in ipairs(post.edges) do table.insert(edges, e) end end
     local onSquare, order = {}, {}
     for _, e in ipairs(edges) do
@@ -764,19 +1209,87 @@ local function stepEdges(B)
         local x, y = cx + wx, cy + wy
         local k = key(x, y)
         local res = squares[k] and squares[k].reserved
-        if res ~= "vehicle" and res ~= "convoy" then    -- rien sur la place d'un véhicule ou du convoi du poste
+        if res ~= "vehicle" and res ~= "convoy" and P.EDGES[e[4]] then
             if not onSquare[k] then onSquare[k] = { x = x, y = y }; table.insert(order, k) end
             onSquare[k][side2] = e[4]
         end
     end
+    -- les points : combien de bords d'une famille y arrivent, et dans quel sens (h : bord N, v : bord W)
+    local pts = {}
+    local function addPt(x, y, f, dir)
+        local pk = key(x, y) .. ":" .. f
+        local p = pts[pk] or { x = x, y = y, f = f, n = 0 }
+        p.n = p.n + 1
+        p[dir] = true
+        pts[pk] = p
+    end
     for _, k in ipairs(order) do
         local e = onSquare[k]
-        local fN, fW = e.N and P.EDGES[e.N], e.W and P.EDGES[e.W]
-        if fN and fW and e.N == e.W and fN.corner then
-            put(e.x, e.y, { sprite = fN.corner })
+        if e.N then addPt(e.x, e.y, e.N, "h"); addPt(e.x + 1, e.y, e.N, "h") end
+        if e.W then addPt(e.x, e.y, e.W, "v"); addPt(e.x, e.y + 1, e.W, "v") end
+    end
+    local function endOrCorner(p) return p ~= nil and (p.n == 1 or (p.h and p.v)) end
+    local drawn = {}          -- points qui ont déjà leur poteau (une tuile « avec poteau » le met au coin nord-ouest)
+    for _, k in ipairs(order) do
+        local e = onSquare[k]
+        local op = at(e.x, e.y)
+        op.edges = { N = e.N, W = e.W }
+        local fN = e.N and P.EDGES[e.N]
+        if fN and e.N == e.W and fN.corner then
+            put(e.x, e.y, { sprite = fN.corner, edge = "NW" })
+            drawn[k .. ":" .. e.N] = true
         else
-            if fN then put(e.x, e.y, { sprite = fN.N[(e.x + e.y) % #fN.N + 1] }) end
-            if fW then put(e.x, e.y, { sprite = fW.W[(e.x + e.y) % #fW.W + 1] }) end
+            for _, sd in ipairs({ "N", "W" }) do
+                local fname = e[sd]
+                local f = fname and P.EDGES[fname]
+                if f then
+                    local postT = (sd == "N") and f.postN or f.postW
+                    local posted = postT ~= nil and (endOrCorner(pts[k .. ":" .. fname]) or (e.x + e.y) % (f.every or 3) == 0)
+                    local list = f[sd]
+                    put(e.x, e.y, { sprite = posted and postT or list[(e.x + e.y) % #list + 1], edge = sd })
+                    if posted or not postT then drawn[k .. ":" .. fname] = true end
+                end
+            end
+        end
+    end
+    -- le poteau seul : un bout ou un coin qui n'est le coin nord-ouest d'aucune tuile de sa famille (bout d'une ligne N
+    -- vers l'est, d'une ligne W vers le sud, coin sud-est d'un rectangle), sur une case sans objet ni réserve (une
+    -- branche ou un caillou du cratère ne compte pas)
+    local postKeys = {}
+    for pk in pairs(pts) do table.insert(postKeys, pk) end
+    table.sort(postKeys)
+    for _, pk in ipairs(postKeys) do
+        local p = pts[pk]
+        local f = P.EDGES[p.f]
+        if f.post and endOrCorner(p) and not drawn[pk] then
+            local sq = squares[key(p.x, p.y)]
+            local busy = sq ~= nil and (sq.reserved == "vehicle" or sq.reserved == "convoy" or sq.reserved == "saucer")
+            for _, o in ipairs(sq and sq.objs or {}) do
+                if not o.edge and not o.sign and not o.decor then busy = true end
+            end
+            if not busy then put(p.x, p.y, { sprite = f.post, edge = "P" }) end
+        end
+    end
+    -- les panneaux, accrochés à un bord (layout.signs et post.signs = { { u, v, côté, sorte } }) : posés seulement si
+    -- chaque case de la pancarte porte un bord de ce côté ; une pancarte de 2 cases se lit vers +x ou +y du monde
+    local signLists = { layout.signs or {} }
+    if post and post.signs then table.insert(signLists, post.signs) end
+    for _, list in ipairs(signLists) do
+        for _, sg in ipairs(list) do
+            local set = P.SIGNS[sg[4] or "restricted"]
+            local spots, ok = {}, set ~= nil
+            for i2 = 1, set and #set.N or 0 do
+                local du, dv = 0, 0
+                if sg[3] == "N" then du = i2 - 1 else dv = i2 - 1 end
+                local wx, wy, side2 = P.rotEdge(side, sg[1] + du, sg[2] + dv, sg[3])
+                local e = onSquare[key(cx + wx, cy + wy)]
+                if not (e and e[side2]) then ok = false end
+                table.insert(spots, { x = cx + wx, y = cy + wy, s = side2 })
+            end
+            if ok then
+                table.sort(spots, function(a, b) return a.x + a.y < b.x + b.y end)
+                for i2, sp in ipairs(spots) do put(sp.x, sp.y, { sprite = set[sp.s][i2], sign = sp.s }) end
+            end
         end
     end
 
@@ -788,6 +1301,60 @@ local function stepEdges(B)
         op.items = op.items or {}
         if it[1] == "log" then table.insert(op.items, "Base.Log")
         else table.insert(op.items, METAL[hash(x, y, 9) % #METAL + 1]) end
+    end
+end
+
+-- Étape 6b de P.build : les objets du cratère (branches, cailloux, herbe sèche), seulement sur une case libre : ni
+-- réservée (soucoupe, véhicules, camion, K-7), ni objet du plan ; la piste, l'aire et le poste n'en ont pas (étape 4b).
+local function stepCraterDecor(B)
+    for _, k in ipairs(B.craterOrder) do
+        local c = B.crater[k]
+        if c.decor and B.free(c.x, c.y) then B.put(c.x, c.y, { sprite = c.decor, decor = true }) end
+    end
+end
+
+-- Suie du toit d'une case (x, y) de la baraque (intérieur x0..x0 + w - 1, y0..y0 + h - 1, repère du monde) : dégradé
+-- de bord du côté de l'extérieur (deux fois sur trois), petite tache une fois sur trois.
+local function roofGrime(x, y, x0, y0, w, h)
+    local out = {}
+    local hh = hash(x, y, 61)
+    local on = { W = x == x0, N = y == y0, E = x == x0 + w - 1, S = y == y0 + h - 1 }
+    for i, s in ipairs({ "W", "N", "E", "S" }) do
+        if on[s] and shr(hh, i - 1) % 3 ~= 0 then table.insert(out, P.ROOF_SOOT[s]) end
+    end
+    if hh % 100 < 35 then table.insert(out, P.BLOTCH[shr(hh, 5) % #P.BLOTCH + 1]) end
+    return out
+end
+
+-- Étape 7b de P.build : la baraque radio dans le repère du monde : le pilier du coin sud-est (case au sud-est de
+-- l'intérieur tourné), puis l'unité « roof » (toit plat sur les cases intérieures, posé par le serveur une fois
+-- qu'elles sont construites : KV_SiteServer.lua, S.placeRoof).
+local function stepHuts(B)
+    if not B.post then return end
+    for i, hut in ipairs(B.post.huts or {}) do
+        local dx, dy, w, h = P.rotRect(B.side, hut.u, hut.v, hut.w, hut.h)
+        local x0, y0 = B.cx + dx, B.cy + dy
+        local fam = P.EDGES[hut.wall]
+        local px, py = x0 + w, y0 + h            -- au sud-est de l'intérieur, dans le repère du MONDE
+        local res = B.squares[B.key(px, py)] and B.squares[B.key(px, py)].reserved
+        if fam and fam.se and res ~= "vehicle" and res ~= "convoy" then
+            -- en premier sur sa case : le pilier est au fond (coin nord-ouest de la case), un objet de la case (le
+            -- projecteur quand l'entrée est au nord) se dessine devant lui
+            local op = B.at(px, py)
+            op.objs = op.objs or {}
+            table.insert(op.objs, 1, { sprite = fam.se })
+        end
+        if hut.roof then
+            local unit = { id = "roof" .. i, kind = "roof", sprite = hut.roof, z = B.plan.z + 1, keys = {}, grime = {} }
+            for iy = 0, h - 1 do
+                for ix = 0, w - 1 do
+                    local k = B.key(x0 + ix, y0 + iy)
+                    table.insert(unit.keys, k)
+                    unit.grime[k] = roofGrime(x0 + ix, y0 + iy, x0, y0, w, h)
+                end
+            end
+            table.insert(B.plan.units, unit)
+        end
     end
 end
 
@@ -823,14 +1390,17 @@ local function stepZombies(B)
             local n = perZone[zj]
             if n > 0 then
                 local dx, dy, w, h = P.rotRect(side, z.def[2], z.def[3], z.def[4] - z.def[2] + 1, z.def[5] - z.def[3] + 1)
-                local cand = {}
+                local cand, near = {}, {}   -- near : contre un véhicule, en dernier recours (B.nearBig)
                 for iy = 0, h - 1 do
                     for ix = 0, w - 1 do
                         local k = key(cx + dx + ix, cy + dy + iy)
                         local op = squares[k]
-                        if op and op.clear and not op.reserved and not op.objs then table.insert(cand, op) end
+                        if op and op.clear and not op.reserved and not op.objs then
+                            table.insert(B.nearBig(op.x, op.y) and near or cand, op)
+                        end
                     end
                 end
+                if #cand == 0 then cand = near end
                 if #cand > 0 then
                     for i = 1, n do
                         local op = cand[hash(i, z.index, 13) % #cand + 1]
@@ -863,13 +1433,16 @@ local function stepPostZombies(B)
             if z[1] == "ArmyCamoGreen" and z[7] == "SALLE RADIO" then outfit = "ArmyCamoGreen" end   -- opérateurs radio
             local female = P.POST_FEMALE[outfit] or 20
             local dx, dy, w, h = P.rotRect(side, z[2], z[3], z[4] - z[2] + 1, z[5] - z[3] + 1)
-            local cand = {}
+            local cand, near = {}, {}   -- near : contre un véhicule, en dernier recours (B.nearBig)
             for iy = 0, h - 1 do
                 for ix = 0, w - 1 do
                     local op = squares[key(cx + dx + ix, cy + dy + iy)]
-                    if op and op.clear and not op.reserved and not op.objs then table.insert(cand, op) end
+                    if op and op.clear and not op.reserved and not op.objs then
+                        table.insert(B.nearBig(op.x, op.y) and near or cand, op)
+                    end
                 end
             end
+            if #cand == 0 then cand = near end
             if #cand > 0 then
                 for i = 1, perZone[zi] do
                     local op = cand[hash(i, 100 + zi, 17) % #cand + 1]
@@ -948,13 +1521,29 @@ function P.build(spotId, size, zombieTotal, options)
     local B = { plan = plan, options = options, layout = layout, route = route, post = post, squares = squares,
                 side = side, cx = cx, cy = cy, half = half, key = key, at = at, world = world, reserve = reserve,
                 put = put, free = free, occupied = occupied }
+    -- une case qui touche (8 voisines) un véhicule, le convoi ou la soucoupe : pas de zombie, sauf en dernier recours
+    -- (0.1.1 : zombies dans la portière ; le modèle 3D déborde de sa bande de cases : véhicule centré sur une colonne,
+    -- tourné de +-0,2 rad par addVehicleDebug)
+    function B.nearBig(x, y)
+        for ddx = -1, 1 do
+            for ddy = -1, 1 do
+                local r = squares[key(x + ddx, y + ddy)] and squares[key(x + ddx, y + ddy)].reserved
+                if r == "vehicle" or r == "convoy" or r == "saucer" then return true end
+            end
+        end
+        return false
+    end
     stepClasses(B)       -- 3
+    stepCraterField(B)   -- 4a
     stepFloors(B)        -- 4
+    stepCraterFloors(B)  -- 4b
     stepReserved(B)      -- 5
     stepConvoy(B)
     stepUnits(B)
     stepObjects(B)       -- 6
+    stepCraterDecor(B)   -- 6b
     stepEdges(B)         -- 7, 8
+    stepHuts(B)          -- 7b
     stepZombies(B)       -- 9
     stepPostZombies(B)   -- 9b
 

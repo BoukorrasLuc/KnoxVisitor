@@ -18,6 +18,6 @@ description=[*]English and French.
 description=[/list]
 description=
 description=[h2]Compatibility[/h2]
-description=Build 42.22 and later. Made for solo and multiplayer: the server builds the site, places the saucer and the Army convoy (hitched), and hands out the Visitor's Ray, Blade and Core. Version 0.2.0: the convoy at the listening post is a real tractor and lowboy trailer you can drive (provisional 3D models); tested off-game with benches; most of it still has to be tried in game (see the change notes).
+description=Build 42.22 and later. Made for solo and multiplayer: the server builds the site, places the saucer and the Army convoy (hitched), and hands out the Visitor's Ray, Blade and Core. Version 0.2.0 (includes 0.1.1 and 0.1.2: the crash zone and the camp redone, with a wide open gate and a clear lane from the dirt road to the crater): the convoy at the listening post is a real tractor and lowboy trailer you can drive (3D models made in Blender), parked outside next to the gate; tested off-game with benches; most of it still has to be tried in game (see the change notes).
 tags=Build 42;Weapons;Items;Vehicles;Audio;Models;Map
 visibility=private

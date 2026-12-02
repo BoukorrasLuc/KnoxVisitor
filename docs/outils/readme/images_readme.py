@@ -297,9 +297,10 @@ SIZE_TITLE = {"S": "PLAN S - LE CORDON (27 X 27 CASES)", "M": "PLAN M - LE CAMP 
 P_BG = (236, 232, 220)
 FOREST, TREE, TREE_D = (120, 132, 88), (92, 108, 66), (78, 92, 56)
 CLEAR = (150, 160, 112)
-FLOOR = {"ash": (56, 53, 50), "scorch": (94, 80, 66), "fringe": (126, 122, 92), "berm": (134, 100, 68),
-         "road": (172, 148, 106), "roadedge": (158, 146, 108), "helipad": (170, 166, 154), "skid": (150, 126, 88),
-         "ruts": (150, 126, 88), "interior": (138, 126, 108)}
+# sortes de sol du plan (KV_SitePlan.lua, 0.1.2) : cratère (burnt, dirt, clay ; halo = herbe salie), poste, aire
+FLOOR = {"burnt": (56, 53, 50), "dirt": (124, 90, 58), "clay": (156, 110, 92), "halo": (142, 150, 104),
+         "fringe": (126, 122, 92), "berm": (134, 100, 68), "road": (172, 148, 106), "roadedge": (158, 146, 108),
+         "helipad": (112, 92, 80), "skid": (66, 60, 54), "ruts": (150, 126, 88), "interior": (138, 126, 108)}
 SAUCER_COL = {"A": (176, 178, 170), "B": (160, 162, 156), "D": (124, 122, 114)}
 OBJ = {  # kind -> (couleur, contour, libellé de légende)
     "tent_green": ((84, 102, 62), (52, 66, 38), "TENTE VERTE"),
@@ -308,23 +309,27 @@ OBJ = {  # kind -> (couleur, contour, libellé de légende)
     "crate": ((116, 112, 70), (72, 70, 40), "CAISSES MILITAIRES"),
     "k7": ((70, 150, 96), (24, 70, 40), "CAISSE K-7 (RAYON, LAME, COEUR)"),
     "loot": ((70, 150, 96), (24, 70, 40), "CAISSE J-07 (NOTE DE L'ARMEE)"),
-    "sandbag": ((196, 176, 124), (140, 120, 76), "SACS DE SABLE"),
-    "barrier": ((214, 212, 204), (130, 128, 120), "BLOCS DE BETON"),
-    "cone": ((210, 120, 56), (140, 70, 30), "CONES"),
+    "hesco": ((176, 164, 132), (104, 96, 74), "GABIONS"),
+    "drum": ((214, 110, 48), (110, 50, 20), "FUTS DE BALISAGE"),
+    "cone_line": ((230, 130, 56), (140, 70, 30), "CONES LE LONG DE LA PISTE"),
     "flood": ((218, 196, 96), (140, 120, 40), "PROJECTEURS ETEINTS"),
     "barrel": ((66, 86, 58), (36, 50, 30), "FUTS"),
     "fuel": ((168, 68, 50), (100, 36, 24), "CARBURANT"),
     "generator": ((168, 68, 50), (100, 36, 24), "GROUPE ELECTROGENE"),
     "radio": ((62, 72, 62), (30, 36, 30), "RADIO DE L'ARMEE"),
     "table": ((150, 150, 156), (96, 96, 100), "TABLE"),
+    "ftable": ((150, 132, 100), (96, 80, 56), "TABLES ET CHAISES PLIANTES"),
+    "chair": ((150, 132, 100), (96, 80, 56), None),
+    "gen_small": ((168, 68, 50), (100, 36, 24), None),
     "stretcher": ((196, 196, 198), (120, 120, 124), "BRANCARDS"),
-    "sink": ((214, 214, 214), (130, 130, 130), "EVIER"),
-    "counter": ((190, 186, 176), (120, 116, 106), "COMPTOIR DE CANTINE"),
-    "picnic": ((150, 112, 72), (96, 68, 40), "TABLES DU REFECTOIRE"),
-    "toilet": ((76, 112, 164), (40, 64, 104), "LATRINES"),
-    "sign": ((238, 236, 228), (150, 40, 36), "PANNEAU ZONE INTERDITE"),
+    "potty_toilet": ((76, 112, 164), (40, 64, 104), "WC CHIMIQUES EN CABINE"),
     "ashpile": ((36, 34, 32), (20, 18, 16), "TAS DE CENDRES"),
-    "hut": ((138, 126, 108), (90, 90, 96), "SALLE RADIO EN TOLE"),
+    "trash": ((150, 144, 128), (90, 86, 74), "DESORDRE (DECHETS, CARTONS, PALETTES, PNEUS)"),
+    "trashbag": ((150, 144, 128), (90, 86, 74), None),
+    "box": ((150, 144, 128), (90, 86, 74), None),
+    "pallet": ((150, 144, 128), (90, 86, 74), None),
+    "tires": ((150, 144, 128), (90, 86, 74), None),
+    "hut": ((138, 126, 108), (90, 90, 96), "SALLE RADIO (PANNEAUX OLIVE, TOIT PLAT)"),
     "hut_burnt": ((96, 84, 72), (40, 36, 32), "DORTOIR BRULE"),
     "dish": ((196, 196, 192), (110, 110, 110), "PARABOLES"),
     "locker": ((104, 114, 100), (60, 68, 58), "CASIERS"),
@@ -334,10 +339,12 @@ OBJ = {  # kind -> (couleur, contour, libellé de légende)
     "truck_burnt": ((52, 48, 44), (24, 22, 20), "VEHICULES BRULES"),
     "pickup_burnt": ((52, 48, 44), (24, 22, 20), None),
 }
-EDGE = {"wire": ((44, 44, 46), "BARBELES"), "fence_cl": ((112, 112, 116), "GRILLAGE HAUT"),
+EDGE = {"heras": ((150, 154, 160), "GRILLAGE DE CHANTIER (CORDON)"), "sandbag": ((176, 150, 96), "MURETS DE SACS DE SABLE"),
+        "wire": ((44, 44, 46), "BARBELE SUR PIQUETS (ANNEAU)"), "fence_cl": ((112, 112, 116), "GRILLAGE HAUT"),
+        "potty": ((76, 112, 164), None), "potty_door": ((76, 112, 164), None),
         "fence_cl_burnt": ((70, 62, 56), None), "gate_cl": ((200, 196, 186), "PORTAIL OUVERT"),
-        "wall_tin": ((84, 88, 96), "MURS DE TOLE"), "window_tin": ((160, 190, 200), None),
-        "door_tin": ((200, 196, 186), None), "wall_burnt": ((40, 36, 32), "MURS BRULES"),
+        "wall_canvas": ((86, 104, 72), "MURS EN PANNEAUX OLIVE"), "window_canvas": ((160, 190, 200), None),
+        "door_canvas": ((200, 196, 186), None), "wall_burnt": ((40, 36, 32), "MURS BRULES"),
         "door_burnt": ((200, 196, 186), None)}
 ZCOL = {"KV_ArmyCombat": ((70, 96, 44), "SOLDATS (TENUE DE COMBAT)"), "ArmyCamoGreen": ((70, 96, 44), None),
         "Ghillie": ((70, 96, 44), None),
@@ -417,7 +424,8 @@ def draw_plan(size, K=13):
         if kind in ("hut", "hut_burnt"):
             t.rect(x, y, w, h, col)
             continue
-        if kind in ("cone", "flood", "barrel", "fuel", "dish", "sign", "ashpile"):
+        if kind in ("drum", "cone_line", "flood", "barrel", "fuel", "dish", "ashpile", "chair", "gen_small", "trash",
+                    "trashbag", "box", "pallet", "tires"):
             r = K // 2 - 2
             cx, cy = x + K // 2, y + K // 2
             for yy in range(-r - 1, r + 2):
@@ -462,6 +470,14 @@ def draw_plan(size, K=13):
                     t.rect(x - 1, y + i, 2, 2, col)
             else:
                 t.rect(x - 1, y, 3 if "wall" in typ else 2, K, col)
+    # panneaux accrochés aux bords (0.1.2) : un trait rouge le long du bord
+    for g in d.get("signs", []):
+        u, v, side, _, n = g
+        x, y = px(u, v)
+        if side == "N":
+            t.rect(x + 1, y - 3, n * K - 2, 4, (178, 40, 36))
+        else:
+            t.rect(x - 3, y + 1, 4, n * K - 2, (178, 40, 36))
     # objets au sol : bûches, débris
     for (u, v), q in sq.items():
         if not (u0 <= u <= u1 and v0 <= v <= v1):
@@ -497,7 +513,10 @@ def draw_plan(size, K=13):
         t.text(s, x, y, col, 1)
     label("SOUCOUPE (MOITIE A SOUS LA BACHE)" if size == "L" else "SOUCOUPE (MOITIES A ET B)", -9, -6)
     label("DEBRIS (D)", 3, 5)
-    label("ENTREE", -3 if size != "L" else 1, half + 1)
+    label("ENTREE OUVERTE", -6 if size != "L" else 1, half + 3)
+    cor = d.get("corridor")
+    if cor:
+        label("COULOIR DU CONVOI", cor[2] + 1, cor[3] - 1)   # à droite du couloir (u0, v0, u1, v1), côté porte
     if size == "L":
         label("POSTE D'ECOUTE DE L'ARMEE", 9, 27)
         label("CAMION + MOITIE B", -16, 33)
@@ -514,10 +533,14 @@ def draw_plan(size, K=13):
     # légende
     lx, ly = ox + gw + 20, oy
     used = {o["kind"] for o in d["objects"]} | ({"k7"} if any(u["kind"] == "k7" for u in d["units"]) else set())
-    rows = [("sw", FLOOR["ash"], "CENDRE (CRATERE, SILLON)"), ("sw", FLOOR["scorch"], "SOL BRULE"),
-            ("sw", FLOOR["berm"], "TERRE RETOURNEE"), ("sw", FLOOR["road"], "PISTE EN TERRE")]
+    rows = [("sw", FLOOR["burnt"], "COEUR BRULE (CRATERE, SILLON)"), ("sw", FLOOR["dirt"], "TERRE RETOURNEE"),
+            ("sw", FLOOR["clay"], "ARGILE PROJETEE (BOURRELET)"), ("sw", FLOOR["road"], "PISTE EN TERRE")]
+    if any(q.get("floor") == "ruts" for q in d["squares"]):
+        rows.append(("sw", FLOOR["ruts"], "ORNIERES (COULOIR LIBRE DU CONVOI)"))
     if any(q.get("floor") == "helipad" for q in d["squares"]):
-        rows.append(("sw", FLOOR["helipad"], "AIRE EN GRAVIER (HELICOPTERE)"))
+        rows.append(("sw", FLOOR["helipad"], "AIRE : GRILLE D'ATTERRISSAGE ROUILLEE"))
+    if any(q.get("floor") == "skid" for q in d["squares"]):
+        rows.append(("sw", FLOOR["skid"], "SOL BRULE (GLISSADE, DORTOIR)"))
     rows.append(("sw", SAUCER_COL["A"], "SOUCOUPE 3D, MOITIE A" + ("" if size == "L" else " ET B")))
     rows.append(("sw", SAUCER_COL["D"], "SOUCOUPE 3D, DEBRIS"))
     if size == "L":
@@ -530,6 +553,8 @@ def draw_plan(size, K=13):
         col, lab = EDGE[typ]
         if lab:
             rows.append(("ln", col, lab))
+    if d.get("signs"):
+        rows.append(("ln", (178, 40, 36), "PANNEAUX SUR LE GRILLAGE"))
     rows.append(("sw", (110, 76, 44), "BUCHES (ARBRES COUCHES)"))
     rows.append(("sw", (200, 204, 206), "DEBRIS DE METAL"))
     for kind, col, lab in rows:

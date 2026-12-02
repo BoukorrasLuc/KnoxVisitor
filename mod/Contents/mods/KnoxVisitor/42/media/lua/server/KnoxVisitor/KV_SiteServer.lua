@@ -20,9 +20,10 @@
 --    (IsoGridSquare.getModData : enregistrées avec la carte, IsoGridSquare.save @577-608 et load @1083-1105) : une
 --    case n'est jamais construite deux fois, même après un arrêt brutal (la marque et les objets partent dans la même
 --    sauvegarde du morceau de carte). Les zombies d'une case naissent avec elle : bloc par bloc, comme les objets.
--- 4. Ce qui prend plusieurs cases (caisse K-7, camions) est posé une fois toutes ses cases construites (chaque
---    minute de jeu) ; drapeau dans le ModData global, posé AVANT, et vérification sur place (caisse marquée, véhicule
---    déjà là) pour ne rien poser deux fois après un arrêt brutal. La caisse K-7 sans case libre est réessayée toutes
+-- 4. Ce qui prend plusieurs cases (caisse K-7, camions, toit de la baraque radio) est posé une fois toutes ses cases
+--    construites (chaque minute de jeu) ; drapeau dans le ModData global, posé AVANT, et vérification sur place (caisse
+--    marquée, véhicule déjà là, marque KV_roof sur la case sous le toit) pour ne rien poser deux fois après un arrêt
+--    brutal. Le toit : S.placeRoof (tuiles de sol à z = 1). La caisse K-7 sans case libre est réessayée toutes
 --    les 10 minutes (S.processUnits). La soucoupe (lot « soucoupe »), elle, se pose case
 --    par case avec le reste : KnoxVisitor.Saucer.placeOne(groupe, x, y, z, rotation, case x, case y) pose le seul
 --    morceau de la case (server/KnoxVisitor/KV_Saucer.lua ; poser deux fois ne double rien). Groupes au cratère :
@@ -49,6 +50,9 @@
 --   sol : objet:setSprite(getSprite(nom)), objet:RemoveAttachedAnims(), objet:AttachExistingAnim(sprite, 0, 0, false,
 --     0, false, 0.0), objet:transmitUpdatedSpriteToClients() : la recette de Commands.object.shovelGround
 --     (media/lua/server/ClientCommands.lua, l. 183-216) ; le paquet UpdateItemSprite envoie aussi les fondus ;
+--   toit : getWorld():isValidSquare, getCell():createNewGridSquare(x, y, z, true), case:EnsureSurroundNotNull,
+--     case:addFloor(sprite), objet:transmitCompleteItemToClients, case:RecalcAllWithNeighbours(true) (serveur vanilla :
+--     ISBuildIsoEntity.lua l. 528-537, ISWoodenFloor.lua l. 6-8, buildRecipeCode.lua l. 282-299) ;
 --   case:disableErosion() (l'herbe et les arbres ne repoussent pas), et la même chose chez les joueurs par une
 --     commande du mod (comme buildRecipeCode.lua, l. 428-431, qui envoie « erosion disableForSquare » case par case ;
 --     ici une seule commande par lot de cases, pour ne pas inonder le réseau) ;
@@ -360,7 +364,9 @@ local function clearSquare(sq, changingFloor)
 end
 S.clearSquare = clearSquare
 
--- Le sol de la case : sprite (terre, gravier) et fondus (brûlé, suie, bandes d'herbe). Seul un sol naturel change.
+-- Le sol de la case : sprite (terre, argile) et fondus (brûlé, mottes, suie, grille de l'aire), puis l'herbe : f.grass
+-- donne des décalages (+1..+4 demi-cases, +8..+15 bandes) dans le bloc d'herbe du sol d'origine (16, 32 ou 48), que le
+-- plan ne connaît pas ; rien si la case n'était pas de l'herbe. Seul un sol naturel change.
 local function setFloor(floor, f)
     local spr = floor:getSprite()
     local name = spr and spr:getName()
@@ -379,8 +385,8 @@ local function setFloor(floor, f)
         if s then floor:AttachExistingAnim(s, 0, 0, false, 0, false, 0.0) end
     end
     if f.base and grassBase then
-        for _, side in ipairs(f.grass) do
-            local s = getSprite("blends_natural_01_" .. (grassBase + Plan.GRASS_BAND[side]))
+        for _, off in ipairs(f.grass) do
+            local s = getSprite("blends_natural_01_" .. (grassBase + off))
             if s then floor:AttachExistingAnim(s, 0, 0, false, 0, false, 0.0) end
         end
     end
@@ -578,7 +584,14 @@ function S.processSquare(sq, op)
         return true
     end
     if op.objs then
-        for _, def in ipairs(op.objs) do place(sq, def) end
+        -- trois passes : les bords (clôtures, murets, murs), puis les objets, puis les panneaux accrochés aux bords :
+        -- l'ordre des tuiles d'une case de la carte du jeu (Louisville, 12504,4238 : grillage puis gabion)
+        for pass = 1, 3 do
+            for _, def in ipairs(op.objs) do
+                local which = (def.edge and 1) or (def.sign and 3) or 2
+                if which == pass then place(sq, def) end
+            end
+        end
     end
     if op.saucer and KV.Saucer and type(KV.Saucer.placeOne) == "function" then
         for _, g in ipairs(op.saucer) do
@@ -746,9 +759,58 @@ local function k7SquareFree(sq)
     return md.KV_sq == 1 and sq:isFree(false)
 end
 
+-- Le toit plat de la baraque radio (unité « roof » du plan, KV_SitePlan.lua stepHuts) : une tuile de SOL (solidfloor)
+-- posée à z = 1 au-dessus de chaque case intérieure construite (KV_sq = 1), salie de suie, envoyée aux joueurs.
+-- Posé une fois toutes les cases de la baraque construites : dessous, les cases ne sont plus « dehors »
+-- (IsoCell.checkHaveRoof) et S.processSquare les laisserait vides.
+--   - comme le serveur vanilla : case créée si elle manque (ISBuildIsoEntity.lua l. 528-537 : isValidSquare,
+--     createNewGridSquare(x, y, z, true), EnsureSurroundNotNull), sol posé par addFloor puis envoyé par
+--     transmitCompleteItemToClients (ISWoodenFloor.lua l. 6-8 ; le paquet AddItemToMap emporte les fondus accrochés),
+--     voisins recalculés (buildRecipeCode.lua l. 282-299, palier d'escalier : RecalcAllWithNeighbours(true)) ;
+--   - chez le joueur, IsoObject.loadFromRemoteBuffer crée les cases du niveau 1 qui manquent (EnsureSurroundNotNull) ;
+--     un joueur qui arrive plus tard reçoit le morceau de carte avec son niveau 1 ;
+--   - jamais deux fois : marque KV_roof sur la case du bas (enregistrée avec la carte, posée AVANT), et rien sur une
+--     case du niveau 1 qui a déjà un sol (celui d'un joueur reste) ;
+--   - le jeu B42 cache ce toit quand il passerait devant le joueur (structure « orpheline » : sans bâtiment de la carte,
+--     avec un getPlayerBuiltFloor ; FBORenderCutaways$OrphanStructures, IsoCell.GetBuildingsInFrontOfCharacter).
+function S.placeRoof(p, unit)
+    local cell = getCell()
+    local z = unit.z or (p.z + 1)
+    local n = 0
+    for _, k in ipairs(unit.keys) do
+        local op = p.squares[k]
+        local below = op and cell:getGridSquare(op.x, op.y, p.z)
+        local md = below and below:getModData()
+        if md and md.KV_sq == 1 and not md.KV_roof then
+            md.KV_roof = true
+            local up = cell:getGridSquare(op.x, op.y, z)
+            if up == nil and getWorld():isValidSquare(op.x, op.y, z) then up = cell:createNewGridSquare(op.x, op.y, z, true) end
+            if up and up:getFloor() == nil then
+                up:EnsureSurroundNotNull()
+                local roof = up:addFloor(unit.sprite)
+                if roof then
+                    roof:getModData().KV_site = true
+                    for _, g in ipairs(unit.grime and unit.grime[k] or {}) do
+                        local s = getSprite(g)
+                        if s then roof:AttachExistingAnim(s, 0, 0, false, 0, false, 0.0) end
+                    end
+                    roof:transmitCompleteItemToClients()
+                    up:RecalcAllWithNeighbours(true)
+                    n = n + 1
+                end
+            end
+        end
+    end
+    S.stats.roof = (S.stats.roof or 0) + n
+    log("roof " .. tostring(unit.id) .. ": " .. n .. " tiles at z = " .. z)
+    return n > 0
+end
+
 function S.runUnit(p, unit, d)
     local squares = unitSquares(p, unit)
-    if unit.kind == "k7" then
+    if unit.kind == "roof" then
+        return S.placeRoof(p, unit)
+    elseif unit.kind == "k7" then
         local found = hasMarked(squares, "KV_K7")
         if found then
             d.k7 = { x = found:getX(), y = found:getY(), z = found:getZ() }
