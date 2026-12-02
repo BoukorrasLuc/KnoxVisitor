@@ -144,6 +144,80 @@ function D.everyMinute()
     D.stats = newStats()
 end
 
+-- 0.4.0, essai du joueur du 02/12/2026 : sur sa capture, des zombies nus dans le camp alors que le journal disait
+-- « 180 dressed at birth ». Le nom de la tenue ne suffit pas : un zombie peut garder son nom de tenue sans aucun
+-- vêtement (IsoZombie.dressInNamedOutfit garde la tenue en attente quand ses vêtements ne sont pas encore chargés).
+-- Chaque minute de jeu, tous les zombies vivants du rectangle du site (le plan et sa lisière, comme la zone KV_Site :
+-- les nôtres ET ceux du jeu) sans aucun vêtement visible (IsoGameCharacter.getItemVisuals() vide) sont rhabillés :
+-- avec leur propre numéro de tenue s'ils en ont un (même nom, même fiche de réserve), sinon (numéro 0, jamais habillé)
+-- dans une tenue de la zone KV_Site. Une ligne de journal quand
+-- il y en a, et en mode -debug un compte des tenues toutes les 10 minutes.
+D.SWEEP_OUTFITS = { "KV_ArmyCombat", "KV_ArmyCombat", "HazardSuit" }   -- repli : 2 soldats pour 1 combinaison
+D.SWEEP_CENSUS_EVERY = 10
+D.sweepCount = 0
+
+function D.siteRect()
+    local S = KV.Site and KV.Site.server
+    if not S or type(S.plan) ~= "function" or type(S.zoneRect) ~= "function" then return nil end
+    local p = S.plan()
+    if not p or not p.bbox then return nil end
+    local x, y, w, h = S.zoneRect(p)
+    return x, y, x + w, y + h
+end
+
+function D.isNaked(zb)
+    local ok, v = pcall(function() return zb:getItemVisuals():size() end)
+    return ok and v == 0
+end
+
+function D.sweep()
+    local x0, y0, x1, y1 = D.siteRect()
+    if x0 == nil then return end
+    local cell = getCell()
+    local list = cell and cell:getZombieList()
+    if list == nil then return end
+    D.sweepCount = D.sweepCount + 1
+    local n, naked, fixed, census = 0, 0, 0, {}
+    for i = 0, list:size() - 1 do
+        local zb = list:get(i)
+        local x, y = zb:getX(), zb:getY()
+        if x >= x0 and x < x1 and y >= y0 and y < y1 and not zb:isDead() then
+            n = n + 1
+            local name = zb:getOutfitName()
+            local key = name ~= nil and tostring(name) or "none"
+            if D.isNaked(zb) then
+                naked = naked + 1
+                key = key .. " (naked)"
+                local id = zb:getPersistentOutfitID()
+                if id ~= nil and id ~= 0 then
+                    zb:dressInPersistentOutfitID(id)   -- sa propre tenue : même numéro, même fiche de réserve
+                else
+                    zb:dressInPersistentOutfit(D.SWEEP_OUTFITS[ZombRand(#D.SWEEP_OUTFITS) + 1])
+                end
+                zb:resetModelNextFrame()
+                if not D.isNaked(zb) then fixed = fixed + 1 end
+            end
+            census[key] = (census[key] or 0) + 1
+        end
+    end
+    local wantCensus = getDebug() and n > 0 and D.sweepCount % D.SWEEP_CENSUS_EVERY == 1
+    if naked == 0 and not wantCensus then return end
+    local parts = {}
+    for k, v in pairs(census) do table.insert(parts, k .. " " .. tostring(v)) end
+    table.sort(parts)
+    log(string.format("site sweep: %d zombie(s) in the site, %d naked, %d re-dressed at once; outfits: %s",
+        n, naked, fixed, table.concat(parts, ", ")))
+end
+
+function D.everyMinuteAll()
+    D.everyMinute()
+    local ok, err = pcall(D.sweep)
+    if not ok and not D.sweepErrorLogged then
+        D.sweepErrorLogged = true
+        log("site sweep error: " .. tostring(err))
+    end
+end
+
 Events.OnZombieCreate.Add(D.onZombieCreate)
 Events.OnTick.Add(D.onTick)
-Events.EveryOneMinute.Add(D.everyMinute)
+Events.EveryOneMinute.Add(D.everyMinuteAll)

@@ -1226,6 +1226,7 @@ function S.placeConvoy(fx, fy, z, heading, only)
             return "failed"
         end
         S.prepareConvoyVehicle(alone, only == "tractor")
+        if only == "tractor" then S.debugHotwire(alone) end
         S.stats.vehicles = (S.stats.vehicles or 0) + 1
         log(string.format("convoy: %s alone at %d,%d heading %s", only, L[only][1], L[only][2], heading))
         return only .. " alone"
@@ -1244,6 +1245,7 @@ function S.placeConvoy(fx, fy, z, heading, only)
     S.prepareConvoyVehicle(tractor, true)
     S.stats.vehicles = (S.stats.vehicles or 0) + 2
     local hitched = S.hitchConvoy(tractor, trailer)
+    if S.placingDebug then S.debugHotwire(tractor) end
     log(string.format("convoy: tractor at %d,%d and trailer at %d,%d heading %s, %s", L.tractor[1], L.tractor[2],
         L.trailer[1], L.trailer[2], heading, hitched and "hitched" or "not hitched"))
     return hitched and "hitched" or "unhitched"
@@ -1268,6 +1270,15 @@ local function debugAllowed(player)
 end
 S.debugAllowed = debugAllowed
 
+-- 0.4.0 : un tracteur posé par le menu de debug est déjà démarré aux fils (la triche du jeu, ISVehicleMechanics.lua
+-- « CHEAT: Hotwire » -> VehicleCommands.cheatHotwire -> BaseVehicle.cheatHotwire) : sans clé et sans les compétences
+-- pour faire les fils, le tracteur ne démarrait pas à l'essai du 02/12/2026 (journal : « engine false » tout du long).
+function S.debugHotwire(v)
+    if v == nil then return end
+    local ok, err = pcall(function() v:cheatHotwire(true, false) end)
+    if not ok then log("debug: hotwire refused (" .. tostring(err) .. ")") end
+end
+
 function S.onConvoyDebug(player, args)
     local who = player ~= nil and tostring(player:getUsername()) or "?"
     if player == nil or not debugAllowed(player) then
@@ -1284,7 +1295,13 @@ function S.onConvoyDebug(player, args)
         return
     end
     local only = (args.only == "tractor" or args.only == "trailer") and args.only or nil
-    local res = S.placeConvoy(x, y, pz, args.heading, only)
+    S.placingDebug = true
+    local okP, res = pcall(S.placeConvoy, x, y, pz, args.heading, only)
+    S.placingDebug = false
+    if not okP then
+        log("debug: convoy error " .. tostring(res))
+        res = "failed"
+    end
     local text = string.format("KV debug: convoy %s, front at %d,%d heading %s", res, x, y, args.heading)
     log(text)
     if isServer() then

@@ -2,9 +2,12 @@
 --
 -- Le 02/12/2026, le tracteur M-994 du convoi démarrait mais ne bougeait pas. Pour savoir pourquoi au prochain essai,
 -- quand le joueur conduit le tracteur (ou un véhicule qui tire la remorque), une ligne par 2 secondes environ va dans
--- console.txt : vitesse, régime, moteur, pédale d'accélérateur, position, physique active, remorque attelée et sa
--- physique. Rien n'est écrit hors du mode -debug, ni quand le joueur ne conduit pas un véhicule du convoi.
--- Chaque appel au jeu est protégé (pcall) : une méthode absente ne casse rien.
+-- console.txt : vitesse, régime, moteur, démarré aux fils, position, physique active, remorque attelée et sa
+-- physique. Rien n'est écrit hors du mode -debug, ni quand le joueur ne conduit pas un véhicule du convoi, ni quand
+-- rien n'a changé depuis la ligne précédente (moteur arrêté, à l'arrêt : une seule ligne).
+-- Seules des méthodes de BaseVehicle (exposée à Lua) sont appelées : le CarController ne l'est pas (essai du
+-- 02/12/2026 : « attempted index: isGasPedalPressed of non-table: CarController », message d'erreur à chaque ligne,
+-- même dans un pcall).
 
 KnoxVisitor = KnoxVisitor or {}
 local KV = KnoxVisitor
@@ -32,13 +35,27 @@ end
 
 function D.line(vehicle)
     local towing = call(vehicle, "getVehicleTowing")
-    local ctrl = call(vehicle, "getController")
-    return string.format("[KnoxVisitor] convoy drive: %s speed %s km/h rpm %s engine %s gas %s brake %s at %s,%s physics %s towing %s (physics %s)",
+    local s = string.format("[KnoxVisitor] convoy drive: %s speed %s km/h rpm %s engine %s hotwired %s at %s,%s z %s physics %s attaching %s towing %s",
         tostring(call(vehicle, "getScriptName")), fmt(call(vehicle, "getCurrentSpeedKmHour")),
-        fmt(call(vehicle, "getEngineSpeed")), fmt(call(vehicle, "isEngineRunning")),
-        fmt(call(ctrl, "isGasPedalPressed")), fmt(call(ctrl, "isBrakePedalPressed")),
-        fmt(call(vehicle, "getX")), fmt(call(vehicle, "getY")), fmt(call(vehicle, "isPhysicsActive")),
-        tostring(towing ~= nil and call(towing, "getScriptName") or "none"), fmt(call(towing, "isPhysicsActive")))
+        fmt(call(vehicle, "getEngineSpeed")), fmt(call(vehicle, "isEngineRunning")), fmt(call(vehicle, "isHotwired")),
+        fmt(call(vehicle, "getX")), fmt(call(vehicle, "getY")), fmt(call(vehicle, "getZ")), fmt(call(vehicle, "isPhysicsActive")),
+        fmt(call(vehicle, "isAttachingTrailer")), tostring(towing ~= nil and call(towing, "getScriptName") or "none"))
+    if towing ~= nil then
+        -- 0.4.0 : l'état de la remorque (le tracteur seul roule, attelé il reste sur place : essai du 02/12/2026)
+        s = s .. string.format(" | trailer speed %s km/h at %s,%s z %s physics %s mass %s fudged %s",
+            fmt(call(towing, "getCurrentSpeedKmHour")), fmt(call(towing, "getX")), fmt(call(towing, "getY")),
+            fmt(call(towing, "getZ")), fmt(call(towing, "isPhysicsActive")), fmt(call(towing, "getMass")),
+            fmt(call(towing, "getFudgedMass")))
+    end
+    return s
+end
+
+-- La même ligne sans la vitesse et le régime arrondis à l'unité près : sert à ne rien répéter tant que rien ne change.
+function D.key(vehicle)
+    local sp = tonumber(call(vehicle, "getCurrentSpeedKmHour")) or 0
+    local x, y = tonumber(call(vehicle, "getX")) or 0, tonumber(call(vehicle, "getY")) or 0
+    return string.format("%d|%s|%s|%d|%d|%s", math.floor(sp + 0.5), tostring(call(vehicle, "isEngineRunning")),
+        tostring(call(vehicle, "isHotwired")), math.floor(x), math.floor(y), tostring(call(vehicle, "getVehicleTowing") ~= nil))
 end
 
 function D.onPlayerUpdate(player)
@@ -50,6 +67,9 @@ function D.onPlayerUpdate(player)
     if name ~= D.TRACTOR and not (towing ~= nil and call(towing, "getScriptName") == D.TRAILER) then return end
     D.count = D.count + 1
     if D.count % D.EVERY ~= 1 then return end
+    local k = D.key(vehicle)
+    if k == D.last then return end
+    D.last = k
     D.lines = D.lines + 1
     print(D.line(vehicle))
 end

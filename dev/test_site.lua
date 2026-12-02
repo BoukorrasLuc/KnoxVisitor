@@ -403,6 +403,9 @@ function Vehicle.methods:transmitPartDoor(part) vehicleTransmit(self, "door") en
 function Vehicle.methods:transmitRust() vehicleTransmit(self, "rust") end
 function Vehicle.methods:setRust(r) check(type(r) == "number" and r >= 0 and r <= 1, "setRust(0 à 1)"); self._rust = r end
 function Vehicle.methods:setAlarmed(b) self._alarmed = b == true end
+-- BaseVehicle.cheatHotwire(hotwired, broken) (la triche de mécanique du jeu, VehicleCommands.cheatHotwire)
+function Vehicle.methods:cheatHotwire(h, b) self._hotwired = h == true; self._hotwiredBroken = b == true end
+function Vehicle.methods:isHotwired() return self._hotwired == true end
 function Vehicle.methods:getVehicleTowing() return self._towing end
 function Vehicle.methods:getVehicleTowedBy() return self._towedBy end
 
@@ -914,9 +917,18 @@ function Zombie.methods:dressInPersistentOutfitID(id)
     self._visual = nil
     if id == 0 then return end
     self._female = outfitIdFemale(id)
-    if clothesReady(self._proc, self._outfit) then self._visual = self._outfit end
+    if clothesReady(self._proc, self._outfit) then self._visual = self._outfit; self._bare = nil end
 end
 function Zombie.methods:resetModelNextFrame() self._resets = (self._resets or 0) + 1 end
+-- 0.4.0 (balayage du site, KV_Dress.lua D.sweep) : position, mort, vêtements visibles (IsoGameCharacter.getItemVisuals :
+-- vide quand le zombie est nu ; _bare = nu malgré un nom de tenue, le cas vu en jeu le 02/12/2026)
+function Zombie.methods:getX() return self._x end
+function Zombie.methods:getY() return self._y end
+function Zombie.methods:isDead() return self._dead == true end
+function Zombie.methods:getItemVisuals()
+    local zb = self
+    return { size = function() return (zb._visual == nil or zb._bare) and 0 or 1 end }
+end
 
 -- Joueurs
 local function newPlayer(proc, username, x, y, onlineID, num)
@@ -1304,6 +1316,13 @@ function Process:makeEnv()
     env.getCell = function()
         return {
             getGridSquare = function(_, x, y, z) return p.world.squares[key(x, y, z)] end,
+            -- IsoCell.getZombieList (0.4.0, balayage du site) : les zombies réels de ce jeu, les nôtres et ceux de la région
+            getZombieList = function()
+                local all = {}
+                for _, zb in ipairs(p.zombies or {}) do table.insert(all, zb) end
+                for _, zb in ipairs(p.natural or {}) do table.insert(all, zb) end
+                return list(all)
+            end,
             -- IsoCell.createNewGridSquare(x, y, z, recalcAll) : la case, reliée à son morceau de carte (enregistrée avec lui)
             createNewGridSquare = function(_, x, y, z, recalc)
                 check(recalc == true, "createNewGridSquare(x, y, z, true), comme ISBuildIsoEntity.lua")
@@ -2479,6 +2498,22 @@ scenario("solo L : construit au fil du chargement, case par case, jamais deux fo
         " objets, 120 + 60 zombies, 8 véhicules (convoi et ambulance compris), poste d'écoute ; forêt rasée dans l'emprise ; objet et culture du joueur " ..
         "laissés ; cratère (brûlé, argile, herbe d'origine), aire, piste, route existante intacte ; toit de 25 tuiles ; rien de reposé")
 
+    -- 0.4.0 : le balayage du site rhabille chaque minute les zombies nus du site, les nôtres (nu malgré un nom de tenue)
+    -- comme ceux de la région (sans tenue), et laisse les morts et ceux du dehors
+    local zIn = solo.zombies[1]
+    zIn._bare = true
+    local bb = plan.bbox
+    local nat = solo:realizeZombie(bb.x0 + 2, bb.y0 + 2, 0, 0)
+    nat._visual, nat._id = nil, 0
+    local far = solo:realizeZombie(bb.x1 + 40, bb.y1 + 40, 0, 0)
+    far._visual, far._id = nil, 0
+    local dead = solo:realizeZombie(bb.x0 + 3, bb.y0 + 3, 0, 0)
+    dead._visual, dead._id, dead._dead = nil, 0, true
+    solo:advance(2)
+    check(not zIn._bare and zIn._visual ~= nil and (zIn._resets or 0) > 0, "balayage : notre zombie nu malgré son nom de tenue est rhabillé (même tenue)")
+    check(nat._visual == "KV_ArmyCombat" or nat._visual == "HazardSuit", "balayage : le zombie de la région sans tenue reçoit une tenue de la zone (" .. tostring(nat._visual) .. ")")
+    check(far._visual == nil and dead._visual == nil, "balayage : rien hors du site, rien sur un mort")
+    check(logged(solo, "site sweep:"), "balayage : une ligne dans le journal")
     -- rechargement : même ModData, même carte (et ses véhicules), tout a été pris ou cassé
     local saved = deepcopy(solo.moddata)
     local world, vehicles = solo.world, solo.vehicles
@@ -4243,6 +4278,8 @@ scenario("convoi 0.2.0 : posé, tourné juste, attelé par le serveur, état de 
     local trA, tlA = convoyOf(sd)
     check(#trA == 2 and #tlA == 1 and trA[2]:getVehicleTowing() == nil and logged(sd, "convoy: tractor alone at"),
         "debug (solo) : le tracteur seul, sans remorque attelée")
+    check(trA[2]._hotwired == true and trA[2]._hotwiredBroken == false and trA[1]._hotwired == true,
+        "debug (solo) : les tracteurs posés par le menu de debug sont démarrés aux fils (0.4.0)")
     queued = {}
     alone.trailer.onSelect(alone.trailer.target, table.unpack(alone.trailer.params))
     for _, q in ipairs(queued) do sd:fire("OnClientCommand", q[2], q[3], q[1], q[4]) end
@@ -5897,7 +5934,8 @@ scenario("habillage (0.4.0) : nos zombies habillés avant leur fiche, rhabillés
     check(reused._outfit == "Generic01" and reused._id == otherId, "objet réutilisé : pas rhabillé dans notre tenue")
     local resets = 0
     for _, z in ipairs(early) do if z ~= reused and (z._resets or 0) >= 1 then resets = resets + 1 end end
-    check(resets == #early - 1, "rhabillés avec resetModelNextFrame (" .. resets .. "/" .. (#early - 1) .. ")")
+    -- (>= : le balayage du site, 0.4.0, rhabille aussi tout zombie resté nu dans le site, avec son propre numéro)
+    check(resets >= #early - 1, "rhabillés avec resetModelNextFrame (" .. resets .. "/" .. (#early - 1) .. ")")
     check(#D.watch == 0, "liste de surveillance vidée")
     check(r.female > 0 and r.female < r.n * 0.4, "des femmes, pas trop (" .. r.female .. "/" .. r.n .. ")")
     -- le journal : une ligne par minute de jeu
@@ -6377,6 +6415,9 @@ local MUTATIONS = {
     { "convoi et camp : pare-chocs tourné autour du coin de la case (pas de son milieu)", "shared/KnoxVisitor/KV_SitePlan.lua", "    local x, y = P.rot(side, pu - 0.5, pv - 0.5)\n    return x + 0.5, y + 0.5", "    return P.rot(side, pu, pv)" },
     { "convoi et camp : convoi garé vers la porte (hors de sa place)", "shared/KnoxVisitor/KV_SitePlan.lua", "t.frontV + 0.5 + d[2] * 0.5", "t.frontV + 0.5 - d[2] * 13.5" },
     { "épave brûlée revenue à la place de l'ambulance (0.4.0)", "shared/KnoxVisitor/KV_SiteLayouts.lua", "{ kind = \"truck\", u = 4, v = 29, w = 2, h = 5, facing = \"N\", script = \"Base.KV_VanAmbulance\" },", "{ kind = \"truck\", u = 4, v = 29, w = 2, h = 5, facing = \"N\", script = \"Base.PickUpVanBurnt\" }," },
+    { "balayage : nu malgré le nom de tenue pas vu (0.4.0)", "server/KnoxVisitor/KV_Dress.lua", "    return ok and v == 0\n", "    return false\n" },
+    { "balayage : zombie de la région laissé nu (0.4.0)", "server/KnoxVisitor/KV_Dress.lua", "zb:dressInPersistentOutfit(D.SWEEP_OUTFITS[ZombRand(#D.SWEEP_OUTFITS) + 1])", "local _ = 0" },
+    { "balayage : hors du site aussi (0.4.0)", "server/KnoxVisitor/KV_Dress.lua", "if x >= x0 and x < x1 and y >= y0 and y < y1 and not zb:isDead() then", "if not zb:isDead() then" },
     { "debug : tracteur seul ignoré (0.4.0)", "server/KnoxVisitor/KV_SiteServer.lua", "local only = (args.only == \"tractor\" or args.only == \"trailer\") and args.only or nil", "local only = nil" },
     { "convoi et camp : cône sur la place du convoi (retiré en silence)", "shared/KnoxVisitor/KV_SiteLayouts.lua", "{ kind = \"cone_line\", u = 3, v = 27,", "{ kind = \"cone_line\", u = -3, v = 30," },
     { "convoi et camp : grillage sur la place du convoi (retiré en silence)", "shared/KnoxVisitor/KV_SiteLayouts.lua", "{\"heras\",-5,26,\"N\"}", "{\"heras\",-5,26,\"N\"}, {\"heras\",-4,30,\"W\"}" },

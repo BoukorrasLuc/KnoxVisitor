@@ -110,6 +110,22 @@ Le joueur : « Pour l'ambulance, tu peux utiliser l'ambulance dans le jeu. Pour 
   L (ambulance comprise), 8 avec le poste et le convoi ; 1 mutation de plus (« épave revenue ») tuée.
 - ⏳ En jeu : l'ambulance garée au camp (M et L), sans clé, gyrophare, porte arrière.
 
+### Essai du 02/12/2026 (soir) et corrections
+
+- ✅ **Le tracteur seul roule** (*Place army tractor alone here*) : jusqu'à 48 km/h, marche arrière, virages
+  (`convoy drive:` dans `console.txt`). ❌ **Attelé à la remorque, il ne bouge pas** : moteur à 1 950 tr/min, vitesse 0,
+  position identique au centième. La panne vient donc de la remorque ou de l'attelage (suite ci-dessous, ⏳).
+- Le tracteur posé par le menu de debug est maintenant **démarré aux fils** (triche du jeu `cheatHotwire`) : au premier
+  essai, sans clé ni compétences, il ne démarrait pas.
+- Le journal de conduite n'appelle plus le `CarController` (pas exposé à Lua : un message d'erreur à chaque ligne) ; il
+  n'écrit que quand quelque chose change, et donne aussi l'état de la remorque (vitesse, position, masse, masse réduite
+  par le jeu pendant le remorquage).
+- ✅ `dress:` : nos 180 zombies du site habillés à leur naissance. ❌ Pourtant, sur la capture du joueur, des zombies
+  **nus** dans le camp. **Balayage du site** (`KV_Dress.lua`, `D.sweep`) : chaque minute de jeu, tout zombie vivant du
+  rectangle du site sans aucun vêtement visible (`IsoGameCharacter.getItemVisuals()` vide), le nôtre comme ceux de la
+  région, est rhabillé (son propre numéro de tenue s'il en a un, sinon une tenue de la zone KV_Site) ; une ligne
+  `dress: site sweep:` quand il y en a, et en `-debug` le compte des tenues toutes les 10 minutes. Banc : 3 mutations.
+
 ### Le camion du convoi qui ne roulait pas
 
 Essai du joueur du 02/12/2026 (vidéo) : le tracteur M-994 du site, attelé, **démarre mais ne bouge pas**. Le joueur :
