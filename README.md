@@ -13,8 +13,9 @@ du Visiteur**.
 
 Version **0.2.0** (contient la 0.1.1 et la 0.1.2) · jeu 42.22 et plus (écrit pour 42.22.2) · solo et multijoueur
 (écrit pour les deux ; en jeu, seuls la première soucoupe, d'avant la bâche, et le site de la 0.1.1 ont été vus, en
-solo : voir [Essais en jeu](#essais-en-jeu)). Les modèles 3D du convoi sont faits dans **Blender** (FBX réglés sur les
-véhicules du jeu) ; leur sens et leur échelle sont encore à voir en jeu ⏳.
+solo : voir [Essais en jeu](#essais-en-jeu)). Les modèles 3D du convoi et de la soucoupe sont faits dans **Blender**
+(convoi en FBX réglés sur les véhicules du jeu ; soucoupe découpée en morceaux par case) ; leur rendu en jeu est encore à
+voir ⏳.
 Identifiants : Mod ID `KnoxVisitor` · Workshop ID : pas encore publié.
 L'état des tests en jeu de chaque version est dans [CHANGELOG.md](CHANGELOG.md).
 
@@ -35,16 +36,18 @@ Les trois objets attendent dans la caisse « pièce à conviction K-7 », au sit
 pick-up camouflé du jeu pour l'échelle. Rendu Blender des modèles du mod à la caméra du jeu, pas une capture du jeu.
 Voir [Le convoi de l'armée](#le-convoi-de-larmée).*
 
-<img src="docs/images/rendu_cratere.png" width="640" alt="La moitié A de la soucoupe sous une bâche, dans un cratère">
+<img src="docs/images/rendu_cratere.png" width="640" alt="La moitié A de la soucoupe cassée, sa structure à nu, une bâche sur un bout, dans un cratère">
 
-*Le cratère du site L : la grande moitié de la soucoupe, au dôme fendu, sous une bâche de l'armée, et les débris dans
-la cendre (personnage de 1,80 m pour l'échelle). Rendu des modèles du mod, pas une capture du jeu.*
+*Le cratère du site L : la grande moitié de la soucoupe, cassée net, la structure à nu (membrures, bobines, câbles),
+le dôme brisé, une bâche de l'armée tenue par des piquets sur un bout seulement, et les débris vers la glissade ; la
+moitié B est sur la remorque du convoi (personnage du jeu de 1,78 m pour l'échelle). 0.2.0 : rendu Blender des modèles
+du mod à la caméra du jeu, pas une capture du jeu.*
 
 <details><summary>Plus d'images</summary>
 
-<img src="docs/images/rendu_soucoupe.png" width="480" alt="Les deux moitiés de la soucoupe sous la bâche, dans le cratère">
+<img src="docs/images/rendu_soucoupe.png" width="480" alt="Les deux moitiés de la soucoupe cassée, dans le cratère">
 
-*Sites S et M : les deux moitiés et les débris restent au cratère.*
+*Sites S et M : les deux moitiés et les débris restent au cratère (rendu Blender).*
 
 <img src="docs/images/rendu_camion.png" width="480" alt="Camion militaire et remorque portant la moitié B de la soucoupe">
 
@@ -600,12 +603,18 @@ le jar avec `dev/jdis.py`, ou en jeu). ⏳ = pas encore vu en jeu.
 **La soucoupe et le camion en 3D**
 - Un objet du monde par morceau : une tuile du jeu pour la collision (`boulders_0` qui bloque, ou
   `street_decoration_01_48` qui laisse passer) et un modèle 3D donné par
-  `setSpriteModelName("KnoxVisitor.<morceau>_r<rotation>")`. Soucoupe : 108 morceaux (moitié A 26, moitié B 26,
-  débris 56). Camion : 85 morceaux (camion 58, moitié B 27) sur 62 cases, 1 ou 2 morceaux par case. Au cratère :
-  moitié A + débris avec le poste (L), A + B + débris sans. (vérifié : `IsoObject.getSpriteModel`, `IsoObject.render`,
-  `SpriteModel.Load` ; repère et preuves dans [docs/soucoupe.md](docs/soucoupe.md)) ✅ en jeu le 30/11 pour la
-  première soucoupe, d'avant la bâche (62 morceaux : affichage, blocage, 4 rotations) ; soucoupe actuelle « Sous la
-  bâche » et camion ⏳.
+  `setSpriteModelName("KnoxVisitor.<morceau>_r<rotation>")`. Soucoupe : 70 morceaux (moitié A 33, avec sa bâche ;
+  moitié B 25 ; débris 12). Camion : 83 morceaux (camion 60, moitié B 23) sur 61 cases, 1 ou 2 morceaux par case. Au
+  cratère : moitié A + débris avec le poste (L), A + B + débris sans. (vérifié : `IsoObject.getSpriteModel`,
+  `IsoObject.render`, `SpriteModel.Load` ; repère et preuves dans [docs/soucoupe.md](docs/soucoupe.md)) ✅ en jeu le
+  30/11 pour la première soucoupe, d'avant la bâche (62 morceaux : affichage, blocage, 4 rotations) ; soucoupe
+  refaite dans Blender (0.2.0) et camion ⏳.
+- 0.2.0 : la soucoupe est **refaite dans Blender** (`dev/blender/soucoupe.py`), même design « Sous la bâche » mais
+  la cassure se lit : peau arrachée le long de la cassure et structure à nu vue de haut, dôme brisé, déchirures, bâche
+  sur un bout de la moitié A seulement, débris vers la glissade ; la moitié B est le même modèle au cratère, sur le
+  camion statique et sur la remorque du convoi. En rotation 180 et 270 du site (endroits A, B, C, F, I), on voit le dos
+  de la moitié A : la cassure se lit par le dôme ouvert, les déchirures et la couronne dentelée, pas par la coupe
+  ([docs/soucoupe.md](docs/soucoupe.md#020--la-soucoupe-refaite-dans-blender)).
 - La masse ne les casse pas : `ISDestroyCursor.canDestroy` (joueur) et `ISDestroyStuffAction.isValid` (serveur)
   refusent les objets marqués.
 
@@ -874,7 +883,9 @@ après la construction). ⏳ Après un redémarrage du serveur, l'attelage devra
   et en tirets, sacs de sable en tas, panneaux qui flottent, blocs de béton isolés, WC nus dans l'herbe, radio par
   terre, comptoir et évier dehors, un zombie coincé dans un pick-up, une entrée sans forme. Refait en 0.1.2 (version B
   « Grillage de Louisville », porte grande ouverte, couloir libre jusqu'au cratère) : ⏳.
-- ⏳ **La soucoupe actuelle « Sous la bâche »** (108 morceaux, repeinte après cet essai) : pas encore vue en jeu.
+- ❌ **La soucoupe « Sous la bâche » de la 0.1.x** (captures du joueur du 01/12/2026, site L, endroit I) : au
+  cratère, la moitié A ressemblait à une soucoupe entière sous un drap froissé percé d'un trou noir (la bâche couvrait
+  aussi la place vide de la moitié B). Refaite dans Blender en 0.2.0 (70 morceaux) : ⏳.
 - ⏳ **Le convoi qui roule (0.2.0)** : tracteur seul, conduite, attelage et dételage, convoi du site après une
   sauvegarde, trajet par la porte et le couloir jusqu'au cratère, collisions de la moitié B, nuit et feux, sens
   gauche/droite et échelle des modèles Blender, multijoueur à 2, journaux. Liste dans la 0.2.0 du [CHANGELOG](CHANGELOG.md).
@@ -932,7 +943,7 @@ Donner : la version du jeu, la version du mod, la liste des mods actifs, et les 
 | `mod/Contents/mods/KnoxVisitor/42/media/lua/{shared,server,client}/KnoxVisitor/` | le code (`KV_*.lua`) ; `server/` agit seulement sur le serveur et en solo |
 | `dev/test_*.lua` | bancs d'essai hors jeu (Lua 5.5), chacun avec `--mutations` |
 | `dev/soucoupe/` | soucoupe et camion : sources, découpe en morceaux, contrôles (`refaire.py`) |
-| `dev/blender/` | le convoi dans Blender : modèles, textures, `.blend`, rendus (`convoi.py`), mesures ★ et contrôle du script (`convoi_mesures.py`), calibrage de l'export FBX (`calibrage.py`) |
+| `dev/blender/` | le convoi dans Blender : modèles, textures, `.blend`, rendus (`convoi.py`), mesures ★ et contrôle du script (`convoi_mesures.py`), calibrage de l'export FBX (`calibrage.py`) ; la soucoupe dans Blender : modèles, cuisson, sources, `.blend`, rendus (`soucoupe.py`) |
 | `dev/convoi/` | le prototype Python du convoi (histoire, planche avant/après ; n'écrit pas dans le mod) |
 | `dev/coeur/` | le Cœur : modèle, texture, icône, image 2D, sons (`fabrique_coeur.py`) |
 | `docs/outils/visuels/` | Rayon, charge, papiers (mode d'emploi dans son [README](docs/outils/visuels/README.md)) |
@@ -955,8 +966,9 @@ Avant chaque version : `python3 -I dev/kahlua_limits.py mod` (doit finir sans �
 Régénérer les ressources :
 
 ```sh
-python3 -I -B dev/soucoupe/refaire.py               # soucoupe + camion (+ docs/images/*_controle.png), ~1 min
-blender -b --factory-startup -P dev/blender/convoi.py -- tout   # convoi : FBX, textures, .blend, rendu_convoi/tracteur.png, ~1 min
+blender -b --factory-startup -P dev/blender/soucoupe.py -- tout   # soucoupe : sources, texture, .blend, rendu_cratere/soucoupe.png, ~3 min
+python3 -I -B dev/soucoupe/refaire.py --camion      # découpe soucoupe + camion (+ docs/images/*_controle.png), ~1 min
+blender -b --factory-startup -P dev/blender/convoi.py -- tout   # convoi (avec la moitié B) : FBX, textures, .blend, rendu_convoi/tracteur.png, ~1 min
 python3 -I -B dev/blender/convoi_mesures.py         # convoi : KV_Convoy.txt contre les mesures des modèles
 python3 -I -B dev/coeur/fabrique_coeur.py           # le Cœur
 python3 -I -B docs/outils/lame/assets_lame.py --visuels   # la Lame
@@ -968,8 +980,8 @@ Régénérer les images du README (`K` = dossier `scripts` du skill pz-mod-docs,
 ```sh
 K=~/.claude/skills/pz-mod-docs/scripts; M=mod/Contents/mods/KnoxVisitor/42/media
 X=$M/models_X/KnoxVisitor; T=$M/textures/KnoxVisitor
-# cratère, soucoupe, camion, Cœur, plans S/M/L, affiche + aperçu + icône du mod (~2 min)
-python3 -I -B docs/outils/readme/images_readme.py . docs/images cratere soucoupe camion coeur plans affiche
+# camion, Cœur, plans S/M/L, affiche + aperçu + icône du mod (~2 min) ; cratère et soucoupe : soucoupe.py (Blender)
+python3 -I -B docs/outils/readme/images_readme.py . docs/images camion coeur plans affiche
 python3 -I -B $K/render_x.py $X/VisitorRay.x $T/VisitorRay.png docs/images/rendu_rayon.png --views trois --size 640x420 --ss 3 --crop
 python3 -I -B $K/render_x.py $X/VisitorRay.x $T/VisitorRay.png docs/images/tourne_rayon.png --turntable 36 --size 320 --ss 2 --ms 70 --colors 256
 python3 -I -B $K/render_x.py $X/KV_Blade.x $T/KV_Blade.png docs/images/rendu_lame.png --views trois --size 640x420 --ss 3 --crop
@@ -994,7 +1006,8 @@ Tout ce sur quoi le mod s'appuie. Quand les sources se contredisent, c'est le co
 ### Ressources de tiers incluses
 
 Aucune. Tous les modèles, textures, icônes et sons sont faits par les outils du dépôt (Python standard, et Blender
-5.3.0 pour le convoi). Les sons du
+5.3.0 pour le convoi et la soucoupe ; le corps d'homme du jeu, `models_X/Skinned/MaleBody.x` et
+`textures/Body/MaleBody01.png`, n'est posé que dans les rendus de la soucoupe pour l'échelle, jamais copié). Les sons du
 Rayon et de la Lame viennent des sons synthétisés de Retro Ray Gun et de Ray Saber (même auteur). La charge posée au
 sol utilise le maillage de la pile du jeu ; les pick-up camouflés et la tenue des soldats sont des copies des scripts du jeu
 (permis par le § 2.1 des conditions de The Indie Stone). Le mod utilise aussi, par leur nom, des sons, des tuiles et
@@ -1021,6 +1034,7 @@ dépôt, pas dans le mod.
 | Convoi : script du véhicule (échelle, roues, attaches, passagers, masque et feux) | `VehicleScript.Load`, `Loaded` ; `BaseVehicle.updateTransform`, `getAttachmentLocalPos`, `getPassengerLocalPos`, `updateLights` ; `media/shaders/vehicle.frag` ; scripts `media/scripts/generated/vehicles/` (pick-up, remorque, briques `template_*.txt`) |
 | Convoi : attelage par le serveur, joueur qui arrive plus tard, sauvegarde | `BaseVehicle.canAttachTrailer`, `addPointConstraint`, `tryReconnectToTowedVehicle`, `save` @756-814 ; `VehicleManager.attachTowing` ; `VehicleTowingAttachPacket`, `VehicleTowingStatePacket` ; `GameServer.sendInitialWorldState` (appelé par `ConnectPacket.parse`) ; `ISVehicleTrailerUtils.lua:3-18` |
 | Convoi : un seul maillage par modèle | `ProcessedAiScene.processAiScene`, `findMesh` |
+| Soucoupe 0.2.0 : ce que voit la caméra du jeu (d'en haut, 30° vers le bas : une face qui regarde plus de 60° sous l'horizontale n'est jamais vue ; aucune ombre portée sur le modèle, d'où la lumière d'appoint sans ombre des rendus) | `IsoUtils` (écran x = (x − y) × 32, écran y = (x + y) × 16), `IsoObjectModelDrawer.renderMain`, `media/shaders/basicEffect.frag` (lumière par les normales des sommets, une seule texture) ([docs/soucoupe.md](docs/soucoupe.md)) |
 | Convoi : format FBX, axes, échelle et côté gauche des modèles de véhicule | FBX vanilla étudiés dans Blender, rien copié (`dev/blender/calibrage.py`) : `models_X/vehicles/ModernCarWithDoors_Martin.fbx`, `Vehicles_PickUpVan.fbx`, `vehicle_livestocktrailer.fbx`, `vehicle_utilitytrailer.fbx`, `SportsCarWithDoors.fbx`, `ModernCarWithDoors.blend` ; leurs scripts `scripts/generated/vehicles/vehicle_car_modern_martin*.txt`, `vehicle_pickupvan_*.txt`, `vehicle_trailer*.txt` ; masques `textures/Vehicles/vehicle_carmodern_mask.png`, `vehicle_pickuptruck_mask.png` |
 | Convoi : nom affiché | `ISVehicleMenu.getVehicleDisplayName` (`ISVehicleMenu.lua:866-868`), `ISVehicleMechanics.lua:1155` |
 | Construction au chargement, marque par case | événement `LoadGridsquare` (`IsoChunk.doLoadGridsquare`) ; `IsoGridSquare.save` @577-608, `load` @1083-1105 |
@@ -1078,8 +1092,9 @@ Rien n'a été copié de ces mods.
 | `dev/kahlua_limits.py` (avec `luac` 5.5) | limite de 200 variables locales par fonction de Kahlua en mode debug |
 | `dev/cartes/mods_de_carte.py` | chevauchement des cellules des mods de carte connus avec les 9 endroits |
 | `dev/pz_tiles.py` | contrôler les tuiles du jeu utilisées par le site |
-| `dev/soucoupe/refaire.py`, `make_saucer.py`, `make_camion.py`, `demi_b.py` | soucoupe et camion : modèles, textures, découpe, contrôles |
-| [Blender](https://www.blender.org/) 5.3.0 (logiciel libre, GPL ; lancé sans fenêtre : `blender -b --factory-startup`) | modèles 3D du convoi : modélisation par script, dépliage des uv, cuisson Cycles (occlusion ambiante, usure des arêtes), export FBX, rendus à la caméra du jeu |
+| `dev/soucoupe/refaire.py`, `make_camion.py`, `demi_b.py`, `make_saucer.py` | soucoupe et camion : découpe en morceaux par case, camion et sa moitié B, contrôles (`make_saucer.py` : l'ancienne soucoupe Python de la 0.1.x, gardée pour ses outils) |
+| [Blender](https://www.blender.org/) 5.3.0 (logiciel libre, GPL ; lancé sans fenêtre : `blender -b --factory-startup`) | modèles 3D du convoi et de la soucoupe : modélisation par script (booléens, épaisseurs, simulation de tissu pour la bâche), dépliage des uv, cuisson Cycles (occlusion ambiante, usure des arêtes), export FBX et `.x`, rendus à la caméra du jeu |
+| `dev/blender/soucoupe.py`, `soucoupe_formes.py`, `soucoupe_rendus.py` | soucoupe : modèles léger et détaillé des moitiés A et B, bâche, débris, cuisson, peinture « esprit du jeu », export des sources `.x`, `.blend`, rendus (corps d'homme `MaleBody.x` du jeu posé pour l'échelle, rendu seulement) |
 | `dev/blender/convoi.py`, `convoi_tracteur.py`, `convoi_remorque.py`, `convoi_commun.py`, `convoi_mesures.py`, `rendus.py`, `lecture_modeles.py`, `calibrage.py` | convoi : modèles léger et détaillé, cuisson, peinture « esprit du jeu », masque et feux, export FBX, `.blend`, rendus avec le pick-up vanilla pour l'échelle (rendu seulement), contrôle de `KV_Convoy.txt`, calibrage de l'export sur les FBX vanilla |
 | `dev/convoi/faire.py`, `convoi_b.py`, `vkit.py`, `vparts.py`, `scene_v.py`, `rendu_rgba.py`, `fbx_txt.py` | convoi : le prototype Python du design B (histoire ; sert à la planche avant/après) |
 | `dev/coeur/fabrique_coeur.py` | le Cœur (modèle, texture, icône, image 2D, sons) |

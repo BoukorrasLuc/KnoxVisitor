@@ -1,14 +1,102 @@
-# La soucoupe V2 « La Brisée » et le camion remorque en modèles de sprite (lot « soucoupe », 0.1.0)
+# La soucoupe V2 « La Brisée » et le camion remorque en modèles de sprite (lot « soucoupe », 0.1.0 ; refaite dans Blender en 0.2.0)
 
 La soucoupe et le camion remorque du poste V1 sont des objets du monde, un par case : chaque objet porte une tuile
 vanilla (pour la collision) et un modèle 3D donné par `IsoObject:setSpriteModelName("KnoxVisitor.<morceau>_r<rotation>")`.
 Essai en jeu du 30/11 (commit 244cde2, solo, -debug) : la soucoupe s'affiche comme `rendu_v2.png`, sans raccord
 visible ; la coque bloque le passage ; les rotations 90, 180 et 270 marchent. Le camion n'est pas encore essayé (⏳).
 
-## Refaire tous les modèles : une commande
+## 0.2.0 : la soucoupe refaite dans Blender
+
+**Pourquoi.** Sur les captures du joueur (01/12/2026, site L, endroit I, rotation 180), la moitié A du cratère
+ressemblait à **une soucoupe entière** sous un drap froissé percé d'un trou noir : la bâche (dans le groupe D) couvrait
+aussi la place vide de la moitié B, partie sur la remorque, et la cassure regardait de l'autre côté. Le joueur : « il y
+a une moitié de soucoupe sur le camion, il ne peut rester que l'autre moitié sur le sol ». Règle du joueur : les
+modèles 3D se font dans Blender (`~/.claude/skills/pz-mod-docs/references/blender.md`).
+
+**Ce qui est gardé** : le design choisi (V2 « La Brisée », version « Sous la bâche »), les mesures de la coque (6,1 m,
+profils `PROF_*` de `make_saucer.py`), les poses des deux moitiés dans la scène (A tournée de 195°, B relevée sur sa
+tranche ; A un peu plus penchée, 12° au lieu de 9° ; B relevée de 20° au lieu de 24°, sinon trop haute pour le tampon
+des blocs), la palette « Sous la bâche », la chaîne de découpe (`refaire.py`), les noms des morceaux, le code Lua.
+
+**Ce qui change** (`dev/blender/soucoupe_formes.py`) :
+- **la cassure se lit de partout** : la peau du dessus est arrachée sur une bande de 0,3 à 1 m le long de la cassure ;
+  de haut, on voit la structure (10 membrures percées, pont des machines en caillebotis, anneau de cuivre dont les bouts
+  dépassent, bobines, câbles qui pendent), même quand la cassure tourne le dos à la caméra ; dents de tôle arrachée,
+  plaques retroussées et bouts de membrures tordus font une couronne dentelée ; le dôme de A est brisé (verre en dents
+  de scie plus haut du côté du corps, armature tordue, cabine ouverte avec le socle vide du cristal) ; B garde un
+  chicot ; chaque bord déchiré montre l'épaisseur de la tôle ;
+- **deux déchirures** dans la peau de A (une dans B), du côté du corps : on voit l'intérieur par le trou depuis les
+  rotations où la cassure est de dos ;
+- **la bâche ne couvre plus que le bout ouest de A** (simulation de tissu de Blender sur un volume plein de la moitié,
+  retenue du côté du dôme, le reste glisse par-dessus le bord jusqu'au sol), tenue par quatre piquets et cordes et deux
+  sacs de sable ; elle appartient au groupe A : plus rien ne flotte à la place de B ;
+- **les débris** (groupe D) traînent de la cassure vers la glissade (nord-ouest du monde en rotation 0) : halo de
+  cuivre et cristal mort, plaques de coque tordues, éclats du dôme, une bobine ; des éclats et un faisceau de câbles
+  tombés devant la cassure sont dans le groupe A ;
+- **la coque est usée et sale** : panneaux et joints, hublots, teinte par panneau, crasse en plaques, terre en bas,
+  suie et tôle brûlée près de la cassure et des déchirures, usure des arêtes, occlusion cuite ;
+- **la moitié B est la même partout** : au cratère des sites S et M, sur le plateau du camion statique (`demi_b.py` relit
+  `sources/moitie_b.x`) et sur la remorque du convoi (`convoi_remorque.half_b()` lit `demi_b_v1.x`) ; même maillage,
+  même carré de texture.
+
+**Une commande par étape** :
 
 ```
-python3 -I -B dev/soucoupe/refaire.py [--depuis-constructeurs] [--seuil=0.40] [--mutations] [--sans-controle]
+blender -b --factory-startup -P dev/blender/soucoupe.py -- tout          # modèles, cuisson, sources, .blend, rendus (~3 min)
+python3 -I -B dev/soucoupe/refaire.py --camion [--mutations]            # camion et sa moitié B, découpe, banc, contrôles (~2 min)
+blender -b --factory-startup -P dev/blender/convoi.py -- remorque        # la remorque du convoi avec la nouvelle moitié B (~20 s)
+```
+
+`soucoupe.py -- modeles` sans les rendus ; `-- rendus --avant=<dossier>` refait aussi les images avant/après (hors du
+dépôt, à partir des anciennes sources copiées dans `<dossier>/avant/`).
+
+**Le modèle Blender** (`dev/blender/soucoupe.py`, `soucoupe_formes.py`, `soucoupe_rendus.py`, `soucoupe.blend`) :
+
+| Étape | Comment |
+|---|---|
+| Coque | profils de la V2 tournés autour de l'axe (`revolve`), épaisseur de 3 cm (modificateur Solidify), coupés par des solides booléens exacts (cassure en S avec des dents de 4 à 35 cm, la même ligne pour A et B : leurs bords se répondent ; bande arrachée ; déchirures) |
+| Deux niveaux | modèle du jeu (28 à 32 segments) et modèle détaillé (144 segments, biseaux de 8 mm, bosses de ±7 mm) bâtis par les mêmes fonctions et les mêmes lignes de cassure : la cuisson tombe juste |
+| Bâche | `Cloth` (28 x 24 mailles, 110 images) sur un volume plein de A et le sol ; jeu = maillage simulé allégé (Decimate), détaillé = simulé lissé |
+| Faces cachées | la caméra du jeu regarde d'en haut à 30° : une face dont la normale descend à plus de 60° sous l'horizontale n'est jamais vue, quelle que soit la rotation ; enlevées (dessous des peaux, ventre ; pour B, dans ses deux poses : cratère et plateau) ; les faces fines (bâche, lèvres) restent en double face |
+| Sol | A est enfoncée de 12 cm et coupée au sol ; la copie de B du cratère aussi (`moitie_b.x` garde le ventre entier) |
+| Uv | Smart UV Project, densité égale, îles de l'intérieur réduites (vues seulement par les trous) ; texture 1 024 x 1 024 : coque de A à gauche (512 x 1 024), bâche, piquets, éclats et débris D en bas à droite, **moitié B en haut à droite (512 x 512)** : la remorque du convoi reprend ce carré tel quel |
+| Cuisson | Cycles, du détaillé vers le léger, à 2 048 px : couleur (nœuds : panneaux, joints, hublots, isolant, caillebotis, trous d'allègement, spires, toile), occlusion ambiante (avec le sol pour A et D), arêtes, normales et hauteur, distance à la cassure (attribut `kv_cut`), bruits ; puis peinture « esprit du jeu » (`paint`, `style-pz.md` § 5) et réduction à 1 024 px |
+| Normales des sommets | faces lisses, arêtes vives au-delà de 40° (le jeu éclaire par les normales des sommets) |
+| Export | petit exporteur `.x` dans `soucoupe.py` (`write_x`), au format des sources : repère des sources (x est, y haut, z sud ; Blender x, y, z = x, -z, y), faces vers l'extérieur, faces doubles retournées, uv avec v = 0 en haut |
+
+Mesures (`dev/blender/soucoupe_infos.json`) :
+
+| | 0.1.x (Python) | 0.2.0 (Blender) |
+|---|---|---|
+| Triangles des sources A / B / D | 1 446 / 1 122 / 1 459 (4 027) | 2 710 / 1 746 / 250 (4 706) |
+| Morceaux A / B / D, triangles après découpe | 26 / 26 / 56 = 108 ; 8 385 | 33 / 25 / 12 = 70 ; 8 938 |
+| Camion statique et sa moitié B | 85 morceaux (58 + 27) sur 62 cases | 83 morceaux (60 + 23) sur 61 cases |
+| Remorque du convoi (avec la moitié B et ses roues) | 1 763 (moitié B 1 039) ; boîte x ±1,725, haut 2,66 | 2 452 (moitié B 1 730) ; boîte x ±1,655, haut 2,64 |
+| Texture | 512 x 512 | 1 024 x 1 024 (A 69 px/m, B 46, débris 132 ; la remorque garde 1 024 x 512) |
+| `pz_style.py mesure --type=rendu` (cratère, soucoupe entière, remorque) | 100, 100, 100 | 100, 100, 100 |
+
+**Les cases** (`sources.json`, rubrique « calage ») : la découpe garde le calage de la grille de la 0.1.x (soucoupe :
+est +0,2, sud +0,1, centre de la scène en 0, 0 ; camion : est -0,1, sud -0,4) : les places des groupes (A -2, +2 ;
+B +1, -3) et le pare-chocs du camion (case 0, +9) ne bougent pas. Les emprises, elles, suivent les nouvelles formes :
+A + B + D = 61 cases comme avant (10 nouvelles, 10 libérées) ; A 33 cases (la bâche et ses piquets à l'ouest, les
+éclats devant la cassure), B 25, D 12 au lieu de 56 (sans la bâche, de la cassure vers la glissade) ; 34 cases
+bloquantes au lieu de 33. Le plan du site les lit dans les données (`KV_SaucerData.lua`) : `test_saucer` et `test_site`
+passent sans changement.
+
+**La rotation 180 (et 270).** Le site tourne avec l'endroit (S : 0 ; W : 90 ; N : 180, endroits B et I ; E : 270,
+endroits A, C et F) et la moitié A avec lui. En rotation 0 et 90, on voit la coupe (structure, bobines) ; en 180 et 270,
+on voit le dos de la moitié : la cassure se lit par le dôme ouvert, les déchirures, la couronne dentelée et la bande
+arrachée vue de haut, mais pas la coupe elle-même (planche `apres_rotations.png` de la session). Proposition (pas
+appliquée) : en taille L (cratère sans B), poser A toujours en rotation 0 (sa coupe regarde le sud-est, la caméra) et
+garder sa place tournée avec le site ; les débris D sont déjà hors du disque de A (3,25 m autour de son axe) pour que
+rien ne se croise dans aucune rotation. Code à changer : `KV_SitePlan.lua` (`stepReserved` : rotation propre au
+groupe A quand B n'est pas au cratère), `KV_Saucer.lua` (`placeCrater` et `footprintPair`), `test_saucer` et `test_site`
+(pièces attendues de A en rotation 0).
+
+## Refaire tous les modèles découpés : une commande
+
+```
+python3 -I -B dev/soucoupe/refaire.py [--camion] [--seuil=0.40] [--mutations] [--sans-controle]
 ```
 
 Elle découpe la soucoupe et les props depuis `dev/soucoupe/sources/`, écrit tout ce qui va dans le mod (morceaux .x,
@@ -21,25 +109,27 @@ les mêmes octets.
 
 | Fichier | Contenu |
 |---|---|
-| `soucoupe_A.x`, `soucoupe_B.x`, `soucoupe_D.x` | la soucoupe, un fichier par groupe (A grande moitié au dôme fendu, B moitié relevée, D débris au sol), tous dans le repère de la scène entière (A + B + D = la scène du rendu) |
-| `soucoupe.png` | la texture de la soucoupe (aussi celle de la moitié B sur le camion) → `textures/KnoxVisitor/Saucer.png` |
+| `soucoupe_A.x`, `soucoupe_B.x`, `soucoupe_D.x` | la soucoupe, un fichier par groupe (A grande moitié au dôme fendu avec sa bâche, B moitié relevée, D débris au sol), tous dans le repère de la scène entière (A + B + D = la scène du rendu) ; 0.2.0 : écrits par `dev/blender/soucoupe.py` |
+| `moitie_b.x` | la moitié B seule, dans son repère (équateur à y = 0, cassure le long de x tournée vers +z, corps vers -z) : lue par `demi_b.py` |
+| `soucoupe.png` | la texture de la soucoupe, 1 024 x 1 024 (aussi celle de la moitié B sur le camion ; son carré du haut à droite est repris par la remorque du convoi) → `textures/KnoxVisitor/Saucer.png` |
 | `camion_v1.x`, `camion_v1.png` | le camion du poste V1 → `textures/KnoxVisitor/TruckV1.png` |
 | `demi_b_v1.x` | la moitié B sanglée sur le plateau, dans le repère du camion |
-| `sources.json` | groupes de la soucoupe ; pour chaque prop : ses parties (`.x`, texture source, nom de texture dans le mod) et `avant` = X, Z du milieu du pare-chocs avant |
+| `sources.json` | groupes de la soucoupe et calage de sa grille ; pour chaque prop : ses parties (`.x`, texture source, nom de texture dans le mod), `avant` = X, Z du milieu du pare-chocs avant, et calage de sa grille |
 
 **Règles pour une nouvelle version** (style refait, etc.) :
 - repère des sources = celui des constructeurs et des rendus choisis : mètres, +X est, +Y haut, +Z sud, vu du
   sud-ouest ; origine au sol ; rien sous y = 0 ; un seul maillage et une seule matière par fichier ;
 - faces vers l'extérieur (normale du fichier = sens des sommets, volume signé positif, comme les .x vanilla) ;
-  les surfaces fines (sangles, fanions, éclats) en double face ; uv dans 0..1, v = 0 en haut de la texture ;
-- **nouvelle texture**, même dépliage : remplacer le `.png` dans `sources/`, puis `refaire.py` ;
+  les surfaces fines (sangles, fanions, éclats, bâche) en double face ; uv dans 0..1, v = 0 en haut de la texture ;
+- **la soucoupe** (0.2.0) : changer `dev/blender/soucoupe.py` ou `soucoupe_formes.py`, relancer le script Blender, puis
+  `refaire.py --camion` (le camion refait ses sangles par-dessus la nouvelle moitié B) et `convoi.py -- remorque` ;
+  `make_saucer.py` ne sert plus que d'outils (rotations, écriture des .x, police) au camion et à la découpe ;
 - **texture du camion** : elle est peinte par `make_camion.py` (style « esprit du jeu » du 2026-12-01 : olive mat
   passé, délavé, éclats d'apprêt, rouille aux arêtes et en bas, boue, AO peinte, grain ; pochoirs ternis, feux
   éteints, fanions rouge sombre) ; `python3 -I -B dev/soucoupe/make_camion.py 1 dev/soucoupe/sources --texture`
   réécrit `camion_v1.png` seule (le `.x` ne bouge pas), puis `refaire.py` ;
-- **nouveau maillage** : remplacer le `.x` (soucoupe : un fichier par groupe, mêmes places dans la scène) ;
-- **un constructeur Python a changé** (`make_saucer.py`, `make_camion.py`) : `refaire.py --depuis-constructeurs`
-  réécrit les sources (contrôle : A + B + D = le modèle entier de `make_saucer.py 2 --sans-sol`) ;
+- **le camion a changé** (`make_camion.py`) : `refaire.py --camion` (ancien nom : `--depuis-constructeurs`) réécrit
+  `camion_v1.x`, `camion_v1.png`, `demi_b_v1.x` et `sources.json` ;
 - **nouveau prop** : l'ajouter dans `sources.json` (rubrique `props`), il est découpé et décrit dans
   `KV_PropsData.lua` ; le banc et l'image de contrôle sont à étendre pour lui.
 Le quart de tour (caméra du jeu au sud-est) et le miroir vers le repère du jeu sont faits par la découpe : les
@@ -54,15 +144,16 @@ sources restent dans le repère des rendus.
 | `mod/.../42/media/lua/server/KnoxVisitor/KV_SaucerData.lua`, `KV_PropsData.lua` | générés : cases, collision, place des groupes, pare-chocs et sens de marche |
 | `mod/.../42/media/lua/client/KnoxVisitor/KV_SaucerClient.lua` | sous-menu « Saucer » du menu commun [KV debug] (`KV_DebugMenu.lua`), curseur de la masse, réponse du serveur |
 | `mod/.../42/media/scripts/KnoxVisitor/KV_Saucer{A,B,D}.txt`, `KV_PropTruckV1.txt` | générés : un `model` et quatre `spriteModel` (0, 90, 180, 270) par morceau |
-| `mod/.../42/media/models_X/KnoxVisitor/Saucer/*.x` | générés : 108 morceaux (A 26, B 26, débris D 56) |
-| `mod/.../42/media/models_X/KnoxVisitor/Props/TruckV1/*.x` | générés : 85 morceaux (camion 58, moitié B 27) sur 62 cases |
+| `mod/.../42/media/models_X/KnoxVisitor/Saucer/*.x` | générés : 70 morceaux (A 33, B 25, débris D 12) ; 108 en 0.1.x |
+| `mod/.../42/media/models_X/KnoxVisitor/Props/TruckV1/*.x` | générés : 83 morceaux (camion 60, moitié B 23) sur 61 cases ; 85 sur 62 en 0.1.x |
 | `mod/.../42/media/textures/KnoxVisitor/Saucer.png`, `TruckV1.png` | copiées des sources |
-| `dev/soucoupe/refaire.py` | **la commande** |
+| `dev/blender/soucoupe.py`, `soucoupe_formes.py`, `soucoupe_rendus.py` | 0.2.0 : la soucoupe dans Blender (formes, cuisson, peinture, export des sources, rendus) ; `soucoupe.blend` (modèles du jeu texturés et détaillés), `soucoupe_infos.json` (mesures) |
+| `dev/soucoupe/refaire.py` | **la commande** de la découpe |
 | `dev/soucoupe/decoupe_soucoupe.py`, `decoupe_props.py` | découpe (bibliothèque et commandes seules) |
-| `dev/soucoupe/sources_depuis_constructeurs.py` | sources depuis `make_saucer.py`, `make_camion.py`, `demi_b.py` |
+| `dev/soucoupe/sources_depuis_constructeurs.py` | camion et sa moitié B (`make_camion.py`, `demi_b.py`), `sources.json` |
 | `dev/soucoupe/controle_soucoupe.py`, `controle_props.py` | images de contrôle |
-| `dev/test_saucer.lua` | banc hors jeu (18 cas, 68 mutations), `--placements` pour les images |
-| `dev/soucoupe/make_saucer.py`, `make_camion.py`, `demi_b.py`, `rendu3d.py`, `scene.py`, `mannequin.py`, `toile.py`, `font5x7.py` | copies des constructeurs et du moteur de rendu maison (scratchpad) |
+| `dev/test_saucer.lua` | banc hors jeu (18 cas, 69 mutations), `--placements` pour les images |
+| `dev/soucoupe/make_saucer.py`, `make_camion.py`, `demi_b.py`, `rendu3d.py`, `scene.py`, `mannequin.py`, `toile.py`, `font5x7.py` | constructeur du camion, moitié B posée sur son plateau (relue dans `moitie_b.x`), moteur de rendu maison des images de contrôle ; `make_saucer.py` : l'ancienne soucoupe en Python (0.1.x), gardée pour ses outils |
 
 ## Interface pour le lot « port »
 
@@ -140,7 +231,12 @@ sources restent dans le repère des rendus.
 
 ## Essai en jeu
 
-Fait le 30/11 pour la soucoupe (rotation 0, puis 90, 180, 270 ; la coque bloque). À faire (⏳) :
+Fait le 30/11 pour la première soucoupe (rotation 0, puis 90, 180, 270 ; la coque bloque). 0.2.0, soucoupe refaite
+dans Blender (⏳) : au site L de chaque rotation (endroits G ou H : 0 ; D ou E : 90 ; B ou I : 180 ; A, C ou F : 270),
+la moitié A se lit-elle comme une moitié cassée ? la bâche reste-t-elle sur son bout ouest ? pas de trou (face
+manquante) vu de la caméra du jeu, pas de morceau qui clignote, débris vers la glissade ; aux sites S et M, les deux
+moitiés ; la moitié B sur la remorque du convoi et sur le camion statique ; `console.txt` sans erreur de modèle.
+À faire aussi (⏳) :
 1. Lancer avec `-debug`, partie solo, sur un terrain plat et dégagé d'au moins 20 x 8 cases (parking, champ).
 2. Clic droit au sol, à 6 ou 7 cases du personnage : **[KV debug] > Saucer** > *Place army truck with half B here,
    rotation 0*. Attendu : le camion vert olive et sa remorque comme `rendu_camion_v1.png`, l'avant vers le bas à

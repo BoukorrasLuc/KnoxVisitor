@@ -215,15 +215,18 @@ chaque véhicule :
 | Modèle | Triangles (jeu) | Triangles (détaillé, cuisson) |
 |---|---|---|
 | Tracteur : caisse 624 + 2 roues avant (60) + 2 essieux arrière (196) | **1 136** | 21 722 + 6 136 + 17 244 |
-| Remorque : caisse 332 + moitié B 1 039 + 2 paires jumelées (68) + 2 essieux (128) | **1 763** (724 sans la moitié B) | 5 854 + 9 544 + 16 392 |
+| Remorque : caisse 330 + moitié B 1 730 + 2 paires jumelées (68) + 2 essieux (128) | **2 452** (722 sans la moitié B ; 1 763 avec l'ancienne moitié B de 1 039) | 5 834 + 9 544 + 16 392 |
 | Pour comparer : pick-up militaire vanilla avec ses roues | 1 102 | |
 | Bétaillère vanilla avec ses roues | 918 | |
 
 - La moitié B est **la même** que celle du cratère (`dev/soucoupe/sources/demi_b_v1.x`, lue par
-  `lecture_modeles.read_x`), même échelle, pas simplifiée (1 039 triangles une fois ses faces coupées en triangles) ;
-  sa texture (`soucoupe.png`) est la moitié droite de celle de la remorque, inchangée.
-- Textures : tracteur 512 × 512 (52 px par case) ; remorque 1 024 × 512 (à gauche la remorque, 67 px par case ; à
-  droite la soucoupe) ; masque et feux de même taille.
+  `lecture_modeles.read_x`), même échelle, pas simplifiée. 0.2.0 : elle vient de la soucoupe refaite dans Blender
+  (`dev/blender/soucoupe.py`, voir [docs/soucoupe.md](soucoupe.md#020--la-soucoupe-refaite-dans-blender)) : 1 730
+  triangles (dessous jamais vu enlevé) ; sa texture est le carré du haut à droite de `soucoupe.png` (1 024 × 1 024),
+  repris tel quel comme moitié droite de la texture de la remorque (`convoi.assemble_trailer`, uv
+  `(u, 1 − 2v)` dans `halfb_object`).
+- Textures : tracteur 512 × 512 (52 px par case) ; remorque 1 024 × 512 (à gauche la remorque, 68 px par case ; à
+  droite la moitié B) ; masque et feux de même taille.
 - Zones du masque (pixels) : tracteur phares, feux arrière, feux stop, portes, vitres, pare-brise, capot ; remorque feux
   stop. Couleurs exactes contrôlées (`dev/blender/infos.json`, `zones_px`).
 - Style du jeu : `pz_style.py mesure --type=rendu` sur le rendu Blender sans sol, à la caméra du jeu : convoi
@@ -297,16 +300,16 @@ changer aussi `KV_Convoy.txt` et `dev/blender/convoi_mesures.py` (seule source, 
 | Mesure | Valeur |
 |---|---|
 | Origine | au sol, au milieu de la largeur, **3,30 cases derrière le pivot** ★ |
-| Boîte | plateau x ±1,00 ; moitié B x ±1,725 ; y 0,115 (béquilles) à 2,66 (haut de la moitié B) ; z −6,535 (rampes) à +3,85 (avant du col) |
+| Boîte | plateau x ±1,00 ; moitié B x ±1,655 (±1,725 en 0.1.x) ; y 0,115 (béquilles) à 2,64 (haut de la moitié B) ; z −6,535 (rampes) à +3,85 (avant du col) |
 | Pivot (attache `trailer`) | ★ (0 ; 1,02 ; +3,30), sous le col de cygne, à la hauteur de la sellette |
 | Col de cygne | dessus y 1,26, dessous 1,02, z +1,75 à +3,85 ; col incliné de z +1,05 à +1,80 ; **la remorque, sa boîte `extents` et ses boîtes physiques commencent derrière z +1,40**, sauf le col de cygne (au-dessus de y 1,04) |
 | Plateau | puits y 0,36 à 0,64 (z −4,50 à +1,05) ; plateau arrière y 0,71 à 0,97 au-dessus des essieux |
 | Essieux | ★ z −5,10, −5,68, −6,26 ; roues jumelées à x ±0,72 (2 pneus de 0,22, 0,025 d'écart), rayon 0,27 |
 | Roues physiques | ★ FrontLeft (+0,72 ; −5,10) et FrontRight (−0,72 ; −5,10) : **une paire jumelée** chacune ; RearLeft (+0,72 ; −5,68) et RearRight (−0,72 ; −6,26) : **un essieu entier** chacune, recentré (−0,72 et +0,72) |
 | Béquilles | relevées sous le col, z +1,20, bas à y 0,12 : dételée, la remorque s'y pose |
-| Moitié B | la moitié B du cratère, **même échelle** (`dev/soucoupe/sources/demi_b_v1.x`), centrée en x = 0 et z −1,725, sur 3 cales (dessus y 0,76) ; boîte x ±1,725, y 0,76 à 2,656, z −4,777 à +1,327 ; la coupe (les bobines) regarde la gauche (+X) ; 4 chaînes de travers |
+| Moitié B | la moitié B du cratère, **même échelle** (`dev/soucoupe/sources/demi_b_v1.x`), centrée en x = 0 et z −1,725, sur 3 cales (dessus y 0,76) ; boîte x ±1,655, y 0,76 à 2,637, z −4,769 à +1,319 ; la coupe (les bobines) regarde la gauche (+X) ; 4 chaînes de travers |
 | Arrière | rampes relevées, 2 fanions rouges ternis, plaque « OVERSIZE LOAD » jaune passé, 2 feux stop |
-| Triangles | caisse ≤ 700 ; moitié B ≈ 1 100 (peut être simplifiée) ; avec les roues ≤ 2 300 (le style du jeu : décor ≤ 3 000) |
+| Triangles | caisse ≤ 700 ; moitié B ≈ 1 750 (0.2.0, modèle Blender de la soucoupe) ; avec les roues ≤ 2 500 (le style du jeu : décor ≤ 3 000) |
 
 ### Textures attendues par le shader `vehicle` (une seule couche d'uv)
 
@@ -330,7 +333,7 @@ changer aussi `KV_Convoy.txt` et `dev/blender/convoi_mesures.py` (seule source, 
 - ⏳ **Rien n'a encore été essayé en jeu.** Les valeurs de conduite (masse 1 800 + 1 400, force du moteur 9 000,
   freins 160, suspensions) sont des premières valeurs.
 - ⏳ Sens gauche/droite du modèle FBX (échappement et pochoirs à gauche) et échelle (à côté d'un pick-up) ; hauteur des roues ; collisions entre le col de cygne et le tracteur dans les
-  virages serrés (le lacet de l'attelage est limité à ±90°) ; la moitié B, large de 3,45 cases, contre les arbres et
+  virages serrés (le lacet de l'attelage est limité à ±90°) ; la moitié B, large de 3,3 cases, contre les arbres et
   les poteaux.
 - ⏳ L'attelage automatique juste après la pose (saut si les deux points ne sont pas exactement l'un sur l'autre) ;
   repli prévu : dételés, alignés.
