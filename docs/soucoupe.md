@@ -45,6 +45,8 @@ des blocs), la palette « Sous la bâche », la chaîne de découpe (`refaire.py
 blender -b --factory-startup -P dev/blender/soucoupe.py -- tout          # modèles, cuisson, sources, .blend, rendus (~3 min)
 python3 -I -B dev/soucoupe/refaire.py --camion [--mutations]            # camion et sa moitié B, découpe, banc, contrôles (~2 min)
 blender -b --factory-startup -P dev/blender/convoi.py -- remorque        # la remorque du convoi avec la nouvelle moitié B (~20 s)
+blender -b --factory-startup -P dev/blender/soucoupe.py -- affiche       # fonds de l'affiche et de l'icône du mod (~10 s)
+python3 -I -B docs/outils/readme/images_readme.py . docs/images affiche  # titre, poster.png, preview.png, icon.png
 ```
 
 `soucoupe.py -- modeles` sans les rendus ; `-- rendus --avant=<dossier>` refait aussi les images avant/après (hors du

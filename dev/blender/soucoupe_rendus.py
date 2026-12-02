@@ -11,6 +11,8 @@ mod. Le sol est peint par des nœuds (herbe, terre retournée, brûlé), sans te
                                      remorque du convoi)
   docs/images/rendu_soucoupe.png     les deux moitiés et les débris (sites S et M)
   dev/blender/rendus/soucoupe_*_rgba.png : sans sol (mesure pz_style)
+  dev/blender/rendus/affiche_fond.png, icone_fond.png : fonds de l'affiche et de l'icône du mod, 512 x 512
+    (soucoupe.py -- affiche ; titre, réduction et contour par docs/outils/readme/images_readme.py)
   --avant=<dossier> : avant / après dans ce dossier (hors du dépôt) : avant_*.png (anciennes sources, anciens FBX du
     convoi dans <dossier>/avant/), apres_*.png, apres_rotations.png (la moitié A dans les quatre rotations du site)
 """
@@ -246,6 +248,61 @@ def crater_shot(src, groups, path, samples, png=None, transparent=False, fig=Tru
     camera(right * 0.0 + up * 0.0 + Vector((0.25, 0.25, 0.0)) + up * 0.95, PX_CASE * 1.55)
     render(path, samples)
     return objs
+
+
+def poster_shot(path, samples, size=512, groups=("A", "D")):
+    """Fond de l'affiche du mod (0.2.0) : le cratère du site L (moitié A sous sa bâche, débris) sur le sol peint, sans
+    personnage, à la caméra du jeu, en carré. L'épave remplit le bas ; le haut reste libre pour le titre, posé ensuite
+    par docs/outils/readme/images_readme.py (cible affiche)."""
+    scene(False, samples)
+    ground(painted=True)
+    objs = saucer(SOURCES, groups)
+    x0, x1, y0, y1 = bounds(objs)
+    right, up = view_axes()
+    # cadrer aussi le brûlé du cratère : l'ovale de ground() à d = 3 (le brûlé finit entre 2,6 et 3,6)
+    ring = []
+    for k in range(72):
+        a = 2 * math.pi * k / 72
+        u, v = 0.6 + 1.35 * 3.0 * math.cos(a), 3.0 * math.sin(a)
+        ring.append(Vector(((u - v) / math.sqrt(2), (u + v) / math.sqrt(2), 0.0)))
+    x0 = min([x0] + [p.dot(right) for p in ring]); x1 = max([x1] + [p.dot(right) for p in ring])
+    y0 = min([y0] + [p.dot(up) for p in ring])
+    px = size * 0.90 / (x1 - x0)
+    cx = (x0 + x1) / 2
+    cy = y0 + size / (2 * px) - size * 0.08 / px          # bas du brûlé à 8 % du bas : le titre a le haut
+    camera(right * cx + up * cy, px, size, size)
+    render(path, samples)
+    return path
+
+
+def icon_shot(path, samples, size=512, elev=45.0):
+    """Fond de l'icône du mod : la moitié A seule (groupe A : coque, bâche et éclats qui la suivent), fond transparent,
+    vue d'un peu plus haut (45°) pour que la cassure se lise en 64 x 64. images_readme.py la réduit (8 x 8 -> 1 px),
+    enlève les éclats isolés et pose le contour sombre des icônes du jeu."""
+    global VIEW
+    keep = VIEW
+    VIEW = Vector((math.cos(math.radians(elev)) / math.sqrt(2), math.cos(math.radians(elev)) / math.sqrt(2),
+                   -math.sin(math.radians(elev))))
+    try:
+        scene(True, samples)
+        objs = saucer(SOURCES, ("A",))
+        x0, x1, y0, y1 = bounds(objs)
+        right, up = view_axes()
+        px = (size - 24) / max(x1 - x0, y1 - y0)
+        camera(right * ((x0 + x1) / 2) + up * ((y0 + y1) / 2), px, size, size)
+        render(path, samples)
+    finally:
+        VIEW = keep
+    return path
+
+
+def poster_main(opts=None):
+    opts = opts or {}
+    S = 24 if "--vite" in opts else 128
+    path = poster_shot(os.path.join(OUT, "affiche_fond.png"), S)
+    ico = icon_shot(os.path.join(OUT, "icone_fond.png"), S)
+    print("  affiche : %s ; icône : %s" % (path, ico))
+    return path
 
 
 def rgba_shot(src, groups, path, samples, png=None):

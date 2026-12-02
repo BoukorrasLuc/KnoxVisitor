@@ -12,8 +12,9 @@ Cibles (sans cible : toutes, sauf cratere et soucoupe) :
   coeur    -> rendu_coeur.png   : le Coeur du Visiteur « l'Orbe » (fond transparent)
   plans    -> plan_site_s.png, plan_site_m.png, plan_site_l.png : plans calculés par le VRAI KV_SitePlan.lua
               (lua plan_site_dump.lua, à côté de ce script), entrée au sud
-  affiche  -> affiche.png (512 x 512, = mod/.../42/poster.png), apercu.png (256 x 256, = mod/preview.png),
-              icone_mod.png (64 x 64, = mod/.../42/icon.png)
+  affiche  -> affiche.png (512 x 512), copiée en mod/.../42/poster.png ; mod/preview.png (256 x 256) et
+              mod/.../42/icon.png (64 x 64) écrits directement. 0.2.0 : fond = rendu Blender
+              dev/blender/rendus/affiche_fond.png (blender ... dev/blender/soucoupe.py -- affiche)
 Rendus vus par la caméra des rendus choisis (élévation 30°, du sud-ouest), qui est ce que montre le jeu après le
 quart de tour de la découpe (docs/soucoupe.md). Moteur : dev/soucoupe/rendu3d.py, scene.py, toile.py du dépôt.
 Sol : herbe aux couleurs de la carte du jeu (style-pz.md § 4), cendre et brûlé sous l'épave, sans quadrillage.
@@ -241,11 +242,24 @@ def outlined_text(t, s, x, y, k, col, ink, o=None):
     t.text(s, x, y, col, k)
 
 
+AFFICHE_FOND = os.path.join(REPO, "dev", "blender", "rendus", "affiche_fond.png")
+MOD42 = os.path.join(REPO, "mod", "Contents", "mods", "KnoxVisitor", "42")
+
+
 def do_affiche():
+    """0.2.0 : le fond est le rendu Blender de la soucoupe refaite (dev/blender/soucoupe.py -- affiche) ; sans lui, le
+    moteur maison comme en 0.1. Écrit affiche.png dans <sortie> et, dans le mod, poster.png (= affiche.png),
+    preview.png (256 x 256) et icon.png (64 x 64)."""
     S = 512
-    ms = crater_meshes()
-    c = centred(ms)
-    img = scene_img(ms, S, S, 39.0, crater_ground(), center=(c[0] - 0.1, c[1] - 1.7, 0.0))
+    if os.path.exists(AFFICHE_FOND):
+        # rendu clair (lumière douce des rendus) : tons moyens assombris pour une affiche, comme la 0.1
+        img = [[tuple(int(255 * (c / 255) ** 1.35 * 0.95) for c in px[:3]) for px in row]
+               for row in read_png(AFFICHE_FOND)]
+        assert len(img) == S and len(img[0]) == S, "affiche_fond.png doit faire 512 x 512"
+    else:
+        ms = crater_meshes()
+        c = centred(ms)
+        img = scene_img(ms, S, S, 39.0, crater_ground(), center=(c[0] - 0.1, c[1] - 1.7, 0.0))
     t = Toile(S, S, (0, 0, 0))
     t.p = [[tuple(px) for px in row] for row in img]
     # haut assombri (ciel couvert de fin du monde) pour le titre
@@ -253,6 +267,9 @@ def do_affiche():
         a = max(0.0, 1.0 - y / 190.0) * 0.82
         if a > 0:
             t.rect(0, y, S, 1, (34, 33, 30), a)
+    # bas assombri aussi, pour la ligne du bas
+    for y in range(S - 70, S):
+        t.rect(0, y, S, 1, (34, 33, 30), (y - (S - 70)) / 70.0 * 0.6)
     # coins assombris (vignette douce)
     for y in range(S):
         row = t.p[y]
@@ -269,19 +286,49 @@ def do_affiche():
     w = t.text_w(sub, 2)
     outlined_text(t, sub, (S - w) // 2, S - 30, 2, (200, 194, 176), INK, 1)
     save_png(os.path.join(OUT, "affiche.png"), t.p)
-    save_png(os.path.join(OUT, "apercu.png"), downscale(t.p, 2))
+    save_png(os.path.join(MOD42, "poster.png"), t.p)
+    save_png(os.path.join(REPO, "mod", "preview.png"), downscale(t.p, 2))
 
     # icône : la grande moitié A (dôme fendu) vue d'un peu plus haut (45°), 64 x 64, alpha tout ou rien, éclaircie de
     # 15 % (lisible en petit), contour sombre d'1 px comme les icônes du jeu (style-pz.md § 6)
-    allc = [load("soucoupe_A.x", "soucoupe.png")]
-    v45 = iso_view(225.0, 45.0)
-    bx0, bx1, by0, by1 = scene.bounds2d(allc, v45)
+    # 0.2.0 : fond rendu par Blender (dev/blender/rendus/icone_fond.png, 512 x 512 transparent) ; éclats détachés
+    # enlevés (seule la plus grande tache reste) : en 64 x 64 ils ne font que du bruit
     N, K = 64, 8
-    scale = (N - 6) / max(bx1 - bx0, (by1 - by0))
-    big = render(allc, v45, N * K, N * K, scale * K, ((bx0 + bx1) / 2, (by0 + by1) / 2, 0.0), ss=1)
+    fond = os.path.join(REPO, "dev", "blender", "rendus", "icone_fond.png")
+    if os.path.exists(fond):
+        big = read_png(fond)
+        assert len(big) == N * K and len(big[0]) == N * K, "icone_fond.png doit faire 512 x 512"
+    else:
+        allc = [load("soucoupe_A.x", "soucoupe.png")]
+        v45 = iso_view(225.0, 45.0)
+        bx0, bx1, by0, by1 = scene.bounds2d(allc, v45)
+        scale = (N - 6) / max(bx1 - bx0, (by1 - by0))
+        big = render(allc, v45, N * K, N * K, scale * K, ((bx0 + bx1) / 2, (by0 + by1) / 2, 0.0), ss=1)
     small = downscale(big, K)
-    ico = [[tuple(min(255, int(c[q] * 1.15)) for q in range(3)) + (255,) if c[3] >= 110 else (0, 0, 0, 0)
-            for c in row] for row in small]
+    if os.path.exists(fond):     # rendu doux : un peu plus de contraste pour qu'il se lise en petit
+        ico = [[tuple(max(0, min(255, int((c[q] - 110) * 1.3 + 126))) for q in range(3)) + (255,) if c[3] >= 110
+                else (0, 0, 0, 0) for c in row] for row in small]
+    else:
+        ico = [[tuple(min(255, int(c[q] * 1.15)) for q in range(3)) + (255,) if c[3] >= 110 else (0, 0, 0, 0)
+                for c in row] for row in small]
+    seen, blobs = set(), []
+    for y0 in range(N):
+        for x0 in range(N):
+            if not ico[y0][x0][3] or (x0, y0) in seen:
+                continue
+            blob, todo = [], [(x0, y0)]
+            seen.add((x0, y0))
+            while todo:
+                x, y = todo.pop()
+                blob.append((x, y))
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    q = (x + dx, y + dy)
+                    if 0 <= q[0] < N and 0 <= q[1] < N and q not in seen and ico[q[1]][q[0]][3]:
+                        seen.add(q); todo.append(q)
+            blobs.append(blob)
+    for blob in sorted(blobs, key=len)[:-1]:          # seule la plus grande tache reste : la moitié A
+        for x, y in blob:
+            ico[y][x] = (0, 0, 0, 0)
     out = [row[:] for row in ico]
     for y in range(N):
         for x in range(N):
@@ -290,7 +337,7 @@ def do_affiche():
             if any(0 <= x + dx < N and 0 <= y + dy < N and ico[y + dy][x + dx][3]
                    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
                 out[y][x] = (30, 25, 20, 255)
-    save_png(os.path.join(OUT, "icone_mod.png"), out)
+    save_png(os.path.join(MOD42, "icon.png"), out)
 
 
 # ------------------------------------------------------------------ plans du site (S, M, L)

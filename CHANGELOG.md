@@ -35,6 +35,9 @@ Ils sont en **FBX**, comme les véhicules du jeu, réglés sur des véhicules va
 
 ### La soucoupe refaite dans Blender (02/12/2026)
 
+**Validée par le joueur** le 02/12/2026 sur la page avant/après (« les nouveaux rendus sont top, tu peux les
+implémenter »). L'affiche et l'icône du mod la montrent maintenant aussi (voir plus bas).
+
 **Pourquoi** : sur les captures du joueur (site L, endroit I, rotation 180), la moitié A du cratère ressemblait à une
 soucoupe entière sous un drap froissé percé d'un trou noir : la bâche (groupe D) couvrait aussi la place vide de la
 moitié B, partie sur la remorque, et la cassure regardait de l'autre côté. « Il y a une moitié de soucoupe sur le
@@ -83,6 +86,17 @@ L), la moitié A garde maintenant toujours la rotation 0 (sa coupe regarde la ca
 toujours avec le site, et les débris aussi (`KV.Saucer.groupRot`, `KV_SitePlan.lua` `stepReserved`). En S et M, la
 soucoupe entière tourne d'un bloc, comme avant. Bancs : test_saucer 72 mutations tuées sur 72, test_site 3 mutations
 de plus. ⏳ en jeu : la coupe face à soi aux endroits I et B.
+
+**L'affiche, l'aperçu et l'icône du mod** montrent la nouvelle soucoupe (ils montraient l'ancienne) :
+- **affiche** (`poster.png`, 512 × 512, et `docs/images/affiche.png`) et **aperçu** du Workshop (`mod/preview.png`,
+  256 × 256) : rendu Blender du cratère du site L (moitié A sous sa bâche, débris, sol brûlé), à la caméra du jeu,
+  sans personnage (`dev/blender/soucoupe.py -- affiche` → `dev/blender/rendus/affiche_fond.png`) ; titre « KNOX
+  VISITOR », haut et bas assombris, tons moyens assombris (le rendu doux des pages de choix est trop clair pour une
+  affiche) et vignette posés par `docs/outils/readme/images_readme.py affiche` ;
+- **icône** (`icon.png`, 64 × 64) : la moitié A seule, rendue par Blender vue à 45° sur fond transparent
+  (`icone_fond.png`), réduite 8 fois, un peu plus contrastée, les éclats détachés enlevés, contour sombre d'un pixel ;
+  `pz_style.py` : 99/100 (99 avant).
+- sans les rendus Blender, `images_readme.py` refait l'affiche et l'icône avec le moteur maison, comme en 0.1.
 
 ### Le convoi dans le camp de la 0.1.2
 
@@ -334,7 +348,8 @@ Lancer avec `-debug` ; garder `~/Zomboid/console.txt` (lignes `[KnoxVisitor] sit
     - la moitié B sur la remorque du convoi (*[KV debug] > Convoy*) et sur le camion statique (*Place army truck with
       half B*) : même aspect qu'au cratère, sangles et chaînes par-dessus, rien ne dépasse dans la piste ;
     - au site L de l'endroit I (rotation 180, celui des captures) : la moitié A n'a plus l'air d'une soucoupe entière ;
-    - `console.txt` : lignes `[KnoxVisitor] saucer:` et `props:` (70 et 83 morceaux), aucune erreur de modèle.
+    - `console.txt` : lignes `[KnoxVisitor] saucer:` et `props:` (70 et 83 morceaux), aucune erreur de modèle ;
+    - la nouvelle affiche dans la liste des mods (page du mod) et la nouvelle icône à côté du nom.
 
 ## 0.1.3 — 02/12/2026
 

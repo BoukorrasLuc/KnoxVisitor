@@ -3,6 +3,7 @@
     blender -b --factory-startup -P dev/blender/soucoupe.py -- tout        modèles, cuisson, sources, .blend, rendus
     blender -b --factory-startup -P dev/blender/soucoupe.py -- modeles     sans les rendus
     blender -b --factory-startup -P dev/blender/soucoupe.py -- rendus      rendus seuls (sources déjà écrites)
+    blender -b --factory-startup -P dev/blender/soucoupe.py -- affiche     fonds de l'affiche et de l'icône du mod (dev/blender/rendus/)
     options : --vite (moins d'échantillons), --apercu (géométrie seule : triangles et aperçus, sans cuisson),
               --avant=<dossier> (rendus avant / après : anciennes sources et anciens FBX du convoi, hors du dépôt)
 
@@ -832,6 +833,9 @@ def main():
         import soucoupe_rendus
         info["rendus"] = soucoupe_rendus.main(opts)
         json.dump(info, open(INFOS, "w"), indent=1, ensure_ascii=False)
+    if "affiche" in cmds:
+        import soucoupe_rendus
+        soucoupe_rendus.poster_main(opts)
 
 
 if __name__ == "__main__":

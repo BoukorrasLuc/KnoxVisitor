@@ -1054,6 +1054,8 @@ Régénérer les images du README (`K` = dossier `scripts` du skill pz-mod-docs,
 K=~/.claude/skills/pz-mod-docs/scripts; M=mod/Contents/mods/KnoxVisitor/42/media
 X=$M/models_X/KnoxVisitor; T=$M/textures/KnoxVisitor
 # camion, Cœur, plans S/M/L, affiche + aperçu + icône du mod (~2 min) ; cratère et soucoupe : soucoupe.py (Blender)
+# fonds Blender de l'affiche et de l'icône (dev/blender/rendus/affiche_fond.png, icone_fond.png, ~10 s) :
+blender -b --factory-startup -P dev/blender/soucoupe.py -- affiche
 python3 -I -B docs/outils/readme/images_readme.py . docs/images camion coeur plans affiche
 python3 -I -B $K/render_x.py $X/VisitorRay.x $T/VisitorRay.png docs/images/rendu_rayon.png --views trois --size 640x420 --ss 3 --crop
 python3 -I -B $K/render_x.py $X/VisitorRay.x $T/VisitorRay.png docs/images/tourne_rayon.png --turntable 36 --size 320 --ss 2 --ms 70 --colors 256
