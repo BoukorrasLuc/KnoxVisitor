@@ -53,6 +53,31 @@ Site.SPOTS = {
     { id = "I", x = 7648,  y = 10864, z = 0 }, -- champ, nord-ouest de Rosewood, au bout d'un chemin de terre sans nom
 }
 
+-- Endroit libre (0.2.0) : un mod de carte qui remplace la cellule d'un endroit (256 x 256 cases) par une ville, un fort
+-- ou un magasin y met des bâtiments ; le site s'y construirait en morceaux (docs/mods_de_carte.md). Au début d'un
+-- nouveau monde, le serveur écarte donc un endroit s'il y a une pièce de bâtiment à moins de FREE_ROOM_R cases de son
+-- centre (le camp de taille L va de -25 à +29 cases autour du centre). La carte vanilla n'en a aucune : les 9 endroits
+-- ont été choisis sans bâtiment à moins de 70 cases (vérifié par dev/cartes/verif_endroits.py, qui relit ces réglages).
+-- Données : IsoMetaGrid.countRoomsIntersecting(x, y, w, h) (Umbrella IsoMetaGrid.lua:44), qui lit les pièces de
+-- toutes les cellules de la carte, chargées par le jeu au début de la partie (IsoMetaGrid.CreateStep1 lance la
+-- lecture des .lotheader des dossiers de carte actifs, mods compris, et CreateStep2 l'attend : IsoWorld.init
+-- @2076 et @3089), donc AVANT l'événement OnLoadedMapZones (@3251) mais APRÈS OnInitGlobalModData (@2863) : le
+-- choix se fait à OnLoadedMapZones (KV_SiteServer.lua, S.onMapReady).
+Site.FREE_ROOM_R = 60
+
+-- nil si l'endroit paraît libre, sinon une raison courte pour le journal. grid : getWorld():getMetaGrid() ; sans
+-- grille ou si la lecture échoue, on ne sait pas : nil (l'endroit n'est pas écarté).
+function Site.spotProblem(spot, grid)
+    if grid == nil or spot == nil then return nil end
+    local r = Site.FREE_ROOM_R
+    local ok, n = pcall(function()
+        return grid:countRoomsIntersecting(spot.x - r, spot.y - r, 2 * r + 1, 2 * r + 1)
+    end)
+    n = ok and tonumber(n) or nil
+    if n and n > 0 then return tostring(n) .. " building room(s) within " .. tostring(r) .. " squares" end
+    return nil
+end
+
 function Site.spotById(id)
     for _, s in ipairs(Site.SPOTS) do
         if s.id == id then return s end

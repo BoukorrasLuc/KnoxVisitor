@@ -231,6 +231,16 @@ En clair : **F, G et H sont les endroits les plus sûrs. E, D, B et I sont les p
 
 ---
 
+## 4b. Depuis la 0.2.1 : le mod écarte lui-même les endroits pris
+
+Au début d'une nouvelle partie, le serveur lit dans la carte chargée (mods de carte compris) les pièces des bâtiments
+à moins de 60 cases du centre de chaque endroit (`IsoMetaGrid:countRoomsIntersecting`, `KV_Site.lua`
+`Site.spotProblem`, choix à l'événement `OnLoadedMapZones`). Un endroit avec des bâtiments est écarté ; la liste
+ci-dessus n'est donc plus nécessaire au jeu, elle reste comme recherche. Ce contrôle voit aussi les mods inconnus,
+pourvu qu'ils posent des bâtiments. Il ne voit pas un mod qui ne pose que des routes, des arbres ou de l'eau. Sur la
+carte vanilla, aucun endroit n'est écarté : `python3 -I -B dev/cartes/verif_endroits.py` (le bâtiment le plus proche
+d'un endroit est à 103 cases, D).
+
 ## 5. Ce qui reste incertain
 
 1. **Mods B42 populaires sans liste de cellules publiée** (ni sur la page, ni dans les commentaires lus) :
