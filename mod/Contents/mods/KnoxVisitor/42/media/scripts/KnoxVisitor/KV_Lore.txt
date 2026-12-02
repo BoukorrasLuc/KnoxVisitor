@@ -16,7 +16,7 @@
       - ArmyMemo         Note de l'armée du 6 juillet 1993 (XM-58)         butin : armée
       - JulietReport     Rapport de la Zone Juliette : marque le site sur la carte du lecteur
                          (KnoxVisitor.Site.revealOnMap)                    butin : armée, police
-      - VisitorJournal   Journal de bord d'un des visiteurs               caisse du site, laboratoires (rare)
+      - VisitorJournal   Carnet de bord d'un des visiteurs                caisse K-7 du site seulement (0.1.3)
       - NameBadge        Badge « Bonjour, je m'appelle : Junior »          caisse du site seulement
     Où les trouver : lua/server/KnoxVisitor/KV_LoreLoot.lua ; objets de la caisse du site :
     KnoxVisitor.SITE_LORE_ITEMS (lua/shared/KnoxVisitor/KV_Lore.lua).
@@ -48,7 +48,7 @@ module KnoxVisitor
         OnCreate = KnoxVisitor.Lore.onCreate,
     }
 
-    /* Reçu du prêteur sur gages : le « jouet de l'armée » d'un sergent de Fort Knox, mis en gage par sa veuve. */
+    /* Reçu du prêteur sur gages : le « jouet de l'armée » d'un sergent de Fort Knox, mis en gage par sa femme. */
     item PawnTicket
     {
         DisplayCategory = Literature,
@@ -93,7 +93,7 @@ module KnoxVisitor
         OnCreate = KnoxVisitor.Lore.onCreate,
     }
 
-    /* Journal de bord miniature : la nuit du crash, heure par heure, écrit par un des visiteurs. */
+    /* Carnet de bord miniature : la nuit du crash, heure par heure, écrit par un des visiteurs. */
     item VisitorJournal
     {
         DisplayCategory = Literature,

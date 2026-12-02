@@ -13,7 +13,7 @@
 --    addTranslatedText, la carte afficherait la clé IGUI_KV_MapNote telle quelle.
 -- 2. La réponse du serveur en multijoueur (commande « siteReveal ») : l'endroit, pour ce joueur seul ; « siteNone »
 --    s'il n'y a pas de site dans ce monde (option coupée avant la construction).
--- 3. Le titre et l'icône de la caisse « pièce à conviction K-7 » dans la fenêtre de butin.
+-- 3. Le titre et l'icône de la caisse « pièces à conviction K-7 » dans la fenêtre de butin.
 -- 4. Multijoueur : la commande « erosionOff » du serveur (une liste de cases du site qu'il vient de construire) coupe
 --    l'érosion de ces cases chez ce joueur, s'il les a déjà, comme la commande vanilla « erosion disableForSquare »
 --    (media/lua/client/ServerCommands.lua, l. 63-67 ; envoyée par buildRecipeCode.lua, l. 428-431). Un morceau de carte

@@ -14,6 +14,9 @@ le push.
 - Juillet 1993 : la soucoupe tombe dans les bois du comté de Knox. L'armée l'abat, boucle la **Zone Juliette**
   (EN « Zone Juliet » ; remplace « Secteur 7 », trop proche de l'agence des films Transformers) et parle d'une
   « pluie de météores ».
+  - *Note du 02/12/2026 (histoire canonique validée par le joueur) : la soucoupe est **tombée, jamais abattue**.
+    Aucun texte du jeu ne parle de tir ni ne dit qui l'a fait tomber ; elle tombe « quelque part » dans le comté, pas
+    forcément dans les bois (3 endroits sur 9 sont des champs).*
   - L'armée était en train d'emporter la soucoupe quand l'épidémie a commencé.
   - La mini base et le camion remorque de cette récupération sont en cours de dessin : variantes à faire choisir au
     joueur, pas dans ce lot.

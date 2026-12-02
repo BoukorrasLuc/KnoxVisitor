@@ -93,11 +93,13 @@
 --     objs = { { sprite, fill, surface, k7, edge = "N" | "W" | "NW" | "P" (bord, coin, poteau seul), sign = "N" | "W",
 --     decor } }, edges = { N = famille, W = famille } (bords posés), items = { type complet }, zombies = { { tenue, femmes % } },
 --     saucer = { { groupe, x centre, y centre, rotation } }, props = { { nom, x centre, y centre, rotation } },
---     reserved = "saucer" | "vehicle" | "convoy" | "k7" }
+--     reserved = "saucer" | "vehicle" | "convoy" | "k7" | "building", bld = vrai (case de la guérite ou du mirador) }
 --   plan.blocks[« bx,by »] = { clés des cases } (blocs de 8 x 8 cases du monde, ceux du chargement du jeu)
---   plan.units = { { id, kind = "k7" | "vehicle" | "convoy" | "roof", keys = {...}, ... } } : ce qui prend plusieurs
---     cases ; le serveur le pose quand toutes ses cases sont chargées et construites. « roof » : le toit plat de la
---     baraque radio, { sprite, z = 1, keys = cases intérieures, grime = { [clé] = fondus de suie } } (section 7).
+--   plan.units = { { id, kind = "k7" | "vehicle" | "convoy" | "roof" | "building", keys = {...}, ... } } : ce qui prend
+--     plusieurs cases ; le serveur le pose quand toutes ses cases sont chargées et construites. « roof » : un toit plat,
+--     { sprite, z = 1, keys = cases intérieures, grime = { [clé] = fondus de suie }, bld } (baraque radio, section 7 ;
+--     guérite, section 7c : bld = vrai). « building » : le mirador, { keys = cases du bloc, parts = { { x, y, z, kind =
+--     "F" | "O" | "S", sprite, edge } } } (section 7c).
 --   plan.bbox = { x0, y0, x1, y1 } ; plan.x, plan.y (centre), plan.side, plan.size, plan.spot, plan.zombieTotal.
 -- 7. Le poste d'écoute de l'armée (« mini base », variante V1 choisie par le joueur ; KV_SitePost.lua), à côté du
 --    site L, déjà là avant le crash : grillage haut, salle radio, paraboles, tentes, dortoir brûlé, parc, et
@@ -130,6 +132,14 @@
 --    jeu B42 cache tout seul un étage construit hors d'un bâtiment de la carte quand il passerait devant le joueur
 --    (FBORenderCutaways$OrphanStructures, IsoGridSquare.getPlayerBuiltFloor) ; un toit en pente (tuiles roofs_* ou de
 --    tente, sans solidfloor) ne le serait pas.
+-- 7c. La guérite et le mirador (0.1.3, version A « Barrage de Louisville », choisie par le joueur le 02/12/2026 ;
+--    KV_SiteBuildings.lua, étape 5c P.stepBuildings, avant stepUnits pour que les cases possibles de la K-7 ne prennent
+--    pas une case du mirador) : une guérite préfabriquée grise à toit vert à côté du couloir du convoi (jamais dedans),
+--    et en M et L le mirador métallique du barrage de Louisville, recopié case par case (deux volées, cabine à z = 2,
+--    toit à z = 3), près de l'anneau du cratère. Le plan dit tout, le serveur pose tout : les murs et les meubles avec
+--    leurs cases, le toit de la guérite en unité « roof », les marches et les étages du mirador en unité « building »
+--    (S.placeBuilding). Leurs cases sont réservées (reserved = "building") et stepEdges ne pose aucun bord sur elles ni
+--    sur un mur de la guérite (B.bldEdges).
 -- Crochet en plus : options.annex(plan, outils) est appelé avant l'index des blocs ; il peut ajouter des cases
 -- (outils.at(x, y)) et des unités (table.insert(plan.units, ...)).
 
@@ -137,7 +147,9 @@ KnoxVisitor = KnoxVisitor or {}
 local KV = KnoxVisitor
 KV.Site = KV.Site or {}
 local Site = KV.Site
-local P = {}
+-- 0.1.3 : la table est gardée si le fichier est relu (KV_SiteBuildings.lua le demande par require et y ajoute
+-- P.stepBuildings et ses données)
+local P = Site.Plan or {}
 Site.Plan = P
 
 local function hash(a, b, salt)
@@ -1209,7 +1221,9 @@ local function stepEdges(B)
         local x, y = cx + wx, cy + wy
         local k = key(x, y)
         local res = squares[k] and squares[k].reserved
-        if res ~= "vehicle" and res ~= "convoy" and P.EDGES[e[4]] then
+        -- 0.1.3 : ni sur une case de la guérite ou du mirador, ni sur un mur de la guérite (KV_SiteBuildings.lua)
+        if res ~= "vehicle" and res ~= "convoy" and res ~= "building" and not (B.bldEdges and B.bldEdges[k .. ":" .. side2])
+            and P.EDGES[e[4]] then
             if not onSquare[k] then onSquare[k] = { x = x, y = y }; table.insert(order, k) end
             onSquare[k][side2] = e[4]
         end
@@ -1263,7 +1277,8 @@ local function stepEdges(B)
         local f = P.EDGES[p.f]
         if f.post and endOrCorner(p) and not drawn[pk] then
             local sq = squares[key(p.x, p.y)]
-            local busy = sq ~= nil and (sq.reserved == "vehicle" or sq.reserved == "convoy" or sq.reserved == "saucer")
+            local busy = sq ~= nil and (sq.reserved == "vehicle" or sq.reserved == "convoy" or sq.reserved == "saucer"
+                or sq.reserved == "building")
             for _, o in ipairs(sq and sq.objs or {}) do
                 if not o.edge and not o.sign and not o.decor then busy = true end
             end
@@ -1539,6 +1554,7 @@ function P.build(spotId, size, zombieTotal, options)
     stepCraterFloors(B)  -- 4b
     stepReserved(B)      -- 5
     stepConvoy(B)
+    if P.stepBuildings then P.stepBuildings(B) end   -- 5c : guérite et mirador (KV_SiteBuildings.lua, 0.1.3)
     stepUnits(B)
     stepObjects(B)       -- 6
     stepCraterDecor(B)   -- 6b

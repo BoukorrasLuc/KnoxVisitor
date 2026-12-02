@@ -39,7 +39,8 @@ local LORE_MUTATIONS = {
     { "le rapport ne marque plus la carte", "lua/client/KnoxVisitor/KV_LoreClient.lua", "            Lore.revealSite(self.character)\n", "" },
     { "getText pas remis", "lua/client/KnoxVisitor/KV_LoreClient.lua", "        getText = realGetText\n", "" },
     { "l'option du butin ignorée", "lua/server/KnoxVisitor/KV_LoreLoot.lua", "table.insert(list.items, e[1] * multiplier)", "table.insert(list.items, e[1])" },
-    { "le badge dans le butin", "lua/server/KnoxVisitor/KV_LoreLoot.lua", '    ["KnoxVisitor.VisitorJournal"] = {', '    ["KnoxVisitor.NameBadge"] = { { 1, "TestingLab" } },\n    ["KnoxVisitor.VisitorJournal"] = {' },
+    { "le badge dans le butin", "lua/server/KnoxVisitor/KV_LoreLoot.lua", '    ["KnoxVisitor.JulietReport"] = {', '    ["KnoxVisitor.NameBadge"] = { { 1, "TestingLab" } },\n    ["KnoxVisitor.JulietReport"] = {' },
+    { "le carnet encore dans les laboratoires (0.1.2)", "lua/server/KnoxVisitor/KV_LoreLoot.lua", '    ["KnoxVisitor.JulietReport"] = {', '    ["KnoxVisitor.VisitorJournal"] = { { 0.1, "TestingLab" } },\n    ["KnoxVisitor.JulietReport"] = {' },
     { "le journal hors de la caisse du site", "lua/shared/KnoxVisitor/KV_Lore.lua", '{ "KnoxVisitor.VisitorJournal", "KnoxVisitor.NameBadge" }', '{ "KnoxVisitor.NameBadge" }' },
     { "revealOnMap en panne fait planter la lecture", "lua/shared/KnoxVisitor/KV_Lore.lua", "local ok, err = pcall(site.revealOnMap, player)", "local ok, err = true, site.revealOnMap(player)" },
     { "texte du rapport : la phrase LORE retirée", "lua/shared/Translate/FR/Print_Text.json", "Ce rapport n'a pas à dire pourquoi.", "" },
@@ -566,7 +567,8 @@ if check(type(site) == "table" and #site >= 1 and #site <= 2, "KnoxVisitor.SITE_
 end
 local inSite = {}
 for _, ft in ipairs(site or {}) do inSite[ft] = true end
-check(inSite["KnoxVisitor.VisitorJournal"], "journal du visiteur : dans la caisse du site")
+check(inSite["KnoxVisitor.VisitorJournal"] and Lore.LOOT["KnoxVisitor.VisitorJournal"] == nil,
+      "carnet du visiteur : seulement dans la caisse K-7 du site, plus dans le butin (0.1.3, plus de laboratoires)")
 check(inSite["KnoxVisitor.NameBadge"] and Lore.LOOT["KnoxVisitor.NameBadge"] == nil,
       "badge de Junior : dans la caisse du site, pas dans le butin")
 for _, name in ipairs(ITEM_NAMES) do
@@ -693,7 +695,7 @@ for ft, entries in pairs(Lore.LOOT) do
     local gn, gw = lootCount(W, ft)
     check(gn == n and math.abs(gw - w) < 1e-9, ft .. " : " .. n .. " entrées de butin attendues (poids " .. w .. "), " .. gn)
 end
-check(W.env.ProceduralDistributions.list.TestingLab.items[1] == "Base.Vanilla", "objets du jeu gardés dans les listes")
+check(W.env.ProceduralDistributions.list.ControlRoomCounter.items[1] == "Base.Vanilla", "objets du jeu gardés dans les listes")
 check(W.parses == 0, "options par défaut : pas de relecture des listes")
 -- LoreLoot = 0 : plus d'objets de l'histoire ; le pistolet suit sa propre option
 W.env.SandboxVars.KnoxVisitor.LoreLoot = 0

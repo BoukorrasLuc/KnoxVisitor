@@ -1,7 +1,7 @@
 {
     "Sandbox_KnoxVisitor": "Knox Visitor",
     "Sandbox_KnoxVisitor_SiteEnabled": "Site du crash (Zone Juliette)",
-    "Sandbox_KnoxVisitor_SiteEnabled_tooltip": "Un seul site par monde, tiré parmi 9 endroits en forêt ou en champ, à l'écart des villes, et construit quand on s'en approche : cordon de l'armée abandonné, épave, zombies en tenue, et la caisse « pièce à conviction K-7 » avec le Rayon du Visiteur (un par joueur). Désactivé : pas de nouveau site ; un site déjà commencé reste en place, avec sa caisse et sa marque sur la carte.",
+    "Sandbox_KnoxVisitor_SiteEnabled_tooltip": "Un seul site par monde, tiré parmi 9 endroits en forêt ou en champ, à l'écart des villes, et construit quand on s'en approche : cordon de l'armée abandonné, épave, zombies en tenue, et la caisse « pièces à conviction K-7 » avec le Rayon du Visiteur (un par joueur). Désactivé : pas de nouveau site ; un site déjà commencé reste en place, avec sa caisse et sa marque sur la carte.",
     "Sandbox_KnoxVisitor_SiteSize": "Taille du site du crash",
     "Sandbox_KnoxVisitor_SiteSize_tooltip": "S : le cordon (27 x 27 cases, 3 tentes). M : le camp de crise (37 x 37, 3 camions, tente de décontamination, aire pour hélicoptère). L : le camp de campagne (51 x 51, barbelé autour du cratère, coin repas, latrines, point de carburant), et le poste d'écoute de l'armée à côté. Compte tant que rien n'est construit : un site commencé garde sa taille.",
     "Sandbox_KnoxVisitor_SiteSize_option1": "S : le cordon",
@@ -16,7 +16,7 @@
     "Sandbox_KnoxVisitor_RayDisintegrateChance": "Chance de désintégration du rayon (%%)",
     "Sandbox_KnoxVisitor_RayDisintegrateChance_tooltip": "Chance qu'un zombie tué par le Rayon du Visiteur tombe avec l'effet de désintégration (même crépitement, éclair plus long). Un tir qui porte tue toujours, et le zombie se change en squelette.",
     "Sandbox_KnoxVisitor_LoreLoot": "Papiers de l'histoire dans le butin",
-    "Sandbox_KnoxVisitor_LoreLoot_tooltip": "Multiplie la fréquence des papiers de l'histoire dans le butin : programme télé de 1954, reçu du prêteur sur gages, note et rapport de l'armée, journal de bord miniature. Ne change pas la caisse du site du crash. 0 = jamais, 1 = normal.",
+    "Sandbox_KnoxVisitor_LoreLoot_tooltip": "Multiplie la fréquence des papiers de l'histoire dans le butin : programme télé de 1954, reçu du prêteur sur gages, note et rapport de l'armée, carnet de bord miniature. Ne change pas la caisse du site du crash. 0 = jamais, 1 = normal.",
     "Sandbox_KnoxVisitor_BladeOneHitKill": "Lame du Visiteur : un coup allumée tue un zombie",
     "Sandbox_KnoxVisitor_BladeOneHitKill_tooltip": "Un coup porté avec la Lame du Visiteur allumée tue le zombie touché, quelle que soit sa santé (jusqu'à 3 zombies par coup). Éteinte, elle reste faible. Désactivé : la lame allumée fait ses dégâts normaux.",
     "Sandbox_KnoxVisitor_BladeLitMinutes": "Lame du Visiteur : durée allumée (minutes de jeu)",

@@ -1,5 +1,7 @@
 """Rendu isométrique 1x (64 px par case, comme le jeu au zoom 100 %) avec les vrais sprites, sans lumière.
-Scène : cells[(x, y)] = {"floor": [base, fondu, ...], "objs": [sprite, ...], "z1": [sprite, ...]}."""
+Scène : cells[(x, y)] = {"floor": [base, fondu, ...], "objs": [sprite, ...], "z1f": [sol de l'étage 1, fondus...],
+"z1": [objets de l'étage 1, ...], "z2f", "z2", "z3f", "z3"} ; chaque niveau est dessiné après celui du dessous, ses sols
+d'abord (comme le jeu)."""
 import os, sys, struct, zlib
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -93,13 +95,14 @@ def render(cells, x0, y0, x1, y1, ox=None, oy=None, bg=(40, 40, 40), objs=True, 
             if isinstance(n, tuple): cv.blend(n[0], X, Y, 64, alpha=n[1])
             else: cv.blend(n, X, Y, 64)
     if objs:
-        for z in (0, 1):
-            for p in keys:
-                X, Y = screen(p[0], p[1], ox, oy, z)
-                if X < -64 or X > cv.w or Y < -128 or Y > cv.h: continue
-                for n in cells[p].get("objs" if z == 0 else "z1", []):
-                    if isinstance(n, tuple): cv.blend(n[0], X, Y, 0, alpha=n[1])
-                    else: cv.blend(n, X, Y, 0)
+        for z in (0, 1, 2, 3):
+            for key in (("objs",) if z == 0 else ("z%df" % z, "z%d" % z)):
+                for p in keys:
+                    X, Y = screen(p[0], p[1], ox, oy, z)
+                    if X < -64 or X > cv.w or Y < -128 - z * 96 or Y > cv.h: continue
+                    for n in cells[p].get(key, []):
+                        if isinstance(n, tuple): cv.blend(n[0], X, Y, 0, alpha=n[1])
+                        else: cv.blend(n, X, Y, 0)
     return cv
 
 def sheet(names, cols, out, bg=(105, 120, 70), floor_only=True, label=True, cell_h=None):

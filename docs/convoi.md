@@ -48,7 +48,9 @@ Fichiers :
    rangées au moins des battants rabattus de la porte ; rien n'y est posé (le plan saute ses cases : ni objet, ni
    clôture, ni zombie), et aucun zombie ne naît sur une case qui la touche (règle C10). Le banc `test_site`
    (cas « convoi et camp ») le vérifie sur 72 plans (9 endroits × 4 rotations, miroir ou non) avec les boîtes des
-   deux véhicules.
+   deux véhicules. Avec la guérite et le mirador de la 0.1.3 (dans le cordon) : le même cas vérifie qu'aucune de leurs
+   cases ne touche la voie ni les boîtes (3 cases libres au moins), ni le couloir, ni la porte, que la voie et le
+   pare-chocs sont les mêmes sans eux, et qu'aucun zombie qu'ils déplacent ne naît contre le convoi.
 2. **Quand toutes les cases de la voie sont chargées et construites**, le serveur appelle
    `S.placeConvoy(fx, fy, z, heading)` (`KV_SiteServer.lua`).
 3. **Les places** (`S.convoyLayout`) : l'origine du tracteur à `ceil(3,34) = 4` cases derrière le point du

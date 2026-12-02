@@ -4,11 +4,14 @@ Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore tes
 
 ## 0.2.0 — 01/12/2026 (pas encore essayée en jeu)
 
-Contient **la 0.1.1** (le mod se charge en mode debug : plan du site découpé en étapes) et **la 0.1.2** (la zone du
+Contient **la 0.1.1** (le mod se charge en mode debug : plan du site découpé en étapes), **la 0.1.2** (la zone du
 crash refaite, la finition du camp en version B « Grillage de Louisville », la porte grande ouverte et le couloir libre
-de la piste au cratère), fusionnée le 02/12/2026 : leurs entrées suivent. Le convoi qui roule et le nouveau camp vont
-ensemble (voir [Le convoi dans le camp de la 0.1.2](#le-convoi-dans-le-camp-de-la-012)). `test_site` : 41 cas,
-246 mutations tuées sur 246.
+de la piste au cratère) et **la 0.1.3** (la guérite et le mirador en version A « Barrage de Louisville », les textes de
+l'histoire validés, le carnet seulement dans la caisse K-7, « un seul crash pour tout le serveur »), fusionnées le
+02/12/2026 : leurs entrées suivent. Le convoi qui roule va avec le nouveau camp (voir
+[Le convoi dans le camp de la 0.1.2](#le-convoi-dans-le-camp-de-la-012)) et avec la guérite et le mirador (voir
+[Le convoi avec la guérite et le mirador de la 0.1.3](#le-convoi-avec-la-guérite-et-le-mirador-de-la-013)).
+`test_site` : 43 cas, 271 mutations tuées sur 271.
 
 **Le convoi de l'armée qui roule.** Au poste d'écoute (site L), le camion statique de la 0.1.0 devient un vrai convoi
 (design B « Le lourd », choisi par le joueur) :
@@ -57,6 +60,35 @@ a pu charger la moitié de l'OVNI ». Le convoi qui roule va avec ce camp :
 - README (le convoi garé à côté de la porte, sa place dans le camp, la règle C10, les bancs), `docs/convoi.md` (la voie
   dans le camp de la 0.1.2) et `mod/workshop.txt` (la 0.2.0 contient la 0.1.1 et la 0.1.2 ; modèles faits dans
   Blender, plus « provisoires ») mis à jour.
+
+### Le convoi avec la guérite et le mirador de la 0.1.3
+
+Fusion de la 0.1.3 (`main`, commit `983ad2c`) le 02/12/2026. La guérite est dans le cordon, à côté du couloir ; le
+mirador près de l'anneau du cratère ; le convoi est garé dehors, au bord de la piste. Ils vont ensemble sans rien
+changer au code :
+- **contrôlé sur les 72 plans L en véhicules** du cas « convoi et camp » (9 endroits × 4 rotations, poste en miroir
+  ou non ; en miroir, le convoi passe à l'est de l'entrée, du même côté que la guérite) : aucune case de la guérite ou
+  du mirador (cases réservées, murs, grilles, crasse, lampe, pilier, meubles, pieds, marches et étages, toits) sur la
+  place du convoi ou sous ses deux boîtes, ni sur une case voisine : **3 cases libres au moins** entre eux et sa
+  place ; rien dans le couloir, ni dans la porte de 7 cases et ses battants ; le mirador entier (150 morceaux) à chaque
+  fois ;
+- **le convoi est le même avec ou sans eux** (même place, même pare-chocs, même sens ; comparé au même plan avec
+  `buildings = false`) et sa réserve n'est que sa place ;
+- **leurs zombies** : aucun sur les cases de la guérite ou du mirador ; ceux qu'ils déplacent (2 400 sur les 72 plans,
+  comparés au plan sans bâtiments) ne naissent jamais contre le convoi ; 120 + 60 zombies posés, comme sans eux ;
+- **la zone « LA CHARGE »** avait été corrigée des deux côtés de la même façon (u = −7 à 0) : `KV_SitePost.lua` s'est
+  fusionné sans conflit ;
+- le code s'est fusionné sans conflit : `KV_SitePlan.lua` (réserve `building`, étape 5c `P.stepBuildings` juste après
+  `stepConvoy`), `KV_SiteServer.lua` (`S.placeBuilding`, marques `KV_bld` et `KV_bsq`, à côté de `S.placeConvoy`),
+  `KV_SiteLayouts.lua`, `KV_SiteBuildings.lua`, les traductions. Conflits : le banc `test_site` (les deux listes de
+  mutations, gardées), le README, ce journal, `mod.info` (version 0.2.0 ; la description validée de la 0.1.3 avec le
+  convoi en plus), `mod/workshop.txt` (version 0.2.0 qui contient la 0.1.1 à la 0.1.3, étiquette `Vehicles` gardée ;
+  le convoi dans « The broken saucer » et dans « Multiplayer ») et `docs/images/plan_site_l.png` (refait avec le code
+  fusionné par `images_readme.py plans` : identique à celui de la 0.1.3, guérite, mirador et zone « LA CHARGE »
+  compris ; S et M aussi) ;
+- README : la version, le plan L, la guérite et le mirador avec le convoi, les zombies, le multijoueur (tableau et
+  état), les bancs ; la section « La série Knox Visitor » est celle de la 0.1.3, mot pour mot celle des quatre autres
+  mods.
 
 ### Ce qui change
 
@@ -130,8 +162,8 @@ a pu charger la moitié de l'OVNI ». Le convoi qui roule va avec ce camp :
 
 | Banc | Cas | Mutations |
 |---|---|---|
-| `lua dev/test_site.lua` (site, cratère, aire, baraque et toit, finition du camp, porte et couloir, poste, **convoi** et **convoi dans le camp**, soucoupe, K-7, Rayon, infobulles, menu, intégration) | 41 cas (34 de la 0.2.0 + 6 de la 0.1.2 + 1 nouveau) | 246 tuées sur 246 (165 + 72 de la 0.1.2 + 9 nouvelles) |
-| `lua dev/test_lore.lua mod/Contents/mods/KnoxVisitor/42/media` | 2 010 vérifications | 10 tuées sur 10 |
+| `lua dev/test_site.lua` (site, cratère, aire, baraque et toit, finition du camp, porte et couloir, guérite et mirador, poste, **convoi** et **convoi dans le camp** avec la guérite et le mirador, soucoupe, K-7, Rayon, infobulles, menu, intégration) | 43 cas (34 de la 0.2.0 + 6 de la 0.1.2 + 1 + 2 de la 0.1.3) | 271 tuées sur 271 (165 + 72 de la 0.1.2 + 9 + 21 de la 0.1.3 + 4 nouvelles) |
+| `lua dev/test_lore.lua mod/Contents/mods/KnoxVisitor/42/media` (avec le dossier media du jeu en 2e argument) | 2 004 vérifications (2 010 − 6 : le carnet n'a plus d'entrée de butin, 0.1.3) | 11 tuées sur 11 |
 | `lua dev/test_effect.lua mod/Contents/mods/KnoxVisitor/42/media/lua/shared/KnoxVisitor` | 9 cas | 9 tuées sur 9 |
 | `lua dev/test_blade.lua` | 11 cas | 40 tuées sur 40 |
 | `lua dev/test_saucer.lua` | 18 cas | 69 tuées sur 69 |
@@ -168,6 +200,17 @@ poste sur sa place ; aucun zombie sur une case qui touche sa place ou ses boîte
 tourné autour du coin de la case, convoi garé vers la porte, un cône, un grillage ou un gabion des données sur sa
 place (retirés sans rien dire), zone « LA CHARGE » de la 0.1.2, zombies du poste sur sa place (comptée comme libre).
 
+**Avec la 0.1.3** (fusion du 02/12/2026) : les 2 cas de la 0.1.3 (« bâtiments, le plan » et « bâtiments, le
+serveur ») et ses 21 mutations sont ajoutés ; les cas communs (intégration en solo et sur un serveur avec 2 joueurs)
+contrôlent ensemble le convoi attelé (9 véhicules) et la guérite et le mirador entiers (150 morceaux, chez le serveur,
+les joueurs connectés et un joueur arrivé plus tard). Le cas « convoi et camp » contrôle en plus, sur ses 72 plans,
+chacun comparé au même plan sans bâtiments : aucune case de la guérite ou du mirador sur la place du convoi, sous ses
+boîtes ou sur une case voisine (3 cases libres au moins), dans le couloir, ni dans la porte et ses battants ; le
+mirador entier ; le convoi identique sans eux et sa réserve égale à sa place ; aucun zombie sur leurs cases, et aucun
+des zombies qu'ils déplacent (2 400) contre le convoi ; autant de zombies que sans eux. 4 mutations nouvelles : le
+mirador contre la place du convoi, la guérite dehors contre le convoi du poste en miroir, la guérite et le mirador
+posés après les zombies, la guérite réservée comme le convoi.
+
 Modèles Blender : le banc vérifie que chaque modèle du convoi cité par `KV_Convoy.txt` existe en **un seul** fichier
 (`.fbx`, `.x` ou `.glb` : le jeu le cherche par son nom, sans l'extension).
 
@@ -179,8 +222,8 @@ Autres contrôles : `python3 -I -B dev/blender/convoi_mesures.py` (le script dit
 modèles : roues, essieux, attaches, 5 cases d'écart, `scale = 1.0`, les 6 modèles ; `dev/convoi/faire.py --controle`
 lit les mêmes mesures) ; boîtes des modèles Blender = la fiche (tracteur x ±1,08, y jusqu'à 2,55, z −3,19 à +3,33 ;
 remorque x ±1,725, y 0,115 à 2,656, z −6,535 à +3,85) ; `calibrage.py -- --nous` : nos FBX dans le même espace que les
-FBX vanilla ; `python3 -I dev/kahlua_limits.py mod` : 29 fichiers, 128 locales au plus (`stepEdges`), aucune au-dessus
-de 200 ; `check_readme.py` sans ❌.
+FBX vanilla ; `python3 -I dev/kahlua_limits.py mod` : 30 fichiers (+ `KV_SiteBuildings.lua` de la 0.1.3), 128 locales
+au plus (`stepEdges`), aucune au-dessus de 200 ; `check_readme.py` sans ❌.
 
 ### ⏳ À essayer en jeu
 
@@ -222,6 +265,183 @@ Lancer avec `-debug` ; garder `~/Zomboid/console.txt` (lignes `[KnoxVisitor] sit
     rien toucher (la remorque fait 3,5 cases de large avec la moitié B ; le couloir en a au moins 5) ; passer aussi la
     porte du barbelé autour du cratère ; faire demi-tour et ressortir. Et les points ⏳ de la 0.1.2 ci-dessous (cratère,
     aire, baraque et toit, cordon, panneaux, WC, zombies).
+11. **Le convoi avec la guérite et le mirador de la 0.1.3** (nouvelle partie, site L) : la guérite grise à côté du
+    couloir, dans le camp, le convoi dehors au bord de la piste, rien entre eux qui gêne ; sortir le convoi de sa place
+    et passer la porte, puis le couloir, sans frôler la guérite ni sa lampe ; du haut du mirador, voir le convoi garé
+    dehors ; à plusieurs, un joueur qui arrive après la construction voit à la fois le convoi attelé, la guérite et le
+    mirador entiers. Et les points ⏳ de la 0.1.3 ci-dessous (guérite, mirador, posés une fois, papiers, carnet).
+
+## 0.1.3 — 02/12/2026
+
+**La guérite et le mirador**, version **A « Barrage de Louisville »** (choisie par le joueur le 02/12/2026 parmi trois :
+A « Barrage de Louisville », B « Monté dans la nuit », C « Shelter et tour de chantier ») : une guérite préfabriquée
+grise à toit vert à l'entrée du camp, à côté du couloir du convoi, jamais dedans ; en M et L, le mirador métallique du
+barrage de Louisville recopié case par case (deux volées, cabine au 2e étage, toit au 3e), près de l'anneau du cratère.
+
+**La zone « LA CHARGE »** du poste d'écoute ne fait plus naître ses zombies contre le camion (trouvé par la fusion de la
+0.1.2 dans la branche du convoi, corrigé de la même façon que dans `v0.2/convoi`).
+
+**Les textes de l'histoire** suivent l'histoire canonique validée par le joueur (relecture L3 du 01/12/2026, décisions
+1A 2A 3A 4C 5A) : 5 occupants dans la soucoupe, le Cœur dans les objets saisis, un seul nom pour chaque chose en
+français, le vouvoiement, la section « La série Knox Visitor » commune aux cinq mods. Ni l'avion ni le pilote : ils
+arrivent avec la V2. Le carnet de bord des visiteurs ne se trouve plus que dans la caisse K-7.
+
+### En jeu
+
+- ⏳ 0.1.3 : **la guérite** : grise à toit vert, à côté du couloir, porte côté couloir ; on entre par l'encadrement, le
+  toit se cache quand on est dedans ; la radio sur la table, la chaise, le casier ; la lampe au-dessus de la porte ;
+  dans les 4 rotations (entrée au nord, à l'est, au sud, à l'ouest), les meubles restent dedans.
+- ⏳ 0.1.3 : **le mirador** (M et L) : monter et descendre les deux volées à pied, et en cliquant pour y aller ; les
+  zombies suivent dans l'escalier ; la coursive, la cabine et le toit se cachent quand on passe dessous ou derrière ;
+  de la cabine, on voit par-dessus les clôtures, les tentes et les véhicules du camp.
+- ⏳ 0.1.3 : posés **une seule fois** : quitter et revenir, quitter brutalement (fermer le jeu) et revenir ;
+  `console.txt` : `building tower: 150 tiles, 6 steps` et `roof roofGuard: 6 tiles` une seule fois.
+- ⏳ 0.1.3 : **à plusieurs** : un joueur connecté voit la guérite et le mirador se poser ; un joueur qui se connecte
+  après la construction les voit en entier (étages, escaliers, toits).
+- ⏳ 0.1.3 : le couloir du convoi et la porte de 7 cases restent libres (passer en véhicule) ; en L, le pick-up du parc
+  a reculé d'une case.
+- ⏳ 0.1.3 : au poste (L), les zombies de « LA CHARGE » ne sont plus collés au camion.
+- ⏳ 0.1.3 : **les papiers** en français et en anglais : le rapport de la Zone Juliette (5 occupants, 3 sous garde,
+  « une boule qui ronronne ») et la note de l'armée (points 4 et 5) tiennent dans la fenêtre d'imprimé ; le programme
+  télé parle de la famille Maplewood ; la caisse s'appelle « Pièces à conviction K-7 », le carnet « Carnet de bord
+  miniature » ; le nouveau conseil de l'écran de chargement.
+- ⏳ 0.1.3 : le carnet de bord ne sort plus des laboratoires, même avec l'option « Papiers de l'histoire dans le
+  butin » à 5 ; toujours un dans la caisse K-7.
+
+À essayer : un **nouveau monde** en taille L (puis M, puis S : guérite seule), les points ⏳ ci-dessus et ceux de la
+0.1.2 ; à plusieurs, un deuxième joueur qui se connecte après la construction du mirador.
+
+### Ce qui change
+
+**La guérite et le mirador** (nouveau `shared/KnoxVisitor/KV_SiteBuildings.lua`, étape 5c du plan, `P.stepBuildings`,
+appelée avant `stepUnits` ; prototype de l'étude « bâtiments militaires » du 01/12/2026 porté sur le code de `main`) :
+- les emplacements sont des données : clé `buildings` de chaque taille dans `KV_SiteLayouts.lua` (S : guérite
+  u = 4..6, v = 9..10 ; M : guérite v = 14..15, mirador dans le carré u = 11..16, v = 3..8 ; L : guérite v = 21..22,
+  mirador u = 13..18, v = 5..10) ; pour leur faire la place, le nid de sacs est de la porte est retiré (sacs, projecteur,
+  caisse, déchet ; M : le carton, L : les pneus), le projecteur va contre le mur est de la guérite, et en L le pick-up du
+  parc recule d'une case (v = 16 → 15) ;
+- **la guérite** tourne avec le plan : intérieur 3 × 2 réservé, sol de carreaux gris sali ; murs en panneaux de remorque
+  gris (`industry_trucks_01_0`-`_3`, fenêtres `_8`/`_9`, encadrement `_10`/`_11`), face intérieure ou extérieure choisie
+  après la rotation, coin nord-ouest et pilier sud-est du monde, grilles sur les fenêtres du dehors, crasse sur les murs,
+  lampe éteinte au-dessus de la porte ; porte côté couloir, sur la case la plus proche de la porte du camp ; table
+  pliante et radio de l'armée, chaise, casier vide ; toit plat `roofs_03_55` sali, unité « roof » sur ses 6 cases ;
+- **le mirador** est posé tel quel dans le repère du monde (son escalier monte toujours vers l'ouest, comme tous les
+  miradors de la carte) ; seul son carré de 6 × 6 tourne ; au sol, sa dalle de tôle, ses pieds et leur socle (posés avec
+  les cases) ; les marches et les niveaux 1 à 3 (150 tuiles, dont 59 sols et 6 marches) sont une unité « building »,
+  triée par niveau, sols d'abord ; seules les vitres de Louisville deviennent des cadres sans vitre ;
+- rien du plan n'est posé sur leurs cases (réserve `building`) ni sur un mur de la guérite (`B.bldEdges`) ;
+- **correction du prototype** : ses meubles sortaient de la guérite quand l'entrée du site regarde l'est ou l'ouest
+  (largeur et hauteur tournées lues dans le repère local) ; aux 5 endroits concernés (A, C, D, E, F), la table, la
+  radio, la chaise et le casier sont maintenant dedans. Hors de cela, le plan est le même que celui du prototype, case
+  par case, aux 9 endroits, dans les 3 tailles et les 4 rotations (contrôlé).
+
+**Le serveur** (`KV_SiteServer.lua`) :
+- `S.placeBuilding` pose le mirador une fois toutes les cases de son bloc construites : cases de l'étage créées comme
+  pour le toit (`isValidSquare`, `createNewGridSquare(x, y, z, true)`, `EnsureSurroundNotNull`), sols par `addFloor` puis
+  `transmitCompleteItemToClients` (sauf sur le plancher d'un joueur), marches et objets comme tout le site, case
+  au-dessus de chaque marche créée, `RecalcAllWithNeighbours(true)` ;
+- **jamais deux fois** : marque `KV_bld` sur chaque case du mirador (enregistrée avec sa case : le mirador peut
+  couvrir deux morceaux de carte) ; après un arrêt brutal, seules les cases sans marque sont posées ; le toit de la
+  guérite garde `KV_roof` ;
+- **pas sur un monde d'avant la 0.1.3** : `S.processSquare` marque `KV_bsq` les cases construites avec la guérite ou
+  le mirador ; leur toit et le mirador ne se posent que si toutes leurs cases l'ont (`S.builtWithBuildings`), jamais
+  sur l'ancien nid de sacs ni sans pieds ; une case bloquée par un joueur : pas de mirador (journal) ;
+- aucun nouveau paquet : un joueur qui arrive plus tard reçoit le morceau de carte avec tous ses niveaux.
+
+**Un monde déjà commencé** (0.1.0 à 0.1.2) : les cases déjà construites ne sont jamais refaites. Si l'entrée ou la
+place du mirador étaient déjà construites, rien n'est posé par-dessus ; sinon, la guérite et le mirador viennent avec
+leurs cases.
+
+**La zone « LA CHARGE »** (`KV_SitePost.lua`, règle C10, même valeur que `v0.2/convoi`, commit `5bef3b6`) : u = -7 à 0
+au lieu de -6 à -1. Toutes ses cases touchaient la place du convoi : ses 4 zombies naissaient contre le camion et la
+moitié B en dernier recours (les 32 « zombies contre un véhicule » des 27 plans de la 0.1.2). Il n'y en a plus aucun.
+
+**Les textes de l'histoire** (FR et EN ; corrections M1, M2, M3, M6, m1 à m5, m7 et G1 de la relecture L3, avec le
+butin validé par le joueur) :
+- **M1, le rapport de la Zone Juliette** : « Occupants : 5 », « 1 mort, 3 sous garde, 1 introuvable » ; les objets
+  saisis : « pistolets, lames qui s'allument, une boule qui ronronne » (le Cœur) ; la ligne de Junior raccourcie :
+  « Occupant manquant : « Junior » (badge trouvé dans l'herbe). Ne pas tirer. » (FR 810 octets, EN 688 ; 900 au plus) ;
+- **M2, la note de l'armée** : point 4 « Pas assez de cellules en stock » (EN « Not enough cells in stock ») ; point 5
+  « suivent le même plan » (EN « follow the same plan ») ; le point 1 ne change pas (FR 858 octets, EN 755) ;
+- **M3, le résumé du mod** (`mod/workshop.txt`, `mod.info`, README) : la soucoupe tombe sur un poste de l'armée,
+  « quelque part dans le comté de Knox » (3 endroits sur 9 sont des champs) ; « Le soir même, les morts se
+  relèvent » ; l'armée « tente d'emporter l'épave. L'épave n'est jamais partie. » Les anciennes entrées du journal
+  restent telles quelles. `docs/plan_0.1.md` : note « tombée, jamais abattue » ;
+- **M6** : « LA FAMILLE MAPLEWOOD. Les Maplewood… » (EN « THE MAPLEWOODS ») à la place des Hollister, une vraie série de
+  livres ;
+- **m1** : l'infobulle du rapport parle du croquis « de l'endroit » (EN « the spot »), plus d'une clairière ;
+  **m2** : la Lame est « une des lames des visiteurs » (EN « One of the visitors' blades ») ; **m3** : un seul nom en
+  français : « Carnet de bord miniature » (objet, option de partie, README) et « Pièces à conviction K-7 » (titre de la
+  caisse, infobulle du Rayon, option de partie) ; le reçu dit « rangé au casier à armes » ;
+- **m4, le vouvoiement**, comme le jeu : « Posez-le, branchez-le et allumez-le » (infobulle du Cœur), « Prenez la lame en
+  main » ;
+- **m5** : le conseil de chargement n'est plus en double avec Knox Retro Ray Gun : « « Personne ne fait la guerre aux
+  morts. » Rapport d'essai n° 14, 1962. » ;
+- **m7** (Knox Visitor) : README, Knox Retro Ray Gun 0.4.0 est sortie ; noms longs « Knox … » ; commentaires de
+  `KV_Blade.txt` (« métal patiné ») et de `KV_Lore.txt` (« sa femme ») ;
+- **G1, la section « La série Knox Visitor »** du README et de `workshop.txt` : la phrase de la série et le tableau à 5
+  lignes, mot pour mot ceux des quatre autres mods (copiés de Knox Parachute) ; Knox Visitor y reste le centre de la
+  série (les vrais objets sont ici) ;
+- **le multijoueur, dit clairement** (README, `workshop.txt`) : un seul crash pour tout le serveur, partagé par tous
+  les joueurs (même endroit, même soucoupe, mêmes zombies, même caisse) ; chaque compte reçoit son Rayon et sa Lame ; un
+  seul Cœur par monde.
+
+**Le butin** (validé par le joueur) : le carnet des visiteurs (`KnoxVisitor.VisitorJournal`) ne se trouve plus que dans
+la caisse K-7 ; la ligne `{ 0.1, "TestingLab" }` des laboratoires est retirée de `KV_LoreLoot.lua` (10 listes de butin
+du jeu au lieu de 11). Les cartes « Où le trouver » du README sont refaites sans les laboratoires.
+
+**Images** : nouvelle `docs/images/zone_batiments.png` (l'entrée avec la guérite et le mirador, puis la guérite, le
+mirador et le joueur dans la cabine au zoom 100 %) ; `zone_camp.png`, `zone_entree.png` et les plans S, M et L refaits.
+Les outils de `docs/outils/zone/` dessinent maintenant les niveaux 1 à 3, niveau par niveau (`zone_dump.lua` sort les
+morceaux du mirador) ; les plans montrent la guérite et le mirador (`docs/outils/readme/`).
+
+### Bancs d'essai (hors jeu, Lua 5.5)
+
+| Banc | Résultat |
+|---|---|
+| `test_site` | 38 cas ✅ (36 avant), 231 mutations tuées sur 231 ✅ (21 nouvelles : 20 pour la guérite et le mirador, 1 pour « LA CHARGE ») |
+| `test_lore` | 1 992 vérifications ✅ (le carnet n'a plus d'entrée de butin), 11 mutations tuées sur 11 ✅ (1 nouvelle : le carnet encore dans les laboratoires) |
+| `test_effect` | 9 cas ✅ |
+| `test_blade` | 11 cas ✅ |
+| `test_saucer` | 18 cas ✅ |
+| `test_core` | 16 cas ✅ |
+| `kahlua_limits.py mod` | 29 fichiers (+ `KV_SiteBuildings.lua`), 128 locales au plus, aucune au-dessus de 200 ✅ |
+
+Nouveaux contrôles de `test_site` (§ 4.5 et § 5.5 de l'étude) :
+- **cas « bâtiments, le plan »**, sur 39 plans (9 endroits × S, M, L, et les 4 rotations de chaque taille), chacun
+  comparé au même plan sans bâtiments : aucune case ni objet de la guérite ou du mirador dans le couloir du convoi ;
+  aucune case réservée ni objet qui prend la case dans la porte de 7 cases ; tout dans le cordon ; ni sur le sol du
+  cratère (terre, argile, brûlé), de l'aire ou de la glissade, ni sur une autre réserve ; aucun objet du plan perdu
+  (seul le décor du cratère cède sa place), aucun bord changé, tous les zombies ; guérite : intérieur 3 × 2 à sa place
+  du repère local, dix segments fermés en panneaux gris, une porte côté couloir sur la case la plus proche de l'entrée
+  et la case devant libre (seulement la lampe au-dessus), trois fenêtres grillagées dehors seulement, crasse, pilier au
+  sud-est du monde, table, radio sur la table, chaise et casier dedans ; toit : unité « roof » sur les 6 cases de
+  l'intérieur seulement, z = 1, tuile de sol ; mirador (M, L ; pas en S) : bloc de 5 × 6 réservé, morceaux dans le bloc,
+  triés par niveau (sols d'abord), deux volées de 3 marches (types `stairsBW`/`MW`/`TW` lus dans les tuiles du jeu),
+  chaque marche du haut avec son palier, chaque pied libre (au sol) ou sur un sol (à l'étage), niveaux 0 à 3, toit de
+  25 cases sur la cabine seulement, près du cratère ; toutes les tuiles connues du jeu ; plan identique d'une
+  construction à l'autre ; aucun bord du plan posé sur un mur de la guérite ni dans la guérite (deux murets ajoutés pour
+  l'essai) ;
+- **cas « bâtiments, le serveur »** : rien du mirador avant que tout son bloc soit construit ; puis chaque morceau une
+  fois sur sa case et à son niveau, sols en premier objet, case au-dessus de chaque marche, marques `KV_bld` et
+  `KV_bsq` ; arrêt brutal avec le ModData global perdu : rien en double ; arrêt brutal qui perd la moitié ouest du
+  mirador (son morceau de carte revient d'avant la pose) : cette moitié est reposée, l'autre pas en double ; une case
+  du bloc bloquée par un joueur : ni marche ni étage ; un monde d'avant la 0.1.3 : ni toit de guérite ni mirador, le
+  toit de la baraque posé ;
+- **intégration** (site L entier en solo, dans l'ordre inverse des fichiers, et sur un serveur avec 2 joueurs) : la
+  guérite, son toit et le mirador entier (150 morceaux sur 4 niveaux) chez le serveur, chez les 2 joueurs connectés et
+  chez un joueur arrivé après la construction ; les joueurs ne posent rien eux-mêmes ;
+- **C10** : aucun zombie contre un véhicule, le camion ou la soucoupe sur les 27 plans ; zone « LA CHARGE » de u = -7
+  à 0 ;
+- cas existants adaptés : les meubles et les pieds sont permis sur les cases réservées aux bâtiments ; une grille ou une
+  crasse sur un mur de la guérite (`over`) ne compte pas comme un bord en double ; 3 casiers fouillés (2 au poste, 1
+  dans la guérite) ; une radio de plus sur sa table (la guérite) ; le carré du mirador ne compte pas dans la forme du
+  cratère ; le toit de la baraque est cherché par sa tuile (deux unités « roof » maintenant).
+
+Textes : les papiers FR et EN passés aux règles de `test_lore` et de l'outil `verifie_textes.py` de la relecture (4 à 10
+lignes, 900 octets au plus, pas de `< > ^ % {`, phrases protégées, mots interdits, aucun avion, pilote ni « abattu ») :
+rapport FR 810 octets, EN 688 ; note FR 858, EN 755 ; programme télé FR 720, EN 605 ; conseils de chargement 73 et 65
+octets. JSON lus ; mêmes clés en FR et en EN dans les 7 fichiers.
 
 ## 0.1.2 — 01/12/2026
 

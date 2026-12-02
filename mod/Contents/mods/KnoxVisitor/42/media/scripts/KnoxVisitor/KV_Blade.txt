@@ -2,7 +2,7 @@
     Knox Visitor : la Lame du Visiteur (KnoxVisitor.VisitorBlade) et ses deux modèles 3D.
 
     L'original extraterrestre du Ray Saber, calqué sur le katana du jeu (lame longue, à deux mains), comme lui.
-    Les valeurs ci-dessous sont celles de la lame ÉTEINTE : une poignée de nacre qui frappe à peine. Allumée, le Lua
+    Les valeurs ci-dessous sont celles de la lame ÉTEINTE : une poignée de métal patiné qui frappe à peine. Allumée, le Lua
     (lua/shared/KnoxVisitor/KV_Blade.lua) change le modèle 3D, les dégâts et les sons.
     ActivatedItem + LightStrength : tenue allumée, elle éclaire autour du joueur. La couleur de la lumière d'un objet
     tenu en main est fixée par le jeu (blanc chaud, TorchInfo) : seule la lame du modèle est vert d'eau.

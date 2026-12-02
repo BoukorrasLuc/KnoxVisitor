@@ -122,7 +122,12 @@ do
                 if n:find("^floors_burnt_01_") or n:find("^blends_natural_01_") or n:find("^industry_") or
                     n:find("^location_military_tent_01_") or n:find("^overlay_grime_floor_01_") or n:find("^fencing_") or
                     n:find("^carpentry_02_") or n:find("^fixtures_bathroom_02_") or n:find("^fixtures_doors_fences_01_") or
-                    n:find("^location_military_generic_01_") or n:find("^walls_burnt_01_") then
+                    n:find("^location_military_generic_01_") or n:find("^walls_burnt_01_") or
+                    -- 0.1.3 : la guérite et le mirador (marches stairsBW/MW/TW, sols pleins, murs, garde-corps, lampes)
+                    n:find("^fixtures_stairs_01_") or n:find("^fixtures_railings_01_") or n:find("^constructedobjects_01_") or
+                    n:find("^walls_detailing_01_") or n:find("^walls_commercial_01_") or n:find("^roofs_03_") or
+                    n:find("^floors_interior_tilesandwood_01_") or n:find("^location_shop_mall_01_") or
+                    n:find("^lighting_outdoor_01_") or n:find("^overlay_grime_wall_01_") then
                     local pr = TILE_PROPS[n] or {}    -- le correctif (patch) complète la tuile, comme le jeu
                     for k, val in body:gmatch("\n%s*([%w_]+)%s*=[ \t]*([^\n]*)") do pr[k] = val:gsub("%s+$", "") end
                     TILE_PROPS[n] = pr
@@ -1568,7 +1573,7 @@ local function checkRoof(proc, plan, n, tag)
     local tiles, perSquare = roofTiles(proc)
     check(#tiles == n and perSquare <= 1, tag .. " : toit de " .. n .. " tuiles, une par case (" .. #tiles .. ")")
     local roof
-    for _, u in ipairs(plan.units) do if u.kind == "roof" then roof = u end end
+    for _, u in ipairs(plan.units) do if u.kind == "roof" and u.sprite == ROOF_TILE then roof = u end end
     local keys, soot = {}, 0
     for _, k in ipairs(roof.keys) do keys[k] = true end
     for _, o in ipairs(tiles) do
@@ -1748,8 +1753,10 @@ local function craterSignature(plan)
     for v = -plan.half, plan.half do
         for u = -plan.half, plan.half do
             local x, y = plan.world(u, v)
+            local op = plan.squares[x .. "," .. y]
             local m = craterMat(plan, x, y)
-            t[#t + 1] = m and tostring(m) or "x"
+            -- 0.1.3 : le carré du mirador (6 x 6 du repère local) : son bloc de 5 x 6 est fixe dans le monde
+            if op and op.reserved == "building" then t[#t + 1] = "b" else t[#t + 1] = m and tostring(m) or "x" end
         end
     end
     return table.concat(t)
@@ -1828,7 +1835,10 @@ scenario("plan : 9 endroits x 3 tailles, rotation, sols sans damier, piste, rés
                 if op.reserved then
                     check(not op.zombies, tag .. " : zombie sur une case réservée")
                     if op.reserved ~= "saucer" then
-                        for _, o in ipairs(op.objs or {}) do check(o.edge or o.sign, tag .. " : objet sur une case réservée " .. o.sprite) end
+                        -- 0.1.3 : la guérite et le mirador ont leurs meubles et leurs pieds sur leurs cases (bld)
+                        for _, o in ipairs(op.objs or {}) do
+                            check(o.edge or o.sign or (op.reserved == "building" and o.bld), tag .. " : objet sur une case réservée " .. o.sprite)
+                        end
                     end
                 end
                 for _, o in ipairs(op.objs or {}) do
@@ -1888,7 +1898,7 @@ scenario("plan : 9 endroits x 3 tailles, rotation, sols sans damier, piste, rés
             for k2, op in pairs(plan.squares) do
                 local c = {}
                 for _, o in ipairs(op.objs or {}) do
-                    if o.edge then
+                    if o.edge and not o.over then   -- over : grille ou crasse sur un mur de la guérite (0.1.3)
                         for sd in ((o.edge == "NW") and "NW" or o.edge):gmatch(".") do
                             check(not c[sd], tag .. " : bord en double en " .. k2 .. " (" .. o.sprite .. ")")
                             c[sd] = true
@@ -1927,13 +1937,13 @@ scenario("plan : 9 endroits x 3 tailles, rotation, sols sans damier, piste, rés
             for _, z in ipairs(op.zombies or {}) do zo[z[1]] = (zo[z[1]] or 0) + 1 end
             for _, o in ipairs(op.objs or {}) do
                 check(GAME_TILES == nil or GAME_TILES[o.sprite], tag .. " : tuile inconnue " .. o.sprite)
-                check(not o.sprite:find("^industry_trucks_01_"), tag .. " : paroi blanche de remorque (0.1.1) " .. o.sprite)
+                check(o.bld or not o.sprite:find("^industry_trucks_01_"), tag .. " : paroi blanche de remorque (0.1.1) " .. o.sprite)
                 if o.sprite:find("^location_military_tent_01_") then
                     if o.sprite == "location_military_tent_01_3" then pillars[#pillars + 1] = op else walls = walls + 1 end
                 end
                 if o.sprite:find("^fencing_01_5") or o.sprite:find("^fencing_01_6") then fence = fence + 1 end
             end
-            if op.floor and op.floor.kind == "interior" then interior[op.x .. "," .. op.y] = op end
+            if op.floor and op.floor.kind == "interior" and not op.bld then interior[op.x .. "," .. op.y] = op end   -- pas la guérite (0.1.3)
             if op.reserved == "convoy" then propSq = propSq + 1; check(not op.objs and not op.zombies, tag .. " : place du convoi occupée") end
             if op.floor then check(op.floor.base == nil or GAME_TILES == nil or GAME_TILES[op.floor.base], tag .. " : sol inconnu") end
         end
@@ -1954,7 +1964,7 @@ scenario("plan : 9 endroits x 3 tailles, rotation, sols sans damier, piste, rés
         end
         check(wins == 1 and doors == 1, tag .. " : une fenêtre et une porte de tente militaire")
         local roofs = {}
-        for _, u in ipairs(pl.units) do if u.kind == "roof" then roofs[#roofs + 1] = u end end
+        for _, u in ipairs(pl.units) do if u.kind == "roof" and not u.bld then roofs[#roofs + 1] = u end end   -- pas la guérite
         local roof = roofs[1]
         check(#roofs == 1 and roof.z == 1 and roof.sprite == "industry_trucks_01_38" and #roof.keys == 25,
             tag .. " : une unité « toit », à z = 1, 25 cases")
@@ -2088,7 +2098,7 @@ scenario("solo L : construit au fil du chargement, case par case, jamais deux fo
             if countType(c, "KnoxVisitor.ArmyMemo") == 1 then j07 = c end
         end
     end
-    check(j07 and j07._explored and lockers == 2, "caisse J-07 avec la note de l'armée, 2 casiers")
+    check(j07 and j07._explored and lockers == 3, "caisse J-07 avec la note de l'armée, 3 casiers (2 au poste, 1 dans la guérite)")
     -- caisse K-7
     check(d.k7 and k7Container(solo) and k7Container(solo)._explored, "caisse K-7 posée et fouillée")
     -- plus d'arbre dans l'emprise ; dehors, la forêt reste
@@ -3101,6 +3111,61 @@ local function noErrorLogged(proc, tag)
     end
 end
 
+-- La guérite et le mirador (0.1.3) sur la carte d'un processus : chaque objet du plan (bld) une fois sur sa case au sol ;
+-- le toit de la guérite (une tuile de sol roofs_03_55 à z = 1 sur chaque case de l'intérieur) ; chaque morceau du
+-- mirador une fois sur sa case et à son niveau, ses sols en premier objet ; une case au-dessus de chaque marche.
+-- Rend le nombre de tuiles vues.
+local function checkBuildings(proc, plan, tag)
+    local want, floors = {}, {}
+    local function add(x, y, z, spr)
+        local k = key(x, y, z)
+        want[k] = want[k] or {}
+        want[k][spr] = (want[k][spr] or 0) + 1
+    end
+    for _, op in pairs(plan.squares) do
+        for _, o in ipairs(op.objs or {}) do if o.bld then add(op.x, op.y, plan.z, o.sprite) end end
+    end
+    local tower, roofG
+    for _, u in ipairs(plan.units) do
+        if u.kind == "building" then tower = u elseif u.id == "roofGuard" then roofG = u end
+    end
+    check(roofG and (tower ~= nil) == (plan.size ~= "S"), tag .. " : guérite (et mirador en M, L) dans le plan")
+    for _, pt in ipairs(tower and tower.parts or {}) do
+        if pt.kind == "F" then floors[key(pt.x, pt.y, pt.z)] = pt.sprite else add(pt.x, pt.y, pt.z, pt.sprite) end
+    end
+    for _, k in ipairs(roofG.keys) do
+        local op = plan.squares[k]
+        floors[key(op.x, op.y, roofG.z)] = roofG.sprite
+    end
+    local n = 0
+    for k, sprites in pairs(want) do
+        local sq = proc.world.squares[k]
+        check(sq, tag .. " : case du bâtiment absente " .. k)
+        local have = {}
+        for _, o in ipairs(sq._objects) do have[o._sprite._name] = (have[o._sprite._name] or 0) + 1 end
+        for spr, c in pairs(sprites) do
+            check(have[spr] == c, tag .. " : " .. spr .. " en " .. k .. " (" .. tostring(have[spr]) .. " au lieu de " .. c .. ")")
+            n = n + c
+        end
+    end
+    for k, spr in pairs(floors) do
+        local sq = proc.world.squares[k]
+        local c = 0
+        for _, o in ipairs(sq and sq._objects or {}) do if o._sprite._name == spr then c = c + 1 end end
+        check(sq and sq._objects[1] and sq._objects[1]._floor and sq._objects[1]._sprite._name == spr and c == 1,
+            tag .. " : sol " .. spr .. " en " .. k .. " (une fois, en premier objet)")
+        n = n + 1
+    end
+    -- la case au-dessus de chaque marche (sur le serveur ou en solo : chez le joueur, le jeu crée les cases voisines en
+    -- recevant les objets, IsoObject.loadFromRemoteBuffer -> IsoCell.EnsureSurroundNotNull)
+    for _, pt in ipairs(tower and tower.parts or {}) do
+        if pt.kind == "S" and proc.kind ~= "client" then
+            check(proc.world.squares[key(pt.x, pt.y, pt.z + 1)], tag .. " : pas de case au-dessus de la marche")
+        end
+    end
+    return n
+end
+
 -- Un site L entier : chaque case une fois, le cratère A + D, le camion du poste avec la moitié B, le poste.
 local function checkFullL(proc, plan, tag)
     local KVp = proc.env.KnoxVisitor
@@ -3164,6 +3229,7 @@ local function checkFullL(proc, plan, tag)
     end
     check(walls == 20 and fence >= 70, tag .. " : le poste (baraque " .. walls .. " = 19 murs + pilier, grillage " .. fence .. ")")
     checkRoof(proc, plan, 25, tag)
+    checkBuildings(proc, plan, tag)
     local vehicles = 0
     for _, v in ipairs(proc.vehicles or {}) do if v._md.KV_site then vehicles = vehicles + 1 end end
     check(vehicles == 9, tag .. " : 9 véhicules : 4 du site, 3 du poste, le convoi (" .. vehicles .. ")")
@@ -3269,6 +3335,8 @@ scenario("intégration 0.1.0 : site L entier, soucoupe A + D, camion avec la moi
             check(sq and not sq._md.KV_sq, cl.name .. " : le joueur ne construit rien lui-même")
         end
         checkRoof(cl, splan, 25, cl.name .. " (connecté)")
+        checkBuildings(cl, splan, cl.name .. " (connecté)")
+        for _, sq in pairs(cl.world.squares) do check(not sq._md.KV_bld, cl.name .. " : le joueur ne pose rien du mirador") end
     end
     -- un joueur qui arrive plus tard : le serveur lui envoie les morceaux de carte (tous les niveaux, objets, fondus,
     -- ModData), comme le jeu ; il voit le même toit
@@ -3287,6 +3355,7 @@ scenario("intégration 0.1.0 : site L entier, soucoupe A + D, camion avec la moi
     end
     flush()
     checkRoof(late, splan, 25, "joueur arrivé plus tard")
+    checkBuildings(late, splan, "joueur arrivé plus tard")
     local sd = siteOf(server)
     sa._x, sa._y = sd.k7.x + 0.5, sd.k7.y + 2.5
     server:advance(1); flush()
@@ -3841,7 +3910,7 @@ scenario("toit de la baraque (0.1.2) : après la baraque, une seule fois, le pla
     local plan = planOf(solo)
     check(plan.spot == "B" and plan.side == "N" and plan.size == "L", "endroit B (graine du banc), entrée au nord : plan tourné")
     local roof
-    for _, u in ipairs(plan.units) do if u.kind == "roof" then roof = u end end
+    for _, u in ipairs(plan.units) do if u.kind == "roof" and u.sprite == ROOF_TILE then roof = u end end
     -- un joueur a déjà un plancher à l'étage, au-dessus d'une case de la baraque
     local op1 = plan.squares[roof.keys[1]]
     local up = newSquare(solo, op1.x, op1.y, 1)
@@ -3862,8 +3931,9 @@ scenario("toit de la baraque (0.1.2) : après la baraque, une seule fois, le pla
         local below = sqAt(solo, plan.squares[k].x, plan.squares[k].y)
         check(below._md.KV_roof, "case du bas marquée KV_roof")
     end
-    local rebuilt = 0
-    for _, sq in pairs(solo.world.squares) do if sq._z == 1 and sq._recalc then rebuilt = rebuilt + 1 end end
+    local rebuilt, inRoof = 0, {}
+    for _, k in ipairs(roof.keys) do inRoof[k] = true end
+    for _, sq in pairs(solo.world.squares) do if sq._z == 1 and sq._recalc and inRoof[sq._x .. "," .. sq._y] then rebuilt = rebuilt + 1 end end
     check(rebuilt == 24, "voisins recalculés après chaque tuile (RecalcAllWithNeighbours)")
     -- le joueur démonte une tuile ; arrêt brutal : le ModData global est perdu, la carte (et ses marques) reste
     local tiles = roofTiles(solo)
@@ -3938,7 +4008,7 @@ scenario("piste libre (revue M-6) : 3 cases pour les véhicules, 9 endroits, en 
                 for _, op in pairs(plan.squares) do
                     for _, o in ipairs(op.objs or {}) do
                         if o.edge then
-                            if o.edge ~= "P" then fence = fence + #o.edge end
+                            if o.edge ~= "P" and not o.bld then fence = fence + #o.edge end   -- guérite : selon la rotation
                         elseif o.sign then signs = signs + 1
                         elseif not o.sprite:find("^d_generic_1_") then objs = objs + 1 end   -- décor du cratère : selon l'endroit
                         if o.sprite:find("^fixtures_doors_fences_01_") then gate = gate + 1 end
@@ -4127,7 +4197,7 @@ local function finitionChecks(P, Site, plan, tag, st, natural)
             local spr = o.sprite
             local num = tonumber(spr:match("_(%d+)$") or "")
             -- C1 : bonnes tuiles par côté ; coin de grillage = fencing_01_92 ; barbelé : poteau toutes les 3 cases au plus
-            if o.edge and o.edge ~= "P" then
+            if o.edge and o.edge ~= "P" and not o.bld then   -- la guérite et le mirador : scénario « bâtiments » (0.1.3)
                 for sd in o.edge:gmatch(".") do check(op.edges[sd], tag .. " : tuile de bord sans bord noté en " .. k) end
                 local E = P.EDGES[op.edges[o.edge:sub(1, 1)]]
                 if o.edge == "NW" then check(spr == E.corner, tag .. " : coin " .. spr .. " en " .. k) end
@@ -4272,7 +4342,7 @@ local function finitionChecks(P, Site, plan, tag, st, natural)
     if plan.post then for _, sg in ipairs(Site.POST.signs or {}) do want = want + #P.SIGNS[sg[4]].N end end
     check(nSigns == want, tag .. " : panneaux " .. nSigns .. "/" .. want)
     st.signs = (st.signs or 0) + nSigns
-    check(radios == ((plan.size == "S") and 0 or 1) + (plan.post and 1 or 0), tag .. " : radios sur leur table " .. radios)
+    check(radios == ((plan.size == "S") and 0 or 1) + (plan.post and 1 or 0) + 1, tag .. " : radios sur leur table " .. radios .. " (dont la guérite)")
 end
 
 scenario("finition du camp (0.1.2, B « Grillage de Louisville ») : entrée grande ouverte, couloir libre, C1 à C14", function()
@@ -4360,6 +4430,12 @@ scenario("finition du camp (0.1.2, B « Grillage de Louisville ») : entrée gra
             check(plan.zombiePlaced == P.DEFAULT_ZOMBIES[size], spot.id .. size .. " : zombies " .. plan.zombiePlaced)
         end
     end
+    -- 0.1.3 (comme v0.2/convoi, règle C10) : la zone « LA CHARGE » du poste couvre u = -7 à 0 : ses zombies ne naissent
+    -- plus contre le camion et la moitié B (en 0.1.2 : 32 zombies sur les 27 plans, en dernier recours)
+    check(near == 0, "aucun zombie contre un véhicule, le camion ou la soucoupe sur les 27 plans (" .. near .. ")")
+    local zc = {}
+    for _, z in ipairs(Site.POST.zones) do if z[7] == "LA CHARGE" then zc[#zc + 1] = z end end
+    check(#zc == 2 and zc[1][2] == -7 and zc[1][4] == 0 and zc[2][2] == -7 and zc[2][4] == 0, "zone « LA CHARGE » de u = -7 à 0")
     -- C10, dernier recours : une zone dont toutes les cases touchent un véhicule (ici, la colonne à l'ouest de la
     -- camionnette du plan S) a quand même ses zombies
     local zs = Site.LAYOUTS.S.zones
@@ -4530,9 +4606,99 @@ local function convoyAndCamp(P, Site, S, plan, tag, st)
         end
     end
     check(plan.zombiePlaced == 120 and plan.postZombiePlaced == 60, tag .. " : zombies " .. plan.zombiePlaced .. " + " .. plan.postZombiePlaced)
+    return lane, under
 end
 
-scenario("convoi et camp (0.2.0 + 0.1.2) : le convoi garé hors de la porte, du couloir et de la piste ; sa place libre, rien dessous, pas de zombie contre lui ; 9 endroits x 4 rotations", function()
+-- Le convoi et les bâtiments de la 0.1.3 ensemble (0.2.0 + 0.1.3) : la guérite et le mirador (cases réservées, murs,
+-- grilles, lampe, pilier, meubles, pieds, marches et étages, toit de la guérite) ne touchent ni la place du convoi ni
+-- ses deux boîtes (pas même une case voisine), ni le couloir, ni la porte de 7 cases et ses battants ; le convoi est le
+-- même avec ou sans eux (place, pare-chocs, sens) ; aucun zombie sur leurs cases, et ceux qu'ils déplacent (comparés au
+-- même plan sans bâtiments) ne naissent pas contre le convoi. base : le même plan, options.buildings = false.
+local function convoyAndBuildings(P, Site, plan, base, lane, under, tag, st)
+    local layout = Site.LAYOUTS.L
+    local c, cor, sq = layout.cordon, layout.corridor, plan.squares
+    local bu = layout.buildings
+    check(bu and bu.guard and bu.tower and plan.guard and plan.tower, tag .. " : la guérite et le mirador dans le plan L en véhicules")
+    local cells, solid = {}, {}
+    for k, op in pairs(sq) do
+        if op.reserved == "building" or op.bld then cells[k] = "case réservée"; solid[k] = true end
+        for _, o in ipairs(op.objs or {}) do
+            if o.bld then
+                cells[k] = cells[k] or o.sprite
+                if not o.edge and o.sprite ~= "industry_trucks_01_3" then solid[k] = true end
+            end
+        end
+    end
+    local nParts = 0
+    for _, un in ipairs(plan.units) do
+        if un.kind == "building" or un.bld then
+            for _, k in ipairs(un.keys) do cells[k] = cells[k] or un.id; solid[k] = true end
+            for _, pt in ipairs(un.parts or {}) do
+                local k = pt.x .. "," .. pt.y
+                cells[k] = cells[k] or pt.sprite; solid[k] = true
+                nParts = nParts + 1
+            end
+        end
+    end
+    check(nParts == 150, tag .. " : mirador de 150 morceaux (" .. nParts .. ")")
+    local n = 0
+    for k, w2 in pairs(cells) do
+        n = n + 1
+        local op = sq[k]
+        local u, v = toLocal(plan, op.x, op.y)
+        local where = w2 .. " en (" .. u .. "," .. v .. ")"
+        check(not lane[k] and not under[k], tag .. " : " .. where .. " sur la place du convoi")
+        for ddx = -1, 1 do
+            for ddy = -1, 1 do
+                local k2 = (op.x + ddx) .. "," .. (op.y + ddy)
+                check(not lane[k2] and not under[k2], tag .. " : " .. where .. " contre la place du convoi")
+            end
+        end
+        for lk in pairs(lane) do
+            local lx, ly = lk:match("^(-?%d+),(-?%d+)$")
+            local dd = math.max(math.abs(tonumber(lx) - op.x), math.abs(tonumber(ly) - op.y))
+            if dd < (st.bldGap or 99) then st.bldGap = dd end
+        end
+        check(not (u >= cor[1] and u <= cor[3] and v >= cor[2] and v <= cor[4]), tag .. " : " .. where .. " dans le couloir")
+        check(not (v >= c and v <= c + 2 and math.abs(u) <= 7), tag .. " : " .. where .. " dans la porte ou ses battants")
+        check(not (solid[k] and u >= -3 and u <= 3 and v >= c - 1 and v <= c + 1), tag .. " : " .. where .. " dans la porte")
+    end
+    check(n > 40, tag .. " : cases des bâtiments (" .. n .. ")")
+    -- le convoi ne bouge pas pour eux
+    local cu, cb
+    for _, un in ipairs(plan.units) do if un.kind == "convoy" then cu = un end end
+    for _, un in ipairs(base.units) do if un.kind == "convoy" then cb = un end end
+    check(cu and cb and cu.fx == cb.fx and cu.fy == cb.fy and cu.heading == cb.heading and #cu.keys == #cb.keys
+        and table.concat(cu.keys, ";") == table.concat(cb.keys, ";"), tag .. " : le convoi change avec les bâtiments")
+    -- sa réserve est sa place, rien de plus (une case des bâtiments réservée « convoy » éloignerait les zombies (C10) et
+    -- les clôtures sans raison)
+    for k, op in pairs(sq) do
+        if op.reserved == "convoy" then check(lane[k], tag .. " : case réservée au convoi hors de sa place en " .. k .. " : " .. tostring(cells[k])) end
+    end
+    -- leurs zombies : aucun sur leurs cases ; ceux qu'ils déplacent pas contre le convoi ; tous posés
+    local moved = 0
+    for k, op in pairs(sq) do
+        local nz = op.zombies and #op.zombies or 0
+        local b = base.squares[k]
+        local nb = b and b.zombies and #b.zombies or 0
+        if nz > 0 then check(not cells[k], tag .. " : " .. nz .. " zombie(s) sur une case des bâtiments " .. k) end
+        if nz > nb then
+            moved = moved + nz - nb
+            for ddx = -1, 1 do
+                for ddy = -1, 1 do
+                    local k2 = (op.x + ddx) .. "," .. (op.y + ddy)
+                    check(not lane[k2] and not under[k2], tag .. " : zombie déplacé par les bâtiments contre le convoi en " .. k)
+                end
+            end
+        end
+    end
+    check(plan.zombiePlaced == base.zombiePlaced and plan.postZombiePlaced == base.postZombiePlaced,
+        tag .. " : zombies avec et sans bâtiments (" .. plan.zombiePlaced .. "/" .. base.zombiePlaced .. ")")
+    st.bldMoved = (st.bldMoved or 0) + moved
+    st.bldCells = math.max(st.bldCells or 0, n)
+end
+
+scenario("convoi et camp (0.2.0 + 0.1.2 + 0.1.3) : le convoi garé hors de la porte, du couloir et de la piste ; sa place libre, rien dessous, pas de zombie contre lui ; la guérite et le mirador loin de lui ; 9 endroits x 4 rotations", function()
     resetWorld()
     local solo = newProcess("solo", "convoi et camp"):boot()
     local KVp = solo.env.KnoxVisitor
@@ -4548,6 +4714,8 @@ scenario("convoi et camp (0.2.0 + 0.1.2) : le convoi garé hors de la porte, du 
                 r.side = sd
                 local okB, plan = pcall(P.build, spot.id, "L", 120, { saucer = KVp.Saucer, props = KVp.Props, post = true,
                                                                      postZombies = 60, convoy = "vehicles" })
+                local okN, base = pcall(P.build, spot.id, "L", 120, { saucer = KVp.Saucer, props = KVp.Props, post = true,
+                                                                     postZombies = 60, convoy = "vehicles", buildings = false })
                 r.side = natural
                 P.POST_MIRROR[spot.id] = savedM
                 local tag = spot.id .. "L côté " .. sd .. (mirror and " miroir" or "") .. " véhicules"
@@ -4555,7 +4723,10 @@ scenario("convoi et camp (0.2.0 + 0.1.2) : le convoi garé hors de la porte, du 
                 -- toute la finition avec le convoi (porte, battants, couloir, piste devant l'entrée, C1 à C14) ; la piste du
                 -- monde arrive au bout du couloir quand le côté est celui de l'endroit
                 finitionChecks(P, Site, plan, tag, st, sd == natural)
-                convoyAndCamp(P, Site, S, plan, tag, st)
+                local lane, under = convoyAndCamp(P, Site, S, plan, tag, st)
+                -- 0.1.3 : la guérite et le mirador avec le convoi
+                check(okN and base and base.guard == nil and base.tower == nil, tag .. " : plan sans bâtiments (" .. tostring(base) .. ")")
+                convoyAndBuildings(P, Site, plan, base, lane, under, tag, st)
                 nPlans = nPlans + 1
             end
         end
@@ -4566,7 +4737,10 @@ scenario("convoi et camp (0.2.0 + 0.1.2) : le convoi garé hors de la porte, du 
         "tracteur et remorque dans leur place, hors de la porte de " .. st.gate .. " cases, de ses battants, du couloir de " ..
         st.width .. " cases et de la piste (" .. (st.convoyGap - 1) .. " rangées libres au moins entre les battants et le convoi) ; " ..
         "place libre, rien dessous, rien des données retiré pour lui ; aucun des " .. st.zombies .. " zombies contre lui ; " ..
-        "la finition entière vérifiée sur chaque plan")
+        "la finition entière vérifiée sur chaque plan ; la guérite et le mirador (" .. st.bldCells .. " cases, 150 morceaux " ..
+        "du mirador) hors de sa place, de ses boîtes, du couloir et de la porte, " .. (st.bldGap - 1) .. " cases libres au " ..
+        "moins entre eux et sa place ; convoi identique sans eux ; aucun zombie sur leurs cases, " .. st.bldMoved .. " déplacés par eux, aucun " ..
+        "contre le convoi")
 end)
 
 scenario("fichiers : options, traductions FR/EN, chaînes ASCII, syntaxe Kahlua, objets", function()
@@ -4802,6 +4976,430 @@ scenario("fichiers : options, traductions FR/EN, chaînes ASCII, syntaxe Kahlua,
 end)
 
 ---------------------------------------------------------------------------------------------------
+-- La guérite et le mirador (0.1.3, version A « Barrage de Louisville », choisie par le joueur le 02/12/2026 ; étude
+-- R_batiments.md, § 4.5 et § 5.5) : escaliers complets, rien dans le couloir ni dans la porte, toits seulement sur
+-- l'intérieur, posés une seule fois (même après un arrêt brutal), vus par un joueur arrivé plus tard (scénario
+-- d'intégration : checkBuildings), déterministes aux 9 endroits, dans les 3 tailles et les 4 rotations.
+-- sols refusés sous un bâtiment : le cratère (terre, argile, brûlé), l'aire, la glissade. La cour de terre de l'entrée
+-- (layout.floor.road, dans le cordon) peut porter la guérite : la piste du monde, elle, est hors du cordon ou dans le couloir.
+local BLD_BAD_FLOOR = { dirt = true, clay = true, burnt = true, helipad = true, skid = true }
+local STAIR_TYPE = { fixtures_stairs_01_3 = "stairsBW", fixtures_stairs_01_4 = "stairsMW", fixtures_stairs_01_5 = "stairsTW" }
+
+-- Ce que les bâtiments mettent dans un plan, en texte (déterminisme).
+local function buildingText(plan)
+    local t = {}
+    local keys = {}
+    for k in pairs(plan.squares) do keys[#keys + 1] = k end
+    table.sort(keys)
+    for _, k in ipairs(keys) do
+        local op = plan.squares[k]
+        for _, o in ipairs(op.objs or {}) do if o.bld then t[#t + 1] = k .. ":" .. o.sprite .. ":" .. tostring(o.edge) end end
+        if op.bld and op.floor then t[#t + 1] = k .. ":F:" .. tostring(op.floor.base) .. ":" .. table.concat(op.floor.overlays, ",") end
+    end
+    for _, u in ipairs(plan.units) do
+        if u.kind == "building" or u.bld then
+            t[#t + 1] = u.id .. ":" .. table.concat(u.keys, ";")
+            for _, pt in ipairs(u.parts or {}) do t[#t + 1] = pt.x .. "," .. pt.y .. "," .. pt.z .. ":" .. pt.kind .. ":" .. pt.sprite .. ":" .. tostring(pt.edge) end
+        end
+    end
+    return table.concat(t, "\n")
+end
+
+-- Tous les contrôles du plan d'une taille à un endroit ; base : le même plan sans bâtiments (options.buildings = false).
+local function buildingPlanChecks(P, Site, plan, base, tag, st)
+    local layout = Site.LAYOUTS[plan.size]
+    local c, cor, sq = layout.cordon, layout.corridor, plan.squares
+    local g = layout.buildings.guard
+    local roofG, tower
+    for _, u in ipairs(plan.units) do
+        if u.id == "roofGuard" then roofG = u elseif u.kind == "building" then tower = u end
+    end
+    check(plan.guard and roofG and g, tag .. " : la guérite")
+    check((tower ~= nil) == (plan.size ~= "S") and (plan.tower ~= nil) == (plan.size ~= "S"), tag .. " : un mirador en M et L, pas en S")
+    -- 1. rien dans le couloir du convoi ni dans la porte de 7 cases, tout dans le cordon ; ni sur le sol du cratère, de
+    -- l'aire ou de la piste, ni sur une autre réserve (soucoupe, véhicule, convoi, K-7)
+    -- (un mur sur un bord de case ou le pilier WallSE de la guérite ne prend pas la case : seul le couloir les refuse)
+    local cells, solid = {}, {}
+    for k, op in pairs(sq) do
+        if op.reserved == "building" then cells[k] = "case réservée"; solid[k] = true end
+        for _, o in ipairs(op.objs or {}) do
+            if o.bld then
+                cells[k] = o.sprite
+                if not o.edge and o.sprite ~= "industry_trucks_01_3" then solid[k] = true end
+            end
+        end
+    end
+    for _, pt in ipairs(tower and tower.parts or {}) do cells[pt.x .. "," .. pt.y] = pt.sprite; solid[pt.x .. "," .. pt.y] = true end
+    for k, w2 in pairs(cells) do
+        local op = sq[k]
+        local u, v = toLocal(plan, op.x, op.y)
+        check(not (u >= cor[1] and u <= cor[3] and v >= cor[2] and v <= cor[4]), tag .. " : " .. w2 .. " dans le couloir en (" .. u .. "," .. v .. ")")
+        check(not (solid[k] and u >= -3 and u <= 3 and v >= c - 1 and v <= c + 1), tag .. " : " .. w2 .. " dans la porte en (" .. u .. "," .. v .. ")")
+        check(math.abs(u) <= c and math.abs(v) <= c, tag .. " : " .. w2 .. " hors du cordon en (" .. u .. "," .. v .. ")")
+        local b = base.squares[k]
+        check(not (b and b.reserved), tag .. " : " .. w2 .. " sur une réserve " .. tostring(b and b.reserved) .. " en " .. k)
+        local bad = b and b.floor and BLD_BAD_FLOOR[b.floor.kind]
+        check(not bad, tag .. " : " .. w2 .. " sur le sol " .. tostring(b and b.floor and b.floor.kind) .. " en " .. k)
+    end
+    -- 2. rien du plan perdu (le décor du cratère cède sa place), aucun bord changé, tous les zombies
+    local function objSet(p2)
+        local set = {}
+        for k, op in pairs(p2.squares) do
+            for _, o in ipairs(op.objs or {}) do
+                if not o.bld and not o.sprite:find("^d_generic_1_") then
+                    local id = k .. "|" .. o.sprite .. "|" .. tostring(o.edge or o.sign)
+                    set[id] = (set[id] or 0) + 1
+                end
+            end
+        end
+        return set
+    end
+    local s1, s2 = objSet(base), objSet(plan)
+    for id, n2 in pairs(s1) do check(s2[id] == n2, tag .. " : objet du plan perdu " .. id) end
+    for id, n2 in pairs(s2) do check(s1[id] == n2, tag .. " : objet du plan en plus " .. id) end
+    for k, op in pairs(base.squares) do
+        local e1, e2 = op.edges, sq[k] and sq[k].edges
+        check(tostring(e1 and e1.N) == tostring(e2 and e2.N) and tostring(e1 and e1.W) == tostring(e2 and e2.W), tag .. " : bord du plan changé en " .. k)
+    end
+    check(plan.zombiePlaced == base.zombiePlaced and plan.zombiePlaced == plan.zombieTotal, tag .. " : zombies " .. plan.zombiePlaced)
+    -- 3. la guérite : intérieur 3 x 2 réservé, au bon endroit du repère local ; dix segments fermés en panneaux gris ; une
+    -- porte côté couloir sur la case la plus proche de l'entrée, la case devant libre (la lampe est au-dessus) ; trois
+    -- fenêtres, grillagées dehors ; crasse sur les murs ; pilier au sud-est du monde ; meubles dedans
+    local G = plan.guard
+    local inside = {}
+    for x = G.x0, G.x0 + G.w - 1 do
+        for y = G.y0, G.y0 + G.h - 1 do
+            local k = x .. "," .. y
+            local op = sq[k]
+            inside[k] = true
+            check(op and op.reserved == "building" and op.bld and op.floor and op.floor.base == "floors_interior_tilesandwood_01_18",
+                tag .. " : intérieur de la guérite en " .. k)
+            local u, v = toLocal(plan, x, y)
+            check(u >= g.u and u < g.u + g.w and v >= g.v and v < g.v + g.h, tag .. " : intérieur hors de sa place (" .. u .. "," .. v .. ")")
+        end
+    end
+    check(G.w * G.h == 6, tag .. " : intérieur de 6 cases")
+    local wall, overs = {}, {}
+    for _, op in pairs(sq) do
+        for _, o in ipairs(op.objs or {}) do
+            if o.bld and o.edge and o.edge ~= "P" then
+                for sd in o.edge:gmatch(".") do
+                    local ek = op.x .. "," .. op.y .. "," .. sd
+                    if o.over then
+                        overs[ek] = overs[ek] or {}
+                        table.insert(overs[ek], o.sprite)
+                    else
+                        check(not wall[ek], tag .. " : deux murs sur le bord " .. ek)
+                        wall[ek] = o.sprite
+                    end
+                end
+            end
+        end
+    end
+    local boundary = {}
+    for x = G.x0, G.x0 + G.w - 1 do
+        table.insert(boundary, { x, G.y0, "N", true }); table.insert(boundary, { x, G.y0 + G.h, "N", false })
+    end
+    for y = G.y0, G.y0 + G.h - 1 do
+        table.insert(boundary, { G.x0, y, "W", true }); table.insert(boundary, { G.x0 + G.w, y, "W", false })
+    end
+    local nDoor, nWin, doorSeg = 0, 0, nil
+    for _, b in ipairs(boundary) do
+        local ek = b[1] .. "," .. b[2] .. "," .. b[3]
+        local spr = wall[ek]
+        check(spr, tag .. " : guérite ouverte sur le bord " .. ek)
+        local num = tonumber(spr:match("^industry_trucks_01_(%d+)$") or "")
+        check(num and (num <= 3 or (num >= 8 and num <= 11)), tag .. " : mur de la guérite " .. spr .. " (panneaux gris)")
+        local ov = {}
+        for _, o in ipairs(overs[ek] or {}) do ov[o] = true end
+        if num == 10 or num == 11 then
+            nDoor = nDoor + 1; doorSeg = b
+        elseif num ~= 2 then   -- le coin nord-ouest (une seule tuile pour deux bords) n'a pas de crasse
+            check(ov["overlay_grime_wall_01_" .. (b[4] and ((b[3] == "N") and 17 or 16) or ((b[3] == "N") and 41 or 40))],
+                tag .. " : mur sans crasse en " .. ek)
+        end
+        if num == 8 or num == 9 then
+            nWin = nWin + 1
+            local bars = ov["location_shop_mall_01_19"] or ov["location_shop_mall_01_18"]
+            check((bars ~= nil) == (not b[4]), tag .. " : grille de fenêtre (dehors seulement) en " .. ek)
+        end
+    end
+    check(#boundary == 10 and nDoor == 1 and nWin == 3, tag .. " : une porte et trois fenêtres (" .. nDoor .. ", " .. nWin .. ")")
+    local ox, oy = doorSeg[1], doorSeg[2]
+    if doorSeg[3] == "W" then ox = ox - 1 else oy = oy - 1 end
+    local inX, inY, outX, outY = doorSeg[1], doorSeg[2], ox, oy
+    if not inside[inX .. "," .. inY] then inX, inY, outX, outY = ox, oy, doorSeg[1], doorSeg[2] end
+    local iu, iv = toLocal(plan, inX, inY)
+    local ou, ov2 = toLocal(plan, outX, outY)
+    check(inside[inX .. "," .. inY] and iu == g.u and iv == g.v + g.h - 1 and ou == g.u - 1 and ov2 == iv,
+        tag .. " : porte côté couloir, près de l'entrée (" .. iu .. "," .. iv .. " -> " .. ou .. "," .. ov2 .. ")")
+    local front = sq[outX .. "," .. outY]
+    check(front and not front.reserved, tag .. " : la case devant la porte")
+    local lamps = 0
+    for _, o in ipairs(front.objs or {}) do
+        if o.bld and o.sprite:find("^lighting_outdoor_01_3[2367]$") then lamps = lamps + 1
+        else check(o.edge or o.sign, tag .. " : case devant la porte encombrée par " .. o.sprite) end
+    end
+    check(lamps == 1, tag .. " : une lampe au-dessus de la porte")
+    local pillar = sq[(G.x0 + G.w) .. "," .. (G.y0 + G.h)]
+    local okP = false
+    for _, o in ipairs(pillar and pillar.objs or {}) do if o.bld and o.sprite == "industry_trucks_01_3" then okP = true end end
+    check(okP, tag .. " : pilier au coin sud-est du monde")
+    local furn = { table = 0, chair = 0, radio = 0, locker = 0 }
+    for k, op in pairs(sq) do
+        local hasTable = false
+        for _, o in ipairs(op.objs or {}) do if o.bld and o.sprite:find("^furniture_tables_high_01_") then hasTable = true end end
+        for _, o in ipairs(op.objs or {}) do
+            local kind = (o.sprite:find("^furniture_tables_high_01_") and "table") or (o.sprite:find("^furniture_seating_indoor_01_") and "chair")
+                or (o.sprite == "appliances_com_01_10" and "radio") or (o.sprite:find("^location_military_generic_01_") and "locker")
+            if o.bld and kind then
+                furn[kind] = furn[kind] + 1
+                check(inside[k], tag .. " : " .. o.sprite .. " hors de la guérite en " .. k)
+                if kind == "radio" then check(hasTable, tag .. " : radio de la guérite par terre") end
+            end
+        end
+    end
+    check(furn.table == 2 and furn.chair == 1 and furn.radio == 1 and furn.locker == 1, tag .. " : meubles de la guérite")
+    -- le toit de la guérite : sur les 6 cases de l'intérieur seulement, à z = 1, tuile de sol
+    check(roofG.kind == "roof" and roofG.bld and roofG.z == plan.z + 1 and roofG.sprite == "roofs_03_55" and #roofG.keys == 6,
+        tag .. " : toit de la guérite (unité « roof », 6 cases, z = 1)")
+    check(TILE_PROPS[roofG.sprite] == nil or TILE_PROPS[roofG.sprite].solidfloor, tag .. " : toit en tuile de sol")
+    for _, k in ipairs(roofG.keys) do
+        check(inside[k], tag .. " : toit de la guérite hors de l'intérieur en " .. k)
+        for _, gname in ipairs(roofG.grime[k]) do
+            check(gname:find("^overlay_grime_floor_01_") and (GAME_TILES == nil or GAME_TILES[gname]), tag .. " : crasse du toit " .. gname)
+        end
+    end
+    -- 4. le mirador (M, L) : bloc de 5 x 6 réservé, niveaux 0 à 3, morceaux triés par niveau (sols d'abord), 2 volées
+    -- complètes (chaque marche du haut a son palier, chaque marche du bas ses deux marches à l'ouest et une arrivée :
+    -- au sol, une case libre ; à l'étage, un sol), toit de 25 cases sur la cabine seulement, près du cratère
+    if tower then
+        local T = plan.tower
+        check(#tower.keys == 30, tag .. " : bloc du mirador de 5 x 6 cases")
+        for _, k in ipairs(tower.keys) do
+            local op = sq[k]
+            check(op and op.reserved == "building" and op.bld, tag .. " : case du mirador pas réservée " .. k)
+            for _, o in ipairs(op.objs or {}) do check(o.bld, tag .. " : objet du plan sur le mirador " .. o.sprite) end
+        end
+        local F, S, levels = {}, {}, {}
+        local lastZ, lastF, roofN, steps = -1, 0, 0, 0
+        for _, pt in ipairs(tower.parts) do
+            local k3 = pt.x .. "," .. pt.y .. "," .. pt.z
+            check(pt.x >= T.x0 and pt.x <= T.x0 + 4 and pt.y >= T.y0 and pt.y <= T.y0 + 5, tag .. " : morceau du mirador hors de son bloc " .. k3)
+            check(pt.z >= lastZ, tag .. " : morceaux du mirador pas triés par niveau")
+            if pt.z > lastZ then lastZ, lastF = pt.z, 0 end
+            local isObj = (pt.kind == "F") and 0 or 1
+            check(isObj >= lastF, tag .. " : un sol posé après un objet du même niveau (" .. k3 .. ")")
+            lastF = isObj
+            levels[pt.z] = true
+            check(GAME_TILES == nil or GAME_TILES[pt.sprite], tag .. " : tuile inconnue du jeu " .. pt.sprite)
+            if pt.kind == "F" then
+                F[k3] = true
+                check(TILE_PROPS[pt.sprite] == nil or TILE_PROPS[pt.sprite].solidfloor, tag .. " : sol plein " .. pt.sprite)
+                if pt.z == plan.z + 3 then
+                    roofN = roofN + 1
+                    check(pt.y <= T.y0 + 4, tag .. " : toit du mirador hors de la cabine en " .. k3)
+                end
+            elseif pt.kind == "S" then
+                S[k3] = pt.sprite
+                steps = steps + 1
+                local pr = TILE_PROPS[pt.sprite]
+                check(STAIR_TYPE[pt.sprite] and (pr == nil or pr[STAIR_TYPE[pt.sprite]]), tag .. " : marche d'escalier " .. pt.sprite)
+            end
+        end
+        check(steps == 6 and levels[plan.z] and levels[plan.z + 1] and levels[plan.z + 2] and levels[plan.z + 3] and not levels[plan.z + 4],
+            tag .. " : deux volées (" .. steps .. " marches), niveaux 0 à 3")
+        check(roofN == 25, tag .. " : toit du mirador de 25 cases (" .. roofN .. ")")
+        for k3, spr in pairs(S) do
+            local x, y, z = k3:match("^(-?%d+),(-?%d+),(-?%d+)$")
+            x, y, z = tonumber(x), tonumber(y), tonumber(z)
+            if spr == "fixtures_stairs_01_5" then
+                check(F[(x - 1) .. "," .. y .. "," .. (z + 1)], tag .. " : marche du haut sans palier en " .. k3)
+            elseif spr == "fixtures_stairs_01_3" then
+                check(S[(x - 1) .. "," .. y .. "," .. z] == "fixtures_stairs_01_4" and S[(x - 2) .. "," .. y .. "," .. z] == "fixtures_stairs_01_5",
+                    tag .. " : volée incomplète en " .. k3)
+                if z == plan.z then
+                    local e = sq[(x + 1) .. "," .. y]
+                    check(e and e.reserved == "building" and not e.objs and e.floor, tag .. " : pied de l'escalier encombré en " .. k3)
+                else
+                    check(F[(x + 1) .. "," .. y .. "," .. z], tag .. " : pied de la 2e volée sans sol en " .. k3)
+                end
+            end
+        end
+        local d = math.sqrt((T.x0 + 2 - plan.x) ^ 2 + (T.y0 + 2 - plan.y) ^ 2)
+        check(d <= 24, tag .. " : mirador loin du cratère")
+        st.towerDist = math.max(st.towerDist or 0, d)
+    end
+    -- 5. toutes les tuiles existent dans le jeu installé
+    for _, op in pairs(sq) do
+        for _, o in ipairs(op.objs or {}) do
+            if o.bld then check(GAME_TILES == nil or GAME_TILES[o.sprite], tag .. " : tuile inconnue du jeu " .. o.sprite) end
+        end
+        if op.bld and op.floor then
+            for _, o in ipairs(op.floor.overlays) do check(GAME_TILES == nil or GAME_TILES[o], tag .. " : fondu inconnu " .. o) end
+            check(op.floor.base == nil or GAME_TILES == nil or GAME_TILES[op.floor.base], tag .. " : sol inconnu " .. tostring(op.floor.base))
+        end
+    end
+    st.plans = (st.plans or 0) + 1
+end
+
+scenario("bâtiments (0.1.3, A « Barrage de Louisville ») : guérite et mirador dans le plan, 9 endroits, 3 tailles, 4 rotations", function()
+    resetWorld()
+    local solo = newProcess("solo", "bâtiments, plan"):boot()
+    local KVp = solo.env.KnoxVisitor
+    local Site, P = KVp.Site, KVp.Site.Plan
+    local function opts(size, b)
+        return { saucer = KVp.Saucer, props = KVp.Props, convoy = "props", post = size == "L", postZombies = 60, buildings = b }
+    end
+    local st = {}
+    for _, spot in ipairs(Site.SPOTS) do
+        for _, size in ipairs({ "S", "M", "L" }) do
+            local plan = P.build(spot.id, size, P.DEFAULT_ZOMBIES[size], opts(size))
+            local base = P.build(spot.id, size, P.DEFAULT_ZOMBIES[size], opts(size, false))
+            buildingPlanChecks(P, Site, plan, base, spot.id .. size, st)
+            check(buildingText(plan) == buildingText(P.build(spot.id, size, P.DEFAULT_ZOMBIES[size], opts(size))),
+                spot.id .. size .. " : bâtiments différents d'une construction à l'autre")
+        end
+    end
+    local texts = {}
+    for _, size in ipairs({ "S", "M", "L" }) do
+        local r = Site.ROUTES.I[size]
+        local saved = r.side
+        for _, sd in ipairs({ "N", "E", "S", "W" }) do
+            r.side = sd
+            local okB, plan = pcall(P.build, "I", size, P.DEFAULT_ZOMBIES[size], opts(size))
+            local okC, base = pcall(P.build, "I", size, P.DEFAULT_ZOMBIES[size], opts(size, false))
+            r.side = saved
+            check(okB and okC and plan and base and plan.side == sd, "I" .. size .. " côté " .. sd .. " : " .. tostring(plan))
+            buildingPlanChecks(P, Site, plan, base, "I" .. size .. " côté " .. sd, st)
+            texts[size .. sd] = buildingText(plan)
+        end
+        check(texts[size .. "N"] ~= texts[size .. "E"], size .. " : la guérite tourne avec le plan")
+    end
+    -- aucun bord du plan sur un mur de la guérite ni sur une case réservée (deux murets ajoutés pour l'essai)
+    local function sandbags(pl)
+        local n2 = 0
+        for _, op in pairs(pl.squares) do for _, o in ipairs(op.objs or {}) do if o.sprite:find("^carpentry_02_1[234]$") then n2 = n2 + 1 end end end
+        return n2
+    end
+    local ref = sandbags(P.build("G", "S", 0, opts("S")))
+    local walls = Site.LAYOUTS.S.walls
+    table.insert(walls, { "sandbag", 7, 9, "W" })    -- sur le mur est de la guérite
+    table.insert(walls, { "sandbag", 5, 10, "W" })   -- dans la guérite
+    local okW, pW = pcall(P.build, "G", "S", 0, opts("S"))
+    table.remove(walls); table.remove(walls)
+    check(okW and sandbags(pW) == ref, "bord du plan posé sur la guérite (" .. tostring(okW and sandbags(pW)) .. "/" .. ref .. ")")
+    -- les données : la guérite à côté du couloir, le mirador seulement en M et L, le nid de sacs retiré
+    check(Site.LAYOUTS.S.buildings.tower == nil and Site.LAYOUTS.M.buildings.tower and Site.LAYOUTS.L.buildings.tower,
+        "données : mirador en M et L seulement")
+    ok("bâtiments : " .. st.plans .. " plans (9 endroits x S, M, L ; 4 rotations de chaque taille) : guérite fermée, porte côté " ..
+        "couloir, meubles dedans, toit sur ses 6 cases seulement ; mirador en M et L, 2 volées complètes (paliers, pieds " ..
+        "libres), niveaux 0 à 3 triés, toit de 25 cases sur la cabine, à " .. string.format("%.1f", st.towerDist) .. " cases au " ..
+        "plus du cratère ; rien dans le couloir, la porte, le cratère, l'aire ou une réserve ; rien du plan perdu ; " ..
+        "aucun bord du plan sur la guérite ; déterministe")
+end)
+
+scenario("bâtiments (0.1.3) : posés par le serveur une seule fois, arrêt brutal, case bloquée, monde d'avant la 0.1.3", function()
+    -- 1. solo L : rien avant que le bloc soit construit, puis tout ; marques par case
+    resetWorld()
+    local solo = newProcess("solo", "bâtiments"):boot()
+    local plan = planOf(solo)
+    local tower, roofG
+    for _, u in ipairs(plan.units) do if u.kind == "building" then tower = u elseif u.id == "roofGuard" then roofG = u end end
+    check(plan.size == "L" and tower and roofG, "plan L avec la guérite et le mirador")
+    local op1 = plan.squares[tower.keys[1]]
+    loadRect(solo, op1.x - 1, op1.y - 1, op1.x + 1, op1.y + 1)
+    solo:advance(5)
+    local d = siteOf(solo)
+    check(not d.units.tower, "mirador : rien avant que tout son bloc soit construit")
+    for _, sq in pairs(solo.world.squares) do check(sq._z == 0, "rien à l'étage avant le mirador") end
+    loadPlan(solo, plan, 3)
+    solo:advance(12)
+    local nAll = checkBuildings(solo, plan, "solo")
+    check(d.units.tower and d.units.roofGuard, "guérite et mirador notés « faits »")
+    for _, pt in ipairs(tower.parts) do
+        check(solo.world.squares[key(pt.x, pt.y, pt.z)]._md.KV_bld, "marque KV_bld sur chaque case du mirador")
+    end
+    for _, k in ipairs(roofG.keys) do check(sqAt(solo, plan.squares[k].x, plan.squares[k].y)._md.KV_bsq, "marque KV_bsq") end
+    -- 2. arrêt brutal, la carte enregistrée mais pas le ModData global : rien de reposé
+    d.units.tower, d.units.roofGuard = nil, nil
+    solo:advance(3)
+    check(d.units.tower and checkBuildings(solo, plan, "après un arrêt brutal") == nAll, "arrêt brutal : rien en double")
+    -- 3. arrêt brutal, le morceau de carte de la moitié ouest du mirador pas enregistré (il revient d'avant la pose) :
+    -- l'autre moitié n'est pas reposée, celle-ci l'est
+    local T = plan.tower
+    local partsAt = {}
+    for _, pt in ipairs(tower.parts) do
+        local k3 = key(pt.x, pt.y, pt.z)
+        partsAt[k3] = partsAt[k3] or {}
+        partsAt[k3][pt.sprite] = true
+    end
+    local reverted = 0
+    for k3, sprites in pairs(partsAt) do
+        local sqx = solo.world.squares[k3]
+        if sqx._x <= T.x0 + 1 then
+            if sqx._z == plan.z then
+                for i = #sqx._objects, 1, -1 do
+                    if sprites[sqx._objects[i]._sprite._name] then table.remove(sqx._objects, i) end
+                end
+                sqx._md.KV_bld = nil
+            else
+                solo.world.squares[k3] = nil
+            end
+            reverted = reverted + 1
+        end
+    end
+    d.units.tower = nil
+    solo:advance(3)
+    check(reverted >= 10 and checkBuildings(solo, plan, "morceau de carte revenu d'avant") == nAll,
+        "arrêt brutal, une moitié du mirador perdue : reposée, l'autre pas en double (" .. reverted .. " cases)")
+    noErrorLogged(solo, "bâtiments")
+    -- 4. une case du bloc bloquée par un joueur avant la construction : pas de mirador (ni étage, ni marche)
+    resetWorld()
+    local s2 = newProcess("solo", "bâtiments, case bloquée"):boot()
+    local p2 = planOf(s2)
+    local t2
+    for _, u in ipairs(p2.units) do if u.kind == "building" then t2 = u end end
+    local b2 = p2.squares[t2.keys[7]]
+    loadRect(s2, b2.x - 1, b2.y - 1, b2.x + 1, b2.y + 1)
+    playerBuilt(s2, b2.x, b2.y)
+    loadPlan(s2, p2, 3)
+    s2:advance(12)
+    check(sqAt(s2, b2.x, b2.y)._md.KV_sq == 2 and siteOf(s2).units.tower and logged(s2, "tower: square"), "case bloquée : mirador refusé, noté")
+    for _, sq in pairs(s2.world.squares) do
+        for _, o in ipairs(sq._objects) do check(not o._sprite._name:find("^fixtures_stairs_01_"), "case bloquée : aucune marche posée") end
+        if sq._z > 0 then
+            for _, o in ipairs(sq._objects) do check(o._sprite._name ~= "industry_01_38", "case bloquée : aucun étage du mirador") end
+        end
+    end
+    -- 5. un monde commencé avant la 0.1.3 (cases construites sans la marque KV_bsq) : ni toit de guérite ni mirador
+    -- sur l'ancien nid de sacs ; le toit de la baraque, lui, est posé
+    resetWorld()
+    local s3 = newProcess("solo", "bâtiments, monde de la 0.1.2"):boot()
+    local p3 = planOf(s3)
+    loadPlan(s3, p3, 3)
+    srvOf(s3).drain(100000)
+    check(marked(s3, p3) == p3.count, "monde de la 0.1.2 : tout construit")
+    for _, sq in pairs(s3.world.squares) do sq._md.KV_bsq = nil end
+    s3:advance(3)
+    local roofsG, upper = 0, 0
+    for _, sq in pairs(s3.world.squares) do
+        if sq._z > 0 then
+            for _, o in ipairs(sq._objects) do
+                if o._sprite._name == "roofs_03_55" then roofsG = roofsG + 1 end
+                if o._sprite._name ~= ROOF_TILE then upper = upper + 1 end
+            end
+        end
+    end
+    check(roofsG == 0 and upper == 0 and #roofTiles(s3) == 25 and logged(s3, "built before 0.1.3"),
+        "monde de la 0.1.2 : ni toit de guérite ni mirador (" .. roofsG .. ", " .. upper .. "), toit de la baraque posé")
+    ok("bâtiments (serveur) : mirador posé quand tout son bloc est construit, chaque morceau une fois à son niveau, " ..
+        "marque KV_bld par case ; arrêt brutal (ModData global perdu, ou une moitié du mirador revenue d'avant) : rien en " ..
+        "double, la moitié perdue reposée ; case bloquée : pas de mirador ; monde d'avant la 0.1.3 : ni toit de guérite ni " ..
+        "mirador sur l'ancien nid")
+end)
+
+---------------------------------------------------------------------------------------------------
 -- Lancement
 local function runAll(quiet)
     local failures = {}
@@ -5029,7 +5627,7 @@ local MUTATIONS = {
     { "baraque : parois blanches de remorque (0.1.1)", "shared/KnoxVisitor/KV_SitePlan.lua", "wall_canvas = { N = { \"location_military_tent_01_1\" }", "wall_canvas = { N = { \"industry_trucks_01_5\" }" },
     { "baraque : pas de pilier au coin sud-est", "shared/KnoxVisitor/KV_SitePlan.lua", "            table.insert(op.objs, 1, { sprite = fam.se })\n", "" },
     { "baraque : pilier au coin sud-est du plan, pas du monde", "shared/KnoxVisitor/KV_SitePlan.lua", "local px, py = x0 + w, y0 + h", "local px, py = B.world(hut.u + hut.w, hut.v + hut.h)" },
-    { "toit : jamais posé", "server/KnoxVisitor/KV_SiteServer.lua", "    if unit.kind == \"roof\" then\n        return S.placeRoof(p, unit)", "    if false then\n        return S.placeRoof(p, unit)" },
+    { "toit : jamais posé", "server/KnoxVisitor/KV_SiteServer.lua", "    if unit.kind == \"roof\" then\n        if unit.bld", "    if false then\n        if unit.bld" },
     { "toit : au niveau du sol (plan)", "shared/KnoxVisitor/KV_SitePlan.lua", "z = B.plan.z + 1", "z = B.plan.z" },
     { "toit : au niveau du sol (serveur)", "server/KnoxVisitor/KV_SiteServer.lua", "local z = unit.z or (p.z + 1)", "local z = p.z" },
     { "toit : une rangée de trop (sur le mur sud)", "shared/KnoxVisitor/KV_SitePlan.lua", "            for iy = 0, h - 1 do\n                for ix = 0, w - 1 do\n                    local k = B.key(x0 + ix, y0 + iy)", "            for iy = 0, h do\n                for ix = 0, w - 1 do\n                    local k = B.key(x0 + ix, y0 + iy)" },
@@ -5089,6 +5687,33 @@ local MUTATIONS = {
     { "convoi et camp : gabion du barrage sur la place du convoi (retiré en silence)", "shared/KnoxVisitor/KV_SitePost.lua", "{ kind = \"hesco\", u = 2, v = 46,", "{ kind = \"hesco\", u = -3, v = 44," },
     { "convoi et camp : zone LA CHARGE collée à la place du convoi (0.1.2 : zombies contre la remorque)", "shared/KnoxVisitor/KV_SitePost.lua", "{ \"HazardSuit\", -7, 30, 0, 38, 3, \"LA CHARGE\" },", "{ \"HazardSuit\", -6, 30, -1, 38, 3, \"LA CHARGE\" }," },
     { "convoi et camp : zombies du poste sur la place du convoi (comptée comme libre)", "shared/KnoxVisitor/KV_SitePlan.lua", "                    local op = squares[key(cx + dx + ix, cy + dy + iy)]\n                    if op and op.clear and not op.reserved and not op.objs then\n                        table.insert(B.nearBig(op.x, op.y) and near or cand, op)", "                    local op = squares[key(cx + dx + ix, cy + dy + iy)]\n                    if op and op.clear and (op.reserved == \"convoy\" or not op.reserved) and not op.objs then\n                        table.insert((op.reserved ~= \"convoy\" and B.nearBig(op.x, op.y)) and near or cand, op)" },
+    -- 0.1.3 : la guérite et le mirador (version A « Barrage de Louisville »)
+    { "bâtiments : escalier incomplet (marche du milieu de la 2e volée)", "shared/KnoxVisitor/KV_SiteBuildings.lua", "add(t, 2, 0, 1, \"S\", \"fixtures_stairs_01_4\"); ", "" },
+    { "bâtiments : palier de la 1re volée sans sol", "shared/KnoxVisitor/KV_SiteBuildings.lua", "add(t, 0, 0, 1, \"F\", \"industry_01_38\"); ", "" },
+    { "bâtiments : la guérite dans le couloir (S)", "shared/KnoxVisitor/KV_SiteLayouts.lua", "guard = { u = 4, v = 9,", "guard = { u = 1, v = 9," },
+    { "bâtiments : le mirador dans la porte (L)", "shared/KnoxVisitor/KV_SiteLayouts.lua", "tower = { u = 13, v = 5 }", "tower = { u = -3, v = 18 }" },
+    { "bâtiments : un mirador en S", "shared/KnoxVisitor/KV_SiteLayouts.lua", "buildings = { guard = { u = 4, v = 9, w = 3, h = 2, door = \"W\" } },", "buildings = { guard = { u = 4, v = 9, w = 3, h = 2, door = \"W\" }, tower = { u = -11, v = -4 } }," },
+    { "bâtiments : toit de la guérite d'une rangée de trop (hors de l'intérieur)", "shared/KnoxVisitor/KV_SiteBuildings.lua", "    for iy = 0, h - 1 do\n        for ix = 0, w - 1 do\n            local x, y = x0 + ix, y0 + iy", "    for iy = 0, h do\n        for ix = 0, w - 1 do\n            local x, y = x0 + ix, y0 + iy" },
+    { "bâtiments : toit du mirador qui déborde de la cabine", "shared/KnoxVisitor/KV_SiteBuildings.lua", "for dx = 0, 4 do for dy = 0, 4 do add(t, dx, dy, 3, \"F\"", "for dx = 0, 4 do for dy = 0, 5 do add(t, dx, dy, 3, \"F\"" },
+    { "bâtiments : porte de la guérite côté cratère (plus de porte)", "shared/KnoxVisitor/KV_SiteBuildings.lua", "setRole(du, g.v + g.h - 1, \"W\", \"door\")", "setRole(du, g.v, \"W\", \"door\")" },
+    { "bâtiments : meubles hors de la guérite (prototype, entrée à l'est ou à l'ouest)", "shared/KnoxVisitor/KV_SiteBuildings.lua", "    local side, w, h = B.side, g.w, g.h\n", "    local side = B.side\n    local _, _, w, h = P.rotRect(side, g.u, g.v, g.w, g.h)\n" },
+    { "bâtiments : morceaux du mirador pas triés par niveau", "shared/KnoxVisitor/KV_SiteBuildings.lua", "    table.sort(unit.parts, function(a, b)", "    local unsorted = (function(a, b)" },
+    { "bâtiments : bord du plan posé sur un mur de la guérite", "shared/KnoxVisitor/KV_SitePlan.lua", " and not (B.bldEdges and B.bldEdges[k .. \":\" .. side2])", "" },
+    { "bâtiments : bord du plan posé dans la guérite", "shared/KnoxVisitor/KV_SitePlan.lua", "and res ~= \"building\" and not (B.bldEdges", "and not (B.bldEdges" },
+    { "bâtiments : mirador reposé après un arrêt brutal (pas de marque par case)", "server/KnoxVisitor/KV_SiteServer.lua", "skip = sq == nil or (sq:hasModData() and sq:getModData().KV_bld == true)", "skip = sq == nil" },
+    { "bâtiments : étages du mirador pas envoyés aux joueurs", "server/KnoxVisitor/KV_SiteServer.lua", "                        f:transmitCompleteItemToClients()\n", "" },
+    { "bâtiments : étages jamais créés (rien à voir, ni pour un joueur arrivé plus tard)", "server/KnoxVisitor/KV_SiteServer.lua", "        if sq == nil and getWorld():isValidSquare(x, y, z) then sq = cell:createNewGridSquare(x, y, z, true) end\n", "" },
+    { "bâtiments : mirador posé sur une case bloquée par un joueur", "server/KnoxVisitor/KV_SiteServer.lua", "if not md or md.KV_sq ~= 1 or not md.KV_bsq then", "if not md or md.KV_sq == nil or not md.KV_bsq then" },
+    { "bâtiments : mirador posé dans un monde d'avant la 0.1.3 (sans pieds)", "server/KnoxVisitor/KV_SiteServer.lua", " or md.KV_sq ~= 1 or not md.KV_bsq then", " or md.KV_sq ~= 1 then" },
+    { "bâtiments : toit de la guérite posé sur l'ancien nid de sacs", "server/KnoxVisitor/KV_SiteServer.lua", "        if unit.bld and not S.builtWithBuildings(p, unit) then return false end   -- toit de la guérite\n", "" },
+    { "bâtiments : marque KV_bsq jamais posée", "server/KnoxVisitor/KV_SiteServer.lua", "    if op.bld then md.KV_bsq = true end\n", "" },
+    { "C10 (0.1.3) : zone « LA CHARGE » de la 0.1.2 (ses zombies contre le camion)", "shared/KnoxVisitor/KV_SitePost.lua", "        { \"HazardSuit\", -7, 30, 0, 38, 3, \"LA CHARGE\" },\n        { \"ArmyServiceUniform\", -7, 30, 0, 38, 1, \"LA CHARGE\" },\n", "        { \"HazardSuit\", -6, 30, -1, 38, 3, \"LA CHARGE\" },\n        { \"ArmyServiceUniform\", -6, 30, -1, 38, 1, \"LA CHARGE\" },\n" },
+    { "bâtiments : mirador jamais posé par le serveur", "server/KnoxVisitor/KV_SiteServer.lua", "    elseif unit.kind == \"building\" then\n        return S.placeBuilding(p, unit)\n", "\n" },
+    -- 0.2.0 + 0.1.3 : le convoi qui roule avec la guérite et le mirador (cas « convoi et camp »)
+    { "convoi et bâtiments : mirador contre la place du convoi (L)", "shared/KnoxVisitor/KV_SiteLayouts.lua", "tower = { u = 13, v = 5 }", "tower = { u = -11, v = 27 }" },
+    { "convoi et bâtiments : guérite dehors, contre le convoi du poste en miroir (L)", "shared/KnoxVisitor/KV_SiteLayouts.lua", "guard = { u = 4, v = 21, w = 3, h = 2, door = \"W\" }", "guard = { u = 6, v = 26, w = 3, h = 2, door = \"W\" }" },
+    { "convoi et bâtiments : guérite et mirador posés après les zombies (zombies sur leurs cases)", "shared/KnoxVisitor/KV_SitePlan.lua", "    stepConvoy(B)\n    if P.stepBuildings then P.stepBuildings(B) end   -- 5c : guérite et mirador (KV_SiteBuildings.lua, 0.1.3)\n    stepUnits(B)\n    stepObjects(B)       -- 6\n    stepCraterDecor(B)   -- 6b\n    stepEdges(B)         -- 7, 8\n    stepHuts(B)          -- 7b\n    stepZombies(B)       -- 9\n    stepPostZombies(B)   -- 9b\n", "    stepConvoy(B)\n    stepUnits(B)\n    stepObjects(B)       -- 6\n    stepCraterDecor(B)   -- 6b\n    stepEdges(B)         -- 7, 8\n    stepHuts(B)          -- 7b\n    stepZombies(B)       -- 9\n    stepPostZombies(B)   -- 9b\n    if P.stepBuildings then P.stepBuildings(B) end\n" },
+    { "convoi et bâtiments : la guérite réservée comme le convoi", "shared/KnoxVisitor/KV_SiteBuildings.lua", "            B.reserve(x, y, \"building\")\n            B.at(x, y).bld = true\n        end\n    end\n    B.bldEdges", "            B.reserve(x, y, \"convoy\")\n            B.at(x, y).bld = true\n        end\n    end\n    B.bldEdges" },
 }
 
 print("== mutations : chaque version cassée doit faire échouer le banc")

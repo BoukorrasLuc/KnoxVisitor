@@ -34,7 +34,7 @@ def load_plan(media, spot="I", size="L"):
     out = subprocess.run(["lua", os.path.join(HERE, "zone_dump.lua"), media, spot, size], capture_output=True, text=True)
     if out.returncode != 0:
         sys.exit(out.stderr)
-    plan = {"floor": {}, "objs": {}, "res": {}, "roof": {}}
+    plan = {"floor": {}, "objs": {}, "res": {}, "roof": {}, "up": {}}
     for line in out.stdout.splitlines():
         a = line.split()
         if a[0] == "P":
@@ -54,12 +54,27 @@ def load_plan(media, spot="I", size="L"):
             plan.setdefault("V", []).append((int(a[1]), int(a[2]), a[3], a[4]))
         elif a[0] == "U":
             x, y = (int(v) for v in a[5].split(","))
-            plan["roof"][(x, y)] = [a[3]] + ([] if a[6] == "-" else a[6].split(","))
+            layers = [a[3]] + ([] if a[6] == "-" else a[6].split(","))
+            plan["up"].setdefault((x, y, int(a[4])), {"floor": [], "objs": []})["floor"] = layers
+            if a[1] != "roofGuard":                    # le toit de la baraque radio (cadrage de zone_baraque.png)
+                plan["roof"][(x, y)] = layers
+        elif a[0] == "Z":                              # le mirador (0.1.3) : marches au sol, niveaux 1 à 3
+            x, y, z = int(a[1]), int(a[2]), int(a[3])
+            if z == 0:
+                plan["objs"].setdefault((x, y), []).append(a[5])
+            else:
+                c = plan["up"].setdefault((x, y, z), {"floor": [], "objs": []})
+                (c["floor"] if a[4] == "F" else c["objs"]).append(a[5])
+        elif a[0] == "G":
+            plan["guard"] = tuple(int(v) for v in a[1:5])
+        elif a[0] == "T":
+            plan["tower"] = (int(a[1]), int(a[2]))
     return plan
 
 
-def cells_for(plan, region, roof=True):
-    """Les cases telles que le serveur les pose (setFloor, objets, toit)."""
+def cells_for(plan, region, roof=True, top=3):
+    """Les cases telles que le serveur les pose (setFloor, objets, toits et étages jusqu'au niveau top ; roof=False :
+    rien au-dessus du sol)."""
     cells = {}
     for p in region:
         g = "blends_natural_01_%d" % GRASS[kvhash(p[0], p[1], 9) % 4]
@@ -69,8 +84,12 @@ def cells_for(plan, region, roof=True):
             layers = [f["base"] or g] + f["overlays"]
             if f["base"]:
                 layers += ["blends_natural_01_%d" % (GRASS_BLOCK + off) for off in f["grass"]]
-        cells[p] = {"floor": layers, "objs": list(plan["objs"].get(p, [])),
-                    "z1": list(plan["roof"].get(p, [])) if roof else []}
+        cells[p] = {"floor": layers, "objs": list(plan["objs"].get(p, []))}
+        for z in (1, 2, 3):
+            up = plan["up"].get((p[0], p[1], z))
+            if up and roof and z <= top:
+                cells[p]["z%df" % z] = list(up["floor"])
+                cells[p]["z%d" % z] = list(up["objs"])
     return cells
 
 

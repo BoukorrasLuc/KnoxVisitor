@@ -1,5 +1,5 @@
 {
-    "Tooltip_KV_VisitorRay": "L'arme des visiteurs, saisie par l'armée : étiquette « pièce à conviction K-7 ».<br>Un tir qui porte tue un zombie ; il en reste un squelette.<br>Pas de cellules : 6 charges qui reviennent seules. Ne s'use pas.",
+    "Tooltip_KV_VisitorRay": "L'arme des visiteurs, saisie par l'armée : étiquette « pièces à conviction K-7 ».<br>Un tir qui porte tue un zombie ; il en reste un squelette.<br>Pas de cellules : 6 charges qui reviennent seules. Ne s'use pas.",
     "Tooltip_KV_VisitorRayCharge": "Une charge du Rayon du Visiteur. Elle retourne d'elle-même dans le rayon.",
     "Tooltip_KV_RayCharges": "Charges",
     "Tooltip_KV_RayNextCharge": "Prochaine charge dans",
@@ -8,13 +8,13 @@
     "Tooltip_KV_TVListing1954": "Une page jaunie arrachée à un journal de 1954. Quelqu'un a écrit dans la marge, au crayon.",
     "Tooltip_KV_PawnTicket": "Un reçu de prêteur sur gages, plié en quatre.",
     "Tooltip_KV_ArmyMemo": "Une note de l'armée, tapée à la machine. Tamponnée DIFFUSION RESTREINTE.",
-    "Tooltip_KV_JulietReport": "Un rapport de l'armée, avec le croquis d'une clairière. Le lire note l'endroit sur votre carte.",
+    "Tooltip_KV_JulietReport": "Un rapport de l'armée, avec le croquis de l'endroit. Le lire note l'endroit sur votre carte.",
     "Tooltip_KV_VisitorJournal": "Un carnet minuscule, écrit avec un soin extrême.",
     "Tooltip_KV_NameBadge": "Un badge autocollant, trop petit pour un adulte.",
-    "Tooltip_KV_VisitorBlade": "L'arme du visiteur, saisie par l'armée dans l'épave de la soucoupe.<br>Allumée, un coup tue un zombie (option de partie). Éteinte, ce n'est qu'une poignée de métal patiné.<br>Pas de cellule : la charge revient seule quand la lame est éteinte, même dans un sac. Ne s'use pas.<br>Pour l'allumer : clic droit quand elle est en main, ou la touche choisie dans Options > Mods.",
+    "Tooltip_KV_VisitorBlade": "Une des lames des visiteurs, saisie par l'armée dans l'épave de la soucoupe.<br>Allumée, un coup tue un zombie (option de partie). Éteinte, ce n'est qu'une poignée de métal patiné.<br>Pas de cellule : la charge revient seule quand la lame est éteinte, même dans un sac. Ne s'use pas.<br>Pour l'allumer : clic droit quand elle est en main, ou la touche choisie dans Options > Mods.",
     "Tooltip_KV_BladeCharge": "Charge :",
     "Tooltip_KV_BladeFullIn": "Pleine dans :",
     "Tooltip_KV_BladeLitLeft": "Allumée, encore :",
     "Tooltip_KV_BladeFull": "Pleine",
-    "Tooltip_KV_VisitorCore": "Énergie sans fin. Le cœur du moteur de la soucoupe, saisi par l'armée.<br>Pose-le, branche-le et allume-le comme un générateur : il ne se vide jamais, ne s'use pas, ne dégage aucune fumée et ronronne à peine."
+    "Tooltip_KV_VisitorCore": "Énergie sans fin. Le cœur du moteur de la soucoupe, saisi par l'armée.<br>Posez-le, branchez-le et allumez-le comme un générateur : il ne se vide jamais, ne s'use pas, ne dégage aucune fumée et ronronne à peine."
 }
