@@ -14,7 +14,8 @@ ambiante, arêtes, hauteur et normales, bruits, masque des zones), peinture « e
 export FBX (réglages du calibrage : calibrage.py, docs/convoi.md), fichier .blend dans dev/blender/.
 Écrit (media = mod/Contents/mods/KnoxVisitor/42/media) :
   media/models_X/vehicles/KV_ArmyTractor.fbx, KV_ArmyTractorWheel.fbx, KV_ArmyTractorAxle.fbx,
-                          KV_ArmyLowboyTrailer.fbx (avec la moitié B), KV_ArmyLowboyTrailerWheel.fbx, ...Axle.fbx
+                          KV_ArmyLowboyTrailer.fbx (avec la moitié B et, 0.2.1, la cage aux trois chapeaux :
+                          convoi_cage.py), KV_ArmyLowboyTrailerWheel.fbx, ...Axle.fbx
   media/textures/Vehicles/KV_ArmyTractor.png (512 x 512), _mask.png, _lights.png,
                           KV_ArmyLowboyTrailer.png (1 024 x 512 : la remorque à gauche, la moitié B de la soucoupe
                           à droite), _mask, _lights
@@ -32,6 +33,7 @@ import convoi_mesures as CM  # noqa: E402
 import convoi_commun as C  # noqa: E402
 import convoi_tracteur as TR  # noqa: E402
 import convoi_remorque as RE  # noqa: E402
+import convoi_cage as CG  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
 MEDIA = os.path.join(ROOT, "mod", "Contents", "mods", "KnoxVisitor", "42", "media")
@@ -265,6 +267,10 @@ def make_vehicle(key, opts, info):
     body_total = tris["body"] + tris.get("moitie_B", 0)
     I = {"triangles": dict(tris, total=body_total + total_wheels),
          "triangles_detail": {p: tri_count(high[p]) for p in ("body", "wheel", "axle")}}
+    if key == "remorque":                      # 0.2.1 : la part de la cage et des chapeaux dans la caisse
+        gc = C.Geo(False); CG.build_cage(gc); gh = C.Geo(False); CG.build_cage(gh, with_hats=False)
+        I["triangles"]["dont_cage"] = gh.tris()
+        I["triangles"]["dont_chapeaux"] = gc.tris() - gh.tris()
     # boîte (caisse + moitié B) dans le repère du script, contre la fiche
     I["boite"] = bbox_script([low["body"]] + ([hbo] if hbo else []))
     print("  %s : triangles %s ; boîte %s" % (key, I["triangles"], I["boite"]))
