@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Knox Visitor 0.4.0 : GUID des vêtements du mod (le jeu lit le media/fileGuidTable.xml de chaque mod actif et relie
+    un GUID de tenue, <itemGUID> de media/clothing/clothing.xml, au fichier du vêtement). GUID neuf, absent du
+    fileGuidTable.xml du jeu 42.22.2 (contrôlé par dev/test_site.lua).
+-->
+<fileGuidTable>
+	<files>
+		<path>media/clothing/clothingItems/KV_HazmatSuitArmy.xml</path>
+		<guid>747d7c8a-65c8-4826-af78-117fd23399a2</guid>
+	</files>
+</fileGuidTable>

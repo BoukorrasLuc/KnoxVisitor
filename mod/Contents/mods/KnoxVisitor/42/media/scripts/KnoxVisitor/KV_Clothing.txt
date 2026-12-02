@@ -1,0 +1,45 @@
+/*
+    Knox Visitor 0.4.0 : la combinaison NBC de l'armée (FR « Combinaison NBC de l'armée », EN « Army NBC Suit »),
+    portée par les zombies de la tenue KV_HazmatArmy (media/clothing/clothing.xml) au site du crash et au poste d'écoute.
+
+    Copie exacte de l'objet HazmatSuit du jeu (media/scripts/generated/items/clothing.txt, 42.22.2) : mêmes défenses,
+    même emplacement (fullsuithead : rien d'autre sur la tête, ni masque à gaz), mêmes étiquettes (hazmatsuit, scba :
+    les recettes du jeu « mettre / retirer la bouteille d'oxygène » la prennent, recipes_gasmasks.txt ; OnCreate du jeu,
+    ItemCodeOnCreate.onCreateGasMask, lui donne sa bouteille par l'étiquette scba), même infobulle du jeu. Trois
+    changements : son vêtement à elle, ClothingItem = KV_HazmatSuitArmy (media/clothing/clothingItems/
+    KV_HazmatSuitArmy.xml : maillage du jeu, texture kaki-olive du mod), son icône (Item_KV_HazmatSuitArmy.png, celle du
+    jeu repeinte par dev/blender/tenue_nbc.py) et son nom.
+    Obligatoire : le jeu ne relie un vêtement d'une tenue à un objet que par le ClothingItem d'un script (sinon « Could
+    not find item type », et rien sur le cadavre) ; un ClothingItem n'est relié qu'à un seul objet (le dernier lu :
+    ScriptManager.createClothingItemMap), d'où un vêtement à nous plutôt que HazmatSuit.
+    Ni recette ni butin : on la trouve sur les cadavres. Posée au sol : le modèle Hazmat_Ground du jeu, avec la texture
+    du vêtement.
+*/
+module KnoxVisitor
+{
+    imports { Base }
+
+    item HazmatSuitArmy
+    {
+        DisplayCategory = Clothing,
+        ItemType = base:clothing,
+        Icon = KV_HazmatSuitArmy,
+        BiteDefense = 5,
+        BloodLocation = Trousers;Jumper;Head;Neck;Hands;Shoes,
+        BodyLocation = base:fullsuithead,
+        ClothingItem = KV_HazmatSuitArmy,
+        Insulation = 0.65,
+        RunSpeedModifier = 0.75,
+        ScratchDefense = 15,
+        WindResistance = 0.9,
+        WorldStaticModel = Hazmat_Ground,
+        Tags = base:hazmatsuit;base:scba;base:ignorezombiedensity,
+        KeepOnDeplete = true,
+        ActivatedItem = true,
+        OnCreate = ItemCodeOnCreate.onCreateGasMask,
+        Tooltip = Tooltip_item_SCBA_NoBackpack,
+        VisionModifier = 0.5,
+        HearingModifier = 0.75,
+        DiscomfortModifier = 0.5,
+    }
+}

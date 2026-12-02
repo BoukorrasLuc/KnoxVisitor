@@ -28,6 +28,19 @@
       sans la montre ni les lunettes d'AirCrew.
     Ajouter une tenue décale une fois les numéros de tenue d'une partie en cours (PersistentOutfits) : certains
     zombies gardés en réserve changent d'aspect une fois.
+
+    0.4.0 (« tous les types de militaires », choix du joueur du 02/12/2026, variantes A + B + C de la page des tenues) :
+    deux tenues de plus, homme et femme chacune (GUID neufs, absents du clothing.xml du jeu) ; les parts sont dans
+    lua/shared/KnoxVisitor/KV_SitePlan.lua (P.MIX) et KV_SiteZone.lua.
+      KV_ArmyNBC : les soldats de KV_ArmyCombat avec le masque à gaz NBC du jeu, 3ecbd0ed Hat_NBCmask, à la place du
+        casque 9709be80 Hat_Army : le jeu interdit les deux ensemble (media/lua/shared/NPCs/BodyLocations.lua:129-135 :
+        FULL_HAT exclut HAT, MASK, MASK_EYES, MASK_FULL, EYES, LEFT_EYE, RIGHT_EYE) ; sans les lunettes de
+        KV_ArmyCombat (10 %, emplacement EYES) pour la même raison. Tout le reste identique (gilet pare-balles toujours).
+      KV_HazmatArmy : comme la tenue HazardSuit du jeu (la combinaison seule, m_Pants et m_AllowPantsHue faux,
+        media/clothing/clothing.xml:9405 femme, :28602 homme), avec la combinaison kaki-olive du mod, 747d7c8a
+        KV_HazmatSuitArmy (media/clothing/clothingItems/KV_HazmatSuitArmy.xml et media/fileGuidTable.xml du mod ;
+        objet KnoxVisitor.HazmatSuitArmy, scripts/KnoxVisitor/KV_Clothing.txt). Pas de masque : l'emplacement de la
+        combinaison (FULL_SUIT_HEAD) exclut FULL_HAT (BodyLocations.lua:221).
 -->
 <outfitManager>
 	<m_MaleOutfits>
@@ -272,6 +285,198 @@
 		</m_items>
 		<m_items>
 			<itemGUID>6d9f4838-ed93-449a-9603-4b43e630b5b8</itemGUID>
+		</m_items>
+	</m_FemaleOutfits>
+	<m_MaleOutfits>
+		<m_Name>KV_ArmyNBC</m_Name>
+		<m_Guid>afdf7d41-6025-445d-a3ed-bb0f0695966c</m_Guid>
+		<m_Top>false</m_Top>
+		<m_Pants>false</m_Pants>
+		<m_AllowPantsHue>false</m_AllowPantsHue>
+		<m_AllowTopTint>false</m_AllowTopTint>
+		<m_AllowTShirtDecal>false</m_AllowTShirtDecal>
+		<m_items>
+			<probability>0.5</probability>
+			<itemGUID>b0d642f6-eb11-456c-aeb0-1b190b29a364</itemGUID>
+		</m_items>
+		<m_items>
+			<itemGUID>3ecbd0ed-beef-4532-9823-c2a9437e8484</itemGUID>
+		</m_items>
+		<m_items>
+			<itemGUID>1a437dbb-cee9-4013-8e8a-e158acf98b62</itemGUID>
+		</m_items>
+		<m_items>
+			<probability>0.3</probability>
+			<itemGUID>e5e131ff-bc65-4b94-9bc1-b70e8f99e68d</itemGUID>
+			<subItems>
+				<itemGUID>936b03d6-21e8-49fe-8df0-cd506c9951e2</itemGUID>
+			</subItems>
+			<subItems>
+				<itemGUID>9e68c5f7-4396-46b3-b1d5-1d012da11189</itemGUID>
+			</subItems>
+		</m_items>
+		<m_items>
+			<itemGUID>cbe793fe-97d9-4585-88e0-bc18be39d714</itemGUID>
+			<subItems>
+				<itemGUID>48efaf62-6a65-474a-8773-886e05ea7632</itemGUID>
+			</subItems>
+			<subItems>
+				<itemGUID>0cc9f034-1d90-4f4c-9b17-e1dcf008b356</itemGUID>
+			</subItems>
+		</m_items>
+		<m_items>
+			<itemGUID>227cb2d5-05a5-44ed-872d-ac4ca16e80bc</itemGUID>
+		</m_items>
+		<m_items>
+			<itemGUID>d325b65d-497d-4c77-8919-74a65172cb94</itemGUID>
+		</m_items>
+		<m_items>
+			<probability>0.8</probability>
+			<itemGUID>49c8541a-7929-4752-bac3-4e303c9b9baf</itemGUID>
+		</m_items>
+		<m_items>
+			<probability>0.3</probability>
+			<itemGUID>5fc22466-2942-4ba1-8c33-2a8528b73021</itemGUID>
+			<subItems>
+				<itemGUID>ce1a8520-7120-432e-8a3a-aa7b3094f0bb</itemGUID>
+			</subItems>
+			<subItems>
+				<itemGUID>c7cc655b-284a-4087-85a6-d7c116385fb0</itemGUID>
+			</subItems>
+			<subItems>
+				<itemGUID>0383956a-3fbd-4001-9749-69e2ba70b134</itemGUID>
+			</subItems>
+		</m_items>
+		<m_items>
+			<itemGUID>86a018e3-8701-4f67-9751-afd478c81f3f</itemGUID>
+		</m_items>
+		<m_items>
+			<probability>0.5</probability>
+			<itemGUID>46038787-7141-4501-80b7-4d5f6df2da78</itemGUID>
+		</m_items>
+		<m_items>
+			<probability>0.05</probability>
+			<itemGUID>aa2546c7-3b85-47d1-9ce9-af8c55a628f9</itemGUID>
+		</m_items>
+		<m_items>
+			<probability>0.05</probability>
+			<itemGUID>97c2ccd1-5973-414a-bf8e-d8253f266804</itemGUID>
+		</m_items>
+		<m_items>
+			<probability>0.1</probability>
+			<itemGUID>c20eb725-802b-4393-8b2e-825d44584047</itemGUID>
+		</m_items>
+		<m_items>
+			<probability>0.05</probability>
+			<itemGUID>0d643453-3478-40b1-b848-885010848608</itemGUID>
+		</m_items>
+		<m_items>
+			<itemGUID>6d9f4838-ed93-449a-9603-4b43e630b5b8</itemGUID>
+		</m_items>
+	</m_MaleOutfits>
+	<m_FemaleOutfits>
+		<m_Name>KV_ArmyNBC</m_Name>
+		<m_Guid>afdf7d41-6025-445d-a3ed-bb0f0695966c</m_Guid>
+		<m_Top>false</m_Top>
+		<m_Pants>false</m_Pants>
+		<m_AllowPantsHue>false</m_AllowPantsHue>
+		<m_AllowTopTint>false</m_AllowTopTint>
+		<m_AllowTShirtDecal>false</m_AllowTShirtDecal>
+		<m_items>
+			<probability>0.5</probability>
+			<itemGUID>b0d642f6-eb11-456c-aeb0-1b190b29a364</itemGUID>
+		</m_items>
+		<m_items>
+			<itemGUID>3ecbd0ed-beef-4532-9823-c2a9437e8484</itemGUID>
+		</m_items>
+		<m_items>
+			<itemGUID>1a437dbb-cee9-4013-8e8a-e158acf98b62</itemGUID>
+		</m_items>
+		<m_items>
+			<probability>0.3</probability>
+			<itemGUID>e5e131ff-bc65-4b94-9bc1-b70e8f99e68d</itemGUID>
+			<subItems>
+				<itemGUID>936b03d6-21e8-49fe-8df0-cd506c9951e2</itemGUID>
+			</subItems>
+			<subItems>
+				<itemGUID>9e68c5f7-4396-46b3-b1d5-1d012da11189</itemGUID>
+			</subItems>
+		</m_items>
+		<m_items>
+			<itemGUID>cbe793fe-97d9-4585-88e0-bc18be39d714</itemGUID>
+			<subItems>
+				<itemGUID>48efaf62-6a65-474a-8773-886e05ea7632</itemGUID>
+			</subItems>
+			<subItems>
+				<itemGUID>0cc9f034-1d90-4f4c-9b17-e1dcf008b356</itemGUID>
+			</subItems>
+		</m_items>
+		<m_items>
+			<itemGUID>227cb2d5-05a5-44ed-872d-ac4ca16e80bc</itemGUID>
+		</m_items>
+		<m_items>
+			<itemGUID>d325b65d-497d-4c77-8919-74a65172cb94</itemGUID>
+		</m_items>
+		<m_items>
+			<probability>0.8</probability>
+			<itemGUID>6881c7a5-b977-49b8-97f0-b9ff4ec4cfc9</itemGUID>
+		</m_items>
+		<m_items>
+			<probability>0.3</probability>
+			<itemGUID>5fc22466-2942-4ba1-8c33-2a8528b73021</itemGUID>
+			<subItems>
+				<itemGUID>ce1a8520-7120-432e-8a3a-aa7b3094f0bb</itemGUID>
+			</subItems>
+			<subItems>
+				<itemGUID>c7cc655b-284a-4087-85a6-d7c116385fb0</itemGUID>
+			</subItems>
+			<subItems>
+				<itemGUID>0383956a-3fbd-4001-9749-69e2ba70b134</itemGUID>
+			</subItems>
+		</m_items>
+		<m_items>
+			<itemGUID>86a018e3-8701-4f67-9751-afd478c81f3f</itemGUID>
+		</m_items>
+		<m_items>
+			<probability>0.5</probability>
+			<itemGUID>46038787-7141-4501-80b7-4d5f6df2da78</itemGUID>
+		</m_items>
+		<m_items>
+			<probability>0.05</probability>
+			<itemGUID>aa2546c7-3b85-47d1-9ce9-af8c55a628f9</itemGUID>
+		</m_items>
+		<m_items>
+			<probability>0.05</probability>
+			<itemGUID>97c2ccd1-5973-414a-bf8e-d8253f266804</itemGUID>
+		</m_items>
+		<m_items>
+			<probability>0.1</probability>
+			<itemGUID>c20eb725-802b-4393-8b2e-825d44584047</itemGUID>
+		</m_items>
+		<m_items>
+			<probability>0.05</probability>
+			<itemGUID>0d643453-3478-40b1-b848-885010848608</itemGUID>
+		</m_items>
+		<m_items>
+			<itemGUID>6d9f4838-ed93-449a-9603-4b43e630b5b8</itemGUID>
+		</m_items>
+	</m_FemaleOutfits>
+	<m_MaleOutfits>
+		<m_Name>KV_HazmatArmy</m_Name>
+		<m_Guid>b104ff8f-61db-44d5-88a0-ff8a8e2886e6</m_Guid>
+		<m_Pants>false</m_Pants>
+		<m_AllowPantsHue>false</m_AllowPantsHue>
+		<m_items>
+			<itemGUID>747d7c8a-65c8-4826-af78-117fd23399a2</itemGUID>
+		</m_items>
+	</m_MaleOutfits>
+	<m_FemaleOutfits>
+		<m_Name>KV_HazmatArmy</m_Name>
+		<m_Guid>b104ff8f-61db-44d5-88a0-ff8a8e2886e6</m_Guid>
+		<m_Pants>false</m_Pants>
+		<m_AllowPantsHue>false</m_AllowPantsHue>
+		<m_items>
+			<itemGUID>747d7c8a-65c8-4826-af78-117fd23399a2</itemGUID>
 		</m_items>
 	</m_FemaleOutfits>
 </outfitManager>

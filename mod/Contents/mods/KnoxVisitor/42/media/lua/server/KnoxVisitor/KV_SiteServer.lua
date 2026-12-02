@@ -302,9 +302,22 @@ function S.plan()
         log(string.format("plan %s size %s: %d squares, %d units, %d + %d zombies, saucer %s, truck %s", tostring(d.spot), size,
             planCache.count, #planCache.units, planCache.zombiePlaced, planCache.postZombiePlaced, planCache.saucer,
             tostring(planCache.truck)))
+        log("zombie outfits: site " .. S.outfitText(planCache.zombieByOutfit) .. "; post " ..
+            S.outfitText(planCache.postZombieByOutfit))   -- 0.4.0 : tous les types de militaires (P.MIX)
         S.safeZone(planCache)            -- 0.4.0 : la zone KV_Site suit le plan (section 7)
     end
     return planCache
+end
+
+-- 0.4.0 : « KV_ArmyCombat 54, KV_ArmyNBC 22, ... » (compte par tenue d'un plan, noms triés) ; « none » sans zombies.
+function S.outfitText(counts)
+    local names = {}
+    for name in pairs(counts or {}) do table.insert(names, name) end
+    if #names == 0 then return "none" end
+    table.sort(names)
+    local parts = {}
+    for _, name in ipairs(names) do table.insert(parts, name .. " " .. tostring(counts[name])) end
+    return table.concat(parts, ", ")
 end
 
 -- Le site est commencé : taille et zombies figés. found = vrai quand une case déjà construite est trouvée alors que le

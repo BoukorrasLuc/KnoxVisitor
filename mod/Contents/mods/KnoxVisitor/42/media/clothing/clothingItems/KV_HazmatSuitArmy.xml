@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Knox Visitor 0.4.0 : la combinaison NBC de l'armée (objet KnoxVisitor.HazmatSuitArmy, KV_Clothing.txt ; tenue
+    KV_HazmatArmy de media/clothing/clothing.xml). Copie de media/clothing/clothingItems/HazmatSuit.xml du jeu (42.22.2) :
+    même maillage (Bob_Hazmat, Kate_Hazmat), mêmes masques du corps ; deux changements : un GUID à elle
+    (media/fileGuidTable.xml du mod) et sa texture kaki-olive, media/textures/Clothes/Hazmat/KV_HazmatSuitArmy.png du
+    mod (faite par dev/blender/tenue_nbc.py d'après Hazmat_Yellow.png du jeu). Le jeu lit la texture à
+    "media/textures/" + textureChoices + ".png" (ModelInstanceTextureCreator.addClothingItem) ; le chemin est cherché
+    sans tenir compte des majuscules (ZomboidFileSystem.getString : clés en minuscules), parmi les fichiers du jeu et
+    des mods actifs.
+-->
+<clothingItem>
+	<m_MaleModel>media\models_X\Skinned\Clothes\Bob_Hazmat.X</m_MaleModel>
+	<m_FemaleModel>media\models_X\Skinned\Clothes\Kate_Hazmat.X</m_FemaleModel>
+	<m_AltMaleModel></m_AltMaleModel>
+	<m_AltFemaleModel></m_AltFemaleModel>
+	<m_GUID>747d7c8a-65c8-4826-af78-117fd23399a2</m_GUID>
+	<m_Static>false</m_Static>
+	<m_AllowRandomHue>false</m_AllowRandomHue>
+	<m_AllowRandomTint>false</m_AllowRandomTint>
+	<m_AttachBone></m_AttachBone>
+	<m_Masks>0</m_Masks>
+	<m_Masks>12</m_Masks>
+	<m_Masks>13</m_Masks>
+	<m_Masks>14</m_Masks>
+	<m_Masks>15</m_Masks>
+	<m_Masks>3</m_Masks>
+	<m_Masks>4</m_Masks>
+	<m_Masks>5</m_Masks>
+	<m_Masks>6</m_Masks>
+	<m_Masks>7</m_Masks>
+	<m_Masks>8</m_Masks>
+	<m_Masks>9</m_Masks>
+	<m_Masks>10</m_Masks>
+	<m_Masks>11</m_Masks>
+	<textureChoices>Clothes\Hazmat\KV_HazmatSuitArmy</textureChoices>
+</clothingItem>
