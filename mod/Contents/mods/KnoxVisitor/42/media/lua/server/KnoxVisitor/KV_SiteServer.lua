@@ -62,7 +62,12 @@
 --     ici une seule commande par lot de cases, pour ne pas inonder le réseau) ;
 --   objet:createContainersFromSpriteProperties, conteneur:setExplored/setType/AddItem (ISMoveableSpriteProps.lua) ;
 --   addZombiesInOutfit (crée de vrais zombies là où il tourne : serveur seulement ; le joueur reçoit leur tenue par
---     ZombiePacket, champ outfitId = getPersistentOutfitID) ;
+--     ZombiePacket, champ outfitId = getPersistentOutfitID) ; 0.4.0 : toujours par KnoxVisitor.Dress.spawn
+--     (server/KnoxVisitor/KV_Dress.lua), qui habille le zombie avant sa fiche de réserve et rhabille ceux nés nus ;
+--   0.4.0, la zone KV_Site des zombies de la région (shared/KnoxVisitor/KV_SiteZone.lua) : getWorld():registerZone
+--     (IsoWorld.registerZone @0-18 -> IsoMetaGrid.registerZone @12-204), getWorld():getMetaGrid():getZonesIntersecting
+--     et removeZone (Umbrella IsoMetaGrid.lua:244 et :450), zone:getName/getType/getX/getY/getWidth/getHeight
+--     (Umbrella Zone.lua) ; section 7 ;
 --   addVehicleDebug(script, IsoDirections.X, nil, case) (LuaManager.GlobalObject.addVehicleDebug @0-231 : crée,
 --     ajoute au monde, enregistre dans VehiclesDB2 ; utilisé côté serveur par ProfessionVehicles.lua:26) ;
 --     IsoDirections.N/E/S/W (media/lua/server/FireFighting/ISExtinguishCursor.lua, l. 69-75) ;
@@ -82,7 +87,9 @@ if isClient() then return end
 
 require "KnoxVisitor/KV_Site"
 require "KnoxVisitor/KV_SitePlan"
+require "KnoxVisitor/KV_SiteZone"
 require "KnoxVisitor/KV_Ray"
+require "KnoxVisitor/KV_Dress"
 
 local KV = KnoxVisitor
 local Site = KV.Site
@@ -295,6 +302,7 @@ function S.plan()
         log(string.format("plan %s size %s: %d squares, %d units, %d + %d zombies, saucer %s, truck %s", tostring(d.spot), size,
             planCache.count, #planCache.units, planCache.zombiePlaced, planCache.postZombiePlaced, planCache.saucer,
             tostring(planCache.truck)))
+        S.safeZone(planCache)            -- 0.4.0 : la zone KV_Site suit le plan (section 7)
     end
     return planCache
 end
@@ -648,7 +656,7 @@ function S.processSquare(sq, op)
     end
     if op.zombies then
         for _, z in ipairs(op.zombies) do
-            local made = addZombiesInOutfit(sq:getX(), sq:getY(), sq:getZ(), 1, z[1], z[2])
+            local made = KV.Dress.spawn(sq:getX(), sq:getY(), sq:getZ(), z[1], z[2])   -- KV_Dress.lua (0.4.0)
             if made then S.stats.zombies = S.stats.zombies + made:size() end
         end
     end
@@ -1481,6 +1489,66 @@ function S.serviceAll()
 end
 
 ---------------------------------------------------------------------------------------------------
+-- 7. La zone KV_Site (0.4.0) : les zombies de la région qui naissent ou passent sur le site sont habillés par le jeu en
+-- soldats ou en combinaisons de protection (définition et preuves : shared/KnoxVisitor/KV_SiteZone.lua). Serveur et
+-- solo seulement : ce fichier s'arrête chez les joueurs, qui habillent par le numéro de tenue reçu
+-- (ModelManager.dressInRandomOutfit @29-61) et n'ont pas besoin de la zone.
+-- Posée à OnLoadedMapZones (S.onMapReady), puis à chaque nouveau plan (taille changée avant le début). Les zones sont
+-- enregistrées avec la carte (map_zone.bin) et reviennent AVANT OnLoadedMapZones (IsoWorld.init @3157-3178 ->
+-- IsoMetaGrid.loadZone @70-331, qui remplace toutes les zones par celles de la sauvegarde) : on cherche d'abord les
+-- nôtres (nom et type) sur le rectangle, on garde celle qui a les bonnes bornes et on retire les autres (doublon,
+-- ancienne taille). Site coupé avant d'avoir commencé : aucune zone, l'ancienne est retirée. Une zone doit être posée
+-- après la lecture de map_zone.bin : avant, elle serait remplacée (d'où S.mapReady).
+-- Rectangle : celui du plan (camp et poste d'écoute en L, KV_SitePlan.lua plan.bbox) agrandi de Site.ZONE_MARGIN.
+function S.zoneRect(p)
+    local bb, m = p.bbox, Site.ZONE_MARGIN or 8
+    return bb.x0 - m, bb.y0 - m, bb.x1 - bb.x0 + 1 + 2 * m, bb.y1 - bb.y0 + 1 + 2 * m
+end
+
+-- Rend la zone gardée ou posée (nil : pas de zone voulue).
+function S.ensureZone(p)
+    if p == nil or p.bbox == nil or not S.mapReady then return nil end
+    local d = data()
+    local want = d.started == true or Site.enabled()
+    local x, y, w, h = S.zoneRect(p)
+    local z = p.z or 0
+    local grid = getWorld():getMetaGrid()
+    local found = grid:getZonesIntersecting(x, y, z, w, h)
+    local kept, removed = nil, 0
+    for i = found:size() - 1, 0, -1 do
+        local zn = found:get(i)
+        if zn:getType() == Site.ZONE_TYPE and zn:getName() == Site.ZONE_NAME then
+            if want and kept == nil and zn:getX() == x and zn:getY() == y and zn:getWidth() == w and zn:getHeight() == h then
+                kept = zn
+            else
+                grid:removeZone(zn)
+                removed = removed + 1
+            end
+        end
+    end
+    if want and kept == nil then
+        kept = getWorld():registerZone(Site.ZONE_NAME, Site.ZONE_TYPE, x, y, z, w, h)
+        log(string.format("zone %s at %d,%d (%d x %d squares): zombies of the area in army outfits%s", Site.ZONE_NAME,
+            x, y, w, h, removed > 0 and (", " .. removed .. " old zone(s) removed") or ""))
+    elseif removed > 0 then
+        log(string.format("zone %s: %d old zone(s) removed%s", Site.ZONE_NAME, removed, want and "" or " (site off)"))
+    end
+    return kept
+end
+
+-- Une fois par plan ; une erreur est notée sans gêner le site.
+S.zoneKey = nil
+function S.safeZone(p)
+    if p == nil or not S.mapReady or S.zoneKey == p.cacheKey then return end
+    local ok, err = pcall(S.ensureZone, p)
+    if ok then
+        S.zoneKey = p.cacheKey
+    else
+        log("zone error: " .. tostring(err))
+    end
+end
+
+---------------------------------------------------------------------------------------------------
 -- Événements.
 -- OnLoadedMapZones (IsoWorld.init @3251) : la carte est chargée (pièces de toutes les cellules : CreateStep2 @3089).
 -- Avant la 0.2.0, ce travail se faisait à OnInitGlobalModData (@2863), trop tôt pour lire les bâtiments ; le ModData
@@ -1491,7 +1559,7 @@ function S.onMapReady()
     S.mapReady = true
     S.choose()
     S.ready = true
-    S.plan()
+    S.safeZone(S.plan())                 -- 0.4.0 : la zone KV_Site (section 7)
 end
 
 local firstMinute = true

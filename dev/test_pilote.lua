@@ -24,6 +24,12 @@
 --         DoZombieInventory ;
 --       * la réserve de la population garde la tenue, pas la ModData (ZombiePopulationManager.removeChunkFromWorld
 --         @275-297, PersistentOutfits.applyOutfit @64-70) : le zombie revient comme un nouvel objet ;
+--       * 0.4.0 : le pilote passe par KnoxVisitor.Dress.spawn (server/KnoxVisitor/KV_Dress.lua) ; addZombiesInOutfit
+--         suit l'ordre du jeu : création, OnZombieCreate, fiche de la réserve (registerZombie : la tenue de ce
+--         moment), sexe, habillage ; la fiche peut servir au retour de la réserve (partie enregistrée pendant qu'il
+--         était réel) ; W.asyncClothes : ses vêtements arrivent quelques ticks plus tard (nu jusque-là, comme
+--         IsoZombie.dressInNamedOutfit @51-67) ; à sa mort, DoZombieInventory (@22-33) ne rhabille qu'un zombie dont la
+--         tenue n'est pas encore posée ;
 --       * ItemContainer.AddItem d'un objet que le jeu ne connaît pas (Knox Parachute absent) : noté comme une faute.
 --
 -- Usage (Lua 5.4 ou 5.5, depuis la racine du dépôt) :
@@ -75,7 +81,7 @@ local SITE_FILES = { "KV_Core", "KV_Site", "KV_SiteRoutes", "KV_SiteLayouts", "K
                      "KV_SiteBuildings" }
 local MOD_FILES = {}     -- « KnoxVisitor/Nom » -> source (partagés et serveur)
 for _, f in ipairs(SITE_FILES) do MOD_FILES["KnoxVisitor/" .. f] = assert(readFile(SHARED .. f .. ".lua"), f) end
-for _, f in ipairs({ "KV_SaucerData", "KV_Saucer", "KV_PropsData", "KV_Props" }) do
+for _, f in ipairs({ "KV_SaucerData", "KV_Saucer", "KV_PropsData", "KV_Props", "KV_Dress" }) do
     MOD_FILES["KnoxVisitor/" .. f] = assert(readFile(SERVER .. f .. ".lua"), f)
 end
 local SITE_SERVER_SRC = assert(readFile(SERVER .. "KV_SiteServer.lua"), "KV_SiteServer.lua")
@@ -190,8 +196,45 @@ function Container.methods:AddItem(t)
 end
 
 local Zombie = Class("IsoZombie")
-function Zombie.methods:getOutfitName() return self._outfit end
 function Zombie.methods:getInventory() return self._inv end
+-- 0.4.0 : la tenue comme le jeu 42.22.2 (voir dev/test_site.lua) : _id = numéro de tenue (nom, sexe, graine) ;
+-- _visual = getOutfitName (nil : nu) ; _outfit = nom de la tenue du numéro ; _record = fiche de la réserve.
+local OUTFIT_SEQ = 0
+local OUTFIT_OF = {}        -- numéro -> { name, female }
+local function outfitSexOk(name, female)
+    local mo = MOD_OUTFITS[name]
+    if mo then return (female and mo.Female or (not female) and mo.Male) ~= nil end
+    return GAME_OUTFITS == nil or GAME_OUTFITS[name] == true
+end
+local function pickOutfitId(name, female)
+    if not outfitSexOk(name, female) then return 0 end
+    OUTFIT_SEQ = OUTFIT_SEQ + 1
+    OUTFIT_OF[OUTFIT_SEQ] = { name = name, female = female }
+    return OUTFIT_SEQ
+end
+function Zombie.methods:getOutfitName() return self._visual end
+function Zombie.methods:getPersistentOutfitID() return self._id or 0 end
+function Zombie.methods:isFemale() return self._female == true end
+function Zombie.methods:setFemaleEtc(b)
+    if type(b) ~= "boolean" then error("setFemaleEtc(vrai ou faux)", 2) end
+    self._female = b
+end
+function Zombie.methods:dressInPersistentOutfit(name)
+    if type(name) ~= "string" then error("dressInPersistentOutfit(nom)", 2) end
+    self:dressInPersistentOutfitID(pickOutfitId(name, self._female == true))
+end
+function Zombie.methods:dressInPersistentOutfitID(id)
+    if math.type(id) ~= "integer" then error("dressInPersistentOutfitID(numéro)", 2) end
+    self._id, self._init, self._visual = id, true, nil
+    local o = OUTFIT_OF[id]
+    self._outfit = o and o.name or nil
+    if not o then return end
+    self._female = o.female
+    local P = self._proc
+    if P and P.W.asyncClothes and (P.tick or 0) < (P.clothesAt or 0) then return end   -- vêtements pas encore là
+    self._visual = o.name
+end
+function Zombie.methods:resetModelNextFrame() self._resets = (self._resets or 0) + 1 end
 
 local SM = Class("ScriptManager")
 function SM.methods:FindItem(t)
@@ -256,6 +299,7 @@ local WORN = {
 ---------------------------------------------------------------------------------------------------
 -- Un processus : solo, serveur ou joueur.
 local KNOWN_EVENTS = { EveryOneMinute = true, EveryTenMinutes = true, OnZombieDead = true, OnTick = true,
+                       OnZombieCreate = true,      -- 0.4.0 : VirtualZombieManager.createRealZombieAlways @39-44
                        OnInitGlobalModData = true, LoadGridsquare = true, OnClientCommand = true,
                        OnServerCommand = true }
 
@@ -290,6 +334,12 @@ local function newProcess(kind, W, opts)
     env.isClient = function() return kind == "client" end
     env.isServer = function() return kind == "server" end
     env.instanceof = function(o, name) return instanceOf(o, name) end
+    P.seed = 4242
+    function P.rand(n)
+        P.seed = (P.seed * 1103515245 + 12345) % 2147483648
+        return math.floor(P.seed / 2147483648 * n)
+    end
+    env.ZombRand = function(n) return P.rand(n) end
     env.Events = setmetatable({}, { __index = function(t, k)
         if not KNOWN_EVENTS[k] then error("événement inconnu du banc : " .. tostring(k), 2) end
         local e = { Add = function(f) P.handlers[k] = P.handlers[k] or {}; table.insert(P.handlers[k], f) end,
@@ -331,12 +381,20 @@ local function newProcess(kind, W, opts)
         if mo and not (mo.Male and mo.Female) then
             P.fault("tenue " .. outfit .. " sans les deux sexes : un zombie de l'autre sexe ne serait pas habillé")
         end
+        -- 0.4.0 : le sexe est tiré par KnoxVisitor.Dress.spawn et passé tel quel : 0 ou 100 %
+        if female ~= 0 and female ~= 100 then P.fault("addZombiesInOutfit : femmes " .. female .. " %, pas le sexe tiré par le mod (0 ou 100)") end
         W.spawnCalls = W.spawnCalls + 1
         W.spawnArgs = { x = x, y = y, z = z, count = count, outfit = outfit, female = female }
+        if W.asyncClothes and P.clothesAt == nil then P.clothesAt = (P.tick or 0) + 5 end
         local made = {}
         for _ = 1, count do
-            local zb = Zombie.make({ _outfit = outfit, _x = x, _y = y, _md = {} })
+            -- l'ordre du jeu : création (tenue 0), OnZombieCreate, fiche de la réserve, sexe, habillage
+            local zb = Zombie.make({ _proc = P, _id = 0, _female = P.rand(2) == 0, _x = x, _y = y, _md = {} })
             zb._inv = Container.make({ _items = {}, _proc = P })
+            P.fire("OnZombieCreate", zb)
+            zb._record = zb._id
+            zb._female = P.rand(100) < female
+            zb:dressInPersistentOutfit(outfit)
             table.insert(made, zb)
             if kind == "client" then
                 table.insert(P.ghosts, zb)                   -- fantôme : lui seul le voit
@@ -344,7 +402,7 @@ local function newProcess(kind, W, opts)
                 table.insert(W.zombies, zb)
                 if kind == "server" then
                     for _, cl in ipairs(W.clients) do
-                        table.insert(cl.inbox, { kind = "zombie", outfit = outfit, x = x, y = y })
+                        table.insert(cl.inbox, { kind = "zombie", outfit = zb._outfit, x = x, y = y })
                     end
                 end
             end
@@ -375,7 +433,11 @@ local function newProcess(kind, W, opts)
         for _, f in ipairs(P.handlers[name] or {}) do f(...) end
     end
     function P.minutes(n)
-        for _ = 1, n do P.hours = P.hours + 1 / 60; P.fire("EveryOneMinute") end
+        for _ = 1, n do
+            for _ = 1, 10 do P.tick = (P.tick or 0) + 1; P.fire("OnTick") end   -- 0.4.0 : 10 ticks par minute
+            P.hours = P.hours + 1 / 60
+            P.fire("EveryOneMinute")
+        end
     end
     function P.handlerCount()
         local c = 0
@@ -394,8 +456,10 @@ end
 -- La mort d'un zombie, dans l'ordre du jeu. order : "normal" ; "burn" (OnZombieDead en plus AVANT DoZombieInventory) ;
 -- "burnLate" (en plus APRÈS). Rend le contenu du cadavre (liste de types).
 local function doZombieInventory(zb)
+    -- IsoZombie.DoZombieInventory @22-33 : habillé selon son numéro seulement si sa tenue n'est pas encore posée
+    if zb._visual == nil and not zb._init and (zb._id or 0) ~= 0 then zb._visual = zb._outfit end
     zb._inv._items = {}                                      -- ItemContainer.removeAllItems (@36-40)
-    for _, t in ipairs(WORN[zb._outfit] or {}) do table.insert(zb._inv._items, Item.make({ _t = t })) end
+    for _, t in ipairs(WORN[zb._visual or ""] or {}) do table.insert(zb._inv._items, Item.make({ _t = t })) end
 end
 local function kill(P, zb, order)
     if order == "burn" then P.fire("OnZombieDead", zb) end
@@ -421,9 +485,14 @@ local function count(listOfTypes, t)
 end
 
 -- Un zombie qui revient de la réserve de la population : un nouvel objet, même tenue, ModData vide.
-local function fromReserve(P, zb)
+-- how = "save" (0.4.0) : revenu avec sa fiche (partie enregistrée pendant qu'il était réel, ⏳ code natif) ; sinon avec
+-- sa tenue du moment (déchargement du morceau : removeChunkFromWorld @277). Tenue 0 : habillé au hasard (civil).
+local function fromReserve(P, zb, how)
     for i, z in ipairs(P.W.zombies) do if z == zb then table.remove(P.W.zombies, i); break end end
-    local nz = Zombie.make({ _outfit = zb._outfit, _x = zb._x, _y = zb._y, _md = {} })
+    local id = (how == "save") and zb._record or zb._id
+    local o = OUTFIT_OF[id or 0]
+    local name = o and o.name or "Generic01"
+    local nz = Zombie.make({ _outfit = name, _visual = name, _id = id, _female = o and o.female, _x = zb._x, _y = zb._y, _md = {} })
     nz._inv = Container.make({ _items = {}, _proc = P })
     table.insert(P.W.zombies, nz)
     return nz
@@ -713,8 +782,12 @@ local function run()
         check(W.spawnCalls == 1 and #W.zombies == 1, kind .. " : un zombie dès la minute suivante (" .. W.spawnCalls .. ")")
         local a = W.spawnArgs or {}
         check(a.outfit == "KV_Pilot" and a.count == 1 and a.z == 0, kind .. " : un zombie en tenue KV_Pilot")
-        check(a.female == SITE_INFO.armyFemale, string.format("%s : femmes %s %% comme les soldats KV_ArmyCombat (%s)",
-            kind, tostring(a.female), tostring(SITE_INFO.armyFemale)))
+        check(KV.Site.Pilot.FEMALE_CHANCE == SITE_INFO.armyFemale and (a.female == 0 or a.female == 100),
+            string.format("%s : femmes %s %% comme les soldats KV_ArmyCombat (%s), sexe tiré par le mod (appel : %s)",
+            kind, tostring(KV.Site.Pilot.FEMALE_CHANCE), tostring(SITE_INFO.armyFemale), tostring(a.female)))
+        local zb0 = W.zombies[1]
+        check(zb0 and zb0._record == zb0._id and zb0._outfit == "KV_Pilot" and zb0:getOutfitName() == "KV_Pilot",
+            kind .. " : habillé avant sa fiche de réserve (0.4.0, KV_Dress.lua) : fiche = tenue KV_Pilot")
         check(a.x == zB.x and a.y == zB.y - 1, kind .. " : sur la première case libre de la spirale")
         check(d.pilot and d.pilot.done and d.pilot.x == a.x and d.pilot.y == a.y and d.pilot.made == 1,
             kind .. " : noté dans le ModData global du site")
@@ -841,6 +914,27 @@ local function run()
             end
         end
     end
+    -- 0.4.0 : né nu (vêtements pas encore chargés) : rhabillé avec le même numéro, reconnu à sa mort ; revenu de la
+    -- réserve par sa fiche (partie enregistrée pendant qu'il était réel) : toujours un pilote
+    for _, kind in ipairs({ "solo", "server" }) do
+        local W = newWorld()
+        fillZone(W, zB)
+        W.asyncClothes = true
+        local P = pilotProcess(kind, W, { kp = true, started = true })
+        P.minutes(1)
+        local zb = W.zombies[1]
+        if check(zb ~= nil, kind .. " : pilote créé (vêtements en retard)") then
+            check(zb:getOutfitName() == nil, kind .. " : né nu (vêtements pas encore chargés)")
+            P.minutes(6)
+            check(zb:getOutfitName() == "KV_Pilot" and (zb._resets or 0) >= 1, kind .. " : rhabillé en KV_Pilot (resetModelNextFrame)")
+            check(P.logged("dress: ") and P.logged("1 re%-dressed"), kind .. " : ligne « dress » du journal")
+            check(zb._record == zb._id, kind .. " : fiche de la réserve = sa tenue")
+            local back = fromReserve(P, zb, "save")
+            local corpse = kill(P, back, "normal")
+            check(count(corpse, "KnoxParachute.Parachute") == 1, kind .. " : revenu par sa fiche : reconnu, un parachute")
+            check(#P.faults == 0, kind .. " : aucune faute (vêtements en retard)")
+        end
+    end
     -- revenu de la réserve de la population (nouvel objet, ModData perdue) : reconnu à sa tenue
     do
         local W = newWorld()
@@ -856,7 +950,7 @@ local function run()
         local W = newWorld()
         local P = pilotProcess("server", W, { kp = true, started = false })
         for _, outfit in ipairs({ "KV_ArmyCombat", "AirCrew", false }) do
-            local zb = Zombie.make({ _outfit = outfit or nil, _md = {} })
+            local zb = Zombie.make({ _outfit = outfit or nil, _visual = outfit or nil, _md = {} })
             zb._inv = Container.make({ _items = {}, _proc = P })
             local corpse = kill(P, zb, "burn")
             check(count(corpse, "KnoxParachute.Parachute") == 0, tostring(outfit or "sans tenue") .. " : pas de parachute")
@@ -897,7 +991,7 @@ local function run()
         check(n1 == 1 and n2 == 1 and m1.outfit == "KV_Pilot", "les 2 joueurs reçoivent le même pilote (ZombiePacket)")
         check(#C1.ghosts == 0 and #C2.ghosts == 0 and W.spawnCalls == 1, "aucun zombie créé chez un joueur")
         -- la mort : le serveur décide ; chez le joueur, l'événement part aussi sur sa copie (sans DoZombieInventory)
-        local copy = Zombie.make({ _outfit = "KV_Pilot", _md = {} }); copy._inv = Container.make({ _items = {}, _proc = C1 })
+        local copy = Zombie.make({ _outfit = "KV_Pilot", _visual = "KV_Pilot", _md = {} }); copy._inv = Container.make({ _items = {}, _proc = C1 })
         local corpse = kill(S, W.zombies[1], "normal")
         C1.fire("OnZombieDead", copy)
         check(#copy._inv._items == 0, "joueur : sa copie du zombie ne reçoit rien (le cadavre vient du serveur)")
@@ -1047,9 +1141,14 @@ local MUTATIONS = {
     { "server", { { "P.FEMALE_CHANCE = 15", "P.FEMALE_CHANCE = 50" } }, "femmes : pas comme les soldats" },
     { "server", { { 'P.OUTFIT = "KV_Pilot"', 'P.OUTFIT = "AirCrew"' } }, "tenue du jeu" },
     { "server", { { 'P.PARACHUTE = "KnoxParachute.Parachute"', 'P.PARACHUTE = "KnoxParachute.ParachuteUsed"' } }, "parachute à replier" },
-    { "server", { { "addZombiesInOutfit(spot.x, spot.y, spot.z, 1,", "addZombiesInOutfit(spot.x, spot.y, spot.z, 2," } }, "deux zombies" },
-    { "server", { { "addZombiesInOutfit(spot.x, spot.y, spot.z, 1, P.OUTFIT, P.FEMALE_CHANCE)",
+    { "server", { { "KV.Dress.spawn(spot.x, spot.y, spot.z, P.OUTFIT, P.FEMALE_CHANCE)",
+                    "KV.Dress.spawn(spot.x, spot.y, spot.z, P.OUTFIT, P.FEMALE_CHANCE); KV.Dress.spawn(spot.x, spot.y, spot.z, P.OUTFIT, P.FEMALE_CHANCE)" } }, "deux zombies" },
+    { "server", { { "KV.Dress.spawn(spot.x, spot.y, spot.z, P.OUTFIT, P.FEMALE_CHANCE)",
                     "addZombiesInOutfit(spot.x, spot.y, spot.z, 1, P.OUTFIT, P.FEMALE_CHANCE, false, false, false, false, false, false, 1.0)" } }, "autre forme d'appel" },
+    -- 0.4.0 : le pilote passe par KV_Dress.lua
+    { "server", { { "KV.Dress.spawn(spot.x, spot.y, spot.z, P.OUTFIT, P.FEMALE_CHANCE)",
+                    "addZombiesInOutfit(spot.x, spot.y, spot.z, 1, P.OUTFIT, P.FEMALE_CHANCE)" } }, "pilote sans KV_Dress (fiche, nu)" },
+    { "server", { { "require \"KnoxVisitor/KV_Dress\"\n", "" } }, "KV_Dress.lua pas chargé" },
     { "server", { { 'elseif why == "none" then', 'elseif why == "jamais" then' } }, "pas de renoncement" },
     { "server", { { 'elseif why == "ours" then', 'elseif why == "jamais" then' } }, "arrêt brutal non noté" },
     { "server", { { "local ok, err = pcall(P.tryPlace)", "local ok, err = true, P.tryPlace()" } }, "erreur non rattrapée" },

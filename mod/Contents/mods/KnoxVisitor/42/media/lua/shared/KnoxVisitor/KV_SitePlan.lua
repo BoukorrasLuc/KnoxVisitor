@@ -260,7 +260,10 @@ P.POST_MIRROR = { A = true }   -- étude du poste (place_bases.json) : à A, la 
 P.POST_OUTFIT = {               -- tenues du poste : soldats en tenue de combat ; la salle radio : opérateurs sans casque
     ArmyCamoGreen = "KV_ArmyCombat", ArmyServiceUniform = "ArmyServiceUniform", HazardSuit = "HazardSuit", Ghillie = "Ghillie",
 }
-P.POST_FEMALE = { KV_ArmyCombat = 15, ArmyCamoGreen = 15, ArmyServiceUniform = 20, HazardSuit = 40, Ghillie = 10 }
+-- 0.4.0 : Ghillie n'existe qu'en homme (clothing.xml du jeu) ; une femme en Ghillie restait nue (pickOutfitFemale
+-- @12-17 rend 0, IsoZombie.dressInPersistentOutfitID @24-28 s'arrête). Toute tenue à femmes > 0 doit exister pour
+-- les deux sexes (contrôlé par dev/test_site.lua).
+P.POST_FEMALE = { KV_ArmyCombat = 15, ArmyCamoGreen = 15, ArmyServiceUniform = 20, HazardSuit = 40, Ghillie = 0 }
 P.SIDES = { "N", "W", "E", "S" }
 local DIR = { N = { 0, -1 }, S = { 0, 1 }, E = { 1, 0 }, W = { -1, 0 } }
 P.SIDE_ANGLE = { S = 0, W = 90, N = 180, E = 270 }

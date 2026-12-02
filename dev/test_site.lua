@@ -22,7 +22,11 @@
 --     syncItemFields, sendRemoveItemFromContainer) ; tous ces appels ne font rien en solo ;
 --   - addZombiesInOutfit crée de vrais zombies là où il tourne : ceux du serveur sont envoyés aux joueurs par le jeu,
 --     ceux créés chez un joueur sont des fantômes que lui seul voit ; la tenue doit exister (clothing.xml du jeu ou
---     du mod) ;
+--     du mod) ; 0.4.0 : dans l'ordre du jeu (création, OnZombieCreate, fiche de la réserve, sexe, habillage), avec les
+--     numéros de tenue (PersistentOutfits), une tenue sans version pour le sexe tiré = zombie nu, des vêtements
+--     chargés quelques ticks après la première demande (nu jusque-là) ; les joueurs reçoivent le numéro de tenue ;
+--   - 0.4.0 : les zones de la carte (registerZone, getZonesIntersecting, removeZone), enregistrées avec la carte, et
+--     la tenue des zombies de la région tirée selon la zone (vraies tables ZombiesZoneDefinition du jeu et du mod) ;
 --   - LoadGridsquare est déclenché pour chaque case chargée (IsoChunk.doLoadGridsquare), là où la case est chargée ;
 --   - la ModData d'une case (IsoGridSquare.getModData) reste avec la carte ; le sol change par setSprite,
 --     RemoveAttachedAnims, AttachExistingAnim et transmitUpdatedSpriteToClients (envoyé aux joueurs) ;
@@ -103,6 +107,9 @@ end
 ---------------------------------------------------------------------------------------------------
 -- Données vérifiées du jeu (si le jeu est installé) : noms de tuiles, objets vanilla, symboles de la carte.
 local GAME_TILES, GAME_ITEMS, MAP_SYMBOLS, GAME_OUTFITS, GAME_VEHICLES = nil, nil, nil, nil, nil
+-- 0.4.0 : sexes de chaque tenue du jeu (GAME_OUTFIT_SEX[nom] = { Male = vrai, Female = vrai }) et les définitions de
+-- zones du jeu (media/lua/shared/NPCs/ZombiesZoneDefinition.lua), chargées dans chaque processus avant le mod
+local GAME_OUTFIT_SEX, GAME_ZZD = nil, nil
 -- propriétés des tuiles qui comptent pour le site (0.1.2) : sol plein, côté d'un fondu, pilier de mur ; finition du
 -- camp : bords (WallN, WallWTrans, HoppableN...), coins, poteaux, panneaux (Facing, MoveType), gabions. Valeur de la
 -- propriété (ou "" si vide).
@@ -151,7 +158,13 @@ do
     if cx then
         GAME_OUTFITS = {}
         for n in cx:gmatch("<m_Name>([^<]+)</m_Name>") do GAME_OUTFITS[n] = true end
+        GAME_OUTFIT_SEX = {}
+        for sex, body in cx:gmatch("<m_(%a+)Outfits>(.-)</m_%a+Outfits>") do
+            local nm = body:match("<m_Name>([^<]+)</m_Name>")
+            if nm then GAME_OUTFIT_SEX[nm] = GAME_OUTFIT_SEX[nm] or {}; GAME_OUTFIT_SEX[nm][sex] = true end
+        end
     end
+    GAME_ZZD = readFile(GAME .. "/lua/shared/NPCs/ZombiesZoneDefinition.lua")
     local pv = io.popen('find "' .. GAME .. '/scripts" -type f -name "*.txt" 2>/dev/null')
     local vs, anyV = {}, false
     for path in pv:lines() do
@@ -244,6 +257,56 @@ do
         local name = body:match("<m_Name>([^<]+)</m_Name>")
         if name then MOD_OUTFITS[name] = MOD_OUTFITS[name] or {}; MOD_OUTFITS[name][sex] = body end
     end
+end
+
+-- 0.4.0 : les numéros de tenue du jeu (PersistentOutfits, 42.22.2) : index du nom dans la liste triée des tenues
+-- (PersistentOutfits.init @82-105, initOutfit @44-54) x 65536 + graine 1 à 500 (pickOutfitMale/Female @18-56), bit 31
+-- = femme ; 0 = pas de version de la tenue pour ce sexe (pickOutfitFemale @12-17). Sexes : clothing.xml du jeu et du
+-- mod (sans le jeu installé : les deux, sauf Ghillie, homme seulement dans 42.22.2).
+local FALLBACK_SEX = { Ghillie = { Male = true } }
+local function outfitSexes(name)
+    local mo = MOD_OUTFITS[name]
+    if mo then return { Male = mo.Male ~= nil, Female = mo.Female ~= nil } end
+    if GAME_OUTFIT_SEX then return GAME_OUTFIT_SEX[name] end    -- nil : tenue inconnue
+    return FALLBACK_SEX[name] or { Male = true, Female = true }
+end
+local function hasSex(name, female)
+    local sx = outfitSexes(name)
+    if sx == nil then return false end
+    if female then return sx.Female == true end
+    return sx.Male == true
+end
+local OUTFIT_NAMES, OUTFIT_INDEX = {}, {}
+do
+    local seen = {}
+    for nm in pairs(MOD_OUTFITS) do seen[nm] = true end
+    for nm in pairs(GAME_OUTFIT_SEX or {}) do seen[nm] = true end
+    for _, nm in ipairs({ "Generic01", "Generic02", "ArmyCamoGreen", "ArmyServiceUniform", "HazardSuit", "Ghillie",
+                          "ArmyInstructor", "ArmyCamoDesert", "Agent", "KV_TestMarker" }) do seen[nm] = true end
+    for nm in pairs(seen) do OUTFIT_NAMES[#OUTFIT_NAMES + 1] = nm end
+    table.sort(OUTFIT_NAMES)
+    for i, nm in ipairs(OUTFIT_NAMES) do OUTFIT_INDEX[nm] = i end
+end
+local FEMALE_BIT = 2147483648
+local function outfitIdName(id)
+    if id == nil or id == 0 then return nil end
+    return OUTFIT_NAMES[(id % FEMALE_BIT) // 65536]
+end
+local function outfitIdFemale(id) return id ~= nil and id >= FEMALE_BIT end
+local function pickOutfitId(proc, name, female)
+    if not OUTFIT_INDEX[name] or not hasSex(name, female) then return 0 end
+    return (female and FEMALE_BIT or 0) + OUTFIT_INDEX[name] * 65536 + proc:rand(500) + 1
+end
+-- Vêtements chargés de façon asynchrone (ClothingItemAssetManager.startLoading, FileTask) : ceux d'une tenue sont
+-- prêts CLOTHES_TICKS ticks après la première demande dans ce processus ; avant, le zombie reste nu
+-- (IsoZombie.dressInNamedOutfit @51-67). proc.syncClothes : tout est prêt tout de suite.
+local CLOTHES_TICKS = 5
+local function clothesReady(proc, name)
+    if proc == nil or proc.syncClothes then return true end
+    proc.clothesAt = proc.clothesAt or {}
+    local t = proc.tick or 0
+    if proc.clothesAt[name] == nil then proc.clothesAt[name] = t + CLOTHES_TICKS end
+    return t >= proc.clothesAt[name]
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -501,6 +564,15 @@ local IsoTree = Class("IsoTree", IsoObject)
 local Square = Class("IsoGridSquare")
 local Zombie = Class("IsoZombie")
 local Player = Class("IsoPlayer")
+-- 0.4.0 : zone de la carte (zombie/iso/zones/Zone ; Umbrella Zone.lua) : nom, type, rectangle, étage
+local ZoneC = Class("Zone")
+function ZoneC.methods:getName() return self._name end
+function ZoneC.methods:getType() return self._type end
+function ZoneC.methods:getX() return self._x end
+function ZoneC.methods:getY() return self._y end
+function ZoneC.methods:getZ() return self._z end
+function ZoneC.methods:getWidth() return self._w end
+function ZoneC.methods:getHeight() return self._h end
 
 local function newContainer(proc, kind, owner)
     return Container.make({ _proc = proc, _items = {}, _type = kind, _explored = false, _owner = owner, _id = newId() })
@@ -776,7 +848,9 @@ end
 
 -- La carte d'un processus : seules les cases « chargées » existent.
 local function newWorld()
-    return { squares = {} }
+    -- zones : celles de la carte, enregistrées avec elle (map_zone.bin : IsoMetaGrid.save @14-23) et revenues avant
+    -- OnLoadedMapZones au rechargement (IsoWorld.init @3157-3178) ; un processus rechargé reprend ce monde
+    return { squares = {}, zones = {} }
 end
 local function key(x, y, z) return x .. "," .. y .. "," .. z end
 
@@ -816,8 +890,33 @@ local function playerBuilt(proc, x, y)
     return o
 end
 
--- Zombies
-function Zombie.methods:getOutfitName() return self._outfit end
+-- Zombies (0.4.0 : la tenue suit le jeu 42.22.2). Champs : _id = getPersistentOutfitID ; _visual = getOutfitName (nil :
+-- nu, HumanVisual vide) ; _outfit = nom de la tenue du numéro (contrôles du banc) ; _record = tenue de la fiche de la
+-- réserve (ZombiePopulationManager.registerZombie @29-37) ; _female = isFemale ; _resets = resetModelNextFrame.
+function Zombie.methods:getOutfitName() return self._visual end
+function Zombie.methods:getPersistentOutfitID() return self._id or 0 end
+function Zombie.methods:isFemale() return self._female == true end
+function Zombie.methods:setFemaleEtc(b)
+    check(type(b) == "boolean", "setFemaleEtc(vrai ou faux)")
+    self._female = b
+end
+-- IsoGameCharacter.dressInPersistentOutfit @21-35 : pickOutfit(nom, isFemale()) puis dressInPersistentOutfitID
+function Zombie.methods:dressInPersistentOutfit(name)
+    check(type(name) == "string", "dressInPersistentOutfit(nom)")
+    self:dressInPersistentOutfitID(pickOutfitId(self._proc, name, self._female == true))
+end
+-- IsoZombie.dressInPersistentOutfitID @0-43 : vide, pose le numéro ; 0 : reste nu ; sinon applyOutfit (sexe du bit 31,
+-- @0-61) et dressInNamedOutfit, nu tant que les vêtements ne sont pas chargés
+function Zombie.methods:dressInPersistentOutfitID(id)
+    check(math.type(id) == "integer", "dressInPersistentOutfitID(numéro entier)")
+    self._id, self._init = id, true
+    self._outfit = outfitIdName(id)
+    self._visual = nil
+    if id == 0 then return end
+    self._female = outfitIdFemale(id)
+    if clothesReady(self._proc, self._outfit) then self._visual = self._outfit end
+end
+function Zombie.methods:resetModelNextFrame() self._resets = (self._resets or 0) + 1 end
 
 -- Joueurs
 local function newPlayer(proc, username, x, y, onlineID, num)
@@ -965,10 +1064,98 @@ function Process:rand(a, b)
     return a + math.floor(r * (b - a))
 end
 
+-- 0.4.0 : la tenue que le jeu donne à un zombie de la région selon la zone de sa case (ZombiesZoneDefinition, 42.22.2 :
+-- getDefinitionZoneAt @0-84, pickDefinition @43-672, getRandomOutfitInSetList @36-61, applyDefinition @38-50), avec
+-- les vraies tables Lua chargées (celles du jeu et celle du mod). Rend le nom de la tenue et le sexe. Tenues
+-- ordinaires du banc : Generic01 (pas de zone, ou rien tiré : getRandomDefaultOutfit), Generic02 (tenue tirée sans
+-- version pour ce sexe : OutfitManager.GetRandomOutfit).
+function Process:zoneOutfit(x, y, z, female)
+    local defs = self.env.ZombiesZoneDefinition or {}
+    local zn, def = nil, nil
+    local zs = self.world.zones
+    for i = #zs, 1, -1 do
+        local c = zs[i]
+        if c._z == z and x >= c._x and x < c._x + c._w and y >= c._y and y < c._y + c._h and
+            c._type:lower() == "zombiestype" and c._name and type(defs[c._name]) == "table" then
+            zn, def = c, defs[c._name]
+            break
+        end
+    end
+    if not def then return "Generic01", female end
+    local cts = tonumber(def.chanceToSpawn) or -1
+    if cts ~= -1 and self:rand(100) >= cts then return "Generic01", female end
+    local mc, fc = tonumber(def.maleChance) or -1, tonumber(def.femaleChance) or -1
+    if mc > 0 and self:rand(100) < mc then female = false end
+    if fc > 0 and self:rand(100) < fc then female = true end
+    zn._spawned = zn._spawned or {}
+    local keys = {}
+    for k, o in pairs(def) do if type(o) == "table" then keys[#keys + 1] = k end end
+    table.sort(keys)
+    local mand, lst, total = {}, {}, 0
+    for _, k in ipairs(keys) do
+        local o = def[k]
+        local g = o.gender
+        if not o.room and not (g == "male" and female) and not (g == "female" and not female) then
+            if o.mandatory == "true" then
+                if (zn._spawned[o.name] or 0) < (tonumber(o.toSpawn) or -1) then mand[#mand + 1] = o end
+            else
+                lst[#lst + 1] = o
+                total = total + (tonumber(o.chance) or 0)
+            end
+        end
+    end
+    local pick = nil
+    if #mand > 0 then
+        pick = mand[self:rand(#mand) + 1]
+    else
+        local roll = self:rand(100000) / 1000
+        if total > 100 then roll = self:rand(math.floor(total * 1000)) / 1000 end
+        local cum = 0
+        for _, o in ipairs(lst) do
+            cum = cum + (tonumber(o.chance) or 0)
+            if roll < cum then pick = o; break end
+        end
+    end
+    if not pick then return "Generic01", female end
+    if not hasSex(pick.name, female) then return "Generic02", female end
+    zn._spawned[pick.name] = (zn._spawned[pick.name] or 0) + 1
+    return pick.name, female
+end
+
+-- 0.4.0 : un zombie de la région devient réel (ZombiePopulationManager.addZombieStanding @210-220 ->
+-- createRealZombieAlways) avec la tenue `id` de sa fiche (0 : jamais vu). Serveur : tenue de la zone tirée à la
+-- création (pickPersistentOutfit) ; puis OnZombieCreate et la fiche ; solo : habillé selon la zone à son premier
+-- affichage (ModelManager.dressInRandomOutfit @86-113). Affiché : habillé même si ses vêtements arrivent plus tard
+-- (ModelManager.Add @85 puis @246). Rangé dans self.natural.
+function Process:realizeZombie(x, y, z, id)
+    local zb = Zombie.make({ _proc = self, _x = x, _y = y, _z = z or 0, _female = self:rand(2) == 0, _id = id or 0,
+        _md = {}, _natural = true })
+    if zb._id == 0 and self.kind == "server" then
+        local nm, f = self:zoneOutfit(x, y, z or 0, self:rand(2) == 0)
+        zb._id = pickOutfitId(self, nm, f)
+    end
+    zb._outfit = outfitIdName(zb._id)
+    self:fire("OnZombieCreate", zb)
+    zb._record = zb._id
+    if zb._id == 0 then
+        local nm, f = self:zoneOutfit(x, y, z or 0, zb._female)
+        zb._female = f
+        zb:dressInPersistentOutfit(nm)
+    else
+        zb:dressInPersistentOutfitID(zb._id)
+    end
+    zb._visual = zb._outfit
+    self.natural = self.natural or {}
+    table.insert(self.natural, zb)
+    return zb
+end
+
 local KNOWN_EVENTS = {
     OnWeaponHitCharacter = true, OnTick = true, OnZombieDead = true, OnInitGlobalModData = true, OnGameStart = true,
     -- 0.2.0 : la carte est chargée (IsoWorld.init @3251, après CreateStep2 @3089 ; Umbrella events.lua:1248)
     OnLoadedMapZones = true,
+    -- 0.4.0 : un zombie devient réel (VirtualZombieManager.createRealZombieAlways @39-44 ; LuaEventManager.AddEvents @119)
+    OnZombieCreate = true,
     OnEquipPrimary = true, OnWeaponSwingHitPoint = true, OnPreDistributionMerge = true, EveryOneMinute = true,
     EveryTenMinutes = true, OnClientCommand = true, OnServerCommand = true, LoadGridsquare = true,
     -- autres lots (noms vérifiés par leurs bancs : test_blade.lua, test_core.lua, test_saucer.lua ; LuaEventManager)
@@ -1057,7 +1244,37 @@ function Process:makeEnv()
                         if r.x >= x and r.x < x + w and r.y >= y and r.y < y + h then n = n + 1 end
                     end
                     return n
+                end,
+                -- 0.4.0 : IsoMetaGrid.getZonesIntersecting(x, y, z, w, h) (Umbrella IsoMetaGrid.lua:244 ; même étage) et
+                -- removeZone(zone) (IsoMetaGrid.lua:450)
+                getZonesIntersecting = function(_, x, y, z, w, h)
+                    for _, v in ipairs({ x, y, z, w, h }) do check(math.type(v) == "integer", "getZonesIntersecting : entiers attendus") end
+                    local out = {}
+                    for _, zn in ipairs(p.world.zones) do
+                        if zn._z == z and zn._x < x + w and x < zn._x + zn._w and zn._y < y + h and y < zn._y + zn._h then
+                            out[#out + 1] = zn
+                        end
+                    end
+                    return list(out)
+                end,
+                removeZone = function(_, zn)
+                    for i, o in ipairs(p.world.zones) do if o == zn then table.remove(p.world.zones, i); return end end
+                    check(false, "removeZone : zone inconnue")
                 end }
+            end end
+            -- 0.4.0 : IsoWorld.registerZone(nom, type, x, y, z, w, h) (@0-18 -> IsoMetaGrid.registerZone @12-204 : bornes
+            -- @79-200, largeur et hauteur 1202 au plus) ; posée avant la lecture de map_zone.bin, elle serait remplacée
+            -- (IsoMetaGrid.loadZone @70-331) ; inutile chez un joueur (il habille par le numéro reçu)
+            if k == "registerZone" then return function(_, name, ztype, x, y, z, w, h)
+                check(p.kind ~= "client", "zone posée chez un joueur")
+                check(p.mapZonesLoaded == true, "zone posée avant OnLoadedMapZones : remplacée par celles de map_zone.bin")
+                for _, v in ipairs({ x, y, z, w, h }) do check(math.type(v) == "integer", "registerZone : entiers attendus") end
+                check(type(name) == "string" and type(ztype) == "string" and w > 0 and h > 0 and w <= 1202 and h <= 1202,
+                    "registerZone(nom, type, x, y, z, w, h)")
+                local zn = ZoneC.make({ _name = name, _type = ztype, _x = x, _y = y, _z = z, _w = w, _h = h })
+                table.insert(p.world.zones, zn)
+                p.zoneRegistrations = (p.zoneRegistrations or 0) + 1
+                return zn
             end end
             if k == "isValidSquare" then return function(_, x, y, z)
                 check(type(x) == "number" and type(y) == "number" and type(z) == "number", "isValidSquare(x, y, z) attendu")
@@ -1178,17 +1395,33 @@ function Process:makeEnv()
             sprite:find("^fencing_01_10[0-3]$") or sprite:find("^furniture_tables_high_") or sprite == "boulders_0" then o._solid = true end
         return o
     end }
+    -- addZombiesInOutfit (LuaManager$GlobalObject, 42.22.2), dans l'ordre du jeu : création (sur un serveur, tenue de la
+    -- zone de la case : createZombieOutsideWorld @86-107), OnZombieCreate (createRealZombieAlways @39-44), fiche de la
+    -- réserve (registerZombie @184-193), sexe (@158-183), habillage (@305-320). Le paquet part plus tard avec le
+    -- numéro de tenue de ce moment-là (ZombiePacket.set @15-18).
     env.addZombiesInOutfit = function(x, y, z, n, outfit, female)
         check(type(outfit) == "string" and (MOD_OUTFITS[outfit] or GAME_OUTFITS == nil or GAME_OUTFITS[outfit]),
             "tenue de zombie inconnue : " .. tostring(outfit))
         check(type(female) == "number" and female >= 0 and female <= 100, "femaleChance : nombre de 0 à 100")
+        -- 0.4.0 : le sexe est tiré par KnoxVisitor.Dress.spawn et passé tel quel (0 ou 100 %) : pas de second tirage
+        check(female == 0 or female == 100, "femaleChance " .. tostring(female) .. " : le sexe tiré par le mod (0 ou 100)")
         local made = {}
         for _ = 1, n do
-            local zb = Zombie.make({ _x = x, _y = y, _z = z, _outfit = outfit, _female = female, _ghost = p.kind == "client" })
+            local zb = Zombie.make({ _proc = p, _x = x, _y = y, _z = z, _female = p:rand(2) == 0, _id = 0, _md = {},
+                _ghost = p.kind == "client" })
+            if p.kind == "server" then
+                local nm, f = p:zoneOutfit(x, y, z, p:rand(2) == 0)
+                zb._id = pickOutfitId(p, nm, f)
+            end
+            zb._outfit = outfitIdName(zb._id)
+            p:fire("OnZombieCreate", zb)
+            zb._record = zb._id
+            zb._female = p:rand(100) < female
+            zb:dressInPersistentOutfit(outfit)
             table.insert(p.zombies, zb)
             table.insert(made, zb)
             if p.kind == "server" then
-                for _, cl in ipairs(CLIENTS) do table.insert(cl.inbox, { kind = "zombie", x = x, y = y, outfit = outfit }) end
+                for _, cl in ipairs(CLIENTS) do table.insert(cl.inbox, { kind = "zombie", x = x, y = y, ref = zb }) end
             end
         end
         return list(made)
@@ -1360,6 +1593,11 @@ end
 function Process:boot(pre)
     self:makeEnv()
     if pre then pre(self.env) end
+    -- 0.4.0 : media/lua/shared/NPCs/ZombiesZoneDefinition.lua du jeu (partagé, chargé avant les mods)
+    if GAME_ZZD then
+        local f = assert(load(GAME_ZZD, "@ZombiesZoneDefinition.lua", "t", self.env))
+        f()
+    end
     local dirs = (self.kind == "server") and { "shared", "server" } or { "shared", "client", "server" }
     for _, dir in ipairs(dirs) do
         -- self.reverse : fichiers de chaque dossier dans l'ordre inverse (aucun appel d'un fichier à l'autre au chargement,
@@ -1375,6 +1613,7 @@ function Process:boot(pre)
     -- IsoWorld.init : les pièces de toutes les cellules sont lues par des fils (CreateStep1), attendus par CreateStep2,
     -- APRÈS OnInitGlobalModData ; OnLoadedMapZones vient ensuite. self.noMapZonesEvent : l'événement ne vient pas.
     self.mapLoaded = true
+    self.mapZonesLoaded = true   -- 0.4.0 : zones de map_zone.bin lues (IsoWorld.init @3157-3178), avant l'événement
     if not self.noMapZonesEvent then self:fire("OnLoadedMapZones") end
     return self
 end
@@ -1382,7 +1621,7 @@ end
 -- Avance l'horloge minute par minute (EveryOneMinute à chaque minute, EveryTenMinutes toutes les 10).
 function Process:advance(minutes)
     for _ = 1, minutes do
-        for _ = 1, TICKS_PER_MINUTE do self:fire("OnTick") end
+        for _ = 1, TICKS_PER_MINUTE do self.tick = (self.tick or 0) + 1; self:fire("OnTick") end
         self.minute = (self.minute or 0) + 1
         self.hours = self.hours + 1 / 60
         if self.minute % 10 == 0 then self:fire("EveryTenMinutes") end -- GameTime.update : juste avant EveryOneMinute
@@ -1481,7 +1720,12 @@ local function applyToClient(cl, m)
         local item = makeItem(cl, m.t); item._id = m.id
         table.insert(sq._items, item)
     elseif m.kind == "zombie" then
-        table.insert(cl.zombies, Zombie.make({ _x = m.x, _y = m.y, _outfit = m.outfit, _ghost = false }))
+        -- ZombiePacket : le numéro de tenue du serveur à l'envoi ; le joueur habille par ce numéro
+        -- (NetworkZombieSimulator.parseZombie @156-164, ModelManager.dressInRandomOutfit @29-61 ; affiché : rhabillé par
+        -- clothingItemChanged quand ses vêtements arrivent)
+        local id = m.ref and m.ref._id or 0
+        table.insert(cl.zombies, Zombie.make({ _proc = cl, _x = m.x, _y = m.y, _id = id, _outfit = outfitIdName(id),
+            _visual = outfitIdName(id), _female = outfitIdFemale(id), _ghost = false }))
     elseif m.kind == "addItem" then
         local c = findContainerById(cl, m.cid, m.owner)
         if c then local item = makeItem(cl, m.t); item._id = m.id; item._ammo = m.ammo; c:AddItem(item) end
@@ -5548,6 +5792,296 @@ scenario("bâtiments (0.1.3) : posés par le serveur une seule fois, arrêt brut
 end)
 
 ---------------------------------------------------------------------------------------------------
+-- 0.4.0 : les tenues de nos zombies, leur habillage, et la zone KV_Site des zombies de la région.
+
+scenario("tenues (0.4.0) : chaque tenue tirée existe pour le sexe tiré (site, poste, pilote, zone KV_Site)", function()
+    resetWorld()
+    local solo = newProcess("solo", "tenues"):boot()
+    local Site = solo.env.KnoxVisitor.Site
+    local P = Site.Plan
+    -- { tenue, femmes %, d'où } : une femme dans une tenue sans version femme reste nue (pickOutfitFemale @12-17 rend 0,
+    -- IsoZombie.dressInPersistentOutfitID @24-28), un homme de même sans version homme
+    local uses = {}
+    for k, z in pairs(P.ZOMBIE) do uses[#uses + 1] = { z.outfit, z.female, "P.ZOMBIE." .. k } end
+    for k, o in pairs(P.POST_OUTFIT) do uses[#uses + 1] = { o, P.POST_FEMALE[o] or 20, "P.POST_OUTFIT." .. k } end
+    for o, f in pairs(P.POST_FEMALE) do uses[#uses + 1] = { o, f, "P.POST_FEMALE." .. o } end
+    check(Site.Pilot and Site.Pilot.OUTFIT, "pilote chargé (server/KnoxVisitor/KV_PilotServer.lua)")
+    uses[#uses + 1] = { Site.Pilot.OUTFIT, Site.Pilot.FEMALE_CHANCE, "pilote" }
+    check(#uses >= 12, "tenues lues (" .. #uses .. ")")
+    for _, u in ipairs(uses) do
+        local sx = outfitSexes(u[1])
+        check(sx ~= nil, u[3] .. " : tenue inconnue des deux clothing.xml : " .. tostring(u[1]))
+        check(type(u[2]) == "number" and u[2] >= 0 and u[2] <= 100, u[3] .. " : femmes de 0 à 100 %")
+        if sx then
+            check(u[2] <= 0 or sx.Female, u[3] .. " : " .. u[1] .. " à " .. u[2] .. " % de femmes, sans version femme (zombie nu)")
+            check(u[2] >= 100 or sx.Male, u[3] .. " : " .. u[1] .. " avec des hommes, sans version homme (zombie nu)")
+        end
+    end
+    check(GAME_OUTFIT_SEX == nil or (GAME_OUTFIT_SEX.Ghillie and GAME_OUTFIT_SEX.Ghillie.Male and not GAME_OUTFIT_SEX.Ghillie.Female),
+        "jeu : Ghillie en homme seulement (sinon revoir ce contrôle)")
+    -- la définition de zone du mod
+    check(Site.ZONE_TYPE == "ZombiesType" and Site.ZONE_NAME == "KV_Site", "zone : type ZombiesType, nom KV_Site")
+    local defs = solo.env.ZombiesZoneDefinition
+    local def = defs and defs[Site.ZONE_NAME]
+    check(type(def) == "table", "ZombiesZoneDefinition." .. tostring(Site.ZONE_NAME) .. " définie")
+    local total, n = 0, 0
+    for _, o in pairs(def or {}) do
+        if type(o) == "table" then
+            n = n + 1
+            total = total + (tonumber(o.chance) or 0)
+            check(o.name == "KV_ArmyCombat" or o.name == "HazardSuit", "zone : seulement des soldats et des combinaisons (" .. tostring(o.name) .. ")")
+            local sx = outfitSexes(o.name)
+            check(sx and ((sx.Male and sx.Female) or o.gender), "zone : " .. tostring(o.name) ..
+                " sans les deux sexes ni gender (tenue ordinaire au hasard : applyDefinition @38-50)")
+            check(o.room == nil and o.mandatory == nil, "zone : ni pièce ni tenue obligatoire")
+        end
+    end
+    check(n >= 2 and total > 100, "zone : total des chances " .. total .. " > 100 (sinon tiré sur 100 : getRandomOutfitInSetList @36-61)")
+    check(def and def.chanceToSpawn == nil and def.toSpawn == nil, "zone : toujours appliquée (chanceToSpawn absent = -1)")
+    check(GAME_ZZD == nil or (defs.Army and defs.Default), "définitions du jeu chargées (Army, Default)")
+    ok("tenues : " .. #uses .. " usages (site, poste, pilote) existent pour le sexe tiré ; zone KV_Site : " .. n ..
+        " tenues militaires des deux sexes, total " .. total .. " > 100")
+end)
+
+-- Les zombies d'un processus (les nôtres) : nus, fiche différente de la tenue, comptes par tenue.
+local function dressReport(zs, skip)
+    local r = { n = 0, naked = 0, badRecord = 0, outfits = {}, female = 0 }
+    for _, z in ipairs(zs) do
+        if z ~= skip then
+            r.n = r.n + 1
+            if z._visual == nil then r.naked = r.naked + 1 end
+            if z._record ~= z._id then r.badRecord = r.badRecord + 1 end
+            r.outfits[tostring(z._outfit)] = (r.outfits[tostring(z._outfit)] or 0) + 1
+            if z._female then r.female = r.female + 1 end
+        end
+    end
+    return r
+end
+local function loggedCount(proc, pat)
+    local best = 0
+    for _, l in ipairs(proc.logs) do
+        local v = tonumber(l:match(pat))
+        if v and v > best then best = v end
+    end
+    return best
+end
+
+scenario("habillage (0.4.0) : nos zombies habillés avant leur fiche, rhabillés s'ils naissent nus (solo, serveur)", function()
+    -- 1. solo, taille L à l'endroit I (le champ près de Rosewood) : les vêtements arrivent 5 ticks après la 1re demande
+    resetWorld()
+    local solo = newProcess("solo", "habillage")
+    forceSpot(solo, "I")
+    solo:boot()
+    local plan = planOf(solo)
+    local D = solo.env.KnoxVisitor.Dress
+    check(D and type(D.spawn) == "function", "KnoxVisitor.Dress chargé")
+    solo.players = { newPlayer(solo, "solo", plan.x + 400, plan.y, 0, 0) }
+    loadPlan(solo, plan, 3)
+    solo:advance(1)
+    local early = {}
+    for _, z in ipairs(solo.zombies) do if z._visual == nil then early[#early + 1] = z end end
+    check(#early > 0 and #D.watch > 0, "des zombies nés nus pendant le chargement des vêtements (" .. #early .. ")")
+    -- un objet zombie réutilisé par le jeu pour un autre zombie avant le contrôle (createZombieOutsideWorld @173-230) :
+    -- pas touché
+    local reused = D.watch[1].z
+    local otherId = pickOutfitId(solo, "Generic01", reused._female == true)
+    reused._id, reused._outfit, reused._visual, reused._record = otherId, "Generic01", "Generic01", otherId
+    solo:advance(12)
+    check(#solo.zombies == 180, "120 + 60 zombies (" .. #solo.zombies .. ")")
+    local r = dressReport(solo.zombies, reused)
+    check(r.naked == 0, "aucun zombie nu (" .. r.naked .. " sur " .. r.n .. ")")
+    check(r.badRecord == 0, "fiche de la réserve = tenue du zombie (" .. r.badRecord .. " différentes)")
+    local mil = (r.outfits.KV_ArmyCombat or 0) + (r.outfits.HazardSuit or 0) + (r.outfits.ArmyServiceUniform or 0) +
+        (r.outfits.ArmyCamoGreen or 0) + (r.outfits.Ghillie or 0)
+    check(mil == r.n, "que des tenues militaires et des combinaisons (" .. mil .. "/" .. r.n .. ")")
+    check(reused._outfit == "Generic01" and reused._id == otherId, "objet réutilisé : pas rhabillé dans notre tenue")
+    local resets = 0
+    for _, z in ipairs(early) do if z ~= reused and (z._resets or 0) >= 1 then resets = resets + 1 end end
+    check(resets == #early - 1, "rhabillés avec resetModelNextFrame (" .. resets .. "/" .. (#early - 1) .. ")")
+    check(#D.watch == 0, "liste de surveillance vidée")
+    check(r.female > 0 and r.female < r.n * 0.4, "des femmes, pas trop (" .. r.female .. "/" .. r.n .. ")")
+    -- le journal : une ligne par minute de jeu
+    check(logged(solo, "dress: ") and loggedCount(solo, "(%d+) waiting for clothes") > 0 and
+        loggedCount(solo, "(%d+) re%-dressed") > 0 and loggedCount(solo, "(%d+) lost") >= 1,
+        "journal : nés nus, rhabillés, objet réutilisé")
+    -- retour de la réserve par la fiche (partie enregistrée pendant qu'ils étaient réels, ⏳ code natif) : même tenue,
+    -- même sexe
+    local same = 0
+    for _, z in ipairs(solo.zombies) do
+        if z ~= reused then
+            local back = solo:realizeZombie(z._x, z._y, z._z, z._record)
+            if back._outfit == z._outfit and back._female == z._female then same = same + 1 end
+        end
+    end
+    check(same == r.n, "revenus de la réserve : même tenue, même sexe (" .. same .. "/" .. r.n .. ")")
+
+    -- 2. serveur et un joueur : la fiche a notre tenue (pas celle de la zone tirée à la création) ; le joueur reçoit
+    -- le numéro et voit des zombies habillés
+    resetWorld()
+    local server = newProcess("server", "serveur")
+    SERVER = server
+    forceSpot(server, "I")
+    server:boot()
+    local sp = planOf(server)
+    local a = newProcess("client", "joueur A"); a.user = "alice"
+    CLIENTS = { a }
+    a:boot()
+    check(a.env.KnoxVisitor.Dress == nil, "server/KV_Dress.lua s'arrête chez un joueur")
+    server.players = { newPlayer(server, "alice", sp.x, sp.y - 40, 11) }
+    a.players = { newPlayer(a, "alice", sp.x, sp.y - 40, 11) }
+    loadPlan(server, sp)
+    server:advance(12)
+    flush()
+    local rs = dressReport(server.zombies)
+    check(#server.zombies == 180 and rs.naked == 0 and rs.badRecord == 0,
+        "serveur : 180 zombies, aucun nu, fiches justes (" .. rs.naked .. ", " .. rs.badRecord .. ")")
+    local ra = dressReport(a.zombies)
+    check(#a.zombies == 180 and ra.naked == 0, "joueur : 180 zombies habillés (" .. ra.naked .. " nus)")
+    local sameA = 0
+    for i, z in ipairs(server.zombies) do
+        local c = a.zombies[i]
+        if c and c._outfit == z._outfit and c._female == z._female then sameA = sameA + 1 end
+    end
+    check(sameA == 180, "joueur : même tenue et même sexe que le serveur (" .. sameA .. ")")
+    ok("habillage : " .. r.n .. " zombies en solo (" .. #early .. " nés nus, rhabillés par le même numéro, " ..
+        "resetModelNextFrame), fiche = tenue, retour de la réserve identique ; objet réutilisé pas touché ; journal ; " ..
+        "serveur et joueur : 180 habillés, même tenue chez le joueur")
+end)
+
+-- Nos zones KV_Site d'un processus.
+local function kvZones(proc, name)
+    local t = {}
+    for _, zn in ipairs(proc.world.zones) do
+        if zn._name == (name or "KV_Site") and zn._type == "ZombiesType" then t[#t + 1] = zn end
+    end
+    return t
+end
+local function zoneRect(plan, m)
+    local bb = plan.bbox
+    return bb.x0 - m, bb.y0 - m, bb.x1 - bb.x0 + 1 + 2 * m, bb.y1 - bb.y0 + 1 + 2 * m
+end
+local function reboot(proc, name)
+    local q = newProcess(proc.kind, name)
+    q.moddata, q.world = deepcopy(proc.moddata), proc.world
+    for _, sq in pairs(proc.world.squares) do sq._proc = q end
+    q:boot()
+    return q
+end
+
+scenario("zone KV_Site (0.4.0) : les zombies de la région en tenue de l'armée sur le site ; une seule zone ; site coupé", function()
+    resetWorld()
+    local solo = newProcess("solo", "zone")
+    forceSpot(solo, "I")
+    solo:boot()
+    local Site = solo.env.KnoxVisitor.Site
+    local plan = planOf(solo)
+    local m = Site.ZONE_MARGIN
+    local zs = kvZones(solo)
+    check(#zs == 1 and solo.zoneRegistrations == 1, "nouveau monde : une zone KV_Site (" .. #zs .. ")")
+    local zn = zs[1]
+    local x, y, w, h = zoneRect(plan, m)
+    check(zn and zn._x == x and zn._y == y and zn._w == w and zn._h == h and zn._z == 0 and m >= 4,
+        "zone : rectangle du plan (camp et poste) agrandi de " .. tostring(m) .. " cases")
+    check(logged(solo, "zone KV_Site at"), "zone notée dans le journal")
+    -- les zombies de la région : dans la zone, des soldats et des combinaisons ; dehors, des tenues ordinaires
+    local ins = { n = 0, army = 0, hazmat = 0, female = 0 }
+    for _ = 1, 1500 do
+        local z1 = solo:realizeZombie(x + solo:rand(w), y + solo:rand(h), 0, 0)
+        ins.n = ins.n + 1
+        if z1._outfit == "KV_ArmyCombat" then ins.army = ins.army + 1 elseif z1._outfit == "HazardSuit" then ins.hazmat = ins.hazmat + 1 end
+        if z1._female then ins.female = ins.female + 1 end
+    end
+    check(ins.army + ins.hazmat == ins.n, "zone : que des soldats et des combinaisons (" .. (ins.army + ins.hazmat) .. "/" .. ins.n .. ")")
+    check(ins.army > ins.hazmat * 1.5 and ins.hazmat > ins.n * 0.2, "zone : environ 70 % de soldats (" .. ins.army .. "/" .. ins.n .. ")")
+    check(ins.female > ins.n * 0.08 and ins.female < ins.n * 0.25, "zone : environ 15 % de femmes (" .. ins.female .. "/" .. ins.n .. ")")
+    local civ = 0
+    for _ = 1, 300 do
+        local z2 = solo:realizeZombie(x - 40 - solo:rand(100), y + solo:rand(h), 0, 0)
+        if z2._outfit == "Generic01" then civ = civ + 1 end
+    end
+    check(civ == 300, "hors de la zone : tenues ordinaires (" .. civ .. "/300)")
+    -- un des nôtres puis un zombie de la région : notre OnZombieCreate ne touche que le nôtre
+    local D = solo.env.KnoxVisitor.Dress
+    D.spawn(x - 60, y, 0, "KV_ArmyCombat", 15)
+    local after = solo:realizeZombie(x - 61, y, 0, 0)
+    check(solo.zombies[#solo.zombies]._outfit == "KV_ArmyCombat" and after._outfit == "Generic01",
+        "zombie de la région juste après un des nôtres : pas habillé par nous")
+    -- déjà vu ailleurs (fiche en tenue ordinaire) puis entré dans la zone : garde sa tenue (limite connue)
+    local seenId = pickOutfitId(solo, "Generic01", false)
+    local seen = solo:realizeZombie(x + 3, y + 3, 0, seenId)
+    check(seen._outfit == "Generic01", "zombie déjà vu : garde sa tenue (seuls ceux jamais vus prennent celle de la zone)")
+    -- la zone Army du jeu ne suffirait pas : surtout des tenues ordinaires (total des chances 15 sur 100)
+    if GAME_ZZD then
+        local army = ZoneC.make({ _name = "Army", _type = "ZombiesType", _x = 0, _y = 0, _z = 0, _w = 10, _h = 10 })
+        table.insert(solo.world.zones, army)
+        local armyCiv = 0
+        for _ = 1, 300 do if solo:realizeZombie(solo:rand(10), solo:rand(10), 0, 0)._outfit == "Generic01" then armyCiv = armyCiv + 1 end end
+        table.remove(solo.world.zones)
+        check(armyCiv > 200, "zone Army du jeu : surtout des tenues ordinaires (" .. armyCiv .. "/300)")
+    end
+
+    -- rechargement : la zone revient avec la carte (map_zone.bin) ; rien de posé en plus
+    local again = reboot(solo, "zone rechargée")
+    check(#kvZones(again) == 1 and (again.zoneRegistrations or 0) == 0, "rechargement : la zone gardée, pas de doublon (" ..
+        #kvZones(again) .. ", " .. tostring(again.zoneRegistrations) .. ")")
+    local again2 = reboot(again, "zone rechargée 2")
+    check(#kvZones(again2) == 1, "deuxième rechargement : toujours une zone")
+    -- taille changée avant le début : l'ancienne retirée, la nouvelle posée
+    SANDBOX.SiteSize = 1
+    local s = reboot(again2, "zone taille S")
+    local ps = planOf(s)
+    local zs2 = kvZones(s)
+    local sx, sy, sw, sh = zoneRect(ps, m)
+    check(ps.size == "S" and #zs2 == 1 and zs2[1]._x == sx and zs2[1]._y == sy and zs2[1]._w == sw and zs2[1]._h == sh,
+        "taille S avant le début : une zone, aux bornes du plan S")
+    check(logged(s, "old zone(s) removed"), "ancienne zone retirée (journal)")
+    -- site coupé avant le début : plus de zone
+    SANDBOX.SiteEnabled = false
+    local off = reboot(s, "zone site coupé")
+    check(#kvZones(off) == 0 and logged(off, "(site off)"), "site coupé avant le début : pas de zone")
+    local off2 = reboot(off, "zone site coupé 2")
+    check(#kvZones(off2) == 0 and (off2.zoneRegistrations or 0) == 0, "site coupé : rien de posé ensuite")
+    -- site commencé, puis coupé : la zone reste
+    SANDBOX.SiteEnabled = nil
+    SANDBOX.SiteSize = nil
+    local on = reboot(off2, "zone site rallumé")
+    local pon = planOf(on)
+    check(#kvZones(on) == 1, "site rallumé : la zone revient")
+    for _, op in pairs(pon.squares) do
+        if op.zombies and #op.zombies > 0 then loadArea(on, op.x, op.y, 2); break end
+    end
+    on:advance(2)
+    check(siteOf(on).started, "site commencé")
+    SANDBOX.SiteEnabled = false
+    local late = reboot(on, "zone coupée après le début")
+    check(#kvZones(late) == 1 and (late.zoneRegistrations or 0) == 0, "site commencé puis coupé : la zone reste")
+    SANDBOX.SiteEnabled = nil
+
+    -- serveur et joueur : la zone sur le serveur seulement ; un zombie de la région né dans la zone a une tenue
+    -- militaire dès sa création (pickPersistentOutfit) et le joueur la reçoit avec lui
+    resetWorld()
+    local server = newProcess("server", "zone serveur")
+    SERVER = server
+    forceSpot(server, "I")
+    server:boot()
+    local b = newProcess("client", "joueur B"); b.user = "bob"
+    CLIENTS = { b }
+    b:boot()
+    check(#kvZones(server) == 1 and #kvZones(b) == 0 and (b.zoneRegistrations or 0) == 0, "zone sur le serveur, pas chez le joueur")
+    local px, py, pw, ph = zoneRect(planOf(server), m)
+    local mil = 0
+    for _ = 1, 200 do
+        local z3 = server:realizeZombie(px + server:rand(pw), py + server:rand(ph), 0, 0)
+        if (z3._outfit == "KV_ArmyCombat" or z3._outfit == "HazardSuit") and z3._record == z3._id then mil = mil + 1 end
+    end
+    check(mil == 200, "serveur : zombies de la région en tenue militaire dès leur fiche (" .. mil .. "/200)")
+    ok("zone KV_Site : posée à OnLoadedMapZones sur le plan + " .. m .. " cases ; 1500 zombies de la région dedans : " ..
+        ins.army .. " soldats, " .. ins.hazmat .. " combinaisons, " .. ins.female .. " femmes ; dehors : ordinaires ; " ..
+        "déjà vus : gardent leur tenue ; une seule zone après rechargement ; taille changée : remplacée ; site coupé avant " ..
+        "le début : retirée ; commencé : gardée ; serveur seulement")
+end)
+
+---------------------------------------------------------------------------------------------------
 -- Lancement
 local function runAll(quiet)
     local failures = {}
@@ -5876,6 +6410,24 @@ local MUTATIONS = {
     { "convoi et bâtiments : guérite dehors, contre le convoi du poste en miroir (L)", "shared/KnoxVisitor/KV_SiteLayouts.lua", "guard = { u = 4, v = 21, w = 3, h = 2, door = \"W\" }", "guard = { u = 6, v = 26, w = 3, h = 2, door = \"W\" }" },
     { "convoi et bâtiments : guérite et mirador posés après les zombies (zombies sur leurs cases)", "shared/KnoxVisitor/KV_SitePlan.lua", "    stepConvoy(B)\n    if P.stepBuildings then P.stepBuildings(B) end   -- 5c : guérite et mirador (KV_SiteBuildings.lua, 0.1.3)\n    stepUnits(B)\n    stepObjects(B)       -- 6\n    stepCraterDecor(B)   -- 6b\n    stepEdges(B)         -- 7, 8\n    stepHuts(B)          -- 7b\n    stepZombies(B)       -- 9\n    stepPostZombies(B)   -- 9b\n", "    stepConvoy(B)\n    stepUnits(B)\n    stepObjects(B)       -- 6\n    stepCraterDecor(B)   -- 6b\n    stepEdges(B)         -- 7, 8\n    stepHuts(B)          -- 7b\n    stepZombies(B)       -- 9\n    stepPostZombies(B)   -- 9b\n    if P.stepBuildings then P.stepBuildings(B) end\n" },
     { "convoi et bâtiments : la guérite réservée comme le convoi", "shared/KnoxVisitor/KV_SiteBuildings.lua", "            B.reserve(x, y, \"building\")\n            B.at(x, y).bld = true\n        end\n    end\n    B.bldEdges", "            B.reserve(x, y, \"convoy\")\n            B.at(x, y).bld = true\n        end\n    end\n    B.bldEdges" },
+    -- 0.4.0 : tenues, habillage de nos zombies (KV_Dress.lua), zone KV_Site des zombies de la région (KV_SiteZone.lua)
+    { "tenues : Ghillie à 10 % de femmes (nues)", "shared/KnoxVisitor/KV_SitePlan.lua", "HazardSuit = 40, Ghillie = 0 }", "HazardSuit = 40, Ghillie = 10 }" },
+    { "habillage : plus d'OnZombieCreate (fiche en tenue 0)", "server/KnoxVisitor/KV_Dress.lua", "Events.OnZombieCreate.Add(D.onZombieCreate)\n", "" },
+    { "habillage : second tirage du sexe par le jeu", "server/KnoxVisitor/KV_Dress.lua", "female and 100 or 0)", "femalePct)" },
+    { "habillage : numéro de la fiche pas remis après l'appel", "server/KnoxVisitor/KV_Dress.lua", "    if zb:getPersistentOutfitID() ~= id then zb:dressInPersistentOutfitID(id) end\n", "" },
+    { "habillage : pas de contrôle différé (zombies nus)", "server/KnoxVisitor/KV_Dress.lua", "Events.OnTick.Add(D.onTick)\n", "" },
+    { "habillage : rhabille sans comparer le numéro (objet réutilisé)", "server/KnoxVisitor/KV_Dress.lua", "        elseif zb:getPersistentOutfitID() ~= w.id then\n            st.lost = st.lost + 1", "        elseif false then\n            st.lost = st.lost + 1" },
+    { "habillage : pas de resetModelNextFrame", "server/KnoxVisitor/KV_Dress.lua", "            zb:resetModelNextFrame()\n", "" },
+    { "habillage : pas de ligne dans le journal", "server/KnoxVisitor/KV_Dress.lua", "Events.EveryOneMinute.Add(D.everyMinute)\n", "" },
+    { "site : zombies sans KV_Dress (addZombiesInOutfit direct)", "server/KnoxVisitor/KV_SiteServer.lua", "KV.Dress.spawn(sq:getX(), sq:getY(), sq:getZ(), z[1], z[2])", "addZombiesInOutfit(sq:getX(), sq:getY(), sq:getZ(), 1, z[1], z[2])" },
+    { "zone : total des chances 99 (des tenues ordinaires)", "shared/KnoxVisitor/KV_SiteZone.lua", "chance = 31 }", "chance = 29 }" },
+    { "zone : la définition Army du jeu", "shared/KnoxVisitor/KV_SiteZone.lua", "Site.ZONE_NAME = \"KV_Site\"", "Site.ZONE_NAME = \"Army\"" },
+    { "zone : une tenue sans version femme dans la définition", "shared/KnoxVisitor/KV_SiteZone.lua", "    HazardSuit = { name = \"HazardSuit\", chance = 31 },", "    HazardSuit = { name = \"HazardSuit\", chance = 31 },\n    Ghillie = { name = \"Ghillie\", chance = 10 }," },
+    { "zone : sans marge", "shared/KnoxVisitor/KV_SiteZone.lua", "Site.ZONE_MARGIN = 8", "Site.ZONE_MARGIN = 0" },
+    { "zone : en double à chaque chargement", "server/KnoxVisitor/KV_SiteServer.lua", "    if want and kept == nil then\n        kept = getWorld():registerZone", "    if want then\n        kept = getWorld():registerZone" },
+    { "zone : posée même site coupé", "server/KnoxVisitor/KV_SiteServer.lua", "local want = d.started == true or Site.enabled()", "local want = true" },
+    { "zone : ancienne taille gardée", "server/KnoxVisitor/KV_SiteServer.lua", "if want and kept == nil and zn:getX() == x and zn:getY() == y and zn:getWidth() == w and zn:getHeight() == h then", "if want and kept == nil then" },
+    { "zone : jamais posée", "server/KnoxVisitor/KV_SiteServer.lua", "function S.safeZone(p)\n", "function S.safeZone(p)\n    do return end\n" },
 }
 
 print("== mutations : chaque version cassée doit faire échouer le banc")

@@ -167,7 +167,11 @@ l'option « Site du crash » est coupée, il dit « Les coordonnées de ce rappo
 - **Les zombies** : une zone militaire très gardée, donc **pas de civils** (0.4.0, demande du joueur) : 63 % de soldats
   en tenue de combat (casque et gilet pare-balles : ils encaissent mieux), 37 % en combinaison de protection, autour de
   la soucoupe et là où travaillaient les scientifiques et les médecins. Au poste : presque tous des soldats, avec des
-  opérateurs radio et des officiers. ⏳ Les zombies ordinaires de la région peuvent encore y entrer en errant.
+  opérateurs radio et des officiers. **Les zombies de la région** qui naissent ou passent sur le site (et 8 cases
+  autour) sont habillés par le jeu, eux aussi, en soldats (70 %) ou en combinaisons (30 %) : une zone militaire à nous,
+  « KV_Site », posée sur le site (0.4.0) ⏳. Seuls ceux qui ont déjà été vus ailleurs gardent leur tenue (un civil qui
+  vous suit depuis Rosewood reste un civil). **Plus de zombies nus** (0.4.0) ⏳ : nos zombies sont habillés avant que le
+  jeu les note dans sa réserve, et ceux qui naissent sans vêtements sont rhabillés quelques instants plus tard.
 - **Les véhicules de l'armée** du site (pick-up et camionnette camouflés, « Chevalier D6 » et « Dash Bulldriver »)
   n'ont **pas de clé** : il faut **faire les fils** (Électricité 1 et Mécanique 2, ou le trait Cambrioleur) ⏳. Depuis
   la 0.4.0, plus d'épave brûlée ni de dortoir brûlé : le site est une zone militaire en ordre.
@@ -622,7 +626,8 @@ le jar avec `dev/jdis.py`, ou en jeu). ⏳ = pas encore vu en jeu.
   porte, de ses battants, du couloir et de la piste, rien dessous. Avec la guérite et le mirador (0.1.3), il contrôle
   aussi qu'ils ne touchent ni la place du convoi, ni ses boîtes, ni le couloir, ni la porte, que le convoi est le même
   sans eux, et qu'aucun zombie ne naît sur leurs cases ni, déplacé par eux, contre le convoi.
-- **Zombies** : `addZombiesInOutfit` côté serveur ; les soldats portent `KV_ArmyCombat` (`clothing.xml`), une copie
+- **Zombies** : `addZombiesInOutfit` côté serveur, toujours par `KnoxVisitor.Dress.spawn`
+  (`server/KnoxVisitor/KV_Dress.lua`, 0.4.0) ; les soldats portent `KV_ArmyCombat` (`clothing.xml`), une copie
   de la tenue du jeu `ArmyCamoGreen` avec casque et gilet toujours présents. Aucun ne naît sur une case qui touche un
   véhicule, le convoi (toute sa place), le camion ou la soucoupe (8 voisines : le modèle 3D déborde de ses cases), sauf
   si toute sa zone y touche. La zone « LA CHARGE » du poste prend une colonne de plus de chaque côté (u = -7 à 0 ;
@@ -630,6 +635,33 @@ le jar avec `dev/jdis.py`, ou en jeu). ⏳ = pas encore vu en jeu.
   aucun zombie ne touche un véhicule aux 27 plans avec les nombres par défaut (2 700), ni le convoi aux 72 plans du cas
   « convoi et camp » (12 960) (en 0.1.2, 32 sur 2 700, tous ceux de cette zone ; en 0.1.1, 11 % des zombies naissaient
   contre un véhicule).
+- **Habiller pour de bon** (0.4.0, essai du 02/12/2026 : beaucoup de zombies du poste nus). `addZombiesInOutfit` crée
+  le zombie, lance `OnZombieCreate`, le note dans la réserve de la population avec sa tenue **de ce moment** (0 en solo,
+  celle de la zone sur un serveur), tire son sexe, puis l'habille (`LuaManager$GlobalObject.addZombiesInOutfit`
+  @129-320, `VirtualZombieManager.createRealZombieAlways` @39-44 puis `ZombiePopulationManager.registerZombie`
+  @184-193) ; la ligne « Spawning new … Zed, Dressed in … » de la console donne le nom demandé, avant l'habillage. Le
+  zombie reste **nu** si un vêtement de sa tenue n'est pas encore chargé (`IsoZombie.dressInNamedOutfit` @51-67 ; seul
+  un zombie déjà affiché est rhabillé quand le vêtement arrive : `IsoZombie.clothingItemChanged` @5-71,
+  `ModelManager.Add` @246), ou si la tenue n'existe pas pour son sexe (`PersistentOutfits.pickOutfitFemale` @12-17 :
+  le Ghillie, homme seulement, avait 10 % de femmes ; maintenant 0). `KV_Dress.lua` habille donc le zombie **dans
+  `OnZombieCreate`**, avant sa fiche ; passe son sexe à `addZombiesInOutfit` (100 ou 0 %) ; lui remet ensuite le même
+  numéro de tenue que la fiche (`dressInPersistentOutfitID`) ; et rhabille quelques instants plus tard, avec le même
+  numéro et `resetModelNextFrame`, ceux qui sont nés nus (le numéro est comparé : le jeu réutilise les objets
+  zombie). Une ligne « dress: » par minute de jeu dans la console dit combien sont nés habillés, nés nus, rhabillés.
+  En multijoueur, tout se passe sur le serveur ; les joueurs reçoivent le numéro de tenue avec le zombie
+  (`ZombiePacket.set` @15-18) et habillent par lui. Le pilote passe par le même chemin.
+- **Les zombies de la région** (0.4.0) : le jeu habille un zombie ordinaire selon la zone de sa case — en solo à son
+  premier affichage, sur un serveur dès sa création (`ZombiesZoneDefinition.dressInRandomOutfit` @8-106,
+  `pickPersistentOutfit` @0-35). Le mod ajoute sa définition `ZombiesZoneDefinition.KV_Site`
+  (`shared/KnoxVisitor/KV_SiteZone.lua` : `KV_ArmyCombat` 70, `HazardSuit` 31, `maleChance = 70`) et le serveur pose à
+  `OnLoadedMapZones` une zone `ZombiesType` nommée `KV_Site` sur le rectangle du plan plus 8 cases
+  (`getWorld():registerZone`). La zone « Army » du jeu ne suffirait pas : ses chances font 15 sur 100, le reste est
+  habillé en civil (`getRandomOutfitInSetList` @36-61) ; ici le total dépasse 100, toujours une de nos tenues. Les
+  zones sont enregistrées avec la carte (`map_zone.bin`) et reviennent avant `OnLoadedMapZones` : le serveur cherche la
+  sienne (nom et type) avant d'en poser une, retire les doublons et l'ancienne taille, et n'en pose pas si le site est
+  coupé avant d'avoir commencé. Les joueurs n'en ont pas besoin (ils habillent par le numéro reçu). Limite : un zombie
+  déjà vu ailleurs garde sa tenue. Le jeu ne permet pas de baisser le nombre de zombies de la région depuis Lua (la
+  densité est lue une fois, en natif : `MapCollisionData.init` @317-336).
 - **Véhicules** : `addVehicleDebug` côté serveur ; `Base.KV_PickUpTruckCamo` et `Base.KV_PickUpVanCamo` sont des
   copies des pick-up camouflés du jeu avec `neverSpawnKey = true`, donc sans clé (vérifié :
   `BaseVehicle.trySpawnKey` @15-18). Sans clé, le jeu propose « Faire les fils » à Électricité 1 et Mécanique 2, ou
@@ -810,7 +842,8 @@ le jar avec `dev/jdis.py`, ou en jeu). ⏳ = pas encore vu en jeu.
   de la végétation basse (herbe, buissons, plantes, feuilles, branches ; pas de rocher). Tant que tout le carré n'est
   pas chargé, on attend la minute suivante ; si aucune case ne convient, une ligne dans le journal et pas de pilote.
 - **Une seule fois** : `pilot` est noté dans le ModData global du site **avant** `addZombiesInOutfit` (forme à 6
-  arguments, comme les soldats), et la case reçoit la marque `KV_pilot`, enregistrée avec la carte : si le ModData
+  arguments, comme les soldats, par `KnoxVisitor.Dress.spawn` depuis la 0.4.0 : habillé avant sa fiche de réserve, et
+  rhabillé s'il naît nu), et la case reçoit la marque `KV_pilot`, enregistrée avec la carte : si le ModData
   global est perdu dans un plantage, la marque suffit. Un pilote disparu n'est jamais recréé.
 - **Sa mort** : sur le serveur (et en solo), le jeu remplit d'abord l'inventaire du zombie avec ses vêtements, puis
   lance `OnZombieDead`, puis fait le cadavre, qui reprend cet inventaire et l'envoie aux joueurs : le parachute ajouté
@@ -1061,14 +1094,14 @@ chaque banc doit attraper) :
 
 | Banc | Cas | Mutations |
 |---|---|---|
-| `lua dev/test_site.lua` (site, cratère, aire, baraque et toit, finition du camp, porte et couloir, guérite et mirador, poste, **convoi** et sa place dans le camp avec la guérite et le mirador, soucoupe, camion, K-7, Rayon, infobulles, menu, intégration) | 43 cas | 273 tuées sur 273 |
+| `lua dev/test_site.lua` (site, cratère, aire, baraque et toit, finition du camp, porte et couloir, guérite et mirador, poste, **convoi** et sa place dans le camp avec la guérite et le mirador, soucoupe, camion, K-7, Rayon, infobulles, menu, intégration ; 0.4.0 : tenues des deux sexes, habillage de nos zombies, zone `KV_Site`) | 47 cas | 300 ; les 17 nouvelles de la 0.4.0 tuées une à une, et 30 anciennes qui touchent aux zombies refaites ⏳ passage complet |
 | `lua dev/test_lore.lua mod/Contents/mods/KnoxVisitor/42/media` (papiers, histoire) | 2 004 vérifications | 11 tuées sur 11 |
 | `lua dev/test_effect.lua` (effet du rayon) | 9 cas | 9 tuées sur 9 |
 | `lua dev/test_blade.lua` (Lame du Visiteur) | 11 cas | 40 tuées sur 40 |
 | `lua dev/test_saucer.lua` (soucoupe et camion) | 18 cas | 72 tuées sur 72 |
 | `lua dev/test_core.lua` (Cœur du Visiteur) | 16 cas | 68 tuées sur 68 |
-| `lua dev/test_pilote.lua` (le pilote, 0.3.0 : sa place aux 9 endroits contre 45 vrais plans, choix de la case et refus, Knox Parachute absent puis ajouté, une seule fois, mort et feu, multijoueur, tenue) | 402 contrôles | 42 tuées sur 42 |
-| `python3 -I dev/kahlua_limits.py mod` (limite de 200 variables locales par fonction de Kahlua) | 31 fichiers, 128 locales au plus | — |
+| `lua dev/test_pilote.lua` (le pilote, 0.3.0 : sa place aux 9 endroits contre 45 vrais plans, choix de la case et refus, Knox Parachute absent puis ajouté, une seule fois, mort et feu, multijoueur, tenue ; 0.4.0 : par `KV_Dress.lua`, né nu puis rhabillé, retour par sa fiche) | 418 contrôles | 44 tuées sur 44 |
+| `python3 -I dev/kahlua_limits.py mod` (limite de 200 variables locales par fonction de Kahlua) | 33 fichiers, 128 locales au plus | — |
 
 ## Langues
 
@@ -1225,6 +1258,11 @@ dépôt, pas dans le mod.
 | Les zones Forest, DeepForest, TownZone, Farm, FarmLand, TrailerPark, Nav et Vegitation de `objects.lua` ne sont pas enregistrées par le Lua du jeu (donc pas lues par le mod) | `media/lua/server/metazones/metazoneHandler.lua` l. 93 |
 | Tenue des soldats | `ArmyCamoGreen` (`media/clothing/clothing.xml:491`) ; `OutfitManager` ; `IsoGameCharacter.getBodyPartClothingDefense` |
 | Pilote (0.3.0) : sa tenue, objets du jeu seulement | `AirCrew` (`media/clothing/clothing.xml:155-191` femme, `:19919-19953` homme) ; GUID → noms dans `media/fileGuidTable.xml` (`Boilersuit_Flying`, `Hat_SPHhelmet`, `Necklace_DogTag_Male`/`Female`…) |
+| Zombies du mod : ordre de `addZombiesInOutfit` ; la fiche de la réserve prend la tenue d'avant l'habillage ; la ligne « Dressed in » de la console est écrite avant l'habillage (0.4.0) | `LuaManager$GlobalObject.addZombiesInOutfit` @129-136, @158-183, @186-302, @305-320 ; `VirtualZombieManager.createRealZombieAlways` @39-44 (`OnZombieCreate`) puis @184-193 (`ZombiePopulationManager.registerZombie` @29-37) ; `packRealZombies` (pas de tenue) ; `removeChunkFromWorld` @277, @366, `virtualizeZombie` @49 |
+| Zombie nu : vêtement pas encore chargé, ou tenue sans version pour son sexe (0.4.0) | `IsoZombie.dressInNamedOutfit` @51-67 ; `Outfit.isEmpty` ; `ClothingItemAssetManager.startLoading` (FileTask) ; `IsoZombie.clothingItemChanged` @5-71 ; `IsoGameCharacter.setAddedToModelManager` @36 ; `ModelManager.Add` @85, @246 ; `PersistentOutfits.pickOutfitFemale` @12-17 ; `IsoZombie.dressInPersistentOutfitID` @0-43 ; `PersistentOutfits.applyOutfit` @0-70 ; Ghillie seulement dans `<m_MaleOutfits>` du `clothing.xml` du jeu |
+| Numéro de tenue des joueurs en multijoueur (0.4.0) | `ZombiePacket.set` @15-18 ; `NetworkZombieSimulator.parseZombie` @63, @156-164 ; `ModelManager.dressInRandomOutfit` @29-61 |
+| Zone `KV_Site` des zombies de la région (0.4.0) : tenue tirée selon la zone, définition ajoutée par un mod, total > 100, zones enregistrées avec la carte | `ZombiesZoneDefinition.init` @12-113, `initZone` @13-50, `initOutfit` @10-104, `getDefinitionZoneAt` @0-163, `pickDefinition` @43-672, `getRandomOutfitInSetList` @36-61, `applyDefinition` @38-50, `dressInRandomOutfit` @8-106, `pickPersistentOutfit` @0-35 ; `LuaManager.RunLuaInternal` @266-267 ; `KahluaTableImpl.rawgetInt` @42-43 ; `VirtualZombieManager.createZombieOutsideWorld` @86-150 ; `IsoWorld.registerZone` @0-18, `IsoMetaGrid.registerZone` @12-204, `getZonesIntersecting`, `removeZone`, `saveZone` @36-69, `loadZone` @70-331 ; `IsoWorld.init` @3117-3123, @3157-3178, @3248-3251 ; `media/lua/shared/NPCs/ZombiesZoneDefinition.lua:1248-1277` (Army : 15 sur 100) ; `metazoneHandler.lua:82-155` ; Umbrella `IsoWorld.lua:270`, `IsoMetaGrid.lua:244`, `:450`, `Zone.lua` |
+| Pas de moyen Lua de baisser le nombre de zombies de la région (0.4.0) | `MapCollisionData.init` @317-336 (`LotHeader.getZombieIntensityForChunk` → natif) ; `LuaManager$Exposer` (pas de `LotHeader`) ; `IsoMetaChunk.getZombieIntensity` lu seulement par `IsoChunk.AddCorpses` @30 et `AddBlood` @14 |
 | Pilote : une tenue pour les deux sexes, sinon le zombie n'est pas habillé | `IsoZombie.dressInNamedOutfit` @21-50 (`OutfitManager.FindFemaleOutfit` / `FindMaleOutfit`, rien si la tenue manque) |
 | Pilote : à sa mort, `OnZombieDead` part après le remplissage de l'inventaire et avant le cadavre (serveur et solo) | `IsoGameCharacter.die` @15-27 (`Kill` → `onKilled`) puis @56 (`becomeCorpse`) ; `IsoZombie.onKilled` @38-45 (`DoZombieInventory`, sauf chez un joueur) puis @48-52 (`OnZombieDead`) ; `IsoZombie.DoZombieInventory` @15-33 (sur un serveur, habille d'abord le zombie dans sa tenue), @36-40 (inventaire vidé) ; `IsoDeadBody.<init>` @697-702 (le cadavre prend l'inventaire) ; `DeadCharacterPacket.writeCharacterInventory` @12 → `IsoDeadBody.writeInventory` (envoyé aux joueurs) |
 | Pilote : un zombie qui brûle lance `OnZombieDead` une fois de plus | `IsoGameCharacter.ReduceHealthWhenBurning` @229-251 |
