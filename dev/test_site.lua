@@ -330,6 +330,14 @@ end
 -- prêts CLOTHES_TICKS ticks après la première demande dans ce processus ; avant, le zombie reste nu
 -- (IsoZombie.dressInNamedOutfit @51-67). proc.syncClothes : tout est prêt tout de suite.
 local CLOTHES_TICKS = 5
+-- 0.4.0, vu en jeu le 02/12/2026 : environ 30 % des tirages (graines) de KV_ArmyCombat et KV_ArmyNBC laissent le zombie
+-- nu, toujours le même pour une graine donnée (« 0 re-dressed » avec le même numéro). Ici : une graine sur trois, pour
+-- ces deux tenues seulement (les tenues du jeu et KV_HazmatArmy, vues habillées, ne le font pas).
+local BAD_SEED_OUTFITS = { KV_ArmyCombat = true, KV_ArmyNBC = true }
+local function badSeed(id)
+    local name = outfitIdName(id)
+    return BAD_SEED_OUTFITS[name] == true and (id % 65536) % 3 == 0
+end
 local function clothesReady(proc, name)
     if proc == nil or proc.syncClothes then return true end
     proc.clothesAt = proc.clothesAt or {}
@@ -947,6 +955,7 @@ function Zombie.methods:dressInPersistentOutfitID(id)
     if id == 0 then return end
     self._female = outfitIdFemale(id)
     if clothesReady(self._proc, self._outfit) then self._visual = self._outfit; self._bare = nil end
+    if badSeed(id) then self._bare = true end   -- nom de tenue, mais aucun vêtement (vu en jeu, 0.4.0)
 end
 function Zombie.methods:resetModelNextFrame() self._resets = (self._resets or 0) + 1 end
 -- 0.4.0 (balayage du site, KV_Dress.lua D.sweep) : position, mort, vêtements visibles (IsoGameCharacter.getItemVisuals :
@@ -6298,7 +6307,9 @@ local function dressReport(zs, skip)
         if z ~= skip then
             r.n = r.n + 1
             if z._visual == nil then r.naked = r.naked + 1 end
-            if z._record ~= z._id then r.badRecord = r.badRecord + 1 end
+            -- (une graine qui laisse nu, changée après la fiche par la surveillance ou le balayage : le jeu remet la fiche à
+            -- jour au déchargement du morceau, ZombiePopulationManager.removeChunkFromWorld @277)
+            if z._record ~= z._id and not badSeed(z._record) then r.badRecord = r.badRecord + 1 end
             r.outfits[tostring(z._outfit)] = (r.outfits[tostring(z._outfit)] or 0) + 1
             if z._female then r.female = r.female + 1 end
         end
@@ -6323,6 +6334,28 @@ scenario("habillage (0.4.0) : nos zombies habillés avant leur fiche, rhabillés
     local plan = planOf(solo)
     local D = solo.env.KnoxVisitor.Dress
     check(D and type(D.spawn) == "function", "KnoxVisitor.Dress chargé")
+    -- 0.4.0, vu en jeu le 02/12/2026 (soir) : des graines de KV_ArmyCombat et KV_ArmyNBC qui laissent nu (badSeed).
+    -- Vêtements déjà chargés (le cas vu en jeu : « dressed at birth ») : un nouveau tirage à la naissance, avant la
+    -- fiche ; aucun zombie nu, fiches justes
+    do
+        solo.syncClothes = true
+        local made, bad0 = {}, 0
+        for i = 1, 90 do
+            local lst = D.spawn(plan.x + 400 + (i % 9), plan.y + 3 + math.floor(i / 9), 0, i % 2 == 0 and "KV_ArmyCombat" or "KV_ArmyNBC", 15)
+            made[#made + 1] = lst:get(0)
+        end
+        local nk, rec = 0, 0
+        for _, z in ipairs(made) do
+            if z._bare or z._visual == nil then nk = nk + 1 end
+            if z._record ~= z._id then rec = rec + 1 end
+        end
+        check(nk == 0 and rec == 0, "graines qui laissent nu : retirées à la naissance (" .. nk .. " nus, " .. rec .. " fiches différentes sur 90)")
+        for _, z in ipairs(made) do
+            for k = #solo.zombies, 1, -1 do if solo.zombies[k] == z then table.remove(solo.zombies, k) end end
+        end
+        solo.syncClothes = nil
+        solo.clothesAt = nil
+    end
     solo.players = { newPlayer(solo, "solo", plan.x + 400, plan.y, 0, 0) }
     loadPlan(solo, plan, 3)
     solo:advance(1)
@@ -7383,6 +7416,7 @@ local MUTATIONS = {
     { "balayage : zombie de la région laissé nu (0.4.0)", "server/KnoxVisitor/KV_Dress.lua", "zb:dressInPersistentOutfit(D.SWEEP_OUTFITS[ZombRand(#D.SWEEP_OUTFITS) + 1])", "local _ = 0" },
     { "balayage : hors du site aussi (0.4.0)", "server/KnoxVisitor/KV_Dress.lua", "if x >= x0 and x < x1 and y >= y0 and y < y1 and not zb:isDead() then", "if not zb:isDead() then" },
     { "template entier après les boîtes du tracteur (0.4.0 : les efface)", "media/scripts/KnoxVisitor/KV_Convoy.txt", "        useChassisPhysicsCollision = false,\n        physics box\n        {\n            /* châssis arrière et sellette */", "        useChassisPhysicsCollision = false,\n        template = Radio,\n        physics box\n        {\n            /* châssis arrière et sellette */" },
+    { "habillage : pas de nouveau tirage pour une graine qui laisse nu (0.4.0)", "server/KnoxVisitor/KV_Dress.lua", "D.RESEED = 8\n", "D.RESEED = 0\n" },
     { "debug : tracteur seul ignoré (0.4.0)", "server/KnoxVisitor/KV_SiteServer.lua", "local only = (args.only == \"tractor\" or args.only == \"trailer\") and args.only or nil", "local only = nil" },
     { "convoi et camp : cône sur la place du convoi (retiré en silence)", "shared/KnoxVisitor/KV_SiteLayouts.lua", "{ kind = \"cone_line\", u = 3, v = 27,", "{ kind = \"cone_line\", u = -3, v = 30," },
     { "convoi et camp : grillage sur la place du convoi (retiré en silence)", "shared/KnoxVisitor/KV_SiteLayouts.lua", "{\"heras\",-5,26,\"N\"}", "{\"heras\",-5,26,\"N\"}, {\"heras\",-4,30,\"W\"}" },

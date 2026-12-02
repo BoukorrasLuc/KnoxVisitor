@@ -277,6 +277,23 @@ En jeu (⏳) :
   région, est rhabillé (son propre numéro de tenue s'il en a un, sinon une tenue de la zone KV_Site) ; une ligne
   `dress: site sweep:` quand il y en a, et en `-debug` le compte des tenues toutes les 10 minutes. Banc : 3 mutations.
 
+### Les zombies nus : la vraie cause (essai du 02/12/2026, soir)
+
+Le compte du balayage du site (`dress: site sweep:`) : **37 zombies nus sur 184, tous en `KV_ArmyCombat` (27 sur 84)
+ou `KV_ArmyNBC` (10 sur 38)** ; aucun en tenue du jeu (`HazardSuit`, `ArmyServiceUniform`, `ArmyCamoGreen`, `Ghillie`)
+ni en `KV_HazmatArmy`. Et le rhabillage avec le même numéro ne changeait rien (« 0 re-dressed at once ») : le numéro
+de tenue contient la **graine** du tirage des vêtements (`PersistentOutfits.dressInOutfit` @14-64, `OutfitRNG.setSeed`),
+donc même tirage, même échec, à chaque fois. Environ 30 % des graines de ces deux tenues donnent un zombie avec un nom
+de tenue mais aucun vêtement (cause exacte dans le jeu ⏳ ; ces deux tenues sont `ArmyCamoGreen` + casque et gilet
+pare-balles toujours).
+- **Correction** (`KV_Dress.lua`, `D.reseed`) : un zombie né « habillé pour de faux » (nom de tenue, aucun vêtement
+  visible) reçoit **un nouveau tirage de la même tenue** (`dressInPersistentOutfit` : autre graine), jusqu'à 8 fois,
+  dans `OnZombieCreate`, **avant** sa fiche de réserve et l'envoi aux joueurs : la graine gardée habille, aussi en
+  multijoueur. Le balayage de chaque minute fait pareil pour les zombies déjà là. Le journal compte les nouveaux
+  tirages (`with another seed`).
+- **Banc** : le jeu simulé laisse nu une graine sur trois de ces deux tenues ; 90 naissances : aucun nu, fiches justes ;
+  1 mutation de plus (pas de nouveau tirage), tuée.
+
 ### La panne du camion attelé : trouvée (⏳ à confirmer en jeu)
 
 **Nos boîtes de collision n'étaient jamais utilisées.** Dans un script de véhicule, une ligne `template = X` qui

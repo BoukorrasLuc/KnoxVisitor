@@ -55,7 +55,7 @@ D.pending = nil        -- habillage à faire dans OnZombieCreate (un seul zombie
 D.watch = {}           -- zombies nés nus : { z, id, due, tries }
 D.tick = 0
 local function newStats()
-    return { born = 0, dressed = 0, waiting = 0, redressed = 0, byGame = 0, naked = 0, noSex = 0, lost = 0 }
+    return { born = 0, dressed = 0, waiting = 0, redressed = 0, byGame = 0, naked = 0, noSex = 0, lost = 0, reseeded = 0 }
 end
 D.stats = newStats()
 
@@ -65,12 +65,35 @@ end
 D.log = log
 
 -- OnZombieCreate : le zombie de D.spawn, avant sa fiche de réserve. Tous les autres zombies (ceux du jeu) : rien.
+-- 0.4.0, essai du 02/12/2026 (soir) : 37 zombies nus sur 184, tous en KV_ArmyCombat ou KV_ArmyNBC (environ 30 %
+-- de ces tenues), et le rhabillage avec le MÊME numéro ne les habillait pas (« 0 re-dressed ») : le numéro de tenue
+-- contient la graine du tirage des vêtements (PersistentOutfits.dressInOutfit @14-64 : OutfitRNG.setSeed), donc le même
+-- tirage, le même échec. Un zombie né nu est rhabillé dans la même tenue avec une autre graine
+-- (IsoGameCharacter.dressInPersistentOutfit -> pickOutfit : graine au hasard), jusqu'à D.RESEED fois, AVANT sa fiche
+-- de réserve et l'envoi aux joueurs : la graine gardée est une graine qui habille.
+D.RESEED = 8
+-- Seulement un zombie habillé « pour de faux » : nom de tenue posé (habillage fait, pas en attente de vêtements) mais
+-- aucun vêtement visible. Un zombie en attente (nom nil) est laissé à la surveillance (D.watch).
+function D.badSeed(zb)
+    return zb:getOutfitName() ~= nil and D.isNaked(zb)
+end
+function D.reseed(zb, outfit)
+    local n = 0
+    while n < D.RESEED and D.badSeed(zb) do
+        zb:dressInPersistentOutfit(outfit)
+        n = n + 1
+    end
+    return n
+end
+
 function D.onZombieCreate(zombie)
     local o = D.pending
     if o == nil or o.done or zombie == nil then return end
     o.done = true
     zombie:setFemaleEtc(o.female)
     zombie:dressInPersistentOutfit(o.outfit)
+    local n = D.reseed(zombie, o.outfit)
+    if n > 0 then D.stats.reseeded = (D.stats.reseeded or 0) + 1 end
     o.id = zombie:getPersistentOutfitID()
 end
 
@@ -138,9 +161,9 @@ end
 function D.everyMinute()
     local st = D.stats
     if st.born + st.redressed + st.byGame + st.naked + st.lost == 0 then return end
-    log(string.format("%d zombie(s) born, %d dressed at birth, %d waiting for clothes, %d no outfit for that sex; " ..
+    log(string.format("%d zombie(s) born, %d dressed at birth (%d with another seed), %d waiting for clothes, %d no outfit for that sex; " ..
         "%d re-dressed, %d dressed by the game, %d still naked, %d lost; %d watched",
-        st.born, st.dressed, st.waiting, st.noSex, st.redressed, st.byGame, st.naked, st.lost, #D.watch))
+        st.born, st.dressed, st.reseeded or 0, st.waiting, st.noSex, st.redressed, st.byGame, st.naked, st.lost, #D.watch))
     D.stats = newStats()
 end
 
@@ -192,8 +215,11 @@ function D.sweep()
                 local id = zb:getPersistentOutfitID()
                 if id ~= nil and id ~= 0 then
                     zb:dressInPersistentOutfitID(id)   -- sa propre tenue : même numéro, même fiche de réserve
+                    -- toujours nu : même tenue, autre graine (voir D.reseed)
+                    if name ~= nil then D.reseed(zb, name) end
                 else
                     zb:dressInPersistentOutfit(D.SWEEP_OUTFITS[ZombRand(#D.SWEEP_OUTFITS) + 1])
+                    D.reseed(zb, zb:getOutfitName() or "KV_ArmyCombat")
                 end
                 zb:resetModelNextFrame()
                 if not D.isNaked(zb) then fixed = fixed + 1 end
