@@ -3,9 +3,11 @@
 
     python3 -I -B images_readme.py <dépôt> <dossier de sortie> [cible ...] [--ss=2]
 
-Cibles (sans cible : toutes) :
-  cratere  -> rendu_cratere.png : moitié A sous la bâche + débris dans le cratère (sources dev/soucoupe/sources/)
-  soucoupe -> rendu_soucoupe.png : sites S et M, les deux moitiés A et B et les débris au cratère
+Cibles (sans cible : toutes, sauf cratere et soucoupe) :
+  cratere  -> rendu_cratere.png : moitié A sous la bâche + débris dans le cratère (sources dev/soucoupe/sources/) ;
+              0.2.0 : cette image est faite par Blender (dev/blender/soucoupe.py -- rendus), comme rendu_soucoupe.png ;
+              la cible reste pour comparer avec le moteur maison
+  soucoupe -> rendu_soucoupe.png : sites S et M, les deux moitiés A et B et les débris au cratère (même remarque)
   camion   -> rendu_camion.png  : le camion remorque du poste, la moitié B sanglée sur le plateau
   coeur    -> rendu_coeur.png   : le Coeur du Visiteur « l'Orbe » (fond transparent)
   plans    -> plan_site_s.png, plan_site_m.png, plan_site_l.png : plans calculés par le VRAI KV_SitePlan.lua
@@ -24,7 +26,7 @@ OPTS = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[
 if len(ARGS) < 2:
     print(__doc__); sys.exit(1)
 REPO, OUT = os.path.abspath(ARGS[0]), os.path.abspath(ARGS[1])
-TARGETS = ARGS[2:] or ["cratere", "soucoupe", "camion", "coeur", "plans", "affiche"]
+TARGETS = ARGS[2:] or ["camion", "coeur", "plans", "affiche"]
 SS = int(OPTS.get("ss", "2"))
 DEV = os.path.join(REPO, "dev", "soucoupe")
 SRC = os.path.join(DEV, "sources")

@@ -109,7 +109,8 @@ def cut_prop(name, spec, seuil, src):
     spec["heading"] = heading_of(fw)
     size = None
 
-    pe, ps = DS.choose_phase(parts)
+    cal = spec.get("calage")
+    pe, ps = (cal["est"], cal["sud"]) if cal else DS.choose_phase(parts)   # calage fixé : celui de la 0.1.x
     alltris = [t for tl in parts.values() for t in tl]
     pv = [v[0] for t in alltris for v in t]
     cov = DS.coverage(alltris, pe, ps)

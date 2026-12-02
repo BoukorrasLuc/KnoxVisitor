@@ -10,7 +10,7 @@ from lecture_modeles import read_x
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SOURCES = os.path.join(os.path.dirname(HERE), "soucoupe", "sources")
-DEMI_B = os.path.join(SOURCES, "demi_b_v1.x")          # la moitié B du cratère (même modèle, même échelle)
+DEMI_B = os.path.join(SOURCES, "demi_b_v1.x")          # la moitié B du cratère (même modèle Blender, même échelle)
 SAUCER_PNG = os.path.join(SOURCES, "soucoupe.png")
 R = CM.TRAILER_R
 HB_Z = -1.725           # milieu de la moitié B en z

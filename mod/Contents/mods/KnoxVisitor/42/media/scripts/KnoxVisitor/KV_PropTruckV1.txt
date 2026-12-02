@@ -410,46 +410,6 @@ module KnoxVisitor
         scale = 1.0,
     }
 
-    model TruckV1B_W1N5
-    {
-        mesh = KnoxVisitor/Props/TruckV1/TruckV1B_W1N5,
-        texture = KnoxVisitor/Saucer,
-        static = true,
-        undoCoreScale = true,
-    }
-
-    spriteModel TruckV1B_W1N5_r0
-    {
-        modelScript = KnoxVisitor.TruckV1B_W1N5,
-        translate = 0.0 0.0 0.0,
-        rotate = 0.0 0.0 0.0,
-        scale = 1.0,
-    }
-
-    spriteModel TruckV1B_W1N5_r90
-    {
-        modelScript = KnoxVisitor.TruckV1B_W1N5,
-        translate = 0.0 0.0 0.0,
-        rotate = 0.0 270.0 0.0,
-        scale = 1.0,
-    }
-
-    spriteModel TruckV1B_W1N5_r180
-    {
-        modelScript = KnoxVisitor.TruckV1B_W1N5,
-        translate = 0.0 0.0 0.0,
-        rotate = 0.0 180.0 0.0,
-        scale = 1.0,
-    }
-
-    spriteModel TruckV1B_W1N5_r270
-    {
-        modelScript = KnoxVisitor.TruckV1B_W1N5,
-        translate = 0.0 0.0 0.0,
-        rotate = 0.0 90.0 0.0,
-        scale = 1.0,
-    }
-
     model TruckV1_E0N5
     {
         mesh = KnoxVisitor/Props/TruckV1/TruckV1_E0N5,
@@ -610,41 +570,41 @@ module KnoxVisitor
         scale = 1.0,
     }
 
-    model TruckV1B_E2N5
+    model TruckV1_W2N4
     {
-        mesh = KnoxVisitor/Props/TruckV1/TruckV1B_E2N5,
-        texture = KnoxVisitor/Saucer,
+        mesh = KnoxVisitor/Props/TruckV1/TruckV1_W2N4,
+        texture = KnoxVisitor/TruckV1,
         static = true,
         undoCoreScale = true,
     }
 
-    spriteModel TruckV1B_E2N5_r0
+    spriteModel TruckV1_W2N4_r0
     {
-        modelScript = KnoxVisitor.TruckV1B_E2N5,
+        modelScript = KnoxVisitor.TruckV1_W2N4,
         translate = 0.0 0.0 0.0,
         rotate = 0.0 0.0 0.0,
         scale = 1.0,
     }
 
-    spriteModel TruckV1B_E2N5_r90
+    spriteModel TruckV1_W2N4_r90
     {
-        modelScript = KnoxVisitor.TruckV1B_E2N5,
+        modelScript = KnoxVisitor.TruckV1_W2N4,
         translate = 0.0 0.0 0.0,
         rotate = 0.0 270.0 0.0,
         scale = 1.0,
     }
 
-    spriteModel TruckV1B_E2N5_r180
+    spriteModel TruckV1_W2N4_r180
     {
-        modelScript = KnoxVisitor.TruckV1B_E2N5,
+        modelScript = KnoxVisitor.TruckV1_W2N4,
         translate = 0.0 0.0 0.0,
         rotate = 0.0 180.0 0.0,
         scale = 1.0,
     }
 
-    spriteModel TruckV1B_E2N5_r270
+    spriteModel TruckV1_W2N4_r270
     {
-        modelScript = KnoxVisitor.TruckV1B_E2N5,
+        modelScript = KnoxVisitor.TruckV1_W2N4,
         translate = 0.0 0.0 0.0,
         rotate = 0.0 90.0 0.0,
         scale = 1.0,
@@ -885,46 +845,6 @@ module KnoxVisitor
     spriteModel TruckV1B_E1N4_r270
     {
         modelScript = KnoxVisitor.TruckV1B_E1N4,
-        translate = 0.0 0.0 0.0,
-        rotate = 0.0 90.0 0.0,
-        scale = 1.0,
-    }
-
-    model TruckV1B_E2N4
-    {
-        mesh = KnoxVisitor/Props/TruckV1/TruckV1B_E2N4,
-        texture = KnoxVisitor/Saucer,
-        static = true,
-        undoCoreScale = true,
-    }
-
-    spriteModel TruckV1B_E2N4_r0
-    {
-        modelScript = KnoxVisitor.TruckV1B_E2N4,
-        translate = 0.0 0.0 0.0,
-        rotate = 0.0 0.0 0.0,
-        scale = 1.0,
-    }
-
-    spriteModel TruckV1B_E2N4_r90
-    {
-        modelScript = KnoxVisitor.TruckV1B_E2N4,
-        translate = 0.0 0.0 0.0,
-        rotate = 0.0 270.0 0.0,
-        scale = 1.0,
-    }
-
-    spriteModel TruckV1B_E2N4_r180
-    {
-        modelScript = KnoxVisitor.TruckV1B_E2N4,
-        translate = 0.0 0.0 0.0,
-        rotate = 0.0 180.0 0.0,
-        scale = 1.0,
-    }
-
-    spriteModel TruckV1B_E2N4_r270
-    {
-        modelScript = KnoxVisitor.TruckV1B_E2N4,
         translate = 0.0 0.0 0.0,
         rotate = 0.0 90.0 0.0,
         scale = 1.0,
@@ -1850,41 +1770,41 @@ module KnoxVisitor
         scale = 1.0,
     }
 
-    model TruckV1B_E2N1
+    model TruckV1_W2S0
     {
-        mesh = KnoxVisitor/Props/TruckV1/TruckV1B_E2N1,
-        texture = KnoxVisitor/Saucer,
+        mesh = KnoxVisitor/Props/TruckV1/TruckV1_W2S0,
+        texture = KnoxVisitor/TruckV1,
         static = true,
         undoCoreScale = true,
     }
 
-    spriteModel TruckV1B_E2N1_r0
+    spriteModel TruckV1_W2S0_r0
     {
-        modelScript = KnoxVisitor.TruckV1B_E2N1,
+        modelScript = KnoxVisitor.TruckV1_W2S0,
         translate = 0.0 0.0 0.0,
         rotate = 0.0 0.0 0.0,
         scale = 1.0,
     }
 
-    spriteModel TruckV1B_E2N1_r90
+    spriteModel TruckV1_W2S0_r90
     {
-        modelScript = KnoxVisitor.TruckV1B_E2N1,
+        modelScript = KnoxVisitor.TruckV1_W2S0,
         translate = 0.0 0.0 0.0,
         rotate = 0.0 270.0 0.0,
         scale = 1.0,
     }
 
-    spriteModel TruckV1B_E2N1_r180
+    spriteModel TruckV1_W2S0_r180
     {
-        modelScript = KnoxVisitor.TruckV1B_E2N1,
+        modelScript = KnoxVisitor.TruckV1_W2S0,
         translate = 0.0 0.0 0.0,
         rotate = 0.0 180.0 0.0,
         scale = 1.0,
     }
 
-    spriteModel TruckV1B_E2N1_r270
+    spriteModel TruckV1_W2S0_r270
     {
-        modelScript = KnoxVisitor.TruckV1B_E2N1,
+        modelScript = KnoxVisitor.TruckV1_W2S0,
         translate = 0.0 0.0 0.0,
         rotate = 0.0 90.0 0.0,
         scale = 1.0,

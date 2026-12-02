@@ -32,6 +32,57 @@ Ils sont en **FBX**, comme les véhicules du jeu, réglés sur des véhicules va
 ([calibrage](docs/convoi.md#calibrage-de-lexport-fbx)). Une seule commande refait tout :
 `blender -b --factory-startup -P dev/blender/convoi.py -- tout` (environ 1 min).
 
+### La soucoupe refaite dans Blender (02/12/2026)
+
+**Pourquoi** : sur les captures du joueur (site L, endroit I, rotation 180), la moitié A du cratère ressemblait à une
+soucoupe entière sous un drap froissé percé d'un trou noir : la bâche (groupe D) couvrait aussi la place vide de la
+moitié B, partie sur la remorque, et la cassure regardait de l'autre côté. « Il y a une moitié de soucoupe sur le
+camion, il ne peut rester que l'autre moitié sur le sol. »
+
+**Même design** (V2 « La Brisée », version « Sous la bâche »), mêmes mesures et mêmes places dans la scène, **refait dans
+Blender 5.3.0** (`dev/blender/soucoupe.py`, `soucoupe_formes.py`, `soucoupe_rendus.py`, `soucoupe.blend`) :
+- **la cassure se lit** : peau du dessus arrachée sur 0,3 à 1 m le long de la cassure, structure à nu vue de haut
+  (membrures percées, pont en caillebotis, anneau de cuivre dont les bouts dépassent, bobines, câbles qui pendent),
+  dents de tôle, plaques retroussées et bouts de membrures tordus, épaisseur de la tôle sur chaque bord ; dôme de A
+  brisé (verre en dents de scie, armature tordue, cabine ouverte, socle vide du cristal), chicot sur B ; deux
+  déchirures dans la peau de A, une dans B ;
+- **la bâche ne couvre plus qu'un bout de A** (simulation de tissu), tenue par des piquets, des cordes et 2 sacs
+  de sable ; elle est dans le groupe A : rien ne flotte à la place de B au site L ;
+- **les débris** vont de la cassure vers la glissade (halo et cristal, plaques tordues, éclats du dôme, une bobine),
+  hors du disque de A ; des éclats et un faisceau de câbles tombés devant la cassure suivent la moitié A ;
+- **la coque est usée et sale** : panneaux, joints, hublots, crasse, terre en bas, suie et tôle brûlée près des
+  cassures, usure des arêtes, occlusion cuite (texture 1 024 × 1 024, une seule, comme avant) ;
+- **la moitié B est la même partout** : au cratère (sites S et M), sur le camion statique (`demi_b.py` relit
+  `sources/moitie_b.x`, les sangles du camion sont recalculées dessus) et sur la remorque du convoi (carré de B de la
+  texture repris tel quel ; remorque refaite par `convoi.py -- remorque`) ; elle est un peu moins large (3,3 cases
+  au lieu de 3,45) ;
+- modèles léger (jeu) et détaillé (cuisson) faits par les mêmes fonctions ; faces que la caméra du jeu ne voit jamais
+  enlevées ; normales des sommets lisses avec arêtes vives au-delà de 40° ; un petit exporteur `.x` au format des
+  sources ; la découpe (`refaire.py --camion`) garde le calage de la grille de la 0.1.x.
+
+| Mesure | 0.1.x | 0.2.0 |
+|---|---|---|
+| Triangles des sources A / B / D | 1 446 / 1 122 / 1 459 | 2 710 / 1 746 / 250 |
+| Morceaux (A / B / D) ; triangles après découpe | 108 (26 / 26 / 56) ; 8 385 | 70 (33 / 25 / 12) ; 8 938 |
+| Camion statique et sa moitié B | 85 morceaux sur 62 cases | 83 morceaux sur 61 cases |
+| Remorque avec la moitié B et ses roues | 1 763 triangles | 2 452 triangles |
+| `pz_style.py` (rendu à la caméra du jeu : cratère, soucoupe entière, remorque ; texture) | 100, 100, 100 ; 100 | 100, 100, 100 ; 100 |
+
+Emprises : A + B + D = 61 cases comme avant (10 nouvelles, 10 libérées ; A 33, B 25, D 12 au lieu de 56), 34
+bloquantes au lieu de 33 ; places des groupes et pare-chocs du camion inchangés. Le plan du site les lit dans les
+données générées : `test_saucer` (18 cas, 69 mutations tuées sur 69) et `test_site` (41 cas, 246 mutations tuées sur
+246) passent sans changement ; `kahlua_limits.py` : 128 locales au plus ; `check_readme.py` : 0 erreur.
+Images : `rendu_cratere.png` et `rendu_soucoupe.png` (rendus Blender, personnage du jeu pour l'échelle),
+`rendu_camion.png`, `soucoupe_controle.png` et `props_controle.png` (0 pixel de différence entre les sources et les
+morceaux recollés) refaites ; méthode dans [docs/soucoupe.md](docs/soucoupe.md#020--la-soucoupe-refaite-dans-blender).
+
+**La coupe toujours face à la caméra** : avant, la moitié A tournait avec le site ; en rotation 180 et 270 (endroits
+B, I, A, C, F) on voyait son dos, comme sur les captures du joueur à l'endroit I. Au cratère sans la moitié B (taille
+L), la moitié A garde maintenant toujours la rotation 0 (sa coupe regarde la caméra) ; sa place dans la scène tourne
+toujours avec le site, et les débris aussi (`KV.Saucer.groupRot`, `KV_SitePlan.lua` `stepReserved`). En S et M, la
+soucoupe entière tourne d'un bloc, comme avant. Bancs : test_saucer 72 mutations tuées sur 72, test_site 3 mutations
+de plus. ⏳ en jeu : la coupe face à soi aux endroits I et B.
+
 ### Le convoi dans le camp de la 0.1.2
 
 La 0.1.2 a refait la zone du crash et le camp, avec la demande du joueur : une porte de 7 cases grande ouverte et un
@@ -149,12 +200,12 @@ changer au code :
 ### Mesures des modèles Blender
 
 - Triangles : tracteur **1 136** avec ses roues (caisse 624, roue 60, essieu 196 ; pick-up militaire vanilla : 1 102) ;
-  remorque **1 763** avec la moitié B (1 039, pas simplifiée) et ses roues, 724 sans la moitié B (bétaillère vanilla :
-  918).
+  remorque **2 452** avec la moitié B (1 730 depuis la soucoupe refaite dans Blender ; 1 039 avant) et ses roues, 722
+  sans la moitié B (bétaillère vanilla : 918).
 - Style du jeu : `pz_style.py mesure --type=rendu` sur le rendu Blender à la caméra du jeu : convoi **100 / 100**,
   tracteur **100 / 100** ; textures (`--ref=metal`) 100 et 100.
-- Textures : tracteur 512 × 512 (52 px par case) ; remorque 1 024 × 512 (67 px par case, et la texture de la soucoupe
-  à droite) ; masque des zones et texture des feux allumés.
+- Textures : tracteur 512 × 512 (52 px par case) ; remorque 1 024 × 512 (68 px par case, et le carré de la moitié B
+  de la texture de la soucoupe à droite) ; masque des zones et texture des feux allumés.
 - Avant/après : prototype Python (1 170 et 2 168 triangles) et modèles Blender rendus avec la même caméra et la même
   lumière (planche hors du dépôt).
 
@@ -221,9 +272,10 @@ statique (scripts du convoi absents).
 Autres contrôles : `python3 -I -B dev/blender/convoi_mesures.py` (le script dit la même chose que les mesures ★ des
 modèles : roues, essieux, attaches, 5 cases d'écart, `scale = 1.0`, les 6 modèles ; `dev/convoi/faire.py --controle`
 lit les mêmes mesures) ; boîtes des modèles Blender = la fiche (tracteur x ±1,08, y jusqu'à 2,55, z −3,19 à +3,33 ;
-remorque x ±1,725, y 0,115 à 2,656, z −6,535 à +3,85) ; `calibrage.py -- --nous` : nos FBX dans le même espace que les
-FBX vanilla ; `python3 -I dev/kahlua_limits.py mod` : 30 fichiers (+ `KV_SiteBuildings.lua` de la 0.1.3), 128 locales
-au plus (`stepEdges`), aucune au-dessus de 200 ; `check_readme.py` sans ❌.
+remorque x ±1,655 avec la moitié B refaite (±1,725 avant), y 0,115 à 2,64, z −6,535 à +3,85) ; `calibrage.py -- --nous` :
+nos FBX dans le même espace que les FBX vanilla ; `python3 -I dev/kahlua_limits.py mod` : 30 fichiers (+
+`KV_SiteBuildings.lua` de la 0.1.3), 128 locales au plus (`stepEdges`), aucune au-dessus de 200 ; `check_readme.py`
+sans ❌.
 
 ### ⏳ À essayer en jeu
 
@@ -262,7 +314,7 @@ Lancer avec `-debug` ; garder `~/Zomboid/console.txt` (lignes `[KnoxVisitor] sit
 10. **Le convoi dans le camp de la 0.1.2** (nouvelle partie, site L) : le convoi garé dehors, au bord de la piste,
     à côté de la porte grande ouverte, sans rien dessous ni zombie contre lui ; le démarrer, reculer hors de sa place,
     revenir sur la piste, passer la porte de 7 cases et rouler dans le couloir en ornières jusqu'au bord du cratère sans
-    rien toucher (la remorque fait 3,5 cases de large avec la moitié B ; le couloir en a au moins 5) ; passer aussi la
+    rien toucher (la remorque fait 3,3 cases de large avec la moitié B ; le couloir en a au moins 5) ; passer aussi la
     porte du barbelé autour du cratère ; faire demi-tour et ressortir. Et les points ⏳ de la 0.1.2 ci-dessous (cratère,
     aire, baraque et toit, cordon, panneaux, WC, zombies).
 11. **Le convoi avec la guérite et le mirador de la 0.1.3** (nouvelle partie, site L) : la guérite grise à côté du
@@ -270,6 +322,18 @@ Lancer avec `-debug` ; garder `~/Zomboid/console.txt` (lignes `[KnoxVisitor] sit
     et passer la porte, puis le couloir, sans frôler la guérite ni sa lampe ; du haut du mirador, voir le convoi garé
     dehors ; à plusieurs, un joueur qui arrive après la construction voit à la fois le convoi attelé, la guérite et le
     mirador entiers. Et les points ⏳ de la 0.1.3 ci-dessous (guérite, mirador, posés une fois, papiers, carnet).
+12. ⏳ **La soucoupe refaite dans Blender** (*[KV debug] > Saucer*, puis une nouvelle partie) :
+    - *Place crater (half A + debris) here* (rotation 0) puis *Place saucer here, rotation 0 / 90 / 180 / 270* (les
+      deux moitiés) : la moitié A se lit sans hésiter comme une moitié cassée ; au site L (endroit I, rotation 180),
+      la coupe et la structure regardent la caméra comme en rotation 0 ; la bâche sur un bout seulement, piquets et
+      cordes au sol, sacs dessus ; débris vers la glissade ;
+    - aucun trou (face manquante) vu de la caméra du jeu, aucun morceau qui clignote ou qui manque (tuile de rocher
+      `boulders_0` à la place = modèle non trouvé), pas de raccord visible entre les cases, texture nette (1 024 px) ;
+    - la soucoupe entière (sites S et M) : les deux moitiés ; la coque bloque, les débris non ;
+    - la moitié B sur la remorque du convoi (*[KV debug] > Convoy*) et sur le camion statique (*Place army truck with
+      half B*) : même aspect qu'au cratère, sangles et chaînes par-dessus, rien ne dépasse dans la piste ;
+    - au site L de l'endroit I (rotation 180, celui des captures) : la moitié A n'a plus l'air d'une soucoupe entière ;
+    - `console.txt` : lignes `[KnoxVisitor] saucer:` et `props:` (70 et 83 morceaux), aucune erreur de modèle.
 
 ## 0.1.3 — 02/12/2026
 
