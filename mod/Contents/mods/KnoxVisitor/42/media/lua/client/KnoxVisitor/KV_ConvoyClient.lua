@@ -37,6 +37,10 @@ function Client.buildDebugMenu(sub, player, x, y)
         { x = x, y = y, heading = "N", only = "tractor" })
     sub:addOption("Place lowboy trailer alone here, heading north", player, Client.send,
         { x = x, y = y, heading = "N", only = "trailer" })
+    -- 0.4.0, ESSAI : le convoi avec une remorque d'essai (KV_Convoy.txt T1 à T3), pour trouver ce qui bloque l'attelage
+    sub:addOption("TEST 1: convoy with light trailer, heading north", player, Client.send, { x = x, y = y, heading = "N", test = "T1" })
+    sub:addOption("TEST 2: convoy with single-box trailer, heading north", player, Client.send, { x = x, y = y, heading = "N", test = "T2" })
+    sub:addOption("TEST 3: convoy hitched further back, heading north", player, Client.send, { x = x, y = y, heading = "N", test = "T3" })
 end
 
 function Client.onServerCommand(module, command, args)

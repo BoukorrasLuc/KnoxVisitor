@@ -201,6 +201,22 @@ En jeu (⏳) :
   région, est rhabillé (son propre numéro de tenue s'il en a un, sinon une tenue de la zone KV_Site) ; une ligne
   `dress: site sweep:` quand il y en a, et en `-debug` le compte des tenues toutes les 10 minutes. Banc : 3 mutations.
 
+### Trois remorques d'essai (menu de debug seulement)
+
+Le joueur ne peut pas essayer tout de suite (« n'hésite pas à itérer par toi-même ») ; la physique des véhicules est
+dans le code natif du jeu (Bullet), illisible ici. Plutôt qu'un seul changement à l'aveugle, trois remorques d'essai,
+chacune pour une cause possible, à poser par *[KV debug] > Convoy > TEST 1 / 2 / 3* (le site garde la remorque normale) :
+- **T1 « légère »** (`KV_ArmyLowboyTrailerT1`) : masse 500 au lieu de 1 400 (les remorques du jeu : 200 à 500), force
+  d'arrêt 0,5 au lieu de 4 (`stoppingMovementForce`, envoyée au moteur physique par `VehicleScript.toBullet` @127,
+  sans autre usage en Java), freins 0, ressorts 40 ;
+- **T2 « un seul bloc »** : T1 + une seule boîte de collision (`useChassisPhysicsCollision = true`, comme les
+  remorques du jeu à bétail, à chevaux et publicitaire), 0,5 case au-dessus du sol, 1 case derrière le tracteur ;
+- **T3 « attelée en arrière »** : T2 + pivot 1,3 case plus en arrière (origines à 4 cases au lieu de 5) : rien de la
+  remorque au-dessus du tracteur.
+Le tracteur de ces convois est démarré aux fils. La remorque qui roule dira quoi changer dans la vraie remorque.
+⏳ En jeu : poser chaque convoi d'essai dans un champ plat et avancer ; `console.txt` : lignes `convoy drive:` avec
+l'état de la remorque.
+
 ### Le camion du convoi qui ne roulait pas
 
 Essai du joueur du 02/12/2026 (vidéo) : le tracteur M-994 du site, attelé, **démarre mais ne bouge pas**. Le joueur :
