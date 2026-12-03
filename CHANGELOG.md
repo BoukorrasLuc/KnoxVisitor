@@ -284,11 +284,15 @@ avec juste leurs culottes […] tu peux les remplacer par d'autres zombies milit
   du jeu, emplacements `underwear*` et `socks`) ; le balayage du site rhabille un zombie nu d'une tenue retirée dans la
   tenue de base du jeu, et ne rhabille plus jamais un zombie habillé ; `D.reseed` garde le premier tirage habillé au
   lieu du dernier ; une ligne de journal, une fois par partie, liste les vêtements d'un soldat habillé sans sa pièce.
+  Après relecture du code : le balayage ne touche que nos tenues et celles de la zone (une tenue du jeu faite pour les
+  sous-vêtements, Naked ou Stripper, reste telle quelle) ; un zombie d'une sauvegarde est d'abord rhabillé dans sa
+  propre tenue, complète maintenant (en multijoueur, les joueurs l'habillent par le même numéro), et passe à la tenue
+  de base du jeu seulement s'il reste nu.
 
 Banc `test_site` : 51 cas OK ; nouveaux contrôles : chaque vêtement de nos tenues déclaré dans le `fileGuidTable` du
 mod (34 du jeu + la combinaison) ; soldats en tenue de base partout, aucun masque à gaz ; un zombie en culotte d'une
 tenue retirée rhabillé en soldat de base ; un soldat habillé jamais rhabillé ; aucun nu à la naissance même si la
-pièce n'est jamais vue. Mutations : 372 sur 372 tuées (passage complet) ; 5 de plus pour la 0.4.1, 7 réécrites,
+pièce n'est jamais vue. Mutations : 374 sur 374 tuées (passage complet) ; 7 de plus pour la 0.4.1, 8 réécrites,
 2 retirées parce qu'elles ne changeaient plus rien (opérateurs radio et officiers : tous les soldats ont la même tenue).
 
 En jeu (⏳) : quitter et relancer le jeu, recharger la partie, aller au site : plus de zombies en culotte (ceux de la
