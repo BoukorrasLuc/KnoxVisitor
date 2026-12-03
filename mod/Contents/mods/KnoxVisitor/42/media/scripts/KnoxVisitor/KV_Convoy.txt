@@ -601,15 +601,14 @@ module Base
            une des causes possibles. */
         physics box
         {
-            /* béquilles relevées : dételée, la remorque s'y pose (pivot environ 0,3 case plus bas) */
-            /* 0.4.0 (essai du 03/12/2026 : dételée, « le côté sans roue tombe sur le sol ») : dessous à y 0,115, au
-               niveau des pieds des béquilles du modèle (dev/blender/convoi_remorque.py, build_body : patins à y 0,13
-               ± 0,015), soit 0,215 au-dessus du bas des roues. Avant (y 0,30), la boîte invisible touchait le sol
-               20 cm sous les pieds : la remorque dételée piquait de 3,8° et ses béquilles s'enfonçaient dans le sol.
-               Maintenant elle repose sur ses béquilles (environ 1,8°). Attelée, ses pieds restent à 0,2 du sol (le
-               tracteur ne s'affaisse plus : masses de la 0.4.0). */
-            offset = 0.0 0.235 1.20,
-            extents = 1.30 0.24 0.12,
+            /* 0.4.0 : appui avant sous le col, au niveau des deux petites roues de support du modèle
+               (dev/blender/convoi_remorque.py : SUP_R 0,13, axe à y 0,10 : bas à y -0,03). Idée du joueur (essai du
+               03/12/2026 : dételée, « l'avant descend encore » : avant, des béquilles relevées, puis une boîte au
+               niveau de leurs pieds, à 0,215 du sol). Attelée, l'appui reste environ 3 cm au-dessus de la route (le
+               tracteur ne s'affaisse plus : masses de la 0.4.0) ; dételée, la remorque s'y pose presque à plat
+               (environ 0,3°). Les routes du jeu sont plates (un étage = un plan). */
+            offset = 0.0 0.07 1.20,
+            extents = 1.30 0.20 0.26,
             rotate = 0.0 0.0 0.0,
         }
         physics box
