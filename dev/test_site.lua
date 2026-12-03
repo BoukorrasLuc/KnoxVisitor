@@ -1237,6 +1237,9 @@ local KNOWN_EVENTS = {
     -- autres lots (noms vérifiés par leurs bancs : test_blade.lua, test_core.lua, test_saucer.lua ; LuaEventManager)
     OnInitWorld = true, OnLoadedTileDefinitions = true, OnKeyPressed = true, OnPlayerUpdate = true,
     OnEquipSecondary = true, OnObjectAboutToBeRemoved = true, OnFillWorldObjectContextMenu = true,
+    -- 0.5.0 : la chaîne de la balise (ZomboidRadio.Init @327-347 ; media/lua/server/radio/ISDynamicRadio.lua) ; le banc
+    -- ne lance pas la radio : la chaîne et le « chaud et froid » ont leur banc, dev/test_balise.lua
+    OnLoadRadioScripts = true,
 }
 
 -- Sources du mod (une copie modifiée pour les mutations).

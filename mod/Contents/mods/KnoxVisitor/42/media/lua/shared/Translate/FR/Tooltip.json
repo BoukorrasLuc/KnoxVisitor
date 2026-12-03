@@ -17,5 +17,6 @@
     "Tooltip_KV_BladeLitLeft": "Allumée, encore :",
     "Tooltip_KV_BladeFull": "Pleine",
     "Tooltip_KV_VisitorCore": "Énergie sans fin. Le cœur du moteur de la soucoupe, saisi par l'armée.<br>Posez-le, branchez-le et allumez-le comme un générateur : il ne se vide jamais, ne s'use pas, ne dégage aucune fumée et ronronne à peine.",
-    "Tooltip_KV_RadioLog": "Un registre de l'armée, écrit au crayon, heure par heure."
+    "Tooltip_KV_RadioLog": "Un registre de l'armée, écrit au crayon, heure par heure.",
+    "Tooltip_KV_DistressBeacon": "Une balise de détresse de l'armée, réglée sur 243,0 MHz. Peint au pochoir sur le boîtier : WHIPPOORWILL 2."
 }

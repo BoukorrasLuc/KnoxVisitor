@@ -1,0 +1,24 @@
+/*
+    Knox Visitor 0.5.0 : la balise de détresse du copilote de WHIPPOORWILL 2 (243,0 MHz).
+
+    Posée une fois par monde par le serveur sur la voile pliée du copilote, au bout de la piste de la balise
+    (lua/server/KnoxVisitor/KV_BeaconServer.lua). Tant qu'elle est là et que sa pile tient (option « Pile de la
+    balise »), elle bipe sur 243,0 MHz ; dès qu'un joueur la ramasse, le signal s'arrête pour tout le monde.
+    Ce n'est pas une radio : un simple objet, l'aspect du talkie-walkie militaire du jeu (WalkieTalkie5 : icône
+    WalkieTalkieMilitary, modèle WalkieTalkieUSArmy, cherchés dans le module Base). Aucune image ni modèle à nous.
+*/
+module KnoxVisitor
+{
+    imports { Base }
+
+    item DistressBeacon
+    {
+        DisplayCategory = Communications,
+        ItemType = base:normal,
+        Weight = 0.8,
+        Icon = WalkieTalkieMilitary,
+        StaticModel = WalkieTalkieUSArmy,
+        WorldStaticModel = WalkieTalkieUSArmy,
+        Tooltip = Tooltip_KV_DistressBeacon,
+    }
+}

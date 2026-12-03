@@ -46,6 +46,14 @@ option KnoxVisitor.LoreLoot {
     type = double, min = 0.0, max = 5.0, default = 1.0,
 }
 
+/* 0.5.0 : la balise de détresse du copilote de WHIPPOORWILL 2, sur 243,0 MHz (lua/server/KnoxVisitor/KV_BeaconServer.lua,
+   lue par KnoxVisitor.Beacon.batteryDays, lua/shared/KnoxVisitor/KV_Beacon.lua) : jours de jeu après le début de la
+   partie avant que sa pile meure (0 = jamais). Une partie créée avant cette option prend la valeur par défaut. */
+option KnoxVisitor.BeaconBatteryDays {
+    page = KnoxVisitor, translation = KnoxVisitor_BeaconBatteryDays,
+    type = integer, min = 0, max = 365, default = 30,
+}
+
 /* ---------------------------------------------------------------------------------------------------------------
    Lot « lame » : la Lame du Visiteur (lua/shared/KnoxVisitor/KV_Blade.lua, lue par KnoxVisitor.Blade.sandbox).
    Une partie créée avant ces options prend les valeurs par défaut.

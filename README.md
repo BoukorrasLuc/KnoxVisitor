@@ -16,7 +16,8 @@ multijoueur (écrit pour les deux ; en jeu, la 0.2.0 a été essayée en solo le
 et convoi validés par le joueur ; le multijoueur n'a pas encore été essayé : voir [Essais en jeu](#essais-en-jeu)). Les modèles 3D
 du convoi et de la soucoupe sont faits dans **Blender** (convoi en FBX réglés sur les véhicules du jeu ; soucoupe découpée
 en morceaux par case). La 0.2.1 ajoute l'évitement des endroits pris par un mod de carte et la petite cage de la remorque ⏳ ; la 0.3.0, le
-pilote de l'armée près du site, avec un parachute de Knox Parachute ⏳.
+pilote de l'armée près du site, avec un parachute de Knox Parachute ⏳. La 0.5.0 (en préparation) : le cahier de
+l'opérateur radio et la balise de détresse du copilote, sur 243,0 MHz ⏳.
 Identifiants : Mod ID `KnoxVisitor` · Workshop ID : pas encore publié.
 L'état des tests en jeu de chaque version est dans [CHANGELOG.md](CHANGELOG.md).
 
@@ -373,6 +374,47 @@ Sur la carte du jeu (touche M), activez « Noms de rues » et cherchez la rue in
 mode debug (Téléporter) ou à un admin (`/teleportto x,y,z`).
 </details>
 
+### La balise du copilote (243,0 MHz, 0.5.0)
+
+⏳ Pas encore essayé en jeu. Quelque part dans les bois, à **250 à 500 cases du site du crash**, la **balise de
+détresse** du copilote de WHIPPOORWILL 2 bipe sur **243,0 MHz**. Le cahier de l'opérateur radio l'entend déjà le
+5 juillet. Pour la trouver :
+
+1. **Une radio qui va jusqu'à 243,0 MHz**, allumée (avec une pile) :
+
+   | Radio du jeu | Plage | 243,0 MHz |
+   |---|---|---|
+   | Talkie-Walkie Premium Technologies (`WalkieTalkie3`) | 25 à 300 MHz | oui |
+   | Talkie-Walkie tactique (`WalkieTalkie4`) | 10 à 500 MHz | oui |
+   | Talkie-Walkie de l'Armée américaine (`WalkieTalkie5`) | 0,2 à 1 000 MHz | oui |
+   | Poste radio nomade de l'Armée américaine (`ManPackRadio`) | 0,2 à 1 000 MHz | oui |
+   | Radioamateur Premium Technologies, de l'Armée américaine, artisanale (`HamRadio1`, `HamRadio2`, `HamRadioMakeShift`), posée | 10 à 500, 0,2 à 1 000, 10 à 500 MHz | oui |
+   | Talkie-walkies Toys-R-Mine, ValuTech, artisanal ; radios FM (ValuTech, Premium Technologies, artisanale) | 50 à 200 MHz au plus | non |
+   | Télés | 0,2 à 1 000 MHz | non : une chaîne de radio ne va pas aux télés |
+
+2. **Se régler sur 243,0 MHz** : clic droit sur la radio > ouvrir sa fenêtre > « Ajouter une présélection » à 243,0
+   (le curseur avance de 0,2 MHz), puis s'y régler. La chaîne s'appelle « Balise de détresse » ; elle affiche
+   « bip... ... bip... ... bip... ».
+3. **Chaud et froid** : tant que la radio est allumée sur 243,0 dans votre inventaire (ou en main), ou posée à 3 cases
+   au plus, un bip s'affiche au-dessus de votre personnage toutes les 3,5 à 6 secondes, avec un petit bip sonore que
+   vous seul entendez. Plus vous approchez, plus il est clair, fort et serré :
+
+   | Distance de la balise | Bip |
+   |---|---|
+   | plus de 1 500 cases | « ...bip... », gris, très faible |
+   | 800 à 1 500 | « ..bip.. ..bip.. » |
+   | 300 à 800 | « bip... bip... » |
+   | 100 à 300 | « bip. bip. bip. » |
+   | 10 à 100 | « BIP BIP BIP » |
+   | moins de 10 | « BIP-BIP-BIP » : vous y êtes |
+
+   Il n'y a **pas de direction** : seulement la force. Marchez, et voyez si le bip monte ou descend.
+4. **Au bout** : la voile du copilote pliée en carré, sa trousse de survie rangée en rang, et la **Balise de détresse**
+   (`KnoxVisitor.DistressBeacon`) posée sur la voile. Ramasser la balise arrête le signal **pour tout le monde**.
+
+La balise se tait aussi quand **sa pile meurt** : 30 jours de jeu après le début de la partie par défaut (option
+« Pile de la balise »). Sans site du crash (option coupée avant la construction), il n'y a pas de balise.
+
 ### Spoiler : les 9 endroits possibles du site
 
 > ⚠️ **Spoiler. L'endroit du site est la surprise du mod** : on le découvre en lisant le rapport de la Zone
@@ -553,6 +595,22 @@ alignés, la sellette sous le pivot : un clic dans le menu du véhicule suffit.
   partie, le pilote vient à son tour. Sans site du crash (option coupée), pas de pilote non plus.
 - **Une seule fois par monde** : s'il disparaît (le jeu efface parfois des zombies loin des joueurs), il ne revient pas.
 
+### La balise de détresse (0.5.0)
+
+0.5.0 ⏳. Voir aussi [La balise du copilote](#la-balise-du-copilote-2430-mhz-050) pour la trouver.
+
+- **Ce qu'on trouve au point** (une fois par monde) : la voile pliée (le **Parachute à replier** de Knox Parachute si
+  le mod est actif, sinon un **drap** du jeu), la trousse en rang du plus grand au plus petit (kit de premiers secours
+  militaire, gourde, torche, couteau de chasse, allumettes, sifflet ; objets du jeu) et la **Balise de détresse**
+  posée sur la voile. Pas de corps, pas de papier.
+- **La Balise de détresse** (0,8 kg) : l'aspect du talkie-walkie de l'Armée américaine. Ce n'est pas une radio : on ne
+  peut ni l'allumer ni l'éteindre. Infobulle : « Une balise de détresse de l'armée, réglée sur 243,0 MHz. Peint au
+  pochoir sur le boîtier : WHIPPOORWILL 2. »
+- **Fin du signal** : dès qu'un joueur a la balise dans son inventaire (ou dans un sac qu'il porte), la chaîne et le
+  « chaud et froid » s'arrêtent pour tous, pour de bon (même si on la repose). Ou quand la pile meurt (option).
+- **Journal** (`console.txt`) : `beacon: copilot's point for spot X: x,y` (le point, dès la première minute),
+  `beacon: copilot's things at x,y` (les objets), `beacon picked up by …`, `battery dead after … days`.
+
 ### Touches (Options > Mods > « Lame du Visiteur »)
 
 | Action | Touche par défaut |
@@ -576,6 +634,7 @@ Aucune autre touche.
 | Lame du Visiteur : durée allumée (minutes de jeu) | 60 | 5 à 1440 | de pleine à vide |
 | Lame du Visiteur : recharge (minutes de jeu) | 120 | 10 à 2880 | de vide à pleine, lame éteinte |
 | Cœur du Visiteur : énergie sans fin | oui | oui / non | non : un générateur discret qui ne s'use pas, mais brûle de l'essence et fume comme les autres ; il revient quand même après un incendie |
+| Pile de la balise (jours) (0.5.0) | 30 | 0 à 365 | jours de jeu depuis le début de la partie avant que la balise du copilote se taise ; 0 = jamais ; une pile morte ne revient pas |
 
 Une partie créée avant une option prend sa valeur par défaut.
 
@@ -957,6 +1016,50 @@ le jar avec `dev/jdis.py`, ou en jeu). ⏳ = pas encore vu en jeu.
 - **Rien de neuf à part la tenue** : ni objet, ni vêtement à nous, ni texte, ni image ; la tenue reprend `AirCrew` du jeu
   (casque de vol et plaque toujours, sans montre ni lunettes).
 
+**La balise de détresse (0.5.0)** — `shared/KnoxVisitor/KV_Beacon.lua`, `server/KnoxVisitor/KV_BeaconServer.lua`,
+`server/KnoxVisitor/KV_BeaconSpots.lua`, `client/KnoxVisitor/KV_BeaconClient.lua` ; détails dans le
+[CHANGELOG](CHANGELOG.md) (0.5.0, « La balise »)
+- **La chaîne** : comme la chaîne d'urgence du jeu (`media/lua/server/radio/ISDynamicRadio.lua`), une
+  `DynamicRadioChannel` (« Balise de détresse », 243000 kHz, `ChannelCategory.Military`, identifiant `KV-BCN-243`)
+  ajoutée par `RadioScriptManager.AddChannel(chaîne, false)` à l'événement `OnLoadRadioScripts`. Les fréquences du jeu
+  sont en kHz (FM : 88000 à 108000). L'événement part à chaque chargement d'un monde, sur le serveur et en solo
+  (`ZomboidRadio.Init` @327-347) ; rien n'est dans la sauvegarde (`DynamicRadioChannel.LoadAiringBroadcast` ne fait
+  rien) : une partie existante a la chaîne dès son prochain chargement. Si un autre mod occupe déjà 243,0, `AddChannel`
+  ne le remplace pas (@4-24) : pas de chaîne, une ligne au journal, et le « chaud et froid » marche quand même. Le nom
+  vient de `getText` sur le serveur (langue du serveur ; en solo, la vôtre).
+- **L'émission** : un `RadioBroadCast` de 6 `RadioLine` ; `RadioChannel.update` (@0-293) en lit une ligne à la fois
+  (1,5 à 5 secondes chacune) et l'envoie par `ZomboidRadio.SendTransmission` ; après la dernière, la chaîne n'a plus
+  d'émission (@42-67) : le serveur en pose une nouvelle à la minute de jeu suivante, et plus aucune quand la balise se
+  tait. Sur un serveur, chaque ligne part à tous les joueurs (`GameServer.sendIsoWaveSignal` @39-111, paquet
+  `WaveSignal`), qui la donnent à leurs appareils allumés sur 243000 (`DistributeTransmission`, radios seulement :
+  @199-211).
+- **Le « chaud et froid »** (chez chaque joueur, `OnTick`, au plus un contrôle par seconde réelle avec
+  `getTimestampMs`) : une radio (`instanceof(objet, "Radio")`, `getDeviceData`) de l'inventaire, ou un appareil posé
+  (`IsoWaveSignal`) à 3 cases au plus, allumé (`getIsTurnedOn`), sur 243000 (`getChannel`), pas une télé
+  (`getIsTelevision`) ; la distance à la balise donne le niveau (`KnoxVisitor.Beacon.LEVELS`) : texte au-dessus du
+  joueur par `IsoGameCharacter.addLineChatElement(texte, r, v, b)` (→ `ChatElement.addChatLine`, affichage local) et
+  son `KV_BeaconBeep` sur un émetteur libre du monde, `playSoundImpl(nom, false, nil)` puis `setVolume` (local : la
+  méthode du bourdonnement de la Lame, vérifiée en jeu avec le Plasma Saber 0.1.7).
+- **Le point** : `dev/cartes/balise.py` lit la carte vanilla et garde jusqu'à 8 points par endroit, chacun le centre
+  d'un carré de 13 × 13 cases (ni route, ni chemin, ni eau, ni sol non naturel ; au moins 60 % de sol libre ; aucun
+  objet qui bloque à moins de 9 cases ; aucune pièce à moins de 60 cases ; forêt de préférence, sinon herbe ; aucune
+  zone de ville, route, ferme, camping, parking, eau ou histoire du jeu à moins de 20 cases ; aucune cellule d'un mod de
+  carte B42 connu, sauf ceux qui recouvrent l'endroit lui-même). Le serveur en prend un avec le nombre du monde
+  (`KnoxVisitor.hash(nombre, endroit, 243)`, le nombre venant de la graine comme pour l'endroit du site) : le même à
+  chaque chargement et après un plantage. Un point avec des pièces de bâtiment à 30 cases autour
+  (`IsoMetaGrid:countRoomsIntersecting`, mod de carte) est sauté.
+- **Les objets** : quand tout le carré est chargé, la première case en spirale (distance, puis y, puis x) : sol naturel
+  en plein air, hors d'une pièce, sans eau, sans véhicule, hors du site, rien que de la végétation basse ; à défaut,
+  une case avec un arbre. `instanceItem` puis `IsoGridSquare.AddWorldInventoryItem(objet, x, y, h)`, qui envoie l'objet
+  aux joueurs (@0-10 puis @533-546 `transmitCompleteItemToClients`). Le drapeau du ModData du site (`beacon.placed`) et
+  la marque `KV_beacon` de la case (enregistrée avec la carte) sont posés **avant** : jamais deux fois.
+- **La fin** : chaque minute de jeu, le serveur regarde l'inventaire des joueurs (`containsTypeRecurse`, sacs portés
+  compris) ; la pile : `getWorldAgeHours` (heures depuis le début de la partie) ≥ jours × 24. Les deux sont notés dans
+  le ModData du site (`beacon.found`, `beacon.dead`) et la case reçoit `KV_beacon = 2` quand la balise est trouvée.
+- **Le réseau** : l'état `{ on, x, y, seq }` part à tous les joueurs à chaque changement (`sendServerCommand`), et à un
+  joueur qui arrive et le demande (`beaconHello`) ; le numéro `seq` écarte un état plus ancien arrivé en retard (les
+  messages ne sont pas ordonnés). En solo, le joueur lit l'état directement.
+
 **Contrôles du code** : seulement les fonctions Lua que Kahlua possède (ni `next`, ni `math.random`, ni `goto` ;
 `math.atan2` oui, le Lua vanilla s'en sert) ; environ 70 méthodes (dont celles du toit, 0.1.2) et les 20 événements
 utilisés contrôlés dans Umbrella ; aucune clé de script obsolète. Chaque fonction déclare moins de 200 variables
@@ -1087,6 +1190,8 @@ serveur : un joueur qui arrive plus tard les voit en entier.
 | Marque sur la carte | le joueur demande, le serveur répond seulement s'il a le rapport |
 | Butin des papiers | le **serveur** |
 | Pilote (0.3.0) : choix de la case, création, parachute à sa mort | le **serveur** ; les joueurs reçoivent le zombie (avec sa tenue) et son cadavre (avec son inventaire) par le jeu ; le fichier `server/` s'arrête chez eux |
+| Balise (0.5.0) : chaîne 243,0 MHz, point du copilote, objets, balise trouvée, pile | le **serveur** ; chaque ligne de l'émission part à tous les joueurs (paquet `WaveSignal` du jeu), l'état de la balise à chaque changement et à un joueur qui arrive |
+| « Chaud et froid » : bip au-dessus du joueur, petit bip sonore | chaque joueur, pour lui seul |
 | Menu de debug | le joueur demande ; le serveur vérifie les droits d'administrateur |
 
 **Pour l'administrateur**
@@ -1141,6 +1246,14 @@ joueur connecté et par un joueur arrivé plus tard). ⏳ Après un redémarrage
   des joueurs), il ne revient jamais. Si aucune case de son carré ne convient (eau, route, bâtiment d'un mod de carte),
   il n'y a pas de pilote (une ligne dans le journal). Un zombie en tenue `KV_Pilot` posé par un administrateur (menu de
   debug des hordes du jeu) a lui aussi un parachute à sa mort.
+- **La balise (0.5.0)** : pas de direction, seulement la force (voulu). Une radio dans un **sac** ne compte pas (dans
+  l'inventaire, en main ou posée à 3 cases seulement) ; la radio d'un véhicule non plus. Une partie commencée bien
+  après le début de l'épidémie (option du jeu « Temps depuis l'apocalypse ») a quand même une balise qui bipe : la pile
+  compte depuis le début de la partie. Le nom de la chaîne est dans la langue du serveur en multijoueur. Si la balise
+  est ramassée puis que le serveur plante avant la sauvegarde suivante, elle peut biper de nouveau jusqu'à ce que celui
+  qui l'a soit connecté, ou qu'un joueur repasse au point (la case marquée la remet « trouvée »). ⏳ Une radio haut de gamme née après le chargement
+  (talkie-walkie et radio à dos de l'armée, radioamateur de l'armée) a 1 chance sur 100 d'avoir déjà la chaîne en
+  présélection (`DeviceData.generatePresets` @582-712 ; quand le jeu l'appelle pour un objet : pas vérifié).
 - **Le Cœur dans un incendie** : le jeu le traite comme un générateur plein. Il **explose** donc comme un générateur
   avec de l'essence (le feu peut s'étendre dans la base), puis il revient tout seul une fois le feu éteint. Le mod ne
   peut pas l'éviter simplement : sans essence, le jeu éteint le générateur.
@@ -1165,6 +1278,8 @@ joueur connecté et par un joueur arrivé plus tard). ⏳ Après un redémarrage
 
 ## Essais en jeu
 
+- ⏳ **La balise du copilote (0.5.0)** : pas encore vue en jeu (étapes 1 à 8 dans le [CHANGELOG](CHANGELOG.md), « La
+  balise (243,0 MHz) »).
 - ⏳ **Le barrage de police (0.4.0)** : pas encore vu en jeu (étapes dans le [CHANGELOG](CHANGELOG.md), « Le barrage de
   police »).
 - ✅ **La 0.2.0** (02/12/2026, solo, `-debug`, nouvelle partie, endroit I, taille L, avec Knox Parachute et Knox Ray
@@ -1216,14 +1331,15 @@ chaque banc doit attraper) :
 
 | Banc | Cas | Mutations |
 |---|---|---|
-| `lua dev/test_site.lua` (site, cratère, aire, baraque et toit, finition du camp, porte et couloir, guérite et mirador, poste, **convoi** et sa place dans le camp avec la guérite et le mirador, soucoupe, camion, K-7, Rayon, infobulles, menu, intégration ; 0.4.0 : tenues des deux sexes, habillage de nos zombies, zone `KV_Site`, tous les types de militaires, fichiers de la combinaison NBC de l'armée ; les mutations cassent aussi les fichiers de données) | 51 cas | 365 tuées sur 365 (passage complet du 03/12/2026) |
+| `lua dev/test_site.lua` (site, cratère, aire, baraque et toit, finition du camp, porte et couloir, guérite et mirador, poste, **convoi** et sa place dans le camp avec la guérite et le mirador, soucoupe, camion, K-7, Rayon, infobulles, menu, intégration ; 0.4.0 : tenues des deux sexes, habillage de nos zombies, zone `KV_Site`, tous les types de militaires, fichiers de la combinaison NBC de l'armée ; les mutations cassent aussi les fichiers de données) | 51 cas | 367 tuées sur 367 (passage complet du 03/12/2026, avec la balise chargée) |
 | `lua dev/test_lore.lua mod/Contents/mods/KnoxVisitor/42/media` (papiers, histoire) | 2 016 vérifications | 11 tuées sur 11 |
 | `lua dev/test_effect.lua` (effet du rayon) | 9 cas | 9 tuées sur 9 |
 | `lua dev/test_blade.lua` (Lame du Visiteur) | 11 cas | 40 tuées sur 40 |
 | `lua dev/test_saucer.lua` (soucoupe et camion) | 18 cas | 72 tuées sur 72 |
 | `lua dev/test_core.lua` (Cœur du Visiteur) | 16 cas | 68 tuées sur 68 |
 | `lua dev/test_pilote.lua` (le pilote, 0.3.0 : sa place aux 9 endroits contre 45 vrais plans, choix de la case et refus, Knox Parachute absent puis ajouté, une seule fois, mort et feu, multijoueur, tenue ; 0.4.0 : par `KV_Dress.lua`, né nu puis rhabillé, retour par sa fiche) | 418 contrôles | 44 tuées sur 44 |
-| `python3 -I dev/kahlua_limits.py mod` (limite de 200 variables locales par fonction de Kahlua) | 34 fichiers, 128 locales au plus | — |
+| `lua dev/test_balise.lua` (la balise, 0.5.0 : les 69 points contre les centres et 45 vrais plans, la chaîne, le point du monde, les objets une fois, l'émission, les 6 niveaux et la cadence, radios posées et télés, trouvée, la pile, multijoueur à 2 et joueur en retard, messages dans le désordre, sans site, radios du jeu) | 1 373 contrôles | 75 tuées sur 75 |
+| `python3 -I dev/kahlua_limits.py mod` (limite de 200 variables locales par fonction de Kahlua) | 39 fichiers, 128 locales au plus | — |
 
 ## Langues
 
@@ -1279,7 +1395,8 @@ Donner : la version du jeu, la version du mod, la liste des mods actifs, et les 
 Installer pour tester : lien symbolique `~/Zomboid/Workshop/KnoxVisitor` → `mod/`.
 
 Tests : `lua dev/test_site.lua`, `lua dev/test_lore.lua mod/Contents/mods/KnoxVisitor/42/media`,
-`lua dev/test_blade.lua`, `lua dev/test_saucer.lua`, `lua dev/test_core.lua`,
+`lua dev/test_blade.lua`, `lua dev/test_saucer.lua`, `lua dev/test_core.lua`, `lua dev/test_pilote.lua`,
+`lua dev/test_balise.lua`,
 `lua dev/test_effect.lua mod/Contents/mods/KnoxVisitor/42/media/lua/shared/KnoxVisitor` ; ajouter `--mutations`.
 Avant chaque version : `python3 -I dev/kahlua_limits.py mod` (doit finir sans ❌).
 
@@ -1291,6 +1408,8 @@ python3 -I -B dev/soucoupe/refaire.py --camion      # découpe soucoupe + camion
 blender -b --factory-startup -P dev/blender/convoi.py -- tout   # convoi (avec la moitié B) : FBX, textures, .blend, rendu_convoi/tracteur.png, ~1 min
 python3 -I -B dev/blender/convoi_mesures.py         # convoi : KV_Convoy.txt contre les mesures des modèles
 python3 -I -B dev/coeur/fabrique_coeur.py           # le Cœur
+python3 -I -B dev/cartes/balise.py                  # les points du copilote (KV_BeaconSpots.lua), ~10 s ; --verifier
+python3 -I -B dev/son_balise.py                     # le bip de la balise (KV_BeaconBeep.wav)
 python3 -I -B docs/outils/lame/assets_lame.py --visuels   # la Lame
 # Rayon, charge, papiers : commandes dans docs/outils/visuels/README.md
 ```
@@ -1338,7 +1457,9 @@ sol utilise le maillage de la pile du jeu ; les pick-up camouflés et la tenue d
 le maillage de la combinaison du jeu (`Bob_Hazmat`, `Kate_Hazmat`) ; sa texture et son icône sont celles du jeu
 (`textures/Clothes/Hazmat/Hazmat_Yellow.png`, `Item_Hazmatsuit` de `texturepacks/UI2.pack`) repeintes en kaki-olive par
 `dev/blender/tenue_nbc.py` (gants, bottes, visière, logo effacé, poussière) : ce sont les seuls fichiers du mod faits à
-partir de fichiers du jeu (même § 2.1). Le mod utilise aussi, par leur nom, des sons, des tuiles et
+partir de fichiers du jeu (même § 2.1). Le bip de la balise (0.5.0) est synthétisé par `dev/son_balise.py` ; la Balise de
+détresse reprend, par leur nom, l'icône et le modèle du talkie-walkie de l'Armée américaine du jeu
+(`WalkieTalkieMilitary`, `WalkieTalkieUSArmy`). Le mod utilise aussi, par leur nom, des sons, des tuiles et
 des objets du jeu, sans livrer aucun autre fichier du jeu ; le convoi se sert, par leur nom, des briques de pièces, des sons
 de moteur et des calques de rouille, de bosses et de sang des véhicules du jeu. Les aperçus de la zone du crash
 (`docs/images/zone_*.png`) sont dessinés avec les tuiles du jeu installé, comme une capture d'écran : ils sont dans le
@@ -1419,6 +1540,11 @@ dépôt, pas dans le mod.
 | Date de l'histoire : 4 juillet 1993 | radio du jeu « This thing began July 4th. Independence Day. » (`Translate/EN/RadioData.json:2889`) |
 | Les 9 endroits | fichiers de carte `media/maps/Muldraugh, KY` (`.lotheader`, `.lotpack`, `worldmap-annotations.lua`, `streets.xml`) |
 | Cellules de 256 × 256 cases en B42 (un mod de carte remplace des cellules entières) | `media/maps/Muldraugh, KY/map.info` (« Cell size is 256x256 »), noms des 4 065 `X_Y.lotheader` |
+| Balise (0.5.0) : chaîne de radio créée par un mod, à chaque chargement, pas dans la sauvegarde | `media/lua/server/radio/ISDynamicRadio.lua` (`DynamicRadioChannel.new`, `AddChannel(…, false)`, `OnLoadRadioScripts`, fréquences en kHz) ; `ZomboidRadio.Init` @57-93 (joueur : s'arrête) et @327-347 (événement) ; `ZomboidRadio.Load`, `RadioScriptManager.Load` ; `DynamicRadioChannel.LoadAiringBroadcast` (vide) ; `RadioScriptManager.AddChannel` @4-44, `getRadioChannel` ; options lues avant (`IsoWorld.init` @2154, radio @2839, ModData global @2863) |
+| Balise : l'émission, ligne par ligne, et le multijoueur | `ISWeatherChannel.lua` (`RadioBroadCast.new`, `RadioLine.new`, `setAiringBroadcast`) ; `RadioChannel.update` @0-293 (minmod 1,5, maxmod 5 : `RadioChannel.<init>`) ; `ZomboidRadio.SendTransmission` ; `GameServer.sendIsoWaveSignal` @39-111 ; `WaveSignalPacket.processClient` ; `ZomboidRadio.DistributeTransmission` @186-252 (télé seulement pour une chaîne de télé) |
+| Balise : radios qui vont jusqu'à 243,0 MHz, réglage par pas de 0,2 MHz | `media/scripts/generated/items/radio.txt` (`MinChannel`, `MaxChannel`, `IsTelevision`, `IsHighTier`) ; `RWMChannel.lua:138`, `ISSliderPanel:setCurrentValue` ; `DeviceData.generatePresets` @582-712 |
+| Balise : bip au-dessus du joueur, local ; son local | `IsoGameCharacter.addLineChatElement(String,float,float,float)` → `ChatElement.addChatLine` ; `getWorld():getFreeEmitter`, `playSoundImpl(nom, false, nil)`, `setVolume` (comme la Lame) |
+| Balise : objets posés et envoyés ; pile | `IsoGridSquare.AddWorldInventoryItem` (objet, x, y, h) @0-10 → @533-546 `transmitCompleteItemToClients` ; `GameTime.getWorldAgeHours` (heures depuis le début, nuits × 24 + heure − 7) |
 | Au plus 200 variables locales déclarées par fonction en mode debug (boucle `for i` = 4, `for k, v in` = 3 + 2) | `org.luaj.kahluafork.compiler.LexState.new_localvar`, `fornum`, `forlist` ; `FuncState.actvarline` (200 cases, indexé par `registerlocalvar`) |
 
 ### Documentation et outils de la communauté
@@ -1448,6 +1574,8 @@ Rien n'a été copié de ces mods.
 | `dev/kahlua_limits.py` (avec `luac` 5.5) | limite de 200 variables locales par fonction de Kahlua en mode debug |
 | `dev/cartes/mods_de_carte.py` | chevauchement des cellules des mods de carte connus avec les 9 endroits |
 | `dev/cartes/raccords.py` (0.4.0) | la carte vanilla autour des raccords de la piste sur la route (`raccords_carte.lua`, relu par le banc : rien du barrage sur la route) ; `--verifier` : le fichier est-il à jour avec le jeu installé |
+| `dev/cartes/balise.py` (0.5.0) | les points possibles du copilote autour des 9 endroits, lus dans la carte vanilla (`.lotpack`, `.lotheader`, `objects.lua`) et la liste des mods de carte ; écrit `server/KnoxVisitor/KV_BeaconSpots.lua` ; `--verifier` : le fichier est-il à jour avec le jeu installé |
+| `dev/son_balise.py` (0.5.0) | le bip de la balise (`KV_BeaconBeep.wav`), par synthèse ; `--verifier` |
 | `dev/cartes/verif_endroits.py` | les 9 endroits passent le contrôle « aucun bâtiment à moins de 60 cases » sur la carte vanilla (pas de faux positif) ; relit le rayon dans `KV_Site.lua` |
 | `dev/pz_tiles.py` | contrôler les tuiles du jeu utilisées par le site |
 | `dev/check_vehicles.py` (0.4.0) | contrôler les scripts de véhicules du mod : ordre `template` / boîtes, au plus 10 boîtes et 4 roues, une pièce `Tire<roue>` par roue, hauteur de l'origine des véhicules à places, charge par roue (seul et attelé), attaches citées dans les deux sens |
