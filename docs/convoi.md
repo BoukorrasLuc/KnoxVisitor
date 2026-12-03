@@ -316,13 +316,13 @@ changer aussi `KV_Convoy.txt` et `dev/blender/convoi_mesures.py` (seule source, 
 | Mesure | Valeur |
 |---|---|
 | Origine | au sol, au milieu de la largeur, **3,30 cases derrière le pivot** ★ |
-| Boîte | plateau x ±1,00 ; moitié B x ±1,655 (±1,725 en 0.1.x) ; y 0,115 (béquilles) à 2,64 (haut de la moitié B) ; z −6,535 (rampes) à +3,85 (avant du col) |
+| Boîte | plateau x ±1,00 ; moitié B x ±1,655 (±1,725 en 0.1.x) ; y −0,03 (roues des béquilles, 0.4.0) à 2,64 (haut de la moitié B) ; z −6,535 (rampes) à +3,85 (avant du col) |
 | Pivot (attache `trailer`) | ★ (0 ; 1,02 ; +3,30), sous le col de cygne, à la hauteur de la sellette |
 | Col de cygne | dessus y 1,26, dessous 1,02, z +1,75 à +3,85 ; col incliné de z +1,05 à +1,80 ; **la remorque, sa boîte `extents` et ses boîtes physiques commencent derrière z +1,40**, sauf le col de cygne (au-dessus de y 1,04) |
 | Plateau | puits y 0,36 à 0,64 (z −4,50 à +1,05) ; plateau arrière y 0,71 à 0,97 au-dessus des essieux |
 | Essieux | ★ z −5,10, −5,68, −6,26 ; roues jumelées à x ±0,72 (2 pneus de 0,22, 0,025 d'écart), rayon 0,27 |
 | Roues physiques | ★ FrontLeft (+0,72 ; −5,10) et FrontRight (−0,72 ; −5,10) : **une paire jumelée** chacune ; RearLeft (+0,72 ; −5,68) et RearRight (−0,72 ; −6,26) : **un essieu entier** chacune, recentré (−0,72 et +0,72) |
-| Béquilles | relevées sous le col, z +1,20, bas à y 0,12 : dételée, la remorque s'y pose |
+| Béquilles | 0.4.0, version A : deux béquilles télescopiques aux coins avant du plateau bas, tube extérieur x ±1,00 à ±1,10 (z +0,94 à +1,04, y 0,29 à 0,63), tube intérieur, traverse sous le plateau, boîte de manivelle et manivelle repliée à droite (−X) ; au pied, deux roues pleines jumelées (rayon 0,14, axe y 0,11 : bas à y −0,03, de x ±0,925 à ±1,175) ; boîte physique « appui avant » au même niveau : dételée, la remorque s'y pose ; 156 triangles ; îles d'uv dans un bloc à fond sombre au coin sans rouille de l'atlas (`convoi.py`, `BLOCK`) |
 | Moitié B | la moitié B du cratère, **même échelle** (`dev/soucoupe/sources/demi_b_v1.x`), centrée en x = 0 et z −1,725, sur 3 cales (dessus y 0,76) ; boîte x ±1,655, y 0,76 à 2,637, z −4,769 à +1,319 ; la coupe (les bobines) regarde la gauche (+X) ; 4 chaînes de travers |
 | Arrière | rampes relevées, 2 fanions rouges ternis, plaque « OVERSIZE LOAD » jaune passé, 2 feux stop |
 | Cage (0.2.1) | `convoi_cage.py` : sur le plateau arrière (dessus y 0,97), x −0,85 à +0,15, z −5,75 à −5,01, haut y 1,75 ; porte rabattue vers +X jusqu'à x +0,79, bout posé sur la tôle ; les 3 chapeaux en rang sur la porte (x ≈ +0,51 ; z −5,17, −5,39, −5,59) ; dans la boîte actuelle (aucun changement de `KV_Convoy.txt`) ; à 0,2 case au moins de la queue de la moitié B (z −4,80), 1,2 case de la chaîne la plus proche (z −3,725), 0,4 case des rampes relevées |

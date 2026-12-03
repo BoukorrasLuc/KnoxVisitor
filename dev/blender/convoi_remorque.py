@@ -5,7 +5,7 @@ convoi_mesures.py. Formes inventées : rien n'est repris d'un véhicule réel, d
 """
 import math, os
 import convoi_mesures as CM
-from convoi_commun import add, sub, mul
+from convoi_commun import add, sub, mul, newell
 from convoi_tracteur import tire
 from lecture_modeles import read_x
 import convoi_cage as CG
@@ -92,10 +92,21 @@ def chain_path(tris, z, a=(1.0, 0.64), b=(-1.0, 0.64), lift=0.025, maxpts=10):
     return [(q[0] + (lift if q[0] > cx else -lift) * 0.3, q[1] + lift, z) for q in best]
 
 
-# 0.4.0 : petites roues de support à l'avant du plateau bas (rayon, largeur, hauteur de l'axe, position le long de la
-# remorque, écart au milieu). Essai du 03/12/2026 : placées d'abord sous le col (x ±0,60, z 1,20), le col (±0,70) les
-# cachait entièrement à la caméra du jeu ; le joueur les voulait sur le côté, sous le bord avant du plateau bas.
-SUP_R, SUP_W, SUP_Y, SUP_Z, SUP_X = 0.15, 0.12, 0.12, 1.00, 0.88
+# 0.4.0, version A « béquilles à roues jumelées » (03/12/2026). Les petites roues de support (idée du joueur) étaient
+# « très très mal faites » : pneu beige, support en fil de fer, jouet collé sous le plateau, à peine visible. Ici : deux
+# béquilles télescopiques comme celles d'une semi-remorque, aux coins avant du plateau bas, un peu en dehors de ses
+# flancs (x ±1,00 à ±1,10 : lisibles à la caméra du jeu) ; tube extérieur carré, tube intérieur plus étroit, traverse
+# entre les deux, boîte de manivelle et manivelle repliée côté droit (-X, le trottoir aux États-Unis) ; au pied, deux
+# petites roues pleines jumelées sur un axe court (caoutchouc noir, moyeu acier). Bas des roues à y = -0,03 (3 cm
+# au-dessus de la route attelée ; dételée, la remorque s'y pose presque à plat) : boîte « appui avant » de KV_Convoy.txt.
+LEG_X, LEG_Z = 1.05, 0.99           # axe des béquilles (avant du tube extérieur à z 1,04, avant du plateau à 1,05)
+LEG_H, LEG_IN = 0.05, 0.035         # demi-côtés des tubes extérieur et intérieur
+LEG_Y0, LEG_Y1 = 0.29, 0.63         # bas et haut du tube extérieur (dessous du plateau à 0,36, dessus à 0,64)
+SW_R, SW_W, SW_GAP = 0.14, 0.08, 0.045      # roues pleines : rayon, largeur, demi-écart (le tube intérieur passe entre)
+SW_Y = SW_R - 0.03                  # axe des roues ; leur bas (y -0,03) est le point le plus bas de la remorque
+CROSS_Y, CROSS_H = 0.323, 0.03      # traverse entre les béquilles, sous le plateau (milieu, demi-côté)
+CRANK = -1                          # côté de la boîte de manivelle et de la manivelle repliée
+GEAR_Y = 0.555                      # axe de la boîte de manivelle
 
 
 # ------------------------------------------------------------------ roues
@@ -122,16 +133,12 @@ def build_body(g, hb):
     g.box((0, 1.14, 2.80), (1.00, 0.12, 1.05), "camo", skip=("-y",), mats={"+y": "tole"})
     g.prism_x([(1.05, 0.36), (1.35, 0.36), (1.80, 1.02), (1.80, 1.26), (1.53, 1.26), (1.05, 0.64)], -0.70, 0.70,
               "camo", skip_edges=(0, 1, 2, 5))
-    # ---- 0.4.0 : deux petites roues de support à l'avant du plateau bas, à la place des béquilles relevées (idée du
-    # joueur, essai du 03/12/2026 : dételée, la remorque piquait du nez). Bas des roues à y = SUP_Y - SUP_R = -0,03,
-    # 3 cm au-dessus de la route quand elle est attelée ; la boîte « appui avant » de KV_Convoy.txt est au même niveau.
-    # Fourche olive du dessous du plateau (y 0,36) au haut de la roue ; moyeu acier.
-    for sg in (1, -1):
-        x = sg * SUP_X
-        g.box((x, (SUP_Y + SUP_R + 0.36) / 2, SUP_Z), (0.075, (0.36 - SUP_Y - SUP_R) / 2, 0.05), "od2", skip=("+y",))
-        tire(g, x, SUP_W, SUP_R, outer=(1, -1), n_lo=8, M=lambda q: (q[0], q[1] + SUP_Y, q[2] + SUP_Z))
-        g.cyl((x - SUP_W / 2 - 0.01, SUP_Y, SUP_Z), (x + SUP_W / 2 + 0.01, SUP_Y, SUP_Z), 0.035, "acier2",
-              n=6 if not hi else 12)
+    # ---- 0.4.0 : béquilles à roues jumelées à l'avant du plateau bas (version A, voir LEG_X) ; leurs îles d'uv sont
+    # rangées ensemble dans un bloc à fond sombre (convoi.py : unwrap(block=...), dark_block), sauf la traverse
+    n0 = len(g.parts)
+    support(g)
+    for P in g.parts[n0:]:
+        P["appui"] = not P.get("hors_bloc")
     # ---- puits (plancher en bois), pente arrière, plateau arrière
     g.box((0, 0.50, HB_Z), (1.00, 0.14, 2.775), "camo", skip=("-y",), mats={"+y": "bois"})
     g.prism_x([(-4.70, 0.71), (-4.70, 0.97), (-4.47, 0.64), (-4.47, 0.36)], -1.00, 1.00, "camo",
@@ -162,6 +169,137 @@ def build_body(g, hb):
     CG.build_cage(g)
     if hi:
         details(g)
+
+
+def _drop_down_faces(P):
+    """Retire les faces tournées vers le bas (jamais vues d'une caméra au-dessus du sol : face posée sur la route)."""
+    keep = []
+    for f in P["faces"]:
+        n = newell(f[0]); ln = math.sqrt(sum(c * c for c in n)) or 1.0
+        if n[1] / ln > -0.99:
+            keep.append(f)
+    P["faces"] = keep
+
+
+def solid_wheel(g, xc, outer):
+    """Roue pleine d'axe X centrée en (xc, SW_Y, LEG_Z) ; outer : côté du moyeu visible (+1 = +X). Léger : octogone
+    circonscrit à la roue détaillée (bas à y SW_Y - SW_R), sans la face du dessous ; bande de roulement dépliée en une
+    seule bande, flancs à part. Détaillé : épaules arrondies, flancs, moyeu d'acier, boulons, écrou d'axe."""
+    a, b = xc - SW_W / 2, xc + SW_W / 2
+    if not g.hi:
+        n = 8; r = SW_R / math.cos(math.pi / n)
+        P = g.cyl((a, SW_Y, LEG_Z), (b, SW_Y, LEG_Z), r, "caoutchouc", n=n, caps=(False, False), strip=True)
+        _drop_down_faces(P)
+        ring = [(SW_Y - r * math.sin(2 * math.pi * (i + 0.5) / n), LEG_Z + r * math.cos(2 * math.pi * (i + 0.5) / n))
+                for i in range(n)]
+        for x, s in ((a, -1), (b, 1)):
+            g.quad([(x, y, z) for y, z in ring], (s, 0, 0), "caoutchouc")
+        return
+    n = 32
+    prof = [(-SW_W / 2, SW_R * 0.62), (-SW_W / 2, SW_R * 0.88), (-SW_W / 2 + 0.008, SW_R * 0.965),
+            (-SW_W / 2 + 0.02, SW_R), (SW_W / 2 - 0.02, SW_R), (SW_W / 2 - 0.008, SW_R * 0.965),
+            (SW_W / 2, SW_R * 0.88), (SW_W / 2, SW_R * 0.62)]
+
+    def T(dx, rr, ang):
+        return (xc + dx, SW_Y + rr * math.sin(ang), LEG_Z + rr * math.cos(ang))
+    P = g.part(0.0)
+    for i in range(n):
+        a0 = 2 * math.pi * i / n; a1 = 2 * math.pi * (i + 1) / n; am = (a0 + a1) / 2
+        for k in range(len(prof) - 1):
+            (xa, ra), (xb, rb) = prof[k], prof[k + 1]
+            q = [T(xa, ra, a0), T(xb, rb, a0), T(xb, rb, a1), T(xa, ra, a1)]
+            g.face(P, q, sub(T((xa + xb) / 2, ra + rb, am), T((xa + xb) / 2, 0, 0)), "caoutchouc")
+    for s in (-1, 1):
+        x = xc + s * SW_W / 2
+        Q = g.part(0.0)
+        for i in range(n):
+            a0 = 2 * math.pi * i / n; a1 = 2 * math.pi * (i + 1) / n
+            q = [T(s * SW_W / 2, SW_R * 0.62, a0), T(s * SW_W / 2, SW_R * 0.62, a1),
+                 T(s * SW_W / 2, SW_R * 0.44, a1), T(s * SW_W / 2, SW_R * 0.44, a0)]
+            g.face(Q, q, (s, 0, 0), "caoutchouc")
+        # moyeu d'acier (disque un peu en relief), boulons et écrou d'axe du côté visible
+        g.cyl((x - s * 0.01, SW_Y, LEG_Z), (x + s * 0.005, SW_Y, LEG_Z), SW_R * 0.46, "moyeu", n=24,
+              caps=(False, True) if s > 0 else (True, False), bevel=0.003)
+        if s == outer:
+            for k in range(4):
+                an = 2 * math.pi * (k + 0.5) / 4
+                c = (SW_Y + 0.036 * math.sin(an), LEG_Z + 0.036 * math.cos(an))
+                g.cyl((x + s * 0.004, c[0], c[1]), (x + s * 0.011, c[0], c[1]), 0.0075, "acier2", n=6,
+                      caps=(False, True) if s > 0 else (True, False), bevel=0.0015)
+            g.cyl((x + s * 0.004, SW_Y, LEG_Z), (x + s * 0.017, SW_Y, LEG_Z), 0.017, "acier2", n=6,
+                  caps=(False, True) if s > 0 else (True, False), bevel=0.002)
+
+
+def support(g):
+    """Les deux béquilles (voir LEG_X). Léger : 156 triangles (tubes sans les faces cachées, roues sans le dessous)."""
+    hi = g.hi
+    for sg in (1, -1):
+        x = sg * LEG_X
+        inner = "-x" if sg > 0 else "+x"                 # face du tube contre le flanc du plateau
+        yc, hy = (LEG_Y0 + LEG_Y1) / 2, (LEG_Y1 - LEG_Y0) / 2
+        # tube extérieur : en U (dehors, avant, arrière ; une bande) et dessus à part ; détaillé : tube entier, collier
+        # du bas, plaque du haut, goupille, pattes boulonnées sur le flanc (arrière) et sur l'avant du plateau
+        if not hi:
+            g.box((x, yc, LEG_Z), (LEG_H, hy, LEG_H), "jambe", skip=("-y", "+y", inner), strip=True)
+            g.box((x, yc, LEG_Z), (LEG_H, hy, LEG_H), "jambe", skip=("-y", "-x", "+x", "-z", "+z"))
+        else:
+            g.box((x, yc, LEG_Z), (LEG_H, hy, LEG_H), "jambe", bevel=0.006)
+            g.box((x, LEG_Y0 + 0.016, LEG_Z), (LEG_H + 0.007, 0.016, LEG_H + 0.007), "jambe", bevel=0.004)
+            g.box((x, LEG_Y1 + 0.005, LEG_Z), (LEG_H + 0.006, 0.005, LEG_H + 0.006), "jambe", bevel=0.002)
+            g.cyl((x + sg * (LEG_H + 0.007), LEG_Y0 + 0.016, LEG_Z), (x + sg * (LEG_H + 0.030), LEG_Y0 + 0.016, LEG_Z),
+                  0.008, "jambe_acier", n=8, bevel=0.002)
+            g.box((sg * 1.006, 0.50, LEG_Z - LEG_H - 0.036), (0.006, 0.115, 0.036), "jambe", bevel=0.003)
+            for yy in (0.42, 0.50, 0.58):
+                g.cyl((sg * 1.012, yy, LEG_Z - LEG_H - 0.036), (sg * 1.019, yy, LEG_Z - LEG_H - 0.036), 0.009,
+                      "acier2", n=6, bevel=0.002)
+            g.box((sg * 0.90, 0.50, 1.056), (0.10, 0.115, 0.006), "jambe", bevel=0.003)
+            for yy in (0.42, 0.58):
+                for xx in (0.84, 0.94):
+                    g.cyl((sg * xx, yy, 1.062), (sg * xx, yy, 1.069), 0.009, "acier2", n=6, bevel=0.002)
+        # tube intérieur : sort du tube extérieur et descend entre les roues jusqu'à l'axe (acier nu, graissé)
+        yb, yt = SW_Y - (0.0 if not hi else 0.02), LEG_Y0 + 0.05
+        g.box((x, (yb + yt) / 2, LEG_Z), (LEG_IN, (yt - yb) / 2, LEG_IN), "jambe_acier",
+              skip=("-y", "+y") if not hi else ("+y",), strip=True, bevel=0.004)
+        if hi:
+            # chape du pied (autour de l'axe), axe, trou de réglage du tube intérieur
+            g.box((x, SW_Y + 0.012, LEG_Z), (SW_GAP - 0.006, 0.05, 0.048), "jambe", bevel=0.006)
+            g.cyl((x - SW_GAP - SW_W - 0.012, SW_Y, LEG_Z), (x + SW_GAP + SW_W + 0.012, SW_Y, LEG_Z), 0.016,
+                  "acier2", n=12, bevel=0.002)
+            g.box((x + sg * LEG_IN, 0.268, LEG_Z), (0.002, 0.008, 0.008), "trou", bevel=0.0)
+        # deux roues pleines jumelées, de part et d'autre du tube intérieur
+        for s in (-1, 1):
+            solid_wheel(g, x + s * (SW_GAP + SW_W / 2), outer=s)
+    # traverse entre les deux tubes extérieurs, sous le plateau (hors du bloc : île longue et fine, olive)
+    P = g.box((0, CROSS_Y, LEG_Z), (1.0, CROSS_H, CROSS_H), "jambe",
+              skip=("-y", "-x", "+x") if not hi else (), strip=True, bevel=0.005)
+    P["hors_bloc"] = True
+    if hi:
+        for sg in (1, -1):
+            g.box((sg * 0.975, CROSS_Y, LEG_Z), (0.012, CROSS_H + 0.012, CROSS_H + 0.012), "jambe", bevel=0.004)
+    # boîte de manivelle (dehors du tube, en haut) et manivelle repliée, accrochée le long du tube
+    x0 = CRANK * (LEG_X + LEG_H)                        # face extérieure du tube
+    gx = x0 + CRANK * 0.0275
+    if not hi:
+        g.box((gx, GEAR_Y, LEG_Z), (0.0275, 0.055, 0.055), "jambe", skip=("-y", "+y", "-x" if CRANK > 0 else "+x"),
+              strip=True)
+        g.box((gx, GEAR_Y, LEG_Z), (0.0275, 0.055, 0.055), "jambe", skip=("-y", "-x", "+x", "-z", "+z"))
+    else:
+        g.box((gx, GEAR_Y, LEG_Z), (0.0275, 0.055, 0.055), "jambe", bevel=0.007)
+        g.box((gx + CRANK * 0.031, GEAR_Y, LEG_Z), (0.004, 0.045, 0.045), "jambe", bevel=0.002)
+        for dy in (-0.032, 0.032):
+            for dz in (-0.032, 0.032):
+                g.cyl((gx + CRANK * 0.035, GEAR_Y + dy, LEG_Z + dz), (gx + CRANK * 0.041, GEAR_Y + dy, LEG_Z + dz),
+                      0.006, "acier2", n=6, bevel=0.0015)
+        g.cyl((gx + CRANK * 0.035, GEAR_Y, LEG_Z), (gx + CRANK * 0.058, GEAR_Y, LEG_Z), 0.011, "acier2", n=10,
+              bevel=0.002)
+    ax = gx + CRANK * 0.0435                              # bras de la manivelle, replié vers le bas contre la boîte
+    ya, yb2 = 0.32, GEAR_Y + 0.012
+    g.box((ax, (ya + yb2) / 2, LEG_Z), (0.008, (yb2 - ya) / 2, 0.015), "jambe_acier",
+          skip=("-y", "+y", "-x" if CRANK > 0 else "+x") if not hi else (), strip=True, bevel=0.003)
+    if hi:
+        g.cyl((ax + CRANK * 0.008, 0.335, LEG_Z), (ax + CRANK * 0.062, 0.335, LEG_Z), 0.013, "jambe_acier", n=10,
+              bevel=0.004)
+        g.box(((x0 + ax) / 2, 0.37, LEG_Z), (abs(ax - x0) / 2, 0.008, 0.012), "jambe", bevel=0.002)
 
 
 def rot_x14(p, c):

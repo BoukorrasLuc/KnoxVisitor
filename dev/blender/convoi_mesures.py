@@ -49,8 +49,8 @@ TRAILER_AXLES_Z = (-5.10, -5.68, -6.26)
 BOX = {
     # x : rétroviseurs ; y : haut de l'échappement ; z : feux arrière -> treuil
     "tracteur": ((-1.08, 1.08), (0.0, 2.55), (-3.19, 3.34)),
-    # x : moitié B ; y : béquilles -> haut de la moitié B ; z : rampes -> avant du col
-    "remorque": ((-1.655, 1.655), (0.115, 2.64), (-6.535, 3.85)),       # 0.2.0 : moitié B refaite dans Blender
+    # x : moitié B ; y : roues des béquilles (0.4.0) -> haut de la moitié B ; z : rampes -> avant du col
+    "remorque": ((-1.655, 1.655), (-0.03, 2.64), (-6.535, 3.85)),       # 0.2.0 : moitié B refaite dans Blender
 }
 BOX_TOL = 0.03
 # budgets de triangles (fiche) : caisse, total avec un modèle de roue par roue physique

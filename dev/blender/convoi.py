@@ -150,6 +150,44 @@ def texel_density(objs, size):
     return math.sqrt(auv * size * size / a3)
 
 
+# 0.4.0 : îles des béquilles de la remorque 1,8 fois plus denses que le reste (3,2 fois plus de texels), écart de
+# 5 px (texture finale) entre elles et autour du bloc ; le fond du bloc est peint sombre (C.dark_block). Le bloc est
+# épinglé au coin bas gauche du carré de la remorque : la rouille du jeu (Veh_Rust.png, textureRust, mêlée par
+# vehicle.frag aux mêmes uv : mix(col, rouille, rouille.a x rouille du véhicule)) y a un alpha nul (u 0 à 0,375 et
+# v 0 à 0,375 du carré, mesuré sur le fichier du jeu 42.22.2) ; au hasard du rangement, il tombait sur une tache.
+BLOCK = {"scale": 1.8, "pad": 5.0 / TEX, "at": (0.005, 0.005)}
+
+
+def support_uv(ob, value=1):
+    """Triangles uv des faces dont « kv_appui » vaut value (1 : béquilles ; 0 : le reste) d'un objet."""
+    me = ob.data
+    att = me.attributes.get("kv_appui")
+    uv = me.uv_layers.active.data
+    tris = []
+    for p in me.polygons:
+        if (att.data[p.index].value if att else 0) != value:
+            continue
+        L = [tuple(uv[i].uv) for i in p.loop_indices]
+        tris += [(L[0], L[k], L[k + 1]) for k in range(1, len(L) - 1)]
+    return tris
+
+
+def texel_density_faces(ob, size, value=1):
+    """Densité des texels (px par case) des seules faces « kv_appui » = value."""
+    me = ob.data
+    att = me.attributes.get("kv_appui")
+    uv = me.uv_layers.active.data
+    a3 = auv = 0.0
+    for p in me.polygons:
+        if att.data[p.index].value != value:
+            continue
+        a3 += p.area
+        pts = [uv[i].uv for i in p.loop_indices]
+        auv += abs(sum(pts[i][0] * pts[(i + 1) % len(pts)][1] - pts[(i + 1) % len(pts)][0] * pts[i][1]
+                       for i in range(len(pts)))) / 2
+    return math.sqrt(auv * size * size / a3)
+
+
 def tri_count(ob):
     return sum(len(p.vertices) - 2 for p in ob.data.polygons)
 
@@ -297,9 +335,20 @@ def make_vehicle(key, opts, info):
     info[key] = I
     if "--apercu" in opts:
         return low, high, hbo
-    # uv
-    C.unwrap(lows)
+    # uv (0.4.0 : sur la remorque, les îles des béquilles sont agrandies et rangées dans un bloc à fond sombre)
+    blk = C.unwrap(lows, block=BLOCK if key == "remorque" else None)
     I["densite_px_par_case"] = round(texel_density(lows, BAKE // 2), 1)
+    sup = support_uv(low["body"]) if blk else None
+    if blk:
+        b = blk[low["body"].name]
+        I["bloc_bequilles"] = {"iles": b["iles"], "coins_uv": [[round(v, 4) for v in c] for c in b["coins"]],
+                               "ecart_px": round(b["pad_uv"] * TEX, 1),
+                               "densite_px_par_case": round(texel_density_faces(low["body"], TEX), 1)}
+        # contrôle : aucune autre île dans le bloc
+        q = b["coins"]
+        region = C.raster_uv([(q[0], q[1], q[2]), (q[0], q[2], q[3])], TEX, TEX)
+        others = C.raster_uv([t for ob in lows for t in support_uv(ob, 0)], TEX, TEX)
+        I["bloc_bequilles"]["autres_iles_dans_le_bloc_px"] = int((region & others).sum())
     # cuisson (--cache=<dossier> : garde les passes ; --repeindre : les relit au lieu de cuire)
     occ = [hbo] if hbo else []
     cache = next((o.split("=", 1)[1] for o in opts if o.startswith("--cache=")), None)
@@ -320,6 +369,9 @@ def make_vehicle(key, opts, info):
         os.makedirs(cache, exist_ok=True)
         np.savez_compressed(cfile, **passes, **{"hb_" + k: v for k, v in (hbp or {}).items()})
     c, m, lights = finish_textures(key, passes, I)
+    if blk:
+        c, nf, nr = C.dark_block(c, blk[low["body"].name]["coins"], sup)
+        I["bloc_bequilles"]["fond_sombre_px"] = [nf, nr]
     if key == "remorque":
         c, m, lights = assemble_trailer(c, m, lights, hbp, I)
         for ob in lows:           # uv de la remorque : moitié gauche
