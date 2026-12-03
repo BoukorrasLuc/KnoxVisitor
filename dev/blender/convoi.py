@@ -21,6 +21,9 @@ export FBX (réglages du calibrage : calibrage.py, docs/convoi.md), fichier .ble
                           à droite), _mask, _lights
   dev/blender/convoi_tracteur.blend, convoi_remorque.blend, dev/blender/infos.json ; rendus : rendus.py
   (docs/images/rendu_convoi.png, rendu_tracteur.png, dev/blender/rendus/*_rgba.png et leur note pz_style).
+0.4.0 : les FBX des roues et des essieux (shader vehiclewheel) ont deux couches d'uv identiques, sinon le jeu lit les
+uv du pneu dans un autre modèle (pneus camouflés en jeu, invisibles dans Blender : convoi_commun.export_fbx ;
+contrôle : dev/check_vehicles.py, règle 8). Petites pièces sombres de la caisse : règle en tête de convoi_remorque.py.
 """
 import json, math, os, sys, time
 import bpy
@@ -341,7 +344,8 @@ def make_vehicle(key, opts, info):
     exp = {}
     for ob, suffix in ((body, ""), (low["wheel"], "Wheel"), (low["axle"], "Axle")):
         path = os.path.join(MODELS, base + suffix + ".fbx")
-        exp[base + suffix] = C.export_fbx(ob, path, base)
+        # roue et essieu (shader vehiclewheel) : deux couches d'uv identiques (convoi_commun.export_fbx)
+        exp[base + suffix] = C.export_fbx(ob, path, base, uv_sets=2 if suffix else 1)
     I["triangles_exportes"] = exp
     # .blend : modèles du jeu avec leur texture, modèles détaillés
     vm = viewer_material(base, os.path.join(TEXTURES, base + ".png"))

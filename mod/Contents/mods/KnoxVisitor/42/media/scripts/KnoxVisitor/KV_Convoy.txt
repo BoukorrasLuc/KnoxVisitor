@@ -21,6 +21,9 @@
       - shader vehicle (une seule couche d'uv, un seul maillage par fichier) ; peinture RVB opaque : pas de couleur au
         hasard ; forcedColor (olive) pour la couleur des bosses (Veh_Damage1/2 sont reteintes avec la couleur du
         véhicule, vehicle.frag) ;
+      - roues et essieux au shader vehiclewheel : leurs FBX ont deux couches d'uv identiques, car vehiclewheel lit la
+        2e (attribut 3, vehiclewheel_static.vert) ; avec une seule, les pneus prenaient des rayures de l'atlas en jeu
+        (0.4.0 ; dev/blender/convoi_commun.py, export_fbx ; contrôle : dev/check_vehicles.py) ;
       - briques de pièces et objets vanilla ; mechanicType 2 (« robuste » : NormalTire2, NormalBrake2...) ;
       - neverSpawnKey : aucune clé, on démarre aux fils (comme les camions de la 0.1.0) ;
       - attaches : « trailer » du tracteur sur la sellette (z -1,70), « trailer » de la remorque sur le pivot

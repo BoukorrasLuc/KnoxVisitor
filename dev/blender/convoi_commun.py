@@ -809,8 +809,18 @@ EXPORT = dict(axis_forward="-Z", axis_up="Y", bake_space_transform=True, apply_s
               embed_textures=False, use_custom_props=False, use_selection=True)
 
 
-def export_fbx(ob, path, matname):
-    """Un fichier = un maillage, une matière, une couche d'uv, triangulé."""
+def export_fbx(ob, path, matname, uv_sets=1):
+    """Un fichier = un maillage, une matière, triangulé ; une couche d'uv (caisse, shader vehicle) ou deux couches
+    identiques (uv_sets=2 : roues et essieux, shader vehiclewheel).
+
+    0.4.0, pneus camouflés en jeu (essai du 03/12/2026) : un FBX statique est chargé avec les attributs 0 position,
+    1 normale, 2 + k couche d'uv k, sans tangente (ImportedStaticMesh.processAiScene @35-95, @276-339) ; le shader
+    vehiclewheel statique lit ses uv à l'attribut 3 (media/shaders/vehiclewheel_static.vert : « location = 2 is
+    tangent », fait pour les roues vanilla en .txt : position, normale, tangente, uv, VertexBufferObject.<init>
+    @42-87). Avec une seule couche, l'attribut 3 n'est pas dans notre tampon : il garde le pointeur du dernier modèle
+    dessiné qui l'avait (VertexBufferObject.BeginDraw active 0..n-1, FinishDraw ne coupe que les os) et le pneu prend
+    des morceaux au hasard de l'atlas (rayures de camouflage, de vitre). La 2e couche, copie de la 1re, tombe à
+    l'attribut 3. Les 121 FBX de véhicules vanilla sur 146 ont aussi deux couches d'uv."""
     me = ob.data
     bm = bmesh.new(); bm.from_mesh(me)
     bmesh.ops.triangulate(bm, faces=bm.faces)
@@ -821,6 +831,11 @@ def export_fbx(ob, path, matname):
         p.material_index = 0
     while len(me.uv_layers) > 1:
         me.uv_layers.remove(me.uv_layers[-1])
+    me.uv_layers.active_index = 0
+    if uv_sets == 2:
+        me.uv_layers.new(name="UVMap_vehiclewheel", do_init=True)     # copie de la couche 0
+        me.uv_layers.active_index = 0
+        me.uv_layers[0].active_render = True
     select_only([ob])
     bpy.ops.export_scene.fbx(filepath=path, **EXPORT)
     return len(me.polygons)

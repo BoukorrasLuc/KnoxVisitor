@@ -219,7 +219,9 @@ chaque véhicule :
    la soucoupe paraissait blanc en jeu. `soucoupe.png` et `Saucer.png` ne changent pas.
 5. **Masque et feux** : chaque pixel du masque est ramené à la couleur de zone exacte la plus proche ; la texture des
    feux en est tirée (phares blanc chaud, feux arrière et stop rouges, transparent ailleurs).
-6. **Export FBX** (un fichier par modèle, triangulé, une matière, une couche d'uv) avec les réglages du calibrage ;
+6. **Export FBX** (un fichier par modèle, triangulé, une matière, une couche d'uv ; deux couches identiques pour
+   les roues et les essieux, voir [Les pneus et le shader `vehiclewheel`](#les-pneus-et-le-shader-vehiclewheel))
+   avec les réglages du calibrage ;
    **fichier `.blend`** (`dev/blender/convoi_tracteur.blend`, `convoi_remorque.blend`) : le modèle du jeu avec sa
    texture, une copie liée de la roue ou de l'essieu à chaque roue physique, le modèle détaillé et ses matières.
 7. **Rendus** à la caméra du jeu (`rendus.py`, orthographique, 30° vers le bas, lumière douce, fond transparent avec
@@ -327,6 +329,40 @@ changer aussi `KV_Convoy.txt` et `dev/blender/convoi_mesures.py` (seule source, 
 | Arrière | rampes relevées, 2 fanions rouges ternis, plaque « OVERSIZE LOAD » jaune passé, 2 feux stop |
 | Cage (0.2.1) | `convoi_cage.py` : sur le plateau arrière (dessus y 0,97), x −0,85 à +0,15, z −5,75 à −5,01, haut y 1,75 ; porte rabattue vers +X jusqu'à x +0,79, bout posé sur la tôle ; les 3 chapeaux en rang sur la porte (x ≈ +0,51 ; z −5,17, −5,39, −5,59) ; dans la boîte actuelle (aucun changement de `KV_Convoy.txt`) ; à 0,2 case au moins de la queue de la moitié B (z −4,80), 1,2 case de la chaîne la plus proche (z −3,725), 0,4 case des rampes relevées |
 | Triangles | caisse ≤ 800 (330 + cage et chapeaux 430, 0.2.1) ; moitié B ≈ 1 750 (0.2.0, modèle Blender de la soucoupe) ; avec les roues ≤ 3 000 (le style du jeu : décor ≤ 3 000 ; 2 500 en 0.2.0) |
+
+### Les pneus et le shader `vehiclewheel`
+
+Essai du 03/12/2026 (photos du joueur) : les pneus arrière du tracteur étaient **rayés de camouflage** (vert, beige, bleu
+des vitres), alors que les rendus Blender les montraient noirs. La cause, lue dans le jeu 42.22.2 (`dev/jdis.py`) :
+- un modèle de script est **statique** par défaut (`ModelScript.<init>` @7-9) ; son shader est alors la variante
+  `_static` (`Model.CreateShader`, `ShaderProgram.getRootVertFileName` @0-43). Les attributs des sommets sont liés par
+  le texte `layout (location = N)` des shaders (`ShaderUnit.attach` @57-100) ;
+- un **FBX statique** est chargé avec les attributs 0 position, 1 normale, 2 + k couche d'uv k, **sans tangente**
+  (`ImportedStaticMesh.processAiScene` @35-95 et @276-339) ; `vehicle_static.vert` lit ses uv en 2 : la caisse est juste ;
+- `vehiclewheel_static.vert` lit ses uv en **3** (« location = 2 is tangent ») : il est fait pour les roues vanilla, des
+  `.txt` (`media/models/Vehicles_Wheel.txt`) chargés avec position, normale, tangente, uv
+  (`VertexBufferObject.<init>(VertexPositionNormalTangentTexture[], int[])` @42-87) ;
+- avec une seule couche d'uv, l'attribut 3 n'est pas dans notre tampon : `VertexBufferObject.BeginDraw` n'active que
+  les attributs du modèle (@39-298) et `FinishDraw` ne coupe que ceux des os (@0-44) ; l'attribut 3 lit donc le tampon
+  du dernier modèle dessiné qui l'avait (os d'un personnage, 2e couche d'uv d'une voiture vanilla…) : le pneu prend des
+  bandes de tout l'atlas, différentes d'une image à l'autre.
+
+Ce n'était **pas** les mipmaps : les textures de véhicule (peau et `texture =` des modèles au shader `vehicle…`) sont
+chargées avec les drapeaux 256 (+ 4 si compression), sans le drapeau 64 des mipmaps (`BaseVehicle.LoadVehicleTexture`
+@0-24, `ModelManager.loadModelInternal` @54-97) : filtre bilinéaire sans mipmaps (`TextureID.generateHwId` @66-264) ;
+et au zoom 1 à 1,5 la texture est agrandie (tracteur 0,57 à 0,85 texel par pixel), pas réduite.
+
+**Correction (0.4.0)** : les FBX des roues et des essieux ont **deux couches d'uv identiques**
+(`convoi_commun.export_fbx(..., uv_sets=2)`), la 2e tombe à l'attribut 3. 121 des 146 FBX de véhicules vanilla ont aussi
+deux couches. `dev/check_vehicles.py` (règle 8) refuse un modèle `vehiclewheel` en FBX à une seule couche. Les rendus
+Blender ne pouvaient pas le voir (ils lisent la 1re couche) ; un rendu « comme le jeu » lit la 2e.
+
+**Taille réelle des textures en jeu** : l'option `maxVehicleTextureSize` (512 par défaut, `Core.<init>` @1245-1256,
+`getMaxTextureSizeFromOption`) limite les textures de véhicule ; plus grande, le jeu prend la moyenne 2 × 2 suivante
+(`TextureID.limitMaxSize` @31-105, `ImageData.generateMipMaps`). Le tracteur (512 × 512) reste entier ; **la remorque
+(1 024 × 512) est vue en 512 × 256**, environ 30 texels par case. Règle des petites pièces sombres de la caisse (la petite
+roue de support paraissait beige : boue de la peinture, rouille `Veh_Rust` du shader, texture réduite) : en tête de
+`dev/blender/convoi_remorque.py`.
 
 ### Textures attendues par le shader `vehicle` (une seule couche d'uv)
 

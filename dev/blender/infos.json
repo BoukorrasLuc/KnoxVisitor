@@ -46,7 +46,7 @@
    "KV_ArmyTractorWheel": 60,
    "KV_ArmyTractorAxle": 196
   },
-  "duree_s": 14
+  "duree_s": 19
  },
  "remorque": {
   "triangles": {
@@ -130,7 +130,7 @@
    "KV_ArmyLowboyTrailerWheel": 68,
    "KV_ArmyLowboyTrailerAxle": 128
   },
-  "duree_s": 161
+  "duree_s": 43
  },
  "rendus": {
   "pickup_vanilla_triangles": 1102,
