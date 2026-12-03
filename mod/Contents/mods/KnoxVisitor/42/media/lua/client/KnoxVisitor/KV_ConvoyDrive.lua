@@ -131,6 +131,7 @@ local function isConvoy(v)
     return type(name) == "string" and (name == D.TRACTOR or string.sub(name, 1, #D.TRAILER) == D.TRAILER)
 end
 function D.enterState(chr, v, seat)
+    if type(seat) ~= "number" or seat < 0 then return "seat none (not a seat door)" end
     local okA, a = pcall(function() return v:getPassengerArea(seat) end)
     local okI, inA = pcall(function() return v:isInArea(a, chr) end)
     local okB, eb = pcall(function() return v:isEnterBlocked(chr, seat) end)
@@ -138,8 +139,11 @@ function D.enterState(chr, v, seat)
     local okO, occ = pcall(function() return v:isSeatOccupied(seat) end)
     local okD, door = pcall(function() local p = v:getPassengerDoor(seat); return p and p:getDoor() end)
     -- ISEnterVehicle.start (jeu) ne fait rien si le joueur est à plus de 2 cases (carré > 4) de la position « outside »
+    -- (0.4.0, essai du 03/12/2026 : une place absente donnait 40 messages d'erreur en -debug, même dans un pcall)
     local okW, dist2 = pcall(function()
+        if type(seat) ~= "number" or seat < 0 then return nil end
         local outside = v:getPassengerPosition(seat, "outside")
+        if outside == nil then return nil end
         local wp = Vector3f.new()
         v:getWorldPos(outside:getOffset(), wp)
         return chr:DistToSquared(wp:x(), wp:y())
@@ -166,8 +170,16 @@ function D.wrapActions()
         end
     end
     local function line(tag, self, r)
+        -- ISOpenVehicleDoor : self.seat = part:getContainerSeatNumber() vaut -1 pour une porte ; la place de la porte
+        local seat = self.seat or 0
+        if seat < 0 and self.part ~= nil then
+            local n = call(self.vehicle, "getMaxPassengers") or 0
+            for i = 0, n - 1 do
+                if seat < 0 and self.vehicle:getPassengerDoor(i) == self.part then seat = i end
+            end
+        end
         print("[KnoxVisitor] convoy enter: " .. tag .. " -> " .. tostring(r) .. " | " ..
-            D.enterState(self.character, self.vehicle, self.seat or 0))
+            D.enterState(self.character, self.vehicle, seat))
     end
     wrap(ISOpenVehicleDoor, "start", function(self, r) line("open door start", self, r) end)
     wrap(ISOpenVehicleDoor, "complete", function(self, r) line("open door complete", self, r) end)

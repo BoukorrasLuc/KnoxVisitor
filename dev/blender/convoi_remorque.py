@@ -92,6 +92,12 @@ def chain_path(tris, z, a=(1.0, 0.64), b=(-1.0, 0.64), lift=0.025, maxpts=10):
     return [(q[0] + (lift if q[0] > cx else -lift) * 0.3, q[1] + lift, z) for q in best]
 
 
+# 0.4.0 : petites roues de support à l'avant du plateau bas (rayon, largeur, hauteur de l'axe, position le long de la
+# remorque, écart au milieu). Essai du 03/12/2026 : placées d'abord sous le col (x ±0,60, z 1,20), le col (±0,70) les
+# cachait entièrement à la caméra du jeu ; le joueur les voulait sur le côté, sous le bord avant du plateau bas.
+SUP_R, SUP_W, SUP_Y, SUP_Z, SUP_X = 0.15, 0.12, 0.12, 1.00, 0.88
+
+
 # ------------------------------------------------------------------ roues
 def build_wheel(g):
     """Une paire jumelée (1er essieu, une roue physique de chaque côté) : jantes sur les deux flancs extérieurs."""
@@ -116,11 +122,16 @@ def build_body(g, hb):
     g.box((0, 1.14, 2.80), (1.00, 0.12, 1.05), "camo", skip=("-y",), mats={"+y": "tole"})
     g.prism_x([(1.05, 0.36), (1.35, 0.36), (1.80, 1.02), (1.80, 1.26), (1.53, 1.26), (1.05, 0.64)], -0.70, 0.70,
               "camo", skip_edges=(0, 1, 2, 5))
-    # ---- béquilles relevées sous le col
+    # ---- 0.4.0 : deux petites roues de support à l'avant du plateau bas, à la place des béquilles relevées (idée du
+    # joueur, essai du 03/12/2026 : dételée, la remorque piquait du nez). Bas des roues à y = SUP_Y - SUP_R = -0,03,
+    # 3 cm au-dessus de la route quand elle est attelée ; la boîte « appui avant » de KV_Convoy.txt est au même niveau.
+    # Fourche olive du dessous du plateau (y 0,36) au haut de la roue ; moyeu acier.
     for sg in (1, -1):
-        g.box((sg * 0.60, 0.25, 1.20), (0.055, 0.11, 0.055), "od2", skip=("-y", "+y"))
-        g.box((sg * 0.60, 0.13, 1.20), (0.10, 0.015, 0.10), "od2", skip=("-y",))
-    g.cyl((-0.55, 0.30, 1.20), (0.55, 0.30, 1.20), 0.025, "od2", n=4 if not hi else 12, caps=(False, False))
+        x = sg * SUP_X
+        g.box((x, (SUP_Y + SUP_R + 0.36) / 2, SUP_Z), (0.075, (0.36 - SUP_Y - SUP_R) / 2, 0.05), "od2", skip=("+y",))
+        tire(g, x, SUP_W, SUP_R, outer=(1, -1), n_lo=8, M=lambda q: (q[0], q[1] + SUP_Y, q[2] + SUP_Z))
+        g.cyl((x - SUP_W / 2 - 0.01, SUP_Y, SUP_Z), (x + SUP_W / 2 + 0.01, SUP_Y, SUP_Z), 0.035, "acier2",
+              n=6 if not hi else 12)
     # ---- puits (plancher en bois), pente arrière, plateau arrière
     g.box((0, 0.50, HB_Z), (1.00, 0.14, 2.775), "camo", skip=("-y",), mats={"+y": "bois"})
     g.prism_x([(-4.70, 0.71), (-4.70, 0.97), (-4.47, 0.64), (-4.47, 0.36)], -1.00, 1.00, "camo",
@@ -185,8 +196,6 @@ def details(g):
         g.box((sg * 1.008, 0.58, HB_Z), (0.008, 0.022, 2.775), "od2", bevel=0.004)
         for k in range(7):
             g.box((sg * 1.02, 0.52, HB_Z + 2.4 - k * 0.80), (0.02, 0.05, 0.045), "od2", bevel=0.005)
-        # béquilles : manivelle
-        g.box((sg * 0.60, 0.33, 1.27), (0.01, 0.01, 0.05), "acier2", bevel=0.002)
     # feux stop : glaces
     for sg in (1, -1):
         side = "L" if sg > 0 else "R"

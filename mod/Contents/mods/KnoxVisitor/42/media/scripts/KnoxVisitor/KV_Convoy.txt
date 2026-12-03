@@ -601,9 +601,15 @@ module Base
            une des causes possibles. */
         physics box
         {
-            /* béquilles relevées : dételée, la remorque s'y pose (pivot environ 0,3 case plus bas) */
-            offset = 0.0 0.42 1.20,   /* 0.4.0 : dessous à y 0,30 (0,40 au-dessus du bas des roues), au lieu de 0,12 */
-            extents = 1.30 0.24 0.12,
+            /* 0.4.0 : appui avant, au niveau des deux petites roues de support du modèle, sous le bord avant du plateau
+               bas (dev/blender/convoi_remorque.py : SUP_R 0,15, axe à y 0,12 : bas à y -0,03 ; x ±0,88, z 1,00).
+               Idée du joueur (essai du
+               03/12/2026 : dételée, « l'avant descend encore » : avant, des béquilles relevées, puis une boîte au
+               niveau de leurs pieds, à 0,215 du sol). Attelée, l'appui reste environ 3 cm au-dessus de la route (le
+               tracteur ne s'affaisse plus : masses de la 0.4.0) ; dételée, la remorque s'y pose presque à plat
+               (environ 0,3°). Les routes du jeu sont plates (un étage = un plan). */
+            offset = 0.0 0.07 1.00,
+            extents = 1.96 0.20 0.30,
             rotate = 0.0 0.0 0.0,
         }
         physics box
