@@ -11,7 +11,7 @@ en 3D**, **le convoi de l'armée** qui emportait l'autre moitié (un tracteur et
 **sept papiers à lire** qui racontent l'histoire, et les trois objets des visiteurs : **le Rayon, la Lame et le Cœur
 du Visiteur**.
 
-Version **0.4.0** (contient la 0.1.1, la 0.1.2, la 0.1.3, la 0.2.0, la 0.2.1 et la 0.3.0) · jeu 42.22 et plus (écrit pour 42.22.2) · solo et
+Version **0.4.1** (contient la 0.4.0, la 0.1.1, la 0.1.2, la 0.1.3, la 0.2.0, la 0.2.1 et la 0.3.0) · jeu 42.22 et plus (écrit pour 42.22.2) · solo et
 multijoueur (écrit pour les deux ; en jeu, la 0.2.0 a été essayée en solo le 02/12/2026 : site L, convoi attelé, soucoupe
 et convoi validés par le joueur ; le multijoueur n'a pas encore été essayé : voir [Essais en jeu](#essais-en-jeu)). Les modèles 3D
 du convoi et de la soucoupe sont faits dans **Blender** (convoi en FBX réglés sur les véhicules du jeu ; soucoupe découpée
@@ -750,6 +750,12 @@ le jar avec `dev/jdis.py`, ou en jeu). ⏳ = pas encore vu en jeu.
   zombie). Une ligne « dress: » par minute de jeu dans la console dit combien sont nés habillés, nés nus, rhabillés.
   En multijoueur, tout se passe sur le serveur ; les joueurs reçoivent le numéro de tenue avec le zombie
   (`ZombiePacket.set` @15-18) et habillent par lui. Le pilote passe par le même chemin.
+  0.4.1 (journal et vidéos du joueur du 03/12/2026 : des soldats nus au site, des vêtements qui changeaient sans
+  cesse) : un tirage de tenue « raté » (aucun vêtement visible, ou la pièce que la tenue porte toujours, gilet ou
+  masque, pas vue) est retiré au plus 8 fois, mais on garde le **premier tirage habillé** si aucun n'a la pièce
+  (même numéro = même graine) au lieu du dernier, qui laissait nu une fois sur trois ; le balayage du site ne
+  rhabille plus que les zombies **nus**. En jeu, le gilet et le masque n'étaient jamais vus : une ligne de journal,
+  une fois par partie, liste les vêtements visibles du premier soldat dans ce cas ⏳ (cause encore à trouver).
 - **Tous les types de militaires** (0.4.0, choix du joueur) : deux tenues de plus dans `clothing.xml`, homme et femme
   chacune, GUID neufs. `KV_ArmyNBC` est `KV_ArmyCombat` avec le masque NBC du jeu (`Hat_NBCmask`) au lieu du casque,
   et sans les lunettes : le masque (`FULL_HAT`) exclut le chapeau, les masques et les lunettes
@@ -1366,7 +1372,7 @@ chaque banc doit attraper) :
 
 | Banc | Cas | Mutations |
 |---|---|---|
-| `lua dev/test_site.lua` (site, cratère, aire, baraque et toit, finition du camp, porte et couloir, guérite et mirador, poste, **convoi** et sa place dans le camp avec la guérite et le mirador, soucoupe, camion, K-7, Rayon, infobulles, menu, intégration ; 0.4.0 : tenues des deux sexes, habillage de nos zombies, zone `KV_Site`, tous les types de militaires, fichiers de la combinaison NBC de l'armée ; les mutations cassent aussi les fichiers de données) | 51 cas | 367 tuées sur 367 (passage complet du 03/12/2026, avec la balise chargée) |
+| `lua dev/test_site.lua` (site, cratère, aire, baraque et toit, finition du camp, porte et couloir, guérite et mirador, poste, **convoi** et sa place dans le camp avec la guérite et le mirador, soucoupe, camion, K-7, Rayon, infobulles, menu, intégration ; 0.4.0 : tenues des deux sexes, habillage de nos zombies, zone `KV_Site`, tous les types de militaires, fichiers de la combinaison NBC de l'armée ; les mutations cassent aussi les fichiers de données) | 51 cas | passage complet à refaire pour la 0.5.0 ⏳ (0.4.0 : 370 tuées sur 370) |
 | `lua dev/test_lore.lua mod/Contents/mods/KnoxVisitor/42/media` (papiers, histoire) | 2 016 vérifications | 11 tuées sur 11 |
 | `lua dev/test_effect.lua` (effet du rayon) | 9 cas | 9 tuées sur 9 |
 | `lua dev/test_blade.lua` (Lame du Visiteur) | 11 cas | 40 tuées sur 40 |
