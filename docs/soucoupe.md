@@ -207,7 +207,10 @@ sources restent dans le repère des rendus.
   Les rendus choisis (`rendu_v2.png`) sont vus du sud-ouest : la découpe tourne la scène d'un quart de tour pour que
   le jeu la montre comme le rendu (et que le reflet peint du dôme regarde la caméra).
 - **Taille** : un morceau ne sort jamais de sa case, donc jamais du tampon de son bloc de 8 x 8 cases ; hauteur
-  maximale 2,46 m (le tampon d'un bloc d'un étage laisse 2,5 étages au-dessus du sol, `extraHeightForJumboTrees`).
+  maximale 2,5 étages, soit environ **6,12 unités du jeu** (le tampon d'un bloc d'un étage laisse 2,5 étages
+  au-dessus du sol, `extraHeightForJumboTrees` ; un étage = 2,449 unités, la valeur par laquelle le jeu divise une
+  hauteur pour trouver l'étage : `BaseVehicle.getDebugZ`, `PathFindBehavior2.pathToVehicleSeat`). Au-delà, le jeu
+  coupe le dessin. (Jusqu'à la 0.4.0, cette ligne donnait par erreur 2,46 m.)
 
 ## Tuiles et collision
 
