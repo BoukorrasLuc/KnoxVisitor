@@ -2,6 +2,31 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.5.0 — en préparation
+
+### Le cahier de l'opérateur radio (feuille de route de l'histoire, étape 5)
+
+Un **7e papier** : le **Cahier de l'opérateur radio** du poste Juliette, du 4 au 6 juillet 1993, en taille L
+seulement (le poste d'écoute n'existe qu'en L). Il est **toujours** dans la caisse J-07 de la salle radio, avec la
+note de l'armée. Ce qu'il raconte, heure par heure : la veille du 4 au soir, le dernier message de WHIPPOORWILL 2
+(« contact bas et lent »), un seul parachute, la chute sur le poste à 22 h 52, les gens qui sortent des bois, les trois
+petits passagers dans la cage du camion, une **balise qui bipe sur 243,0 MHz** quelque part dans les bois,
+l'hélicoptère qui ne vient pas, la cage ouverte le 6 au matin, et la fin. Comme les autres papiers, il ne dit jamais
+pourquoi le poste était là, ni où sont partis les passagers ; il écrit « tombé », jamais « abattu ».
+
+- Objet `KnoxVisitor.RadioLog` (littérature, lecture rapide, modèle de livre du jeu), texte FR/EN dans
+  `Print_Text.json`, mise en page de registre (papier ligné, marge rouge, écriture à la main) dans `Print_Media.json`.
+- Icône `Item_KV_RadioLog.png` au style C « le fil vert » (le choix du joueur pour les papiers) : registre olive de
+  l'armée, étiquette au pochoir, le crayon vert de l'opérateur posé dessus (`docs/outils/visuels/papiers_style_a.py`,
+  fonction `cahier` ; les six autres icônes sont identiques à l'octet près).
+- Placement : `KnoxVisitor.SITE_LORE_ITEMS` accepte une caisse (`where = "J07"`) ; le serveur ajoute le cahier en
+  remplissant la caisse J-07 (`KV_SiteServer.lua`).
+- Bancs : `test_lore` 2 258 vérifications OK (7 papiers ; le cahier : du 4 au 6 juillet, 243,0, 22 h 52, jamais
+  « abattu », mots interdits, 10 lignes, 888 octets au plus 900) ; `test_site` 51 cas OK (le cahier dans la J-07 et
+  nulle part ailleurs) ; 2 mutations de plus, tuées.
+
+⏳ En jeu : en taille L, ouvrir la caisse J-07 de la salle radio, lire le cahier (Inspecter), FR et EN.
+
 ## 0.4.0 — en préparation
 
 **Une zone militaire très gardée** (essai du joueur du 02/12/2026, captures : « Le bâtiment brûlé n'a rien à faire là,

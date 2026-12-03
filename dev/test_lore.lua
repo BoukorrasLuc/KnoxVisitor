@@ -91,7 +91,7 @@ end
 local function exists(p) local f = io.open(p, "rb"); if f then f:close(); return true end return false end
 
 -- Les objets de l'histoire et leurs imprimés (doivent correspondre à KV_Lore.lua et KV_Lore.txt).
-local ITEM_NAMES = { "TVListing1954", "PawnTicket", "ArmyMemo", "JulietReport", "VisitorJournal", "NameBadge" }
+local ITEM_NAMES = { "TVListing1954", "PawnTicket", "ArmyMemo", "JulietReport", "VisitorJournal", "NameBadge", "RadioLog" }
 local function mediaId(name) return "KV_" .. name end
 
 -- LORE: phrases de l'histoire encore à décider avec le joueur (30/11/2026). Pourquoi l'armée était déjà là quand la
@@ -276,11 +276,22 @@ for _, lang in ipairs({ "FR", "EN" }) do
         -- LORE: si le joueur change une de ces phrases, la changer ici et dans le JSON
         check((pt[ls[1]] or ""):find(ls[lang], 1, true), lang .. " " .. ls[1] .. " : phrase de l'histoire absente : " .. ls[lang])
     end
-    for _, name in ipairs({ "ArmyMemo", "JulietReport", "VisitorJournal" }) do
+    for _, name in ipairs({ "ArmyMemo", "JulietReport", "VisitorJournal", "RadioLog" }) do
         local text = (pt["Print_Text_KV_" .. name .. "_info"] or ""):lower()
         for _, w in ipairs(LORE_FORBIDDEN[lang]) do
             check(not text:find(w, 1, true), lang .. " " .. name .. " : « " .. w .. " » expliquerait pourquoi l'armée était là")
         end
+    end
+    -- 0.5.0 : le cahier de l'opérateur radio (L3 § 8, étape 5) : du 4 au 6 juillet, la balise sur 243,0, « tombé »
+    -- et jamais « abattu » ni « tir » (L3 § 1, règle 5), l'heure de la chute (22 h 52) comme le rapport
+    local log = pt.Print_Text_KV_RadioLog_info or ""
+    local low = log:lower()
+    check(log:find(lang == "FR" and "4 juillet" or "July 4", 1, true) and log:find(lang == "FR" and "6 juillet" or "July 6", 1, true),
+        lang .. " : le cahier va du 4 au 6 juillet")
+    check(log:find(lang == "FR" and "243,0" or "243.0", 1, true), lang .. " : le cahier entend la balise sur 243,0 MHz")
+    check(log:find(lang == "FR" and "22 h 52" or "10:52 p.m.", 1, true), lang .. " : la chute à 22 h 52, comme le rapport")
+    for _, w in ipairs(lang == "FR" and { "abattu", "tir " , "tiré" } or { "shot down", "shoot", "fired" }) do
+        check(not low:find(w, 1, true), lang .. " : le cahier ne dit jamais « " .. w .. " »")
     end
     local memo, report = pt.Print_Text_KV_ArmyMemo_info or "", pt.Print_Text_KV_JulietReport_info or ""
     check(memo:find(lang == "FR" and "6 juillet 1993" or "July 6, 1993", 1, true), lang .. " : la note est du 6 juillet 1993")
@@ -558,15 +569,20 @@ check(nMedia == #ITEM_NAMES, "Lore.MEDIA : " .. #ITEM_NAMES .. " imprimés atten
 check(Lore.REPORT_ID == "KV_JulietReport", "Lore.REPORT_ID = KV_JulietReport")
 -- objets de la caisse du site : table partagée lue par le code du site
 local site = KVT.SITE_LORE_ITEMS
-if check(type(site) == "table" and #site >= 1 and #site <= 2, "KnoxVisitor.SITE_LORE_ITEMS : 1 ou 2 objets") then
-    for _, ft in ipairs(site) do
+-- (0.5.0 : une entrée peut être { type = ..., where = ... } : le cahier de l'opérateur radio va dans la caisse J-07)
+local function siteType(e) return type(e) == "table" and (e.type or e[1]) or e end
+local inSite, siteWhere = {}, {}
+if check(type(site) == "table" and #site >= 1 and #site <= 3, "KnoxVisitor.SITE_LORE_ITEMS : 1 à 3 objets") then
+    for _, e in ipairs(site) do
+        local ft = siteType(e)
         local t = type(ft) == "string" and ft:match("^KnoxVisitor%.([%w_]+)$")
         check(t and ITEMS[t] and ON_CREATE[ft], "SITE_LORE_ITEMS : " .. tostring(ft) .. " = objet de l'histoire du mod")
         check(t ~= "JulietReport", "SITE_LORE_ITEMS : pas le rapport (il sert à trouver le site)")
+        if type(ft) == "string" then inSite[ft] = true; siteWhere[ft] = type(e) == "table" and e.where or "k7" end
     end
 end
-local inSite = {}
-for _, ft in ipairs(site or {}) do inSite[ft] = true end
+check(siteWhere["KnoxVisitor.RadioLog"] == "J07" and Lore.LOOT["KnoxVisitor.RadioLog"] == nil,
+      "cahier de l'opérateur radio : seulement dans la caisse J-07 de la salle radio du poste (taille L), pas dans le butin")
 check(inSite["KnoxVisitor.VisitorJournal"] and Lore.LOOT["KnoxVisitor.VisitorJournal"] == nil,
       "carnet du visiteur : seulement dans la caisse K-7 du site, plus dans le butin (0.1.3, plus de laboratoires)")
 check(inSite["KnoxVisitor.NameBadge"] and Lore.LOOT["KnoxVisitor.NameBadge"] == nil,
@@ -575,7 +591,9 @@ for _, name in ipairs(ITEM_NAMES) do
     local ft = "KnoxVisitor." .. name
     check(Lore.LOOT[ft] or inSite[ft], name .. " : trouvable (butin ou caisse du site)")
 end
-say("%d imprimés ; caisse du site : %s", nMedia, table.concat(site or {}, ", "))
+local siteNames = {}
+for _, e in ipairs(site or {}) do siteNames[#siteNames + 1] = tostring(siteType(e)) .. " (" .. tostring(siteWhere[siteType(e)]) .. ")" end
+say("%d imprimés ; caisses du site : %s", nMedia, table.concat(siteNames, ", "))
 
 -- 4b. donnée printMedia posée par OnCreate (comme le jeu pour ses prospectus)
 for _, name in ipairs(ITEM_NAMES) do

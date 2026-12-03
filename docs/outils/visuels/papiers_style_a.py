@@ -235,7 +235,38 @@ def recu(P=PAL_A, green=None):
     return im
 
 
-FUNCS = [programme, badge, journal, rapport, note, recu]
+# ------------------------------------------------------------------ 7. cahier de l'opérateur radio (0.5.0)
+def cahier(P=PAL_A, green=None):
+    """Registre de l'armée vu de 3/4 comme le carnet (même forme), couverture olive, étiquette au pochoir « LOG »,
+    tranche toilée sombre. Touche verte (style C) : le crayon de l'opérateur posé en travers du plat."""
+    im = Img(32, 32)
+    cols = dict(cover=P['OLIVE'], spine=mix(P['OLIVE'], P['OUT'], 0.45), pages=P['PAGES'], pages_d=P['PAGES_D'])
+    T = (15, 3.0); a = (-12.5, 6.4); b = (14.2, 13.4); t = 4.6
+    L, R, B = book_shape(im, T, a, b, t, cols)
+    Fc = Frame(T, a, b)
+
+    def f(x, y, old):
+        if old != cols['cover']: return ...
+        u, v = Fc.to_uv(x + .5, y + .5)
+        if u < 0.12: return cols['spine']                 # dos toilé
+        if 0.30 < u < 0.78 and 0.22 < v < 0.46:           # étiquette blanche, « LOG » au pochoir puis une ligne
+            if 0.38 < u < 0.70 and 0.27 < v < 0.33: return P['HEAD']
+            if 0.38 < u < 0.60 and 0.37 < v < 0.41: return P['TYPE']
+            return P['OLIVE_L']
+        return ...
+    im.shader(f)
+    im.rim(mix(P['OLIVE'], (255, 255, 255), 0.16), [(0, 1), (-1, 0)], lambda x, y, q: q == cols['cover'])
+    if green:   # le crayon vert, en travers, du coin bas-gauche du plat vers le haut
+        x0, y0 = Fc.to_px(0.30, 0.86)
+        x1, y1 = Fc.to_px(0.86, 0.58)
+        im.line(x0, y0, x1, y1, green['g'], where=lambda x, y, q: q is not None)
+        im.line(x0, y0 + 1, x1, y1 + 1, green['gd'], where=lambda x, y, q: q is not None)
+        im.stamp(["p"], int(x1), int(y1), {'p': P['PAGES']})       # bout taillé
+    im.outline(P['OUT'])
+    return im
+
+
+FUNCS = [programme, badge, journal, rapport, note, recu, cahier]
 
 
 def main(out, P=PAL_A, green=None):

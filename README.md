@@ -8,7 +8,7 @@ parle d'une pluie de météores et tente d'emporter l'épave. L'épave n'est jam
 
 Ce mod ajoute **le site du crash** (un seul par monde, gardé par beaucoup de zombies en tenue), **la soucoupe cassée
 en 3D**, **le convoi de l'armée** qui emportait l'autre moitié (un tracteur et une remorque qui se conduisent),
-**six papiers à lire** qui racontent l'histoire, et les trois objets des visiteurs : **le Rayon, la Lame et le Cœur
+**sept papiers à lire** qui racontent l'histoire, et les trois objets des visiteurs : **le Rayon, la Lame et le Cœur
 du Visiteur**.
 
 Version **0.3.0** (contient la 0.1.1, la 0.1.2, la 0.1.3, la 0.2.0 et la 0.2.1) · jeu 42.22 et plus (écrit pour 42.22.2) · solo et
@@ -27,7 +27,7 @@ L'état des tests en jeu de chaque version est dans [CHANGELOG.md](CHANGELOG.md)
 | <img src="docs/images/icone_rayon.png" width="64" alt="Rayon du Visiteur"> | **Rayon du Visiteur** (`KnoxVisitor.VisitorRay`) | Le pistolet des visiteurs. Un tir qui porte tue un zombie et laisse un squelette. 6 charges qui reviennent seules. |
 | <img src="docs/images/icone_lame.png" width="64" alt="Lame du Visiteur"> | **Lame du Visiteur** (`KnoxVisitor.VisitorBlade`) | Une poignée qui s'allume en lame. Allumée, un coup tue un zombie. La charge revient seule. |
 | <img src="docs/images/icone_coeur.png" width="64" alt="Cœur du Visiteur"> | **Cœur du Visiteur** (`KnoxVisitor.VisitorCore`) | Une source d'énergie à brancher comme un générateur : sans fin, sans essence, sans fumée. Un seul par monde. |
-| <img src="docs/images/icone_rapport_juliette.png" width="64" alt="Rapport de l'armée : Zone Juliette"> | **Six papiers de l'histoire** | À lire. Le rapport de l'armée marque le site du crash sur votre carte. Liste dans [Les papiers](#les-papiers). |
+| <img src="docs/images/icone_rapport_juliette.png" width="64" alt="Rapport de l'armée : Zone Juliette"> | **Sept papiers de l'histoire** | À lire. Le rapport de l'armée marque le site du crash sur votre carte. Liste dans [Les papiers](#les-papiers). |
 
 Les trois objets attendent dans la caisse « pièces à conviction K-7 », au site du crash. Rien ne se fabrique.
 
@@ -323,7 +323,7 @@ fois, dans les données du site et dans la caisse elle-même.
 **Les autres caisses du site** : matériel ordinaire de l'armée (masque à gaz et filtres, pansements, corde,
 barbelés, ruban adhésif, piles, eau, conserves, lampe torche) ; **tente médicale** : 2 pansements, des lingettes
 alcoolisées, une aiguille de suture, des gants chirurgicaux ; **caisse J-07** du poste (L) : la **Note de l'armée du
-6 juillet 1993**, 2 piles et une lampe torche ; **casiers du poste** (L) : 2 pansements et une bouteille d'eau.
+6 juillet 1993**, le **Cahier de l'opérateur radio** (0.5.0), 2 piles et une lampe torche ; **casiers du poste** (L) : 2 pansements et une bouteille d'eau.
 
 ### Les papiers dans le butin
 
@@ -337,6 +337,7 @@ alcoolisées, une aiguille de suture, des gants chirurgicaux ; **caisse J-07** d
 | **Reçu de prêteur sur gages (1984)** (`KnoxVisitor.PawnTicket`) | casiers à armes du bureau du prêteur de Louisville ; étagères des prêteurs | le bureau : Louisville, Scholars Lane (le seul de la carte) ; prêteurs de Louisville, Rosewood, Brandenburg, Muldraugh | **≈ 4,7 % par casier à armes du bureau** ; ≈ 0,2 % par étagère |
 | **Carnet de bord miniature** (`KnoxVisitor.VisitorJournal`) | seulement dans la caisse K-7 (**toujours un**) ; plus dans les laboratoires depuis la 0.1.3 | — | — |
 | **Badge « Bonjour, je m'appelle »** (`KnoxVisitor.NameBadge`) | seulement dans la caisse K-7 | — | — |
+| **Cahier de l'opérateur radio** (`KnoxVisitor.RadioLog`, 0.5.0) | seulement dans la caisse J-07 de la salle radio du poste d'écoute (**toujours un**, taille L) | — | — |
 
 La chance est celle qu'**un** meuble de ce type contienne le papier quand on le fouille, avec le préréglage
 *Apocalypse* (rareté « Littérature » 0,6) et l'option du mod à 1 ; chaque meuble fait plusieurs tirages. L'option
@@ -469,16 +470,17 @@ autres mods de la [série](#la-série-knox-visitor).
 
 ### Les papiers
 
-<img src="docs/images/icones_papiers.png" width="660" alt="Les six icônes des papiers de l'histoire">
+<img src="docs/images/icones_papiers.png" width="660" alt="Les sept icônes des papiers de l'histoire">
 
-*Les six papiers, dans l'ordre : programme télé de 1954, reçu du prêteur, note de l'armée, rapport de la Zone
-Juliette, carnet de bord miniature, badge.*
+*Les sept papiers, dans l'ordre : programme télé de 1954, reçu du prêteur, note de l'armée, rapport de la Zone
+Juliette, carnet de bord miniature, badge, cahier de l'opérateur radio (0.5.0).*
 
-Clic droit sur un papier > **Inspecter** : il s'ouvre comme un journal du jeu. Six papiers racontent l'histoire, du
+Clic droit sur un papier > **Inspecter** : il s'ouvre comme un journal du jeu. Sept papiers racontent l'histoire, du
 « Club de l'espace de l'Oncle Fusée » de 1954 à la nuit du 4 juillet 1993 :
 **Programme télé du 14 mars 1954**, **Reçu de prêteur sur gages (1984)**, **Note de l'armée du 6 juillet 1993**,
 **Rapport de l'armée : Zone Juliette** (il marque le site sur la carte), **Carnet de bord miniature**,
-**Badge « Bonjour, je m'appelle »**.
+**Badge « Bonjour, je m'appelle »**, et depuis la 0.5.0 le **Cahier de l'opérateur radio** du poste, du 4 au
+6 juillet 1993 (taille L : caisse J-07 de la salle radio). Il entend une balise sur 243,0 MHz.
 
 ### Le convoi de l'armée
 
@@ -1308,7 +1310,7 @@ python3 -I -B $K/render_x.py $X/KV_Blade.x $T/KV_Blade.png docs/images/rendu_lam
 python3 -I -B $K/render_x.py $X/KV_BladeLit.x $T/KV_Blade.png docs/images/rendu_lame_allumee.png --views trois --size 640x420 --ss 3 --crop --glow 0.9
 python3 -I -B $K/png_tools.py upscale $M/textures/Item_KV_VisitorRay.png docs/images/icone_rayon.png 4   # idem pour les autres icônes
 python3 -I -B $K/png_tools.py sheet docs/images/icones.png $M/textures/Item_KV_{VisitorRay,VisitorRayCharge,VisitorBlade,VisitorCore}.png --cols 4
-python3 -I -B $K/png_tools.py sheet docs/images/icones_papiers.png $M/textures/Item_KV_{TVListing1954,PawnTicket,ArmyMemo,JulietReport,VisitorJournal,NameBadge}.png --cols 6
+python3 -I -B $K/png_tools.py sheet docs/images/icones_papiers.png $M/textures/Item_KV_{TVListing1954,PawnTicket,ArmyMemo,JulietReport,VisitorJournal,NameBadge,RadioLog}.png --cols 7
 # zone du crash vue comme dans le jeu (zone_cratere.png, zone_aire.png, zone_baraque.png ; sprites des .pack du jeu)
 python3 -I -B docs/outils/zone/zone_apercus.py $M docs/images
 # la porte grande ouverte et le couloir (zone_entree.png), le camp entier (zone_camp.png), la guérite et le mirador

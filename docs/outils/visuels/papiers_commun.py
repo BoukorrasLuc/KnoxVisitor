@@ -15,6 +15,7 @@ OBJETS = [
     ("Item_KV_JulietReport", "Rapport - Zone Juliette", "RAPPORT ZONE JULIETTE"),
     ("Item_KV_ArmyMemo", "Note de service, 6 juillet 1993", "NOTE DE L'ARMEE"),
     ("Item_KV_PawnTicket", "Recu de preteur sur gages", "RECU PRETEUR"),
+    ("Item_KV_RadioLog", "Cahier de l'operateur radio", "CAHIER RADIO"),     # 0.5.0
 ]
 
 
