@@ -41,7 +41,7 @@ local LORE_MUTATIONS = {
     { "l'option du butin ignorée", "lua/server/KnoxVisitor/KV_LoreLoot.lua", "table.insert(list.items, e[1] * multiplier)", "table.insert(list.items, e[1])" },
     { "le badge dans le butin", "lua/server/KnoxVisitor/KV_LoreLoot.lua", '    ["KnoxVisitor.JulietReport"] = {', '    ["KnoxVisitor.NameBadge"] = { { 1, "TestingLab" } },\n    ["KnoxVisitor.JulietReport"] = {' },
     { "le carnet encore dans les laboratoires (0.1.2)", "lua/server/KnoxVisitor/KV_LoreLoot.lua", '    ["KnoxVisitor.JulietReport"] = {', '    ["KnoxVisitor.VisitorJournal"] = { { 0.1, "TestingLab" } },\n    ["KnoxVisitor.JulietReport"] = {' },
-    { "le journal hors de la caisse du site", "lua/shared/KnoxVisitor/KV_Lore.lua", '{ "KnoxVisitor.VisitorJournal", "KnoxVisitor.NameBadge" }', '{ "KnoxVisitor.NameBadge" }' },
+    { "le journal hors de la caisse du site", "lua/shared/KnoxVisitor/KV_Lore.lua", '{ "KnoxVisitor.VisitorJournal", "KnoxVisitor.NameBadge",', '{ "KnoxVisitor.NameBadge",' },   -- 0.5.0 : le cahier suit dans la liste
     { "revealOnMap en panne fait planter la lecture", "lua/shared/KnoxVisitor/KV_Lore.lua", "local ok, err = pcall(site.revealOnMap, player)", "local ok, err = true, site.revealOnMap(player)" },
     { "texte du rapport : la phrase LORE retirée", "lua/shared/Translate/FR/Print_Text.json", "Ce rapport n'a pas à dire pourquoi.", "" },
     { "le rapport explique pourquoi l'armée était là", "lua/shared/Translate/EN/Print_Text.json", "This report has no need to say why.", "The post was there because of the saucer." },

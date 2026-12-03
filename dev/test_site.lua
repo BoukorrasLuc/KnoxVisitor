@@ -7811,7 +7811,7 @@ local MUTATIONS = {
     { "convoi, essai : « sit at the wheel » n'entre pas dans le tracteur", "client/KnoxVisitor/KV_ConvoyClient.lua", "    local ok = v:enter(0, player)", "    local ok = true" },
     { "convoi, essai : la remorque proche pas suivie jusqu'au tracteur", "client/KnoxVisitor/KV_ConvoyClient.lua", "        v = v:getVehicleTowedBy()", "        v = v" },
     { "convoi : tracteur de nouveau trop lourd (1 800 : roues arrière au plafond une fois attelé)", "media/scripts/KnoxVisitor/KV_Convoy.txt", "        mass = 1200,", "        mass = 1800," },
-    { "convoi : remorque de nouveau trop lourde (1 400)", "media/scripts/KnoxVisitor/KV_Convoy.txt", "        mass = 400,", "        mass = 1400," },
+    { "convoi : remorque de nouveau trop lourde (1 400)", "media/scripts/KnoxVisitor/KV_Convoy.txt", "        mass = 200,", "        mass = 1400," },   -- 0.5.0 : remorque 200 (virages)
     { "convoi : origine du tracteur de nouveau au ras du sol (étage -1 une fois penché)", "media/scripts/KnoxVisitor/KV_Convoy.txt", "            offset = 0.0 -0.40 0.0,", "            offset = 0.0 0.0 0.0," },
     -- 0.4.0 : les bords de la piste (version A « demi-cases vanilla », choisie par le joueur le 03/12/2026)
     { "bords de la piste : bandes seules comme en 0.3.x (bords en escalier)", "shared/KnoxVisitor/KV_SitePlan.lua", "        grassEdges(grassSides, f.grass)        -- 0.4.0", "        for _, s in ipairs(P.SIDES) do if grassSides[s] then table.insert(f.grass, P.GRASS_BAND[s]) end end        -- 0.4.0" },
