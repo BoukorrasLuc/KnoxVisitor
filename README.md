@@ -526,12 +526,12 @@ sol. Corrigé en 0.4.0 : tracteur et remorque allégés (1 200 et 400), origine 
 tracteur attelé, le convoi roule (marche avant, arrière, virages), on le dételle et on le réattelle. Dételée, la
 remorque se posait sur deux petites roues de support (idée du joueur), presque à plat ✅, mais elles étaient mal
 faites (pneu beige, l'air d'un jouet) ❌. Refait le soir même : **deux béquilles à roues jumelées** aux coins avant
-du plateau bas (version A, choisie par le joueur parmi trois) ⏳ à voir en jeu.
+du plateau bas (version A, choisie par le joueur parmi trois), vues en jeu avec les pneus noirs ✅ (« C'est bon, cela fonctionne bien » (essai du 03/12/2026, 19 h)).
 
 **Dételer et atteler** : par le menu radial du véhicule (debout à côté du véhicule), comme une remorque vanilla :
 dételer, puis, pour atteler, reculer le tracteur devant la remorque, la sellette sous le col de cygne (à moins d'1
 case), les deux à peu près dans le même axe. Dételée, la remorque se pose sur ses deux béquilles à roues jumelées
-(0.4.0) ⏳.
+(0.4.0) ✅.
 Un autre véhicule du jeu peut, en principe, s'atteler à la remorque par son attache arrière (le jeu n'a que deux noms
 d'attache).
 
@@ -1179,8 +1179,8 @@ joueur connecté et par un joueur arrivé plus tard). ⏳ Après un redémarrage
 - **La moitié B ne se décharge pas** : elle fait partie de la remorque.
 - ✅ **Convoi attelé conduit en jeu** (essai du 03/12/2026, soir) : on y monte, il roule (marche avant, arrière,
   virages), on le dételle et on le réattelle. ❌ Dans un virage serré, le tracteur penche sur le côté et le col de la
-  remorque passe contre l'arrière de la cabine (vidéo du joueur, à reprendre plus tard). Restent à voir : les béquilles
-  à roues jumelées et les pneus noirs (corrigés le 03/12/2026 au soir),
+  remorque passe contre l'arrière de la cabine (vidéo du joueur, à reprendre plus tard). Les béquilles à roues
+  jumelées et les pneus noirs (corrigés le 03/12/2026 au soir) sont vus en jeu ✅. Restent à voir :
   la conduite longue (freins, pente), collisions de la moitié B, rouille et bosses (calques du jeu posés sur nos uv). Défauts vus en jeu, corrigés en 0.4.0 (⏳ à voir en jeu) : la
   moitié B trop claire sur la remorque (assombrie, version A) ; les bords en escalier de la piste (demi-cases
   vanilla, version A, sur un nouveau site seulement) ; le bord du cratère, déjà cassé par son bruit et ses mottes
