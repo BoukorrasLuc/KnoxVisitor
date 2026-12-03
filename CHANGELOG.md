@@ -2,35 +2,43 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
-## 0.4.1 — 03/12/2026
+## 0.4.1 — 04/12/2026
 
-**Des soldats nus au site, et des vêtements qui changeaient sans cesse** (journal et deux vidéos du joueur, partie du
-03/12/2026 en 0.4.0, endroit H, taille L). Le journal disait, toutes les 7 secondes environ : « site sweep: 186
-zombie(s) in the site, 127 naked, 88 re-dressed at once », 62 fois en 10 minutes ; tous les `KV_ArmyCombat` et
-`KV_ArmyNBC` comptés « nus ».
+**Des soldats en sous-vêtements au site, et des vêtements qui changeaient sans cesse** (journal, deux vidéos et une
+capture du joueur, 03/12/2026, 0.4.0, endroit H, taille L). Le journal disait toutes les 7 secondes environ : « site
+sweep: 186 zombie(s) in the site, 127 naked, 88 re-dressed at once ». Après une première correction, une ligne de
+diagnostic a donné la clé : « outfit KV_ArmyNBC without its piece Hat_NBCmask; visible clothes:
+Base.Briefs_SmallTrunks_WhiteTINT » : le soldat ne portait qu'une culotte. Le joueur : « certains zombies sont toujours
+avec juste leurs culottes […] tu peux les remplacer par d'autres zombies militaires de base ».
 
-- **La cause** : la 0.4.0 juge raté un tirage de tenue sans la pièce que la tenue porte toujours (`D.SIGNATURE` :
-  gilet pare-balles de `KV_ArmyCombat`, masque à gaz de `KV_ArmyNBC`), ajoutée le 02/12 au soir et jamais vue en jeu.
-  En jeu, `D.hasItem` ne voit **jamais** ces deux pièces (la combinaison kaki de `KV_HazmatArmy`, elle, est vue). Alors
-  `D.reseed` refaisait 8 tirages et gardait **le dernier**, qui laisse nu une fois sur trois (graines ratées vues le
-  02/12), et le balayage recommençait chaque minute sur tous ces soldats.
-- **Correction** (`server/KnoxVisitor/KV_Dress.lua`) : `D.reseed` garde le premier tirage avec la pièce, sinon revient
-  au **premier tirage habillé** (même numéro = même graine, `dressInPersistentOutfitID`) ; le balayage du site ne
-  rhabille plus que les zombies **nus** ; un soldat habillé sans sa pièce est laissé tel quel, et une ligne de journal,
-  une fois par partie, liste ses vêtements visibles (« outfit KV_ArmyCombat without its piece Vest_BulletArmy;
-  visible clothes: … ») pour trouver pourquoi la pièce n'est pas vue ⏳.
-- Vérifié dans le jeu 42.22.2 (`dev/jdis.py`) : les identifiants du gilet et du masque de nos tenues sont ceux du jeu
-  (`media/fileGuidTable.xml`) ; le type d'un vêtement de tenue est le nom complet de l'objet
-  (`HumanVisual.addClothingItem` @419-426, `ItemVisual.getItemType`) ; un vêtement dont le modèle n'est pas encore
-  chargé est sauté (`ClothingItem.isReady`, @103-110) : piste la plus probable, non prouvée ⏳.
+- **La cause** (jeu 42.22.2, `dev/jdis.py`) : dans la version 42, chaque GUID de vêtement est préfixé par le mod qui le
+  déclare (« game-… » pour le jeu, « KnoxVisitor-… » pour nous : `ZomboidFileSystem.loadFileGuidTable` @54-61,
+  @174-219, `FileGuidTable.setModID` @27-38), et une tenue de notre `clothing.xml` cherche ses vêtements avec **notre**
+  préfixe (`OutfitManager.parse` @87-110, `ClothingItemReference.setModID` @0-46). Les vêtements du jeu de nos tenues
+  n'étaient pas déclarés dans notre `fileGuidTable.xml` : `OutfitManager.getClothingItem` rendait nil et la tenue
+  était sautée sans message (`ClothingItemReference.randomize` @75-92, `HumanVisual.dressInOutfit` @236-248). Restait
+  la culotte au hasard de `IsoZombie.dressInNamedOutfit` (@68 ; `UnderwearDefinition.addRandomUnderwear` @14-25 : rien
+  dans 29 % des tirages, les « graines qui laissent nu » vues le 02/12). Touchés : `KV_ArmyCombat`, `KV_ArmyNBC` et le
+  pilote (`KV_Pilot` : le jeu lui ajoutait un haut au hasard, d'où le débardeur du 02/12). `KV_HazmatArmy` (un seul
+  vêtement, le nôtre) n'était pas touché. Un autre mod du Workshop fait la même déclaration (« Explosives »).
+- **Correction 1** : les 34 vêtements du jeu de nos tenues sont déclarés dans `media/fileGuidTable.xml` du mod, avec
+  leur chemin et leur GUID du jeu (le fichier du jeu n'est pas copié). Le pilote porte enfin sa combinaison de vol.
+- **Correction 2 (demande du joueur)** : les soldats du site, du poste, du barrage et de la zone `KV_Site` portent la
+  **tenue militaire de base du jeu** (`ArmyCamoGreen`, 63 % des zombies avec les officiers) ; plus de masques à gaz.
+  `KV_ArmyCombat` et `KV_ArmyNBC` restent définies pour les zombies des sauvegardes.
+- **Correction 3** (`KV_Dress.lua`) : un zombie en sous-vêtements seulement compte comme nu (liste des sous-vêtements
+  du jeu, emplacements `underwear*` et `socks`) ; le balayage du site rhabille un zombie nu d'une tenue retirée dans la
+  tenue de base du jeu, et ne rhabille plus jamais un zombie habillé ; `D.reseed` garde le premier tirage habillé au
+  lieu du dernier ; une ligne de journal, une fois par partie, liste les vêtements d'un soldat habillé sans sa pièce.
 
-Banc `test_site` : 51 cas OK ; nouveaux contrôles « pièce obligatoire jamais vue » : 90 naissances, aucun nu, fiches
-justes ; un soldat habillé sans pièce visible n'est plus rhabillé (même numéro, pas de remise du modèle) ; la ligne de
-journal. 3 mutations de plus (373), tuées.
+Banc `test_site` : 51 cas OK ; nouveaux contrôles : chaque vêtement de nos tenues déclaré dans le `fileGuidTable` du
+mod (34 du jeu + la combinaison) ; soldats en tenue de base partout, aucun masque à gaz ; un zombie en culotte d'une
+tenue retirée rhabillé en soldat de base ; un soldat habillé jamais rhabillé ; aucun nu à la naissance même si la
+pièce n'est jamais vue. Mutations : 374 (passage complet : voir le README).
 
-En jeu (⏳) : quitter et relancer le jeu, aller au site (une partie déjà commencée suffit) : plus de zombies nus ; les
-soldats ne changent plus de vêtements ; dans `console.txt`, au plus une ligne « without its piece » et des lignes
-« site sweep » rares, avec peu de nus.
+En jeu (⏳) : quitter et relancer le jeu, recharger la partie, aller au site : plus de zombies en culotte (ceux de la
+sauvegarde sont rhabillés en quelques secondes) ; les soldats ne changent plus de vêtements ; dans `console.txt`, des
+lignes « site sweep » rares ; le pilote (avec Knox Parachute) en combinaison de vol.
 
 ## 0.4.0 — 03/12/2026
 
