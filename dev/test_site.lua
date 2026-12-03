@@ -962,6 +962,7 @@ end
 function Zombie.methods:dressInPersistentOutfitID(id)
     check(math.type(id) == "integer", "dressInPersistentOutfitID(numéro entier)")
     self._id, self._init = id, true
+    if self._shown then self._needReset = true end   -- déjà affiché : resetModelNextFrame attendu
     self._outfit = outfitIdName(id)
     self._visual = nil
     if id == 0 then return end
@@ -971,7 +972,7 @@ function Zombie.methods:dressInPersistentOutfitID(id)
     self._topOnly = nil
     if outfitIdName(id) == "KV_Pilot" and (id % 65536) % 3 == 0 then self._topOnly = true end   -- pilote : un haut seul
 end
-function Zombie.methods:resetModelNextFrame() self._resets = (self._resets or 0) + 1 end
+function Zombie.methods:resetModelNextFrame() self._resets = (self._resets or 0) + 1; self._needReset = nil end
 -- 0.4.0 (balayage du site, KV_Dress.lua D.sweep) : position, mort, vêtements visibles (IsoGameCharacter.getItemVisuals :
 -- vide quand le zombie est nu ; _bare = nu malgré un nom de tenue, le cas vu en jeu le 02/12/2026)
 function Zombie.methods:getX() return self._x end
@@ -1703,6 +1704,9 @@ end
 -- Avance l'horloge minute par minute (EveryOneMinute à chaque minute, EveryTenMinutes toutes les 10).
 function Process:advance(minutes)
     for _ = 1, minutes do
+        -- 0.4.0 : les zombies déjà là au début de la minute sont affichés (un rhabillage doit être suivi de
+        -- resetModelNextFrame, sinon le jeu garde l'ancien modèle à l'écran)
+        for _, z in ipairs(self.zombies or {}) do z._shown = true end
         for _ = 1, TICKS_PER_MINUTE do self.tick = (self.tick or 0) + 1; self:fire("OnTick") end
         self.minute = (self.minute or 0) + 1
         self.hours = self.hours + 1 / 60
@@ -6461,6 +6465,19 @@ scenario("habillage (0.4.0) : nos zombies habillés avant leur fiche, rhabillés
     for _, z in ipairs(early) do if z ~= reused and (z._resets or 0) >= 1 then resets = resets + 1 end end
     -- (>= : le balayage du site, 0.4.0, rhabille aussi tout zombie resté nu dans le site, avec son propre numéro)
     check(resets >= #early - 1, "rhabillés avec resetModelNextFrame (" .. resets .. "/" .. (#early - 1) .. ")")
+    -- 0.4.0 : chaque rhabillage d'un zombie déjà affiché (surveillance ou balayage) a son propre resetModelNextFrame
+    local pending = 0
+    for _, z in ipairs(solo.zombies) do if z._needReset then pending = pending + 1 end end
+    check(pending == 0, "aucun zombie rhabillé sans resetModelNextFrame (" .. pending .. ")")
+    -- la surveillance seule (un zombie hors du balayage du site, déjà affiché, nu) : rhabillé avec son numéro ET
+    -- resetModelNextFrame (ici le balayage passe d'habitude avant elle et cachait l'oubli : mutation survivante)
+    local lone = Zombie.make({ _proc = solo, _x = plan.x - 300, _y = plan.y - 300, _z = 0, _female = false, _md = {},
+        _id = pickOutfitId(solo, "KV_ArmyCombat", false), _shown = true })
+    lone._outfit = outfitIdName(lone._id)
+    table.insert(D.watch, { z = lone, id = lone._id, due = D.tick, tries = 0 })
+    D.onTick()
+    check(lone._init == true and lone._needReset == nil and (lone._resets or 0) == 1 and #D.watch == 0,
+        "surveillance : zombie nu rhabillé avec son numéro et resetModelNextFrame")
     check(#D.watch == 0, "liste de surveillance vidée")
     check(r.female > 0 and r.female < r.n * 0.4, "des femmes, pas trop (" .. r.female .. "/" .. r.n .. ")")
     -- le journal : une ligne par minute de jeu
