@@ -21,7 +21,7 @@ pourquoi le poste était là, ni où sont partis les passagers ; il écrit « to
   fonction `cahier` ; les six autres icônes sont identiques à l'octet près).
 - Placement : `KnoxVisitor.SITE_LORE_ITEMS` accepte une caisse (`where = "J07"`) ; le serveur ajoute le cahier en
   remplissant la caisse J-07 (`KV_SiteServer.lua`).
-- Bancs : `test_lore` 2 258 vérifications OK (7 papiers ; le cahier : du 4 au 6 juillet, 243,0, 22 h 52, jamais
+- Bancs : `test_lore` 2 258 vérifications OK (2 330 avec la balise) (7 papiers ; le cahier : du 4 au 6 juillet, 243,0, 22 h 52, jamais
   « abattu », mots interdits, 10 lignes, 888 octets au plus 900) ; `test_site` 51 cas OK (le cahier dans la J-07 et
   nulle part ailleurs) ; 2 mutations de plus, tuées.
 
@@ -224,10 +224,10 @@ seul roule bien.
 - ⏳ **Monter dans le tracteur attelé** (touche E) et en descendre ; une ligne `convoy near` donne les angles
   (attendu : environ −179,8 / 179,9 pour le tracteur attelé).
 - ⏳ La remorque n'accroche pas le sol dans les virages (pas de bruit de frottement, pas de saut de l'avant).
-- ❌ Connu, pas encore corrigé : dès 13° de lacet, la plaque du col traverse les coffres derrière la cabine, puis le bas
+- ❌ puis réglé par le tracteur refait (version B, plus bas) : dès 13° de lacet, la plaque du col traverse les coffres derrière la cabine, puis le bas
   de la roue de secours (dessins seulement).
 
-**Reste à faire** (au choix du joueur, avec 3 versions comme d'habitude) : sortir l'arrière de la cabine du cercle que
+**Fait ensuite** (tracteur B, plus bas ; le joueur l'a choisi parmi 3 versions) : sortir l'arrière de la cabine du cercle que
 balaie la plaque du col (1,14 case autour du pivot, de y 1,00 à 1,26). Pistes : coffres déplacés sous la cabine ou le
 long des longerons (sous y 0,98), roue de secours remontée ou posée à plat sur le support ; ou plaque du col arrondie
 et rétrécie à l'avant, comme les vrais cols de cygne ; ou les deux, en plus petit. Contrôle prêt :

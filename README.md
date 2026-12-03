@@ -36,7 +36,8 @@ Les trois objets attendent dans la caisse « pièces à conviction K-7 », au si
 
 *0.2.0 : le convoi du poste d'écoute, le tracteur M-994 et la remorque surbaissée M-377 avec la moitié B, à côté du
 pick-up camouflé du jeu pour l'échelle. 0.4.0 : la moitié B de la remorque en métal terni et sali par la route, et la
-tôle larmée un peu assombrie (elle paraissait blanche en jeu). Rendu Blender des modèles du mod à la caméra du jeu, pas
+tôle larmée un peu assombrie (elle paraissait blanche en jeu). 0.5.0 : le tracteur refait (version B « Peinture
+d'époque », camouflage trois tons de l'armée de 1993). Rendu Blender des modèles du mod à la caméra du jeu, pas
 une capture du jeu. Voir [Le convoi de l'armée](#le-convoi-de-larmée).*
 
 <img src="docs/images/rendu_cratere.png" width="640" alt="La moitié A de la soucoupe cassée, sa structure à nu, une bâche sur un bout, dans un cratère">
@@ -208,7 +209,8 @@ l'option « Site du crash » est coupée, il dit « Les coordonnées de ce rappo
 
 *Plan L « le camp de campagne » (51 × 51 cases), avec la guérite et le mirador, et le poste d'écoute avec la place
 du convoi (dessiné ici avec le camion statique de la 0.1.0, à la même place) : 120 + 60 zombies. Vu de dessus, entrée
-au sud ; en jeu, le plan tourne avec la piste. Places calculées par le code du mod, zombies compris.*
+au sud ; en jeu, le plan tourne avec la piste. Places calculées par le code du mod de la 0.1.3, zombies compris :
+depuis, plus d'épaves ni de civils (0.4.0) et une seule clôture au sud du poste (0.5.0) ; plans à redessiner.*
 
 <details><summary>Plans S et M</summary>
 
@@ -378,7 +380,7 @@ mode debug (Téléporter) ou à un admin (`/teleportto x,y,z`).
 
 ### La balise du copilote (243,0 MHz, 0.5.0)
 
-⏳ Pas encore essayé en jeu. Quelque part dans les bois, à **250 à 500 cases du site du crash**, la **balise de
+⏳ Pas encore essayé en jeu. Quelque part dans les bois (ou, à défaut, dans l'herbe), à **250 à 500 cases du site du crash**, la **balise de
 détresse** du copilote de WHIPPOORWILL 2 bipe sur **243,0 MHz**. Le cahier de l'opérateur radio l'entend déjà le
 5 juillet. Pour la trouver :
 
@@ -411,7 +413,7 @@ détresse** du copilote de WHIPPOORWILL 2 bipe sur **243,0 MHz**. Le cahier de l
    | moins de 10 | « BIP-BIP-BIP » : vous y êtes |
 
    Il n'y a **pas de direction** : seulement la force. Marchez, et voyez si le bip monte ou descend.
-4. **Au bout** : la voile du copilote pliée en carré, sa trousse de survie rangée en rang, et la **Balise de détresse**
+4. **Au bout** : la voile du copilote (pliée en carré, ou en vrac avec Knox Parachute), sa trousse de survie rangée en rang, et la **Balise de détresse**
    (`KnoxVisitor.DistressBeacon`) posée sur la voile. Ramasser la balise arrête le signal **pour tout le monde**.
 
 La balise se tait aussi quand **sa pile meurt** : 30 jours de jeu après le début de la partie par défaut (option
@@ -569,7 +571,7 @@ tracteur freine.
 **État en jeu (0.4.0)** : le tracteur **seul** roule bien (essai du 02/12/2026 : 48 km/h, marche arrière, virages) ✅.
 **Attelé**, il ne bougeait pas (0.2.0 à 0.3.0), puis on ne pouvait plus y monter : le convoi était **trop lourd**
 pour le moteur physique du jeu (chaque roue porte au plus environ 612 kg) et l'origine du tracteur était au ras du
-sol. Corrigé en 0.4.0 : tracteur et remorque allégés (1 200 et 400), origine du tracteur remontée — voir
+sol. Corrigé en 0.4.0 : tracteur et remorque allégés (1 200 et 400 ; remorque 200 depuis la 0.5.0), origine du tracteur remontée — voir
 [Comment ça marche](#comment-ça-marche) (« Le convoi de l'armée »). **Vu en jeu le 03/12/2026** ✅ : on monte dans le
 tracteur attelé, le convoi roule (marche avant, arrière, virages), on le dételle et on le réattelle. Dételée, la
 remorque se posait sur deux petites roues de support (idée du joueur), presque à plat ✅, mais elles étaient mal
@@ -609,7 +611,7 @@ alignés, la sellette sous le pivot : un clic dans le menu du véhicule suffit.
 
 0.5.0 ⏳. Voir aussi [La balise du copilote](#la-balise-du-copilote-2430-mhz-050) pour la trouver.
 
-- **Ce qu'on trouve au point** (une fois par monde) : la voile pliée (le **Parachute à replier** de Knox Parachute si
+- **Ce qu'on trouve au point** (une fois par monde) : la voile (le **Parachute à replier**, en vrac, de Knox Parachute si
   le mod est actif, sinon un **drap** du jeu), la trousse en rang du plus grand au plus petit (kit de premiers secours
   militaire, gourde, torche, couteau de chasse, allumettes, sifflet ; objets du jeu) et la **Balise de détresse**
   posée sur la voile. Pas de corps, pas de papier.
@@ -1025,7 +1027,7 @@ le jar avec `dev/jdis.py`, ou en jeu). ⏳ = pas encore vu en jeu.
      (tangage, autour de l'axe latéral de la remorque), ±90° (lacet) et **±3° de roulis autour de l'axe avant du
      tracteur** : en virage serré, le roulis de la remorque compte divisé par cos(lacet), la pente du tracteur
      multipliée par tan(lacet) ; les boîtes des deux véhicules restent séparées d'au moins 0,23 case jusqu'à ±90° de
-     lacet (mais les dessins se croisent : voir les limites). Calculs : `dev/check_vehicles.py` (règles 5, 9, 10)
+     lacet ; depuis le tracteur B (0.5.0), les dessins ne se croisent plus non plus. Calculs : `dev/check_vehicles.py` (règles 5, 9, 10)
      et `dev/convoi/virages.py` ; détails dans le [CHANGELOG](CHANGELOG.md) (0.5.0).
 - **Les pneus (0.4.0)** : en jeu, les pneus arrière du tracteur étaient rayés de camouflage (essai du 03/12/2026),
   noirs dans Blender. Un FBX statique est chargé sans tangente (uv à l'attribut 2), mais le shader des roues
@@ -1099,7 +1101,7 @@ le jar avec `dev/jdis.py`, ou en jeu). ⏳ = pas encore vu en jeu.
   (`getIsTelevision`) ; la distance à la balise donne le niveau (`KnoxVisitor.Beacon.LEVELS`) : texte au-dessus du
   joueur par `IsoGameCharacter.addLineChatElement(texte, r, v, b)` (→ `ChatElement.addChatLine`, affichage local) et
   son `KV_BeaconBeep` sur un émetteur libre du monde, `playSoundImpl(nom, false, nil)` puis `setVolume` (local : la
-  méthode du bourdonnement de la Lame, vérifiée en jeu avec le Plasma Saber 0.1.7).
+  méthode du bourdonnement de la Lame quand le joueur est invisible, vérifiée en jeu avec le Plasma Saber 0.1.7).
 - **Le point** : `dev/cartes/balise.py` lit la carte vanilla et garde jusqu'à 8 points par endroit, chacun le centre
   d'un carré de 13 × 13 cases (ni route, ni chemin, ni eau, ni sol non naturel ; au moins 60 % de sol libre ; aucun
   objet qui bloque à moins de 9 cases ; aucune pièce à moins de 60 cases ; forêt de préférence, sinon herbe ; aucune
@@ -1156,7 +1158,8 @@ locales en tout, boucles comprises (`dev/kahlua_limits.py`) : au-delà, Kahlua r
   `KV_ArmyCombat`, `KV_Pilot` (0.3.0), `KV_ArmyNBC` et `KV_HazmatArmy` (0.4.0) (`clothing.xml`), un vêtement
   `KV_HazmatSuitArmy` (0.4.0, GUID neuf dans le `fileGuidTable.xml` du mod), les 34 vêtements du jeu de ces tenues
   redéclarés dans ce `fileGuidTable.xml` (0.4.1, chemin et GUID du jeu), une zone de zombies `KV_Site` et sa
-  définition `ZombiesZoneDefinition.KV_Site` (0.4.0, `KV_SiteZone.lua`) et un type de munition
+  définition `ZombiesZoneDefinition.KV_Site` (0.4.0, `KV_SiteZone.lua`), une chaîne de radio sur 243,0 MHz
+  (`KV-BCN-243`, 0.5.0, `KV_BeaconServer.lua`) et un type de munition
   (`AmmoType.register`, `registries.lua:7`).
 - **Mods en conflit connus** :
   - **Retro Ray Gun 0.3.0** construit son propre site du crash : avec Knox Visitor, prendre Retro Ray Gun **0.4.0 ou
@@ -1333,9 +1336,9 @@ joueur connecté et par un joueur arrivé plus tard). ⏳ Après un redémarrage
   le côté puis se redressait (vidéo du joueur du 03/12/2026). Cause trouvée (attelage 0,61 au-dessus du centre de
   masse physique du tracteur, roues arrière presque au plafond) et corrigée en 0.5.0 : attelage abaissé de 0,62 des
   deux côtés, remorque allégée ([Comment ça marche](#comment-ça-marche), règle 4 du moteur physique) ; pas encore
-  revu en jeu. ❌ Dès 13° de virage, la plaque du col de cygne passe à travers les deux coffres derrière la cabine,
-  puis le bas de la roue de secours : les dessins se croisent (aucune boîte de collision ne se touche) ; à refaire
-  dans Blender, au choix du joueur.
+  revu en jeu. Le col de cygne passait aussi à travers les coffres et la roue de secours derrière la cabine (dessins
+  seulement) : réglé par le tracteur refait (version B, 0.5.0 : plus de roue de secours debout, coffre contre la
+  cabine) ; pas encore revu en jeu ⏳.
   Les béquilles à roues
   jumelées et les pneus noirs (corrigés le 03/12/2026 au soir) sont vus en jeu ✅. Restent à voir :
   la conduite longue (freins, pente), collisions de la moitié B, rouille et bosses (calques du jeu posés sur nos uv). Défauts vus en jeu, corrigés en 0.4.0 (⏳ à voir en jeu) : la
@@ -1354,6 +1357,11 @@ joueur connecté et par un joueur arrivé plus tard). ⏳ Après un redémarrage
 
 - ⏳ **La balise du copilote (0.5.0)** : pas encore vue en jeu (étapes 1 à 8 dans le [CHANGELOG](CHANGELOG.md), « La
   balise (243,0 MHz) »).
+- ⏳ **Le cahier de l'opérateur radio (0.5.0)** : dans la caisse J-07 du poste (taille L), sa lecture et son icône.
+- ⏳ **Les virages du convoi (0.5.0)** : attelage abaissé, remorque à 200 : le tracteur reste droit en virage serré.
+- ⏳ **Le tracteur refait (0.5.0, version B)** : couleurs sous la lumière du jeu, pochoirs, et le col de cygne qui ne
+  traverse plus l'arrière de la cabine.
+- ⏳ **Une seule clôture au sud du poste (0.5.0)** : sur un site neuf, taille L.
 - ⏳ **Le barrage de police (0.4.0)** : pas encore vu en jeu (étapes dans le [CHANGELOG](CHANGELOG.md), « Le barrage de
   police »).
 - ✅ **La 0.2.0** (02/12/2026, solo, `-debug`, nouvelle partie, endroit I, taille L, avec Knox Parachute et Knox Ray
@@ -1408,7 +1416,7 @@ chaque banc doit attraper) :
 | Banc | Cas | Mutations |
 |---|---|---|
 | `lua dev/test_site.lua` (site, cratère, aire, baraque et toit, finition du camp, porte et couloir, guérite et mirador, poste, **convoi** et sa place dans le camp avec la guérite et le mirador, soucoupe, camion, K-7, Rayon, infobulles, menu, intégration ; 0.4.0 : tenues des deux sexes, habillage de nos zombies, zone `KV_Site`, tous les types de militaires, fichiers de la combinaison NBC de l'armée ; les mutations cassent aussi les fichiers de données) | 51 cas | 376 tuées sur 376 (passage complet du 04/12/2026, code de la 0.5.0) |
-| `lua dev/test_lore.lua mod/Contents/mods/KnoxVisitor/42/media` (papiers, histoire) | 2 016 vérifications | 11 tuées sur 11 |
+| `lua dev/test_lore.lua mod/Contents/mods/KnoxVisitor/42/media` (papiers, histoire) | 2 330 vérifications | 11 tuées sur 11 |
 | `lua dev/test_effect.lua` (effet du rayon) | 9 cas | 9 tuées sur 9 |
 | `lua dev/test_blade.lua` (Lame du Visiteur) | 11 cas | 40 tuées sur 40 |
 | `lua dev/test_saucer.lua` (soucoupe et camion) | 18 cas | 72 tuées sur 72 |
