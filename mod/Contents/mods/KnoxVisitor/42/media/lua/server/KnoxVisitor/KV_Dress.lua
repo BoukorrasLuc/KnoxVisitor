@@ -107,8 +107,8 @@ end
 -- KV_ArmyCombat ni le masque de KV_ArmyNBC ; chaque tirage etait donc juge rate, D.reseed allait jusqu'au 8e tirage
 -- et le gardait (nu une fois sur trois), et le balayage recommencait chaque minute : des zombies nus, des vetements
 -- qui changent sans cesse. Maintenant on garde le premier tirage avec la piece obligatoire ; sinon on revient au
--- premier tirage habille (meme numero = meme graine, dressInPersistentOutfitID) : jamais un nu quand un tirage habille
--- a ete vu.
+-- premier tirage habille (meme numero = meme graine, dressInPersistentOutfitID) si le dernier est nu : jamais un nu
+-- quand un tirage habille a ete vu (un dernier tirage habille sans la piece est garde).
 function D.reseed(zb, outfit)
     local n, dressedId = 0, nil
     if not D.isNaked(zb) then dressedId = zb:getPersistentOutfitID() end
@@ -264,6 +264,14 @@ function D.isNaked(zb)
     return ok and v == true
 end
 
+-- 0.4.1 (relecture) : le balayage ne touche que les tenues que le mod pose ou que la zone KV_Site donne (et les zombies
+-- sans tenue) ; une tenue du jeu faite pour etre en sous-vetements (Naked, Stripper...) n'est jamais rhabillee.
+D.MANAGED = { ArmyCamoGreen = true, ArmyServiceUniform = true, HazardSuit = true, Ghillie = true, PoliceState = true,
+    KV_ArmyCombat = true, KV_ArmyNBC = true, KV_HazmatArmy = true, KV_Pilot = true }
+function D.isManaged(name)
+    return name == nil or D.MANAGED[tostring(name)] == true
+end
+
 function D.sweep()
     local x0, y0, x1, y1 = D.siteRect()
     if x0 == nil then return end
@@ -285,18 +293,22 @@ function D.sweep()
                 nosig = nosig + 1
                 if not D.sigLogged then D.sigLogged = true; log(D.visualsText(zb, name)) end
             end
-            if D.isNaked(zb) then
+            if D.isManaged(name) and D.isNaked(zb) then
                 naked = naked + 1
                 key = key .. " (naked)"
                 local id = zb:getPersistentOutfitID()
-                local newName = name ~= nil and D.RETIRED[tostring(name)] or nil
-                if newName ~= nil then
-                    zb:dressInPersistentOutfit(newName)   -- 0.4.1 : tenue retiree, la tenue de base du jeu
-                    D.reseed(zb, newName)
-                elseif id ~= nil and id ~= 0 then
+                if id ~= nil and id ~= 0 then
                     zb:dressInPersistentOutfitID(id)   -- sa propre tenue : même numéro, même fiche de réserve
-                    -- toujours nu : même tenue, autre graine (voir D.reseed)
-                    if name ~= nil then D.reseed(zb, name) end
+                    -- 0.4.1 : d'abord sa propre tenue (complete depuis que ses vetements du jeu sont declares ; c'est
+                    -- aussi ce que les joueurs habillent par le numero) ; toujours nu et tenue retiree : la tenue de
+                    -- base du jeu ; sinon meme tenue, autre graine (voir D.reseed)
+                    local newName = name ~= nil and D.RETIRED[tostring(name)] or nil
+                    if newName ~= nil and D.isNaked(zb) then
+                        zb:dressInPersistentOutfit(newName)
+                        D.reseed(zb, newName)
+                    elseif name ~= nil then
+                        D.reseed(zb, name)
+                    end
                 else
                     zb:dressInPersistentOutfit(D.SWEEP_OUTFITS[ZombRand(#D.SWEEP_OUTFITS) + 1])
                     D.reseed(zb, zb:getOutfitName() or "KV_ArmyCombat")

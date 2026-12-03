@@ -2838,8 +2838,19 @@ scenario("solo L : construit au fil du chargement, case par case, jamais deux fo
     -- KV_ArmyNBC), en sous-vêtements seulement, est rhabillé dans la tenue de base du jeu ; un zombie déjà habillé n'est
     -- pas touché (même numéro, pas de remise du modèle)
     do
+        -- (relecture 0.4.1) d'abord sa propre tenue, complète depuis que ses vêtements du jeu sont déclarés (et c'est
+        -- ce que les joueurs habillent par le numéro) ; la tenue de base du jeu seulement si elle le laisse nu
+        local good = solo:realizeZombie(bb.x0 + 7, bb.y0 + 4, 0, 0)
+        local gid = pickOutfitId(solo, "KV_ArmyNBC", false)
+        while (gid % 65536) % 3 == 0 do gid = gid + 1 end   -- une graine qui habille
+        good._id, good._outfit, good._visual, good._record, good._undies = gid, "KV_ArmyNBC", "KV_ArmyNBC", gid, true
+        -- une tenue du jeu faite pour les sous-vêtements (Naked) : jamais rhabillée
+        local nk = solo:realizeZombie(bb.x0 + 8, bb.y0 + 4, 0, 0)
+        local nid = pickOutfitId(solo, "Naked", false)
+        nk._id, nk._outfit, nk._visual, nk._record, nk._undies = nid, "Naked", "Naked", nid, true
         local old = solo:realizeZombie(bb.x0 + 4, bb.y0 + 4, 0, 0)
         local oid = pickOutfitId(solo, "KV_ArmyNBC", false)
+        while (oid % 65536) % 3 ~= 0 do oid = oid + 1 end   -- une graine qui laisse nu (badSeed du faux jeu)
         old._id, old._outfit, old._visual, old._record, old._undies = oid, "KV_ArmyNBC", "KV_ArmyNBC", oid, true
         local kept = solo:realizeZombie(bb.x0 + 5, bb.y0 + 4, 0, 0)
         local kid = pickOutfitId(solo, "ArmyCamoGreen", false)
@@ -2852,7 +2863,9 @@ scenario("solo L : construit au fil du chargement, case par case, jamais deux fo
         kc._id, kc._outfit, kc._visual, kc._record = cid, "KV_ArmyCombat", "KV_ArmyCombat", cid
         local c0 = kc._resets or 0
         solo.sigHidden = true
+        solo.syncClothes = true   -- vêtements déjà chargés (le cas d'une partie en cours)
         solo:advance(2)
+        solo.syncClothes = nil
         solo.sigHidden = nil
         check(kc._id == cid and (kc._resets or 0) == c0 and kc._outfit == "KV_ArmyCombat",
             "balayage (0.4.1) : soldat d'une sauvegarde habillé sans gilet visible laissé tel quel")
@@ -2861,6 +2874,10 @@ scenario("solo L : construit au fil du chargement, case par case, jamais deux fo
             "balayage (0.4.1) : un zombie en sous-vêtements d'une tenue retirée rhabillé dans la tenue de base du jeu (" ..
             tostring(old._outfit) .. ")")
         check(kept._id == kid and (kept._resets or 0) == r0, "balayage (0.4.1) : un soldat habillé laissé tel quel")
+        check(not good._undies and good._outfit == "KV_ArmyNBC" and good._id == gid and good._visual ~= nil and not good._bare,
+            "balayage (0.4.1) : un zombie en culotte d'une sauvegarde rhabillé d'abord dans sa propre tenue (même numéro)")
+        check(nid ~= 0 and nk._undies and nk._id == nid and (nk._resets or 0) == 0,
+            "balayage (0.4.1) : une tenue du jeu faite pour les sous-vêtements (Naked) jamais rhabillée")
     end
     -- rechargement : même ModData, même carte (et ses véhicules), tout a été pris ou cassé
     local saved = deepcopy(solo.moddata)
@@ -6356,7 +6373,7 @@ scenario("tenues (0.4.0) : chaque tenue tirée existe pour le sexe tiré (site, 
     check(def and def.chanceToSpawn == nil and def.toSpawn == nil, "zone : toujours appliquée (chanceToSpawn absent = -1)")
     check(GAME_ZZD == nil or (defs.Army and defs.Default), "définitions du jeu chargées (Army, Default)")
     ok("tenues : " .. #uses .. " usages (site, poste, mélange, pilote) existent pour le sexe tiré ; zone KV_Site : " .. n ..
-        " tenues militaires des deux sexes, total " .. total .. " > 100, parts du site (45/18/22/15)")
+        " tenues militaires des deux sexes, total " .. total .. " > 100, parts du site (63/22/15)")
 end)
 
 -- 0.4.0 : la combinaison NBC de l'armée (vêtement, objet, GUID, texture, icône) et les tenues KV_ArmyNBC, KV_HazmatArmy.
@@ -7827,6 +7844,8 @@ local MUTATIONS = {
     { "balayage 0.4.1 : rhabille aussi les habillés sans leur pièce", "server/KnoxVisitor/KV_Dress.lua", "            if D.isNaked(zb) then\n                naked = naked + 1", "            if D.isNaked(zb) or (name ~= nil and D.badSeed(zb, name)) then\n                naked = naked + 1" },
     { "balayage 0.4.1 : pas de ligne sur les vêtements visibles", "server/KnoxVisitor/KV_Dress.lua", "if not D.sigLogged then D.sigLogged = true; log(D.visualsText(zb, name)) end", "" },
     { "fileGuidTable 0.4.1 : le gilet du jeu pas déclaré par le mod", "media/fileGuidTable.xml", "<path>media/clothing/clothingItems/Vest_BulletArmy.xml</path>", "<path>media/clothing/clothingItems/Vest_BulletArmyX.xml</path>" },
+    { "balayage 0.4.1 : rhabille aussi les tenues du jeu faites pour les sous-vêtements", "server/KnoxVisitor/KV_Dress.lua", "if D.isManaged(name) and D.isNaked(zb) then", "if D.isNaked(zb) then" },
+    { "balayage 0.4.1 : tenue retirée remplacée sans essayer la sienne", "server/KnoxVisitor/KV_Dress.lua", "if newName ~= nil and D.isNaked(zb) then", "if newName ~= nil then" },
 }
 
 -- 0.4.0 : la boucle des mutations dans sa propre fonction (le bloc principal du banc approchait la limite de 200
