@@ -311,6 +311,9 @@ def make_object(geo, name, coll, hi=False, smooth_angle=35.0):
     # attributs de face : « kv_bande » (0.2.1, pièces fines dépliées en bande), « kv_appui » (0.4.0, pièces dont les
     # îles d'uv sont rangées ensemble dans un bloc à fond sombre : unwrap(block=...))
     flags = [(k, a) for k, a in (("strip", "kv_bande"), ("appui", "kv_appui")) if any(p.get(k) for p in geo.parts)]
+    # 0.5 : « kv_uvk » (poids des îles d'uv en %, 0 = selon la matière : unwrap(weights=...)), si une pièce en a un
+    if any(p.get("uvk") for p in geo.parts):
+        flags.append(("uvk", "kv_uvk"))
     for _, a in flags:
         bm.faces.layers.int.new(a)
     for part in geo.parts:
@@ -335,7 +338,7 @@ def make_object(geo, name, coll, hi=False, smooth_angle=35.0):
                 keys.append(k)
             f.material_index = keys.index(k)
             for k, lay in lays:
-                f[lay] = 1 if part.get(k) else 0
+                f[lay] = int(part.get("uvk", 0)) if k == "uvk" else (1 if part.get(k) else 0)
         bmesh.ops.remove_doubles(pb, verts=pb.verts, dist=1e-6)
         if hi and part["bevel"] > 0:
             edges = [e for e in pb.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(25)]
@@ -451,6 +454,9 @@ def _smooth(nt, e0, e1, x):
 
 CAMO_TONES = ((94, 104, 66), (112, 92, 62), (54, 54, 46))     # vert olive, brun, noir (ternis)
 CAMO_SEED = 7.0
+# 0.5 : autre motif de camouflage (fonction (node_tree, coordonnées) -> couleur), réglé par une variante du tracteur
+# (convoi_tracteur_variantes.otan_nodes) ; None : le motif ci-dessous (0.2.0 à 0.4.0)
+CAMO_FN = None
 
 
 def albedo_nodes(m):
@@ -463,7 +469,9 @@ def albedo_nodes(m):
     P = tc.outputs["Object"]
     x, y, z = _sep(nt, P)
     col = _c(base)
-    if cat == "camo":
+    if cat == "camo" and CAMO_FN is not None:
+        col = CAMO_FN(nt, P)
+    elif cat == "camo":
         n1 = _noise(nt, P, 1.05, 4.0, 0.6, w=CAMO_SEED, distortion=0.18)
         n2 = _noise(nt, P, 1.30, 4.0, 0.6, w=CAMO_SEED + 11.0, distortion=0.18)
         c = _mix(nt, _smooth(nt, 0.485, 0.515, n1), _c(CAMO_TONES[0]), _c(CAMO_TONES[1]))
@@ -597,12 +605,15 @@ def select_only(objs, active=None):
     bpy.context.view_layer.objects.active = active or objs[0]
 
 
-def unwrap(objs, margin=0.006, angle=60.0, block=None):
+def unwrap(objs, margin=0.006, angle=60.0, block=None, weights=None):
     """Smart UV Project sur chaque objet, densité égale, puis rangement de toutes les îles dans [0,1]².
     block (0.4.0) : dict(scale=, pad=, at=) : les faces « kv_appui » (béquilles de la remorque) ont leurs îles agrandies
     (scale) et rangées ensemble dans un bloc, avec pad (uv finales) entre elles et autour ; le bloc est rangé comme
     une seule île, puis (at) épinglé à ce coin uv, les autres îles rangées autour. Rend alors {nom de l'objet : coins
-    uv du bloc, nombre d'îles, échelle, écart} (pour peindre le fond du bloc : dark_block)."""
+    uv du bloc, nombre d'îles, échelle, écart} (pour peindre le fond du bloc : dark_block).
+    weights (0.5, variantes du tracteur) : {catégorie : facteur} ; chaque île est mise à l'échelle par le plus grand
+    poids de ses faces (« kv_uvk » de la pièce en %, sinon celui de sa matière, sinon 1) avant le rangement : les
+    pièces cachées ou sombres prennent moins de texels, les autres plus."""
     select_only(objs)
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
@@ -615,6 +626,8 @@ def unwrap(objs, margin=0.006, angle=60.0, block=None):
         bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.average_islands_scale()
+    if weights is not None:
+        _weight_islands(objs, weights)
     out = None
     if block:
         out = _block_pack(objs, block["scale"], block["pad"], margin, block.get("at"))
@@ -622,6 +635,31 @@ def unwrap(objs, margin=0.006, angle=60.0, block=None):
         bpy.ops.uv.pack_islands(rotate=True, margin=margin)
     bpy.ops.object.mode_set(mode="OBJECT")
     return out
+
+
+def _weight_islands(objs, weights):
+    """En mode édition : chaque île d'uv mise à l'échelle (autour de son centre) par le poids de ses faces."""
+    for ob in objs:
+        bm = bmesh.from_edit_mesh(ob.data); uvl = bm.loops.layers.uv.active
+        lay = bm.faces.layers.int.get("kv_uvk")
+        mats = ob.data.materials
+        for grp in _uv_islands(list(bm.faces), uvl):
+            ws = []
+            for f in grp:
+                if lay is not None and f[lay] > 0:
+                    ws.append(f[lay] / 100.0)
+                else:
+                    m = mats[f.material_index] if f.material_index < len(mats) else None
+                    ws.append(weights.get(m.get("cat") if m else None, 1.0))
+            k = max(ws)
+            if abs(k - 1.0) < 1e-6:
+                continue
+            loops = [lp for f in grp for lp in f.loops]
+            cu = sum(lp[uvl].uv.x for lp in loops) / len(loops)
+            cv = sum(lp[uvl].uv.y for lp in loops) / len(loops)
+            for lp in loops:
+                lp[uvl].uv = (cu + (lp[uvl].uv.x - cu) * k, cv + (lp[uvl].uv.y - cv) * k)
+        bmesh.update_edit_mesh(ob.data)
 
 
 def _uv_islands(faces, uvl):
