@@ -95,8 +95,18 @@ CATS = {
     "plume":       (25, (112, 104, 92), False),
     "doublure":    (25, (66, 58, 52), False),
     "trou":    (26, (34, 33, 30), False),    # trous d'écoulement (sombres, sans poussière)
+    # 0.4.0, version A : béquilles à roues jumelées de la remorque (convoi_remorque.support). Même id = même peinture
+    # que « od » (3) et « acier » (4) ; matières à part pour des arêtes plus fines (EDGE_R : pièces petites).
+    "jambe":       (3, (92, 98, 70), True),      # tubes, boîte de manivelle, traverse : olive peint
+    "jambe_acier": (4, (104, 102, 96), False),   # tube intérieur, manivelle : acier nu
+    "caoutchouc":  (27, (38, 37, 35), False),    # roues pleines : caoutchouc noir (sans boue : SOLID_IDS)
+    "moyeu":       (28, (96, 95, 90), False),    # moyeux des roues pleines : acier (sans boue : pas beige)
 }
-FELT_ID, FABRIC_ID, HOLE_ID = 24, 25, 26
+FELT_ID, FABRIC_ID, HOLE_ID, SOLID_ID, HUB_ID = 24, 25, 26, 27, 28
+SOLID_IDS = (SOLID_ID, HUB_ID)
+# rayon du nœud Bevel de la passe « edge » (usure des arêtes) : 0,025 par défaut ; plus fin sur les petites pièces,
+# sinon toute la pièce passe pour une arête et s'éclaircit (la roue de support de la 0.4.0 paraissait beige en jeu)
+EDGE_R = {"jambe": 0.008, "jambe_acier": 0.006, "caoutchouc": 0.008, "moyeu": 0.004}
 CAT_BY_ID = {v[0]: k for k, v in CATS.items()}
 PAINTED_IDS = {v[0] for v in CATS.values() if v[2]}
 
@@ -298,12 +308,14 @@ def make_object(geo, name, coll, hi=False, smooth_angle=35.0):
     me = bpy.data.meshes.new(name)
     bm = bmesh.new()
     keys = []
-    strips = any(p.get("strip") for p in geo.parts)          # 0.2.1 : attribut de face « kv_bande » (pièces fines)
-    if strips:
-        bm.faces.layers.int.new("kv_bande")
+    # attributs de face : « kv_bande » (0.2.1, pièces fines dépliées en bande), « kv_appui » (0.4.0, pièces dont les
+    # îles d'uv sont rangées ensemble dans un bloc à fond sombre : unwrap(block=...))
+    flags = [(k, a) for k, a in (("strip", "kv_bande"), ("appui", "kv_appui")) if any(p.get(k) for p in geo.parts)]
+    for _, a in flags:
+        bm.faces.layers.int.new(a)
     for part in geo.parts:
         pb = bmesh.new()
-        lay = pb.faces.layers.int.new("kv_bande") if strips else None
+        lays = [(k, pb.faces.layers.int.new(a)) for k, a in flags]
         vmap = {}
         for pts, cat, zone in part["faces"]:
             vs = []
@@ -322,8 +334,8 @@ def make_object(geo, name, coll, hi=False, smooth_angle=35.0):
             if k not in keys:
                 keys.append(k)
             f.material_index = keys.index(k)
-            if lay is not None:
-                f[lay] = 1 if part.get("strip") else 0
+            for k, lay in lays:
+                f[lay] = 1 if part.get(k) else 0
         bmesh.ops.remove_doubles(pb, verts=pb.verts, dist=1e-6)
         if hi and part["bevel"] > 0:
             edges = [e for e in pb.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(25)]
@@ -524,7 +536,8 @@ def _comb_vec(nt, a, b, c):
 def edge_nodes(m):
     """Passe « edge » : R = arêtes (normale biseautée par le nœud Bevel contre la vraie normale), G = id / 32."""
     nt, em = _nodes(m)
-    bev = nt.nodes.new("ShaderNodeBevel"); bev.samples = 8; bev.inputs["Radius"].default_value = 0.025
+    bev = nt.nodes.new("ShaderNodeBevel"); bev.samples = 8
+    bev.inputs["Radius"].default_value = EDGE_R.get(m["cat"], 0.025)
     geo = nt.nodes.new("ShaderNodeNewGeometry")
     d = nt.nodes.new("ShaderNodeVectorMath"); d.operation = "DOT_PRODUCT"
     nt.links.new(bev.outputs[0], d.inputs[0]); nt.links.new(geo.outputs["Normal"], d.inputs[1])
@@ -584,8 +597,12 @@ def select_only(objs, active=None):
     bpy.context.view_layer.objects.active = active or objs[0]
 
 
-def unwrap(objs, margin=0.006, angle=60.0):
-    """Smart UV Project sur chaque objet, densité égale, puis rangement de toutes les îles dans [0,1]²."""
+def unwrap(objs, margin=0.006, angle=60.0, block=None):
+    """Smart UV Project sur chaque objet, densité égale, puis rangement de toutes les îles dans [0,1]².
+    block (0.4.0) : dict(scale=, pad=, at=) : les faces « kv_appui » (béquilles de la remorque) ont leurs îles agrandies
+    (scale) et rangées ensemble dans un bloc, avec pad (uv finales) entre elles et autour ; le bloc est rangé comme
+    une seule île, puis (at) épinglé à ce coin uv, les autres îles rangées autour. Rend alors {nom de l'objet : coins
+    uv du bloc, nombre d'îles, échelle, écart} (pour peindre le fond du bloc : dark_block)."""
     select_only(objs)
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
@@ -598,8 +615,160 @@ def unwrap(objs, margin=0.006, angle=60.0):
         bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.average_islands_scale()
-    bpy.ops.uv.pack_islands(rotate=True, margin=margin)
+    out = None
+    if block:
+        out = _block_pack(objs, block["scale"], block["pad"], margin, block.get("at"))
+    else:
+        bpy.ops.uv.pack_islands(rotate=True, margin=margin)
     bpy.ops.object.mode_set(mode="OBJECT")
+    return out
+
+
+def _uv_islands(faces, uvl):
+    """Îles d'uv d'une liste de faces bmesh : faces reliées par une arête dont les deux bouts ont les mêmes uv."""
+    idx = {f: i for i, f in enumerate(faces)}
+    par = list(range(len(faces)))
+
+    def find(i):
+        while par[i] != i:
+            par[i] = par[par[i]]; i = par[i]
+        return i
+    for f in faces:
+        for lp in f.loops:
+            e = lp.edge
+            for g in e.link_faces:
+                if g is f or g not in idx:
+                    continue
+                same = True
+                for v in e.verts:
+                    uf = next(x[uvl].uv for x in f.loops if x.vert is v)
+                    ug = next(x[uvl].uv for x in g.loops if x.vert is v)
+                    same = same and (uf - ug).length < 1e-6
+                if same:
+                    par[find(idx[f])] = find(idx[g])
+    groups = {}
+    for f in faces:
+        groups.setdefault(find(idx[f]), []).append(f)
+    return list(groups.values())
+
+
+def _shelf(sizes, pad):
+    """Rangement en étagères (îles triées par hauteur) : rend (largeur, hauteur, positions), le plus carré possible."""
+    order = sorted(range(len(sizes)), key=lambda i: -sizes[i][1])
+    area = sum((w + pad) * (h + pad) for w, h in sizes)
+    best = None
+    for k in range(10, 31):
+        W = max(max(w for w, _ in sizes) + 2 * pad, math.sqrt(area) * k / 20.0)
+        pos, x, y, rh, xm = {}, pad, pad, 0.0, 0.0
+        for i in order:
+            w, h = sizes[i]
+            if x + w + pad > W + 1e-9 and x > pad:
+                x, y, rh = pad, y + rh + pad, 0.0
+            pos[i] = (x, y)
+            x += w + pad; rh = max(rh, h); xm = max(xm, x)
+        bw, bh = xm, y + rh + pad
+        if best is None or max(bw, bh) < max(best[0], best[1]):
+            best = (bw, bh, pos)
+    return best
+
+
+def _block_pack(objs, scale, pad, margin, at=None):
+    """En mode édition, après average_islands_scale : voir unwrap(block=...)."""
+    # surface uv de toutes les îles (pour estimer l'échelle finale du rangement, donc l'écart pad avant rangement)
+    tot = 0.0
+    for ob in objs:
+        bm = bmesh.from_edit_mesh(ob.data); uvl = bm.loops.layers.uv.active
+        for f in bm.faces:
+            pts = [lp[uvl].uv for lp in f.loops]
+            tot += abs(sum(pts[i].x * pts[(i + 1) % len(pts)].y - pts[(i + 1) % len(pts)].x * pts[i].y
+                           for i in range(len(pts)))) / 2
+    plans = {}
+    for ob in objs:
+        bm = bmesh.from_edit_mesh(ob.data); uvl = bm.loops.layers.uv.active
+        lay = bm.faces.layers.int.get("kv_appui")
+        if lay is None:
+            continue
+        faces = [f for f in bm.faces if f[lay] == 1]
+        isl = []
+        for grp in _uv_islands(faces, uvl):
+            loops = [lp for f in grp for lp in f.loops]
+            mu = min(lp[uvl].uv.x for lp in loops); mv = min(lp[uvl].uv.y for lp in loops)
+            for lp in loops:
+                lp[uvl].uv = ((lp[uvl].uv.x - mu) * scale, (lp[uvl].uv.y - mv) * scale)
+            w = max(lp[uvl].uv.x for lp in loops); h = max(lp[uvl].uv.y for lp in loops)
+            if h > w:                                   # îles debout couchées : bloc plus compact
+                for lp in loops:
+                    lp[uvl].uv = (h - lp[uvl].uv.y, lp[uvl].uv.x)
+                w, h = h, w
+            isl.append((w, h, loops))
+        sup_area = sum(w * h for w, h, _ in isl) * (1.0 - 1.0 / (scale * scale))   # surface ajoutée (environ)
+        s_est = math.sqrt(0.80 / (tot + sup_area))      # échelle probable du rangement (îles ~80 % du carré)
+        p = pad / s_est
+        for _ in range(2):
+            bw, bh, pos = _shelf([(w, h) for w, h, _ in isl], p)
+            s_est = math.sqrt(0.80 / (tot + bw * bh))
+            p = pad / s_est
+        bw, bh, pos = _shelf([(w, h) for w, h, _ in isl], p)
+        for i, (w, h, loops) in enumerate(isl):
+            x, y = pos[i]
+            for lp in loops:
+                lp[uvl].uv = (lp[uvl].uv.x + x, lp[uvl].uv.y + y)
+        # le bloc, représenté par une face provisoire (rectangle bw x bh) rangée avec les autres îles
+        vs = [bm.verts.new((500.0 + a, 500.0 + b, 500.0)) for a, b in ((0, 0), (1, 0), (1, 1), (0, 1))]
+        dummy = bm.faces.new(vs)
+        dummy[lay] = 2
+        for lp, uv in zip(dummy.loops, ((0, 0), (bw, 0), (bw, bh), (0, bh))):
+            lp[uvl].uv = uv
+        for f in bm.faces:
+            f.select_set(f[lay] != 1)
+        bmesh.update_edit_mesh(ob.data)
+        plans[ob.name] = (bw, bh, len(isl))
+    # sélection uv = sélection du maillage (réglage par défaut de Blender 5) : les faces des béquilles, désélectionnées,
+    # ne sont pas rangées (un uv.select_all les reprendrait)
+    ts = bpy.context.scene.tool_settings
+    sync = ts.use_uv_select_sync
+    ts.use_uv_select_sync = True
+    bpy.ops.uv.pack_islands(rotate=True, margin=margin)
+    if at is not None:
+        # 2e rangement : le bloc, à sa taille du 1er rangement, est épinglé au coin « at » et les autres îles se rangent
+        # autour (0.4.0 : la rouille Veh_Rust du shader suit les mêmes uv ; à ce coin elle est nulle)
+        for ob in objs:
+            if ob.name not in plans:
+                continue
+            bw, bh, n = plans[ob.name]
+            bm = bmesh.from_edit_mesh(ob.data); uvl = bm.loops.layers.uv.active
+            lay = bm.faces.layers.int.get("kv_appui")
+            dummy = next(f for f in bm.faces if f[lay] == 2)
+            q = [lp[uvl].uv.copy() for lp in dummy.loops]
+            k = (q[1] - q[0]).length / bw                # échelle du 1er rangement
+            for lp, uv in zip(dummy.loops, ((0, 0), (bw, 0), (bw, bh), (0, bh))):
+                lp[uvl].uv = (at[0] + uv[0] * k, at[1] + uv[1] * k)
+                lp[uvl].pin_uv = True
+            bmesh.update_edit_mesh(ob.data)
+        bpy.ops.uv.pack_islands(rotate=True, margin=margin, pin=True, pin_method="LOCKED")
+    ts.use_uv_select_sync = sync
+    out = {}
+    for ob in objs:
+        if ob.name not in plans:
+            continue
+        bw, bh, n = plans[ob.name]
+        bm = bmesh.from_edit_mesh(ob.data); uvl = bm.loops.layers.uv.active
+        lay = bm.faces.layers.int.get("kv_appui")
+        dummy = next(f for f in bm.faces if f[lay] == 2)
+        q = [lp[uvl].uv.copy() for lp in dummy.loops]        # coins (0,0), (bw,0), (bw,bh), (0,bh) après rangement
+        ex, ey = (q[1] - q[0]) / bw, (q[3] - q[0]) / bh
+        for f in bm.faces:
+            if f[lay] == 1:
+                for lp in f.loops:
+                    u, v = lp[uvl].uv.x, lp[uvl].uv.y
+                    lp[uvl].uv = q[0] + ex * u + ey * v
+        bmesh.ops.delete(bm, geom=list(dummy.verts), context="VERTS")
+        for f in bm.faces:
+            f.select_set(True)
+        bmesh.update_edit_mesh(ob.data)
+        out[ob.name] = {"coins": [tuple(c) for c in q], "iles": n, "echelle": ex.length,
+                        "pad_uv": pad / s_est * ex.length}
+    return out
 
 
 def _strip_seams(objs):
@@ -624,13 +793,59 @@ def _strip_seams(objs):
                         if g in todo:
                             todo.discard(g); stack.append(g)
             inner = [e for f in comp for e in f.edges if all(g in comp for g in e.link_faces) and len(e.link_faces) == 2]
-            if inner:
+            if inner and len(set(inner)) >= len(comp):
+                # boucle fermée (tube) : une couture l'ouvre ; une bande ouverte (0.4.0 : tube en U, bande de roulement
+                # sans face du dessous) se déplie déjà telle quelle
                 max(inner, key=lambda e: e.calc_length()).seam = True
             for f in comp:
                 f.select_set(True)
             n += 1
         bmesh.update_edit_mesh(ob.data)
     return n
+
+
+def raster_uv(tris, W, H):
+    """Masque (H x W, ligne 0 = bas : v = 0, comme Blender) des triangles uv donnés ([(3 points uv)])."""
+    m = np.zeros((H, W), bool)
+    for P3 in tris:
+        xs = [p[0] * W for p in P3]; ys = [p[1] * H for p in P3]
+        d = (ys[1] - ys[2]) * (xs[0] - xs[2]) + (xs[2] - xs[1]) * (ys[0] - ys[2])
+        if abs(d) < 1e-12:
+            continue
+        x0, x1 = max(0, int(math.floor(min(xs)))), min(W - 1, int(math.ceil(max(xs))))
+        y0, y1 = max(0, int(math.floor(min(ys)))), min(H - 1, int(math.ceil(max(ys))))
+        if x1 < x0 or y1 < y0:
+            continue
+        gx, gy = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+        l1 = ((ys[1] - ys[2]) * (gx - xs[2]) + (xs[2] - xs[1]) * (gy - ys[2])) / d
+        l2 = ((ys[2] - ys[0]) * (gx - xs[2]) + (xs[0] - xs[2]) * (gy - ys[2])) / d
+        e = -0.02
+        m[y0:y1 + 1, x0:x1 + 1] |= (l1 >= e) & (l2 >= e) & (1 - l1 - l2 >= e)
+    return m
+
+
+def dilate(m, k):
+    for _ in range(k):
+        o = m.copy()
+        o[1:] |= m[:-1]; o[:-1] |= m[1:]; o[:, 1:] |= m[:, :-1]; o[:, :-1] |= m[:, 1:]
+        m = o
+    return m
+
+
+def dark_block(c, coins, tris, col=(34, 33, 31), keep=2, seed=5):
+    """0.4.0 : fond sombre du bloc des béquilles (unwrap(block=...)) : dans le bloc, hors des îles (élargies de keep
+    px, qui gardent leur marge cuite), la couleur du caoutchouc. Les îles sombres gardent ainsi leur couleur aux
+    niveaux de mipmap (texture réduite) au lieu de prendre celle des îles voisines. c : (h, w, 3) 0-255, ligne 0 = bas."""
+    h, w = c.shape[:2]
+    q = coins
+    region = dilate(raster_uv([(q[0], q[1], q[2]), (q[0], q[2], q[3])], w, h), 1)
+    cov = dilate(raster_uv(tris, w, h), keep)
+    fill = region & ~cov
+    rng = np.random.default_rng(seed)
+    g = (rng.random((h, w), dtype=np.float32) - 0.5) * 8.0
+    out = c.copy()
+    out[fill] = np.asarray(col, np.float32)[None, :] + g[fill][:, None]
+    return out, int(fill.sum()), int(region.sum())
 
 
 # ------------------------------------------------------------------ cuisson
@@ -736,8 +951,12 @@ def paint(P, seed=7, dirt=0.75, rust=0.35, wear=1.0, dust_top=0.14):
     rn, sp, chn = P["noise"][..., 0], P["noise"][..., 1], P["noise"][..., 2]
     painted = np.isin(cid, list(PAINTED_IDS))
     glass = np.isin(cid, [CATS["vitre"][0], CATS["phare"][0], CATS["ambre"][0], CATS["feu"][0]])
-    metal = np.isin(cid, [CATS["acier"][0], CATS["acier2"][0], CATS["chaine"][0]])
-    rubber = np.isin(cid, [CATS["pneu"][0], CATS["noir"][0]])
+    metal = np.isin(cid, [CATS["acier"][0], CATS["acier2"][0], CATS["chaine"][0], HUB_ID])
+    rubber = np.isin(cid, [CATS["pneu"][0], CATS["noir"][0], SOLID_ID])
+    # 0.4.0 : roues pleines des béquilles (caoutchouc, moyeux) : pas de boue, peu de poussière. La boue sur le
+    # caoutchouc (jusqu'à 68 % sous y 0,12) faisait la roue de support beige en jeu (avec la rouille Veh_Rust du
+    # shader et la texture vue en 512 x 256 : maxVehicleTextureSize)
+    solid = np.isin(cid, SOLID_IDS)
     wood = np.isin(cid, [CATS["bois"][0], CATS["cale"][0]])
     felt = cid == FELT_ID                                  # 0.2.1 : chapeaux de la cage
     soft = felt | (cid == FABRIC_ID)                       # feutre et tissu : ni rouille, ni éclats, ni boue
@@ -768,9 +987,9 @@ def paint(P, seed=7, dirt=0.75, rust=0.35, wear=1.0, dust_top=0.14):
     rk = rk + np.clip(convex, 0, 1) * 0.25 * rust * lowk * painted
     c = mixc(c, (112, 72, 48), np.clip(rk, 0, 0.7))
     # boue sur le tiers bas, projections ; poussière sur le dessus
-    kd = smooth(1.05, 0.12, h) * dirt * (0.45 + 0.75 * sp) * (~up) * (~soft)
+    kd = smooth(1.05, 0.12, h) * dirt * (0.45 + 0.75 * sp) * (~up) * (~soft) * np.where(solid, 0.0, 1.0)
     c = mixc(c, (98, 84, 63), np.clip(kd, 0, 1) * 0.75 * np.where(glass, 0.5, 1.0))
-    dk = np.where(glass, 0.6, 1.0) * np.where(soft, 0.7, 1.0) * np.where(hole, 0.0, 1.0)
+    dk = np.where(glass, 0.6, 1.0) * np.where(soft, 0.7, 1.0) * np.where(hole, 0.0, 1.0) * np.where(solid, 0.25, 1.0)
     c = np.where(up[..., None], mixc(c, (128, 118, 96), dust_top * (0.6 + 0.6 * blot) * dk), c)
     return c
 
@@ -809,8 +1028,18 @@ EXPORT = dict(axis_forward="-Z", axis_up="Y", bake_space_transform=True, apply_s
               embed_textures=False, use_custom_props=False, use_selection=True)
 
 
-def export_fbx(ob, path, matname):
-    """Un fichier = un maillage, une matière, une couche d'uv, triangulé."""
+def export_fbx(ob, path, matname, uv_sets=1):
+    """Un fichier = un maillage, une matière, triangulé ; une couche d'uv (caisse, shader vehicle) ou deux couches
+    identiques (uv_sets=2 : roues et essieux, shader vehiclewheel).
+
+    0.4.0, pneus camouflés en jeu (essai du 03/12/2026) : un FBX statique est chargé avec les attributs 0 position,
+    1 normale, 2 + k couche d'uv k, sans tangente (ImportedStaticMesh.processAiScene @35-95, @276-339) ; le shader
+    vehiclewheel statique lit ses uv à l'attribut 3 (media/shaders/vehiclewheel_static.vert : « location = 2 is
+    tangent », fait pour les roues vanilla en .txt : position, normale, tangente, uv, VertexBufferObject.<init>
+    @42-87). Avec une seule couche, l'attribut 3 n'est pas dans notre tampon : il garde le pointeur du dernier modèle
+    dessiné qui l'avait (VertexBufferObject.BeginDraw active 0..n-1, FinishDraw ne coupe que les os) et le pneu prend
+    des morceaux au hasard de l'atlas (rayures de camouflage, de vitre). La 2e couche, copie de la 1re, tombe à
+    l'attribut 3. Les 121 FBX de véhicules vanilla sur 146 ont aussi deux couches d'uv."""
     me = ob.data
     bm = bmesh.new(); bm.from_mesh(me)
     bmesh.ops.triangulate(bm, faces=bm.faces)
@@ -821,6 +1050,11 @@ def export_fbx(ob, path, matname):
         p.material_index = 0
     while len(me.uv_layers) > 1:
         me.uv_layers.remove(me.uv_layers[-1])
+    me.uv_layers.active_index = 0
+    if uv_sets == 2:
+        me.uv_layers.new(name="UVMap_vehiclewheel", do_init=True)     # copie de la couche 0
+        me.uv_layers.active_index = 0
+        me.uv_layers[0].active_render = True
     select_only([ob])
     bpy.ops.export_scene.fbx(filepath=path, **EXPORT)
     return len(me.polygons)

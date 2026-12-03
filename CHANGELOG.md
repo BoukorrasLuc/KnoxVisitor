@@ -118,7 +118,50 @@ passage complet de ses 367 mutations : toutes tuées. `dev/cartes/balise.py --ve
    se connecte plus tard aussi ; quand l'un ramasse la balise, l'autre n'entend plus rien.
 8. Une partie commencée avant la 0.5.0 : la chaîne et la balise arrivent au chargement suivant.
 
-## 0.4.0 — en préparation
+## 0.4.0 — 03/12/2026
+
+**En bref** : une zone militaire très gardée (plus d'épaves ni de bâtiment brûlé, que des militaires, tous les types :
+casques, masques à gaz, combinaisons kaki et jaunes, zombies nus rhabillés), l'ambulance du jeu, un barrage de police
+et de l'armée à l'entrée de la piste, la moitié B moins blanche, les bords de la piste comme les chemins du jeu, et le
+convoi réparé (trop lourd pour le moteur physique du jeu, origine du tracteur au ras du sol). Vu en jeu : les zombies
+rhabillés ✅, le pilote ✅, le tracteur seul qui roule ✅, le barrage et la zone ✅, **le convoi attelé : on y monte, il
+roule, on le dételle et on le réattelle** ✅ (essai du 03/12/2026, soir), dételée la remorque reste presque à plat
+sur deux petites roues de support (idée du joueur) ✅ ; pas encore : les petites roues à leur nouvelle place, les
+nouveaux bords de piste, la moitié B assombrie ⏳.
+
+### Essai du 03/12/2026 (soir) : le convoi attelé roule
+
+- ✅ **On monte dans le tracteur attelé** (touche E : marche, porte, montée). Les messages d'erreur vus à l'ouverture de
+  la porte venaient du journal de debug `convoy enter:` lui-même (une action de porte n'a pas de numéro de place ;
+  `KV_ConvoyDrive.lua`), pas du jeu : corrigé, le journal saute ce cas.
+- ✅ **Le convoi attelé roule** : jusqu'à 22 km/h dans l'essai, marche arrière, virages. Masses en jeu (journal) :
+  tracteur **1 452 kg**, remorque **468 kg**, comme prévu par `dev/check_vehicles.py` ; tracteur attelé droit
+  (0,2° au lieu de 5,2°), origine à 0,18–0,20 étage (au lieu de -0,06).
+- ✅ **Dételer et réatteler** par le menu radial du véhicule.
+- ❌ puis ✅ **Dételée, l'avant de la remorque piquait du nez** (3,8°) : la boîte invisible des béquilles touchait le
+  sol 20 cm sous leurs pieds, qui s'enfonçaient dans la route. Première correction (boîte au niveau des pieds,
+  environ 2°) : « l'avant descend encore ». **Correction retenue, idée du joueur** : deux **petites roues de support**
+  à la place des béquilles et la boîte « appui avant » au même niveau : attelée, 3 cm au-dessus de la route ;
+  dételée, presque à plat. Le joueur : « c'est bien mieux ».
+- ❌ puis ⏳ **Les petites roues ne se voyaient pas** (« il n'y a pas les petites roues ») : elles étaient dans le
+  modèle, mais sous le col (x ±0,60, le col fait ±0,70), qui les cachait. Déplacées sous le **bord avant du plateau
+  bas**, sur les côtés (`dev/blender/convoi_remorque.py` : x ±0,88, z 1,00, rayon 0,15, bas à y -0,03), appui avant
+  élargi. Remorque 2 954 triangles (budget 3 000), `pz_style` 100. Photo suivante du joueur, sous un autre angle et
+  encore à l'ancienne place : « je les vois, les mini roues » ✅, puis « c'est très très mal fait » ❌ : en jeu, le pneu
+  paraît clair (beige) au lieu de noir, la patte est un fil, l'ensemble a l'air d'un jouet collé sous le plateau. Les
+  pneus arrière du tracteur ont le même genre de défaut (couleurs du camouflage), alors que le rendu Blender, fait
+  avec les mêmes fichiers, les montre noirs : la cause n'est pas encore trouvée (piste écartée : des coordonnées de
+  texture hors de l'image, il n'y en a aucune). À refaire, avec 3 versions au choix du joueur ⏳.
+- ⏳ **L'esthétique du camion** sera reprise plus tard (demande du joueur). Déjà noté sur une photo du joueur (jeu
+  lancé avant le déplacement des petites roues) : les pneus arrière du tracteur prennent les couleurs du camouflage
+  (vert, beige, traits bleus) au lieu d'être noirs comme le pneu avant ❌.
+- ❌ **Virages serrés attelé** (vidéo du joueur, 28 s) : pendant le virage, le **tracteur penche** nettement sur le
+  côté puis se redresse, et le col de la remorque passe contre l'arrière de la cabine. À reprendre plus tard (demande
+  du joueur). Pistes, non vérifiées : l'attache est haute (1,02 au-dessus de l'origine du tracteur) et la remorque
+  pèse un tiers du tracteur, ce qui fait basculer le tracteur ; l'attache limite le roulis entre les deux véhicules à
+  ±3°, et en virage serré une pente de la remorque peut compter comme du roulis ; les boîtes physiques ne se
+  touchent pas en ligne droite (calcul sur `KV_Convoy.txt` : 0,75 m d'écart), à revoir en virage ⏳.
+
 
 **Une zone militaire très gardée** (essai du joueur du 02/12/2026, captures : « Le bâtiment brûlé n'a rien à faire là,
 tout comme les épaves de voitures. Cela doit être une zone militaire très sécurisée. […] il faudrait que des militaires,
@@ -630,6 +673,36 @@ demi-cases tournées du mauvais côté, bande en plus de la demi-case.
 
 ⏳ En jeu (nouvelle partie, endroit I de préférence) : les bords de la diagonale sont des lignes droites, sans dents ; la
 piste reste assez large pour le camion et le convoi ; les coins des ornières et du parc sont coupés en biais.
+
+### Les pneus camouflés du convoi (essai du 03/12/2026, branche `v0.4/pneus`)
+
+Photos du joueur : les pneus arrière du tracteur **rayés de camouflage** (vert, beige, bleu des vitres), la petite roue
+de support de la remorque **beige** ; les rendus Blender les montraient noirs. Lu dans le jeu 42.22.2 (`dev/jdis.py`) :
+- **la cause des pneus rayés** : un FBX statique est chargé avec les attributs 0 position, 1 normale, 2 + k couche
+  d'uv k, sans tangente (`ImportedStaticMesh.processAiScene` @35-95) ; le shader des roues `vehiclewheel` (variante
+  statique) lit ses uv à l'**attribut 3** (`vehiclewheel_static.vert` : « location = 2 is tangent », fait pour les roues
+  vanilla en `.txt`, `VertexBufferObject.<init>` @42-87). Nos roues n'avaient qu'une couche d'uv : l'attribut 3 gardait
+  le tampon du dernier modèle dessiné qui l'avait (`BeginDraw` @39-298, `FinishDraw` @0-44), le pneu prenait des bandes
+  de tout l'atlas. Les mipmaps ne sont pas en cause : les textures de véhicule n'en ont pas (`TextureID.generateHwId`
+  @66-264, drapeaux 256 + 4 sans le 64) et, au zoom 1 à 1,5, elles sont agrandies ;
+- **correction** : les FBX des roues et des essieux (tracteur et remorque) ont **deux couches d'uv identiques**
+  (`convoi_commun.export_fbx(..., uv_sets=2)`), comme 121 des 146 FBX de véhicules du jeu ; les textures, la caisse et
+  les triangles ne changent pas (même couche 0 ; la nouvelle cuisson ne bougeait que le grain : textures et caisses
+  gardées). `dev/check_vehicles.py` a une **règle 8** :
+  un modèle `vehiclewheel` en FBX doit avoir deux couches d'uv, la 2e égale à la 1re ;
+- **la roue de support beige** : ce n'est pas un défaut de lecture (la caisse lit ses uv à l'attribut 2, juste). Son
+  caoutchouc est peint avec la boue du bas de caisse (brun 67, 62, 49 dans l'atlas), la rouille `Veh_Rust` du shader
+  (20 à 40 % à la pose) s'y mêle et la texture de la remorque est vue en 512 × 256 en jeu (option
+  `maxVehicleTextureSize`, 512 par défaut : `TextureID.limitMaxSize` @31-105) ; un rendu « comme le jeu », éclairci
+  comme la photo, donne le même beige-brun. La géométrie du support est refaite sur d'autres branches : la règle des
+  petites pièces sombres est en tête de `dev/blender/convoi_remorque.py` (bande sombre ≥ 0,07 case, caoutchouc sans
+  boue, ou modèle à part au shader `vehiclewheel`).
+
+Contrôles : `check_vehicles` 0 erreur (4 modèles de roue OK), `test_site` 51 cas OK, `convoi_mesures` OK ; rendus
+refaits (`docs/images/rendu_convoi.png`, `rendu_tracteur.png`, note `pz_style` 100).
+
+⏳ En jeu : pneus du tracteur et de la remorque noirs avec jantes olive, sous tous les angles et près d'autres véhicules
+ou de zombies (avant, le motif changeait selon le dernier modèle dessiné).
 
 ## 0.3.0 — 02/12/2026 (pas encore essayée en jeu)
 
