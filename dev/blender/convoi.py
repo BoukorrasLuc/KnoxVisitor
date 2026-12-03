@@ -7,6 +7,10 @@
     options : --vite (moins d'échantillons), --apercu (géométrie seule : triangles, boîtes, sans cuisson),
               --cache=<dossier> (garde les passes cuites), --repeindre (repeint depuis ce cache, sans cuire),
               --planche=<fichier.png> --prototype=<dossier> (planche avant/après, hors du dépôt : rendus.py)
+    0.5 (branche v0.5/esthetique), variantes d'aspect du tracteur, à faire choisir (convoi_tracteur_variantes.py) :
+              --style=actuel|A|B|C (par défaut : B, choisie par le joueur le 03/12/2026 ; actuel = le tracteur de la 0.4.0), --peinture=fini|otan (la peinture
+              seule), --sortie=<dossier> (FBX, PNG, .blend et infos.json écrits là, pas dans le mod ni dans le dépôt) ;
+              images : rendus_variantes.py. Sans --sortie, une variante remplace les fichiers du mod (intégration).
 
 Pour chaque véhicule : modèle léger (le jeu) et modèle détaillé (biseaux, calandre, vitres, pochoirs, sculptures),
 dépliage des uv (Smart UV Project, îles rangées), cuisson Cycles du détaillé vers le léger (couleur, occlusion
@@ -44,6 +48,7 @@ MEDIA = os.path.join(ROOT, "mod", "Contents", "mods", "KnoxVisitor", "42", "medi
 MODELS = os.path.join(MEDIA, "models_X", "vehicles")
 TEXTURES = os.path.join(MEDIA, "textures", "Vehicles")
 INFOS = os.path.join(HERE, "infos.json")
+BLENDS = HERE        # dossier des .blend (--sortie : ailleurs)
 TEX = 512            # texture finale (le tracteur ; la moitié gauche de la remorque)
 BAKE = 1024          # cuisson à 2x, puis réduction (bords lissés)
 OFFSET = Vector((30.0, 0.0, 0.0))    # roues posées loin de la caisse pendant la cuisson
@@ -52,6 +57,15 @@ OFFSET = Vector((30.0, 0.0, 0.0))    # roues posées loin de la caisse pendant l
 def args():
     a = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     return [x for x in a if not x.startswith("--")], {x for x in a if x.startswith("--")}
+
+
+def opt(opts, name, default=None):
+    return next((o.split("=", 1)[1] for o in opts if o.startswith(name + "=")), default)
+
+
+def variante(key):
+    """Le tracteur dans une variante d'aspect (0.5) ? (la remorque n'a pas de variante)"""
+    return key == "tracteur" and TR.STYLE != "actuel"
 
 
 def reset():
@@ -83,6 +97,9 @@ def build(key, hi, col, hb=None):
             fn(g, hb)
         else:
             fn(g)
+        if part != "body" and variante(key):
+            import convoi_tracteur_variantes as VA
+            VA.wheel_uvk(g)
         out[part] = C.make_object(g, "%s_%s_%s" % (key, part, "detail" if hi else "jeu"), col, hi=hi)
         out[part + "_tris"] = g.tris()
     if hi:
@@ -232,15 +249,21 @@ def bake_vehicle(key, low, high, extra_occluders, opts):
     S = 4 if "--vite" in opts else 16
     passes = {}
     t0 = time.time()
-    for pname, ptype, samples, use_decals in (("albedo", "EMIT", 8, True), ("ao", "AO", 32 if "--vite" in opts else 160, False),
-                                               ("edge", "EMIT", S, False), ("geo", "EMIT", 1, False), ("noise", "EMIT", 1, False),
-                                               ("mask", "EMIT", 1, False)):
+    todo = [("albedo", "EMIT", 8, True), ("ao", "AO", 32 if "--vite" in opts else 160, False),
+            ("edge", "EMIT", S, False), ("geo", "EMIT", 1, False), ("noise", "EMIT", 1, False), ("mask", "EMIT", 1, False)]
+    if variante(key):
+        # 0.5 : creux fins (occlusion à 6 cm : joints, fentes, pieds des pièces), pour la peinture des variantes
+        todo.append(("cav", "AO", 24 if "--vite" in opts else 96, False))
+    world = bpy.context.scene.world.light_settings
+    for pname, ptype, samples, use_decals in todo:
         if ptype == "EMIT":
             C.set_pass(srcs + [high["decals"]], pname)
+        world.distance = 0.06 if pname == "cav" else 0.6
         img = C.new_float_image("passe_" + pname, BAKE, BAKE)
         sel = srcs + ([high["decals"]] if use_decals else [])
         passes[pname] = C.bake(target, sel, ptype, img, samples)
         print("  %s : passe %-6s cuite (%.0f s)" % (key, pname, time.time() - t0))
+    world.distance = 0.6
     for o in occ:
         bpy.data.objects.remove(o)
     for o in hidden:
@@ -255,7 +278,11 @@ def finish_textures(key, passes, info=None):
     0.4.0 : sur la remorque, la tôle larmée est un peu assombrie (convoi_moitie_b.assombrir_tole) : une fois la moitié B
     moins blanche, c'était la partie la plus claire du convoi."""
     V = VEH[key]
-    c = C.paint(passes, seed=V["seed"])
+    if variante(key):
+        import convoi_tracteur_variantes as VA
+        c = VA.paint_fini(passes, seed=V["seed"], peinture=VA.PEINT)
+    else:
+        c = C.paint(passes, seed=V["seed"])
     if key == "remorque":
         tole = np.round(passes["edge"][..., 1] * 32).astype(int) == C.CATS["tole"][0]
         sel = C.down2(tole[..., None].astype(np.float32))[..., 0] > 0.5
@@ -335,11 +362,25 @@ def make_vehicle(key, opts, info):
     # boîte (caisse + moitié B) dans le repère du script, contre la fiche
     I["boite"] = bbox_script([low["body"]] + ([hbo] if hbo else []))
     print("  %s : triangles %s ; boîte %s" % (key, I["triangles"], I["boite"]))
+    if key == "tracteur":
+        # 0.5 : passage du col de cygne de la remorque en virage (lacet -90° à +90°) : rien au-dessus de y 1,00 dedans
+        import convoi_tracteur_variantes as VA
+        g = C.Geo(False); TR.build_body(g)
+        n_in, n_all, depth, bad = VA.neck_check(g)
+        I["col_de_cygne"] = {"points_dans_le_passage": n_in, "points_testes": n_all, "enfoncement_max": depth,
+                             "matieres": bad}
+        print("  %s : col de cygne en virage : %d points sur %d dans son passage (enfoncement %.3f) %s"
+              % (key, n_in, n_all, depth, bad))
     info[key] = I
     if "--apercu" in opts:
         return low, high, hbo
     # uv (0.4.0 : sur la remorque, les îles des béquilles sont agrandies et rangées dans un bloc à fond sombre)
-    blk = C.unwrap(lows, block=BLOCK if key == "remorque" else None)
+    if variante(key):
+        import convoi_tracteur_variantes as VA
+        blk = C.unwrap(lows, weights=VA.UV_WEIGHTS)
+        I["style"] = {"style": TR.STYLE, "peinture": VA.PEINT, "nom": VA.STYLES[TR.STYLE]["nom"]}
+    else:
+        blk = C.unwrap(lows, block=BLOCK if key == "remorque" else None)
     I["densite_px_par_case"] = round(texel_density(lows, BAKE // 2), 1)
     sup = support_uv(low["body"]) if blk else None
     if blk:
@@ -419,21 +460,34 @@ def make_vehicle(key, opts, info):
     # chemins relatifs (par défaut à l'enregistrement) : le .blend s'ouvre depuis n'importe quelle copie du dépôt ;
     # pas de copie de sauvegarde .blend1
     bpy.context.preferences.filepaths.save_version = 0
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, "convoi_%s.blend" % key), compress=True, relative_remap=True)
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(BLENDS, "convoi_%s.blend" % key), compress=True, relative_remap=True)
     I["duree_s"] = round(time.time() - t0)
     print("  %s : fini en %d s" % (key, I["duree_s"]))
     return low, high, hbo
 
 
 def main():
+    global MODELS, TEXTURES, INFOS, BLENDS
     cmds, opts = args()
     cmds = cmds or ["tout"]
+    style = opt(opts, "--style", "B")   # 0.5.0 : version B « Peinture d'époque », choisie par le joueur le 03/12/2026
+    TR.set_style(style, opt(opts, "--peinture"))
+    sortie = opt(opts, "--sortie")
+    if sortie:
+        sortie = os.path.abspath(sortie)
+        MODELS = TEXTURES = BLENDS = sortie
+        INFOS = os.path.join(sortie, "infos.json")
+        os.makedirs(sortie, exist_ok=True)
+    elif style != "actuel" and "--apercu" not in opts:
+        print("  style %s sans --sortie : les fichiers du tracteur du mod sont remplacés" % style)
     info = json.load(open(INFOS)) if os.path.exists(INFOS) else {}
     todo = ["tracteur", "remorque"] if "tout" in cmds else [c for c in cmds if c in VEH]
     for key in todo:
         make_vehicle(key, opts, info)
     if "--apercu" not in opts:
         json.dump(info, open(INFOS, "w"), indent=1, ensure_ascii=False)
+    if sortie:
+        return
     if "tout" in cmds or "rendus" in cmds:
         import rendus
         rendus.main(opts)

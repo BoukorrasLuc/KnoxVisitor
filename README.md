@@ -532,16 +532,19 @@ ouverte du camp (0.1.2) : il est censé être venu par le couloir en ornières, 
 cratère, puis être ressorti se garer dehors. Rien n'est posé sur sa place ni sous lui, et il ne touche ni la porte, ni
 le couloir, ni la piste :
 
-- **le tracteur M-994** (« Tracteur de l'armée M-994 ») : un gros 6x6 à nez plat, treuil, pare-buffle, roue de
-  secours, deux coffres derrière la cabine (40 de capacité), gyrophare éteint ;
+- **le tracteur M-994** (« Tracteur de l'armée M-994 ») : un gros 6x6 à nez plat, treuil, pare-buffle, calandre en
+  creux, rétroviseurs sur bras, marchepieds, échappement avec pare-chaleur, jerricans, un coffre contre la cabine (40 de
+  capacité), gyrophare éteint ; peint en camouflage trois tons de l'armée américaine de 1993 (vert, brun, noir, mat et
+  poussiéreux ; 0.5.0, version B « Peinture d'époque », choisie par le joueur) ;
 - **la remorque surbaissée M-377** (« Remorque surbaissée M-377 ») : 3 essieux jumelés, rampes relevées, chaînes,
   fanions, plaque « OVERSIZE LOAD » et deux béquilles à roues jumelées à l'avant (0.4.0) ; elle porte **la moitié B de la soucoupe** (elle fait partie de la remorque :
   on ne peut pas la décharger). Sur son plateau arrière, il y a aussi une petite cage, porte ouverte (0.2.1).
 
-<img src="docs/images/rendu_tracteur.png" width="575" alt="Le tracteur M-994 vu de près : nez plat, calandre, pare-buffle, treuil, camouflage trois tons usé, pochoir U.S. ARMY sur le capot">
+<img src="docs/images/rendu_tracteur.png" width="575" alt="Le tracteur M-994 vu de près : nez plat, calandre en creux, pare-buffle, camouflage vert, brun et noir, pochoir U.S. ARMY sur le capot">
 
 *Le tracteur M-994 de près (128 px par case, le zoom 1 du jeu) : à gauche, côté conducteur, l'échappement, le
-gyrophare et les pochoirs « U.S. ARMY » et « M-994 » ; derrière la cabine, la roue de secours et la sellette. Rendu
+gyrophare et les pochoirs « U.S. ARMY » et « M-994 » ; derrière la cabine, le coffre et la sellette, plus de roue de
+secours debout : le col de cygne de la remorque passe dans les virages serrés (0.5.0). Rendu
 Blender, pas une capture du jeu.*
 
 Ce qu'on trouve en arrivant :

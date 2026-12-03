@@ -4,12 +4,27 @@ d'un véhicule réel, d'un jeu ou d'un mod.
 
 build_body(g) / build_wheel(g) / build_axle(g) remplissent une Geo (convoi_commun) ; g.hi = modèle détaillé (pour la
 cuisson : biseaux, calandre, vitres, poignées, pochoirs, sculptures...) ou modèle léger (le jeu).
+
+0.5 (branche v0.5/esthetique) : STYLE choisit l'aspect de la caisse (convoi.py --style=) ; « actuel » (par défaut) est
+le tracteur de la 0.4.0, inchangé ; A, B, C sont les variantes de convoi_tracteur_variantes.py. Roues et essieux :
+les mêmes pour tous les styles.
 """
 import math
 import convoi_mesures as CM
 from convoi_commun import add, mul, rot_x  # noqa: F401
 
 R = CM.TRACTOR_R
+STYLE = "actuel"
+
+
+def set_style(style, peinture=None):
+    """Règle l'aspect (avant toute construction) : « actuel » ou une variante (convoi_tracteur_variantes.STYLES)."""
+    global STYLE
+    import convoi_tracteur_variantes as VA
+    if style not in VA.STYLES:
+        raise SystemExit("style inconnu : %s (styles : %s)" % (style, ", ".join(VA.STYLES)))
+    STYLE = style
+    return VA.configure(style, peinture)
 
 
 # ------------------------------------------------------------------ roues (axe X, centrées sur l'origine)
@@ -112,6 +127,9 @@ def build_axle(g):
 
 # ------------------------------------------------------------------ caisse
 def build_body(g):
+    if STYLE != "actuel":
+        import convoi_tracteur_variantes as VA
+        return VA.build_body(g)
     hi = g.hi
     n6 = 16 if hi else 6
     n8 = 24 if hi else 8
@@ -284,6 +302,9 @@ def seam(g, a, b, out, w=0.009):
 
 def build_decals(g):
     """Pochoirs (seulement dans la passe de couleur) : « U.S. ARMY » et « M-994 » à gauche, numéros du pare-chocs."""
+    if STYLE != "actuel":
+        import convoi_tracteur_variantes as VA
+        return VA.build_decals(g)
     # côté gauche (+X) : on lit de l'avant vers l'arrière (-Z), le bas vers -Y
     g.text("U.S. ARMY", (0.72, 1.53, 2.86), (0, 0, -1), (0, -1, 0), 0.13, (1, 0, 0), "pochoir")
     g.text("M-994", (0.952, 1.50, 0.98), (0, 0, -1), (0, -1, 0), 0.09, (1, 0, 0), "pochoir")

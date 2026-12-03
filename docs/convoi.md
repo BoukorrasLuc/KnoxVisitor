@@ -252,6 +252,31 @@ chaque véhicule :
 - Le côté gauche se reconnaît : échappement, gyrophare et pochoirs « U.S. ARMY » et « M-994 » à gauche ; prise d'air
   et coffre à batteries à droite.
 
+### Variantes d'aspect du tracteur (0.5, à faire choisir au joueur)
+
+Sur la branche `v0.5/esthetique`, `convoi.py` sait faire trois autres aspects du tracteur
+(`dev/blender/convoi_tracteur_variantes.py`) ; sans option, il fait toujours le tracteur de la 0.4.0 :
+
+```sh
+blender -b --factory-startup -P dev/blender/convoi.py -- tracteur --style=A --sortie=/tmp/kv_A     # ou B, C
+blender -b --factory-startup -P dev/blender/rendus_variantes.py -- --modeles=/tmp/kv_A --sortie=/tmp/kv_A/images
+```
+
+- **A « Finition »** : même silhouette, mieux faite (calandre en creux, pare-chocs à chanfrein, crochets, rétroviseurs
+  sur bras, marchepieds à deux marches, échappement à pare-chaleur, joints, charnières, pochoirs des deux côtés, plaque
+  jaune de classe de pont), cuisson avec une passe de creux fins (`cav`) et peinture `paint_fini` ; même camouflage.
+- **B « Peinture d'époque »** : le modèle de A en camouflage OTAN trois tons (CARC, 1985-1995) : vert, brun, noir
+  (environ 46 / 40 / 14 % mesurés sur la cuisson), mat et poussiéreux, pochoirs noirs.
+- **C « Silhouette »** : long capot effilé, cabine plus haute à pare-brise incliné, ailes plates à phares dans la face
+  avant, deux cheminées, filtre à air rond, trompes sur le toit ; mêmes roues, sellette, boîtes physiques.
+- **Col de cygne en virage** (étude de la branche `v0.5/virages`) : le plateau haut du col (x ±1,00, y 1,02 à 1,26,
+  de 1,55 derrière le pivot à 0,55 devant) balaie l'arrière du tracteur quand la remorque tourne. `convoi.py` compte
+  les points du tracteur dans ce passage (lacet −90° à +90°, `infos.json` : `col_de_cygne`) : 0 pour A, B et C (coffre
+  et bidons contre la cabine, plus de roue de secours debout, ailes arrière au ras du plancher) ; le tracteur 0.4.0 en
+  a (coffres, roue de secours, ailes arrière). Image : `virage60.png` de `rendus_variantes.py`.
+- `--sortie` écrit FBX, PNG, `.blend` et `infos.json` hors du mod ; sans `--sortie`, une variante remplace les fichiers
+  du tracteur du mod (à faire seulement après le choix du joueur).
+
 ## Calibrage de l'export FBX
 
 Blender 5.3.0 n'exporte plus le `.x` (seulement FBX et glTF). Le jeu lit les véhicules vanilla en **FBX** : 146 fichiers
