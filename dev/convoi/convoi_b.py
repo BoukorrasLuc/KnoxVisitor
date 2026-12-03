@@ -31,6 +31,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(HERE), "blender"))
 import convoi_mesures as _CM  # noqa: E402
 FIFTH_Z, FIFTH_Y = _CM.FIFTH_Z, _CM.FIFTH_Y          # sellette du tracteur (attache « trailer » du tracteur)
 KINGPIN_Z, KINGPIN_Y = _CM.KINGPIN_Z, _CM.KINGPIN_Y  # pivot de la remorque (attache « trailer » de la remorque)
+PIVOT_Y = _CM.PIVOT_Y                   # 0.5.0 : hauteur des deux attaches « trailer » du script (point d'attelage)
 TRAILER_SHIFT = KINGPIN_Z - 4.55        # le prototype avait son pivot à z = +4,55
 TRACTOR_R, TRAILER_R = _CM.TRACTOR_R, _CM.TRAILER_R  # rayons des roues
 PHYS = _CM.PHYS

@@ -19,7 +19,14 @@ Règles (Knox Visitor 0.4.0, essais du 02/12/2026 ; recherche GitHub scratchpad 
   5. Chaque roue porte au plus environ 6 000 N (maxSuspensionForce par défaut de Bullet, ~612 kg ; aucune clé de
      script) ; masse en jeu = masse du script + pièces (~ +280 kg pour un véhicule complet, ~ +60 pour une remorque).
      Répartition : ressorts égaux, plan d'appui (comme un banc d'essai statique). Un tracteur est aussi calculé avec la
-     charge du pivot de chaque remorque du mod qui peut s'y atteler.
+     charge du pivot de chaque remorque du mod qui peut s'y atteler. 0.5.0 : le centre de masse du moteur physique est
+     l'ORIGINE du véhicule, pas centerOfMassOffset : toBullet ne l'écrit que comme centre de la boîte du châssis
+     (@349-469) ou de la boîte extents s'il n'y a aucune boîte (@472-587), Bullet.addVehicle (CarController.<init>
+     @240-285) ne reçoit que position, rotation et nom, libPZBullet n'a pas calculatePrincipalAxisTransform ; et les
+     journaux du convoi (03/12/2026 : pentes 0,08° seul, 0,29° attelé, remorque 0,25°, origine 0,458 / 0,449) collent
+     à ce calcul à 0,01° et 1 mm près, pas à celui avec centerOfMassOffset (0,03°, 0,15°, 0,09° ; dev/convoi/virages.py).
+     Pour un tracteur attelé, la ligne donne aussi le moment de roulis où la 1re roue arrive au plafond et celui où
+     il n'y a plus d'équilibre (au-delà, il se couche sur ses boîtes ; ressorts plafonnés, raideur du script x masse).
   6. Attaches : chaque attache qui en cite une autre dans canAttach doit être citée en retour (canAttachTrailer).
   7. Garde au sol d'apparition : centerOfMassOffset.y - extents.y / 2 pas sous le bas des roues (règle reprise du
      moteur par le bus Citaro).
@@ -28,8 +35,20 @@ Règles (Knox Visitor 0.4.0, essais du 02/12/2026 ; recherche GitHub scratchpad 
      @35-95) et vehiclewheel_static.vert lit ses uv à l'attribut 3 (fait pour les roues vanilla en .txt : position,
      normale, tangente, uv). Avec une seule couche, le pneu lit l'attribut 3 d'un autre modèle : rayures de l'atlas en
      jeu (pneus camouflés du convoi, 03/12/2026), invisibles dans Blender.
+  9. Hauteur de l'attelage d'un véhicule qui tire (attache citée par une remorque « Trailer » du mod) : le moteur pose
+     l'attelage au point de l'attache + décalage du modèle (getAttachmentLocalPos @25-52 ; addPointConstraint
+     @216-284 : Bullet.add6DofConstraint, point bloqué, angles ±45° / ±90° / ±3°). Toute force latérale de la remorque
+     y fait rouler le tracteur avec un bras = hauteur de l'attache au-dessus de son centre de masse physique (son
+     origine) + rollInfluence x hauteur de l'origine. Véhicules du jeu (26 avec une attache « trailer ») : -0,61 à
+     +0,20 au-dessus de l'origine. Au-dessus de 0,25 : ATTENTION (vidéo du 03/12/2026 : convoi à +0,62, tracteur
+     penché d'environ 10° en virage serré).
+ 10. Attelés (remorque « Trailer » du mod et son tracteur du mod), aucune boîte de collision de l'une ne doit toucher
+     une boîte de l'autre : pivots confondus, lacet de -90° à +90° (pas de 2°), roulis relatif ±3° (limite de
+     l'attache, autour de l'axe avant du tracteur) et tangage relatif ±5° (autour de l'axe latéral de la remorque).
+     La ligne donne l'écart le plus petit (borne basse, axes séparateurs des boîtes orientées).
 Les véhicules « template! = X » (copies complètes d'un véhicule du jeu) ne sont contrôlés que s'ils ont leurs roues.
 """
+import math
 import os
 import re
 import struct
@@ -40,7 +59,9 @@ CAP_KG = 6000 / 9.8
 PARTS_KG = 280.0
 TRAILER_PARTS_KG = 60.0
 ORIGIN_ERR, ORIGIN_WARN = 0.15, 0.25
+HITCH_WARN = 0.25
 TIRE_TEMPLATE_PARTS = {"TireFrontLeft", "TireFrontRight", "TireRearLeft", "TireRearRight"}
+G = 9.8
 
 
 def strip_comments(text):
@@ -220,6 +241,132 @@ def wheel_loads(wheels, loads):
     return [a + b * x + c * z for x, z in wheels]
 
 
+def roll_limits(wheels, loads_n, k_spring):
+    """Moments de roulis (N.m) où la 1re roue arrive au plafond de 6 000 N et au-delà duquel il n'y a plus d'équilibre.
+
+    Ressorts de raideur k_spring (N/m, raideur du script x masse : btRaycastVehicle multiplie la force par la masse),
+    force bornée à 0..6000 N ; inconnues : enfoncement, pente, roulis (Newton). loads_n : [(N, x, z)].
+    """
+    cap = 6000.0
+    W = sum(f for f, _, _ in loads_n)
+    Mz = sum(f * z for f, _, z in loads_n)
+    Mx0 = sum(f * x for f, x, _ in loads_n)
+
+    def solve(m_roll):
+        def forces(v):
+            return [min(cap, k_spring * max(0.0, v[0] + v[1] * z + v[2] * x)) for x, z in wheels]
+
+        def res(v):
+            f = forces(v)
+            return [sum(f) - W, sum(fi * z for fi, (_, z) in zip(f, wheels)) - Mz,
+                    sum(fi * x for fi, (x, _) in zip(f, wheels)) - Mx0 - m_roll]
+        v = [W / (k_spring * len(wheels)), 0.0, 0.0]
+        for _ in range(100):
+            r0 = res(v)
+            if max(abs(t) for t in r0) < 1e-6:
+                return forces(v)
+            J = []
+            for j in range(3):
+                vj = list(v); vj[j] += 1e-7
+                rj = res(vj)
+                J.append([(rj[i] - r0[i]) / 1e-7 for i in range(3)])
+            A = [[J[j][i] for j in range(3)] + [-r0[i]] for i in range(3)]
+            for i in range(3):
+                p = max(range(i, 3), key=lambda r: abs(A[r][i]))
+                A[i], A[p] = A[p], A[i]
+                if abs(A[i][i]) < 1e-12:
+                    return None
+                for r in range(3):
+                    if r != i:
+                        f = A[r][i] / A[i][i]
+                        A[r] = [A[r][c] - f * A[i][c] for c in range(4)]
+            dv = [A[i][3] / A[i][i] for i in range(3)]
+            lam, n0 = 1.0, max(abs(t) for t in r0)
+            while lam > 1e-4:
+                vn = [v[i] + lam * dv[i] for i in range(3)]
+                if max(abs(t) for t in res(vn)) < n0:
+                    v = vn
+                    break
+                lam /= 2
+            else:
+                return None
+        return None
+
+    def bisect(bad):
+        lo, hi = 0.0, 50000.0
+        for _ in range(40):
+            mid = (lo + hi) / 2
+            if bad(mid):
+                hi = mid
+            else:
+                lo = mid
+        return lo
+
+    def sat(m):
+        a, b = solve(m), solve(-m)
+        return a is None or b is None or max(a + b) >= cap - 1e-6
+    return bisect(sat), bisect(lambda m: solve(m) is None or solve(-m) is None)
+
+
+# ------------------------------------------------------------------ boîtes orientées (règle 10)
+def _rot(axis, deg):
+    c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+    if axis == "x":
+        return [[1, 0, 0], [0, c, -s], [0, s, c]]
+    if axis == "y":
+        return [[c, 0, s], [0, 1, 0], [-s, 0, c]]
+    return [[c, -s, 0], [s, c, 0], [0, 0, 1]]
+
+
+def _mm(a, b):
+    return [[sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+
+
+def _mv(a, v):
+    return [sum(a[i][k] * v[k] for k in range(3)) for i in range(3)]
+
+
+def obb_gap(c1, r1, e1, c2, r2, e2):
+    """Plus grand écart sur les 15 axes séparateurs de deux boîtes orientées (> 0 : séparées d'au moins cela)."""
+    axes = [[r1[i][j] for i in range(3)] for j in range(3)] + [[r2[i][j] for i in range(3)] for j in range(3)]
+    a1, a2 = axes[:3], axes[3:]
+    for u in a1:
+        for w in a2:
+            cr = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]
+            n = sum(t * t for t in cr) ** 0.5
+            if n > 1e-6:
+                axes.append([t / n for t in cr])
+    d = [c2[i] - c1[i] for i in range(3)]
+    best = -1e9
+    for L in axes:
+        dist = abs(sum(L[i] * d[i] for i in range(3)))
+        ra = sum(e1[j] * abs(sum(L[i] * a1[j][i] for i in range(3))) for j in range(3))
+        rb = sum(e2[j] * abs(sum(L[i] * a2[j][i] for i in range(3))) for j in range(3))
+        best = max(best, dist - ra - rb)
+    return best
+
+
+def physics_boxes(body, scale):
+    """Boîtes de collision envoyées au moteur (toBullet @307-805) : [(nom, centre, demi-tailles, rotation)]."""
+    out = []
+    ucc = (kv(body, "useChassisPhysicsCollision") or "true").lower() != "false"
+    com = nums(kv(body, "centerOfMassOffset") or "0 0 0") or [0, 0, 0]
+    chassis = nums(kv(body, "physicsChassisShape") or "")
+    ext = nums(kv(body, "extents") or "")
+    shapes = [it for it in body if it[0] == "blk" and it[1].startswith("physics box")]
+    if chassis and ucc:
+        out.append(("châssis", [scale * c for c in com], [scale * e / 2 for e in chassis], _rot("x", 0)))
+    elif not shapes and ext:
+        out.append(("extents", [scale * c for c in com], [scale * e / 2 for e in ext], _rot("x", 0)))
+    for i, b in enumerate(shapes):
+        off = nums(kv(b[2], "offset") or "0 0 0") or [0, 0, 0]
+        e = nums(kv(b[2], "extents") or "0 0 0") or [0, 0, 0]
+        r = nums(kv(b[2], "rotate") or "0 0 0") or [0, 0, 0]
+        rm = _mm(_mm(_rot("x", r[0]), _rot("y", r[1])), _rot("z", r[2]))
+        out.append(("boîte %d" % (i + 1), [scale * c for c in off], [scale * x / 2 for x in e], rm))
+    return out
+
+
 class Report:
     def __init__(self):
         self.errors = 0
@@ -228,6 +375,21 @@ class Report:
         if level == "ERREUR":
             self.errors += 1
         print(f"  {level:9} {name} : {msg}")
+
+
+def model_offset(body):
+    model = (blocks(body, "model") or [None])[0]
+    return (nums(kv(model[2], "offset") or "0 0 0") or [0, 0, 0]) if model else [0.0, 0.0, 0.0]
+
+
+def pivot_local(body, scale, att_name):
+    """Point d'attelage dans le repère de l'origine : (attache + décalage du modèle) x échelle (getAttachmentLocalPos)."""
+    att = [a for a in blocks(body, "attachment") if a[1].split()[1] == att_name]
+    off = nums(kv(att[0][2], "offset") or "") if att else None
+    if not off:
+        return None
+    mo = model_offset(body)
+    return [scale * (off[i] + mo[i]) for i in range(3)]
 
 
 def geometry(body):
@@ -313,25 +475,25 @@ def main():
             low = scale * (com[1] - ext[1] / 2)
             rep.line("ATTENTION" if low < bottom - 1e-6 else "OK", name,
                      f"bas de la boîte extents {low:.2f}, bas des roues {bottom:.2f}")
-        # 5. charge par roue
+        # 5. charge par roue (centre de masse du moteur physique = origine du véhicule : voir l'en-tête)
         mass = float(kv(body, "mass") or 0)
         is_trailer = "Trailer" in name
         m = mass + (TRAILER_PARTS_KG if is_trailer else PARTS_KG)
-        pts = [(scale * off[0], scale * off[2]) for _, off, _ in wheels]
-        cases = [("seul", [(m, scale * com[0], scale * com[2])])]
+        mo = model_offset(body)
+        pts = [(scale * (off[0] + mo[0]), scale * (off[2] + mo[2])) for _, off, _ in wheels]
+        cases = [("seul", [(m, 0.0, 0.0)], None)]
         if is_trailer:
             # l'avant d'une remorque repose sur le pivot (attelée) ou sur ses béquilles (dételée) : ses roues ne portent
             # que le reste, appliqué au milieu de ses essieux (équilibre des moments autour du pivot)
             cases = []
             wz = sum(z for _, z in pts) / len(pts)
             for a in blocks(body, "attachment"):
-                off = nums(kv(a[2], "offset") or "")
-                if not off or kv(a[2], "canAttach") is None:
+                if kv(a[2], "canAttach") is None:
                     continue
-                pz = scale * off[2]
-                share = min(1.0, max(0.0, (scale * com[2] - wz) / (pz - wz))) if pz != wz else 0.0
+                pz = pivot_local(body, scale, a[1].split()[1])[2]
+                share = min(1.0, max(0.0, (0.0 - wz) / (pz - wz))) if pz != wz else 0.0
                 cases.append((f"attelée par « {a[1].split()[1]} » ({share * 100:.0f} % sur le pivot)",
-                              [(m * (1 - share), scale * com[0], wz)]))
+                              [(m * (1 - share), 0.0, wz)], None))
         if not is_trailer:
             for (va, aa), can in attach.items():
                 if va != name:
@@ -341,25 +503,76 @@ def main():
                         continue
                     bb = vehicles[vb][0]
                     bscale, bmy, bwheels = geometry(bb)
-                    bcom = nums(kv(bb, "centerOfMassOffset") or "0 0 0") or [0, 0, 0]
-                    batt = [a for a in blocks(bb, "attachment") if a[1].split()[1] == ab]
-                    aatt = [a for a in blocks(body, "attachment") if a[1].split()[1] == aa]
-                    if not (bwheels and batt and aatt):
+                    bp = pivot_local(bb, bscale, ab)
+                    ap = pivot_local(body, scale, aa)
+                    if not (bwheels and bp and ap):
                         continue
-                    pz = bscale * (nums(kv(batt[0][2], "offset"))[2] + 0)
-                    wz = sum(bscale * off[2] for _, off, _ in bwheels) / len(bwheels)
+                    bmo = model_offset(bb)
+                    wz = sum(bscale * (off[2] + bmo[2]) for _, off, _ in bwheels) / len(bwheels)
                     bm = float(kv(bb, "mass") or 0) + TRAILER_PARTS_KG
-                    share = (bscale * bcom[2] - wz) / (pz - wz) if pz != wz else 0
+                    share = (0.0 - wz) / (bp[2] - wz) if bp[2] != wz else 0
                     piv = max(0.0, bm * share)
-                    hz = scale * (nums(kv(aatt[0][2], "offset"))[2] + 0)
-                    cases.append((f"attelé à {vb} (pivot {piv:.0f} kg)", [(m, scale * com[0], scale * com[2]), (piv, 0.0, hz)]))
-        for label, loads in cases:
+                    cases.append((f"attelé à {vb} (pivot {piv:.0f} kg, {share * 100:.0f} % de la remorque)",
+                                  [(m, 0.0, 0.0), (piv, 0.0, ap[2])], (vb, ab, aa)))
+        k_spring = float(kv(body, "suspensionStiffness") or 0) * m
+        for label, loads, pair in cases:
             f = wheel_loads(pts, loads) if len(pts) >= 3 else None
             if f is None:
                 continue
             mx = max(f)
             lvl = "ERREUR" if mx > CAP_KG else "ATTENTION" if mx > 0.85 * CAP_KG else "OK"
             rep.line(lvl, name, f"{label} : roue la plus chargée {mx:.0f} kg (plafond {CAP_KG:.0f} ; masse en jeu ~{m:.0f})")
+            if pair and k_spring > 0 and len(pts) == 4:
+                sat, tip = roll_limits(pts, [(kg * G, x, z) for kg, x, z in loads], k_spring)
+                rep.line("OK", name, f"{label} : 1re roue au plafond à {sat:.0f} N.m de roulis, plus d'équilibre "
+                         f"au-delà de {tip:.0f} N.m")
+        # 9. hauteur de l'attelage (véhicule qui tire une remorque « Trailer » du mod)
+        if not is_trailer:
+            h0 = min(scale * (r - (off[1] + my)) for _, off, r in wheels)
+            ri = float(kv(body, "rollInfluence") or 1.0)
+            for (va, aa), can in sorted(attach.items()):
+                if va != name or not any(vb != name and "Trailer" in vb and ab in can for (vb, ab) in attach):
+                    continue
+                ap = pivot_local(body, scale, aa)
+                arm = ap[1] + ri * h0
+                lvl = "ATTENTION" if ap[1] > HITCH_WARN else "OK"
+                rep.line(lvl, name, f"attache « {aa} » : attelage à {ap[1]:+.2f} de l'origine (centre de masse physique), "
+                         f"{h0 + ap[1]:.2f} du sol (ressorts au repos) ; bras de roulis d'une force latérale {arm:.2f} "
+                         f"(jeu : -0,61 à +0,20 de l'origine ; au plus {HITCH_WARN})")
+        # 10. attelés : boîtes de la remorque contre celles du tracteur, lacet -90° à +90°
+        if not is_trailer:
+            for (va, aa), can in sorted(attach.items()):
+                if va != name:
+                    continue
+                for (vb, ab) in sorted(attach):
+                    if vb == name or "Trailer" not in vb or ab not in can or vb not in vehicles:
+                        continue
+                    bb = vehicles[vb][0]
+                    bscale = geometry(bb)[0]
+                    pa, pb = pivot_local(body, scale, aa), pivot_local(bb, bscale, ab)
+                    boxes_a, boxes_b = physics_boxes(body, scale), physics_boxes(bb, bscale)
+                    if not (pa and pb and boxes_a and boxes_b):
+                        continue
+                    best = (1e9, None)
+                    for yaw in range(-90, 91, 2):
+                        for roll in (-3, 0, 3):
+                            for pitch in (-5, 0, 5):
+                                rb = _mm(_mm(_rot("z", roll), _rot("y", yaw)), _rot("x", pitch))
+                                rpb = _mv(rb, pb)
+                                t = [pa[i] - rpb[i] for i in range(3)]
+                                for na, ca, ea, ra in boxes_a:
+                                    for nb, cb, eb, rbox in boxes_b:
+                                        c2 = [v + t[i] for i, v in enumerate(_mv(rb, cb))]
+                                        gap = obb_gap(ca, ra, ea, c2, _mm(rb, rbox), eb)
+                                        if gap < best[0]:
+                                            best = (gap, (yaw, roll, pitch, na, nb))
+                    gap, where = best
+                    lvl = "ERREUR" if gap < 0 else "OK"
+                    rep.line(lvl, name, f"attelé à {vb} : boîtes séparées d'au moins {gap:.2f} de -90° à +90° de lacet "
+                             f"(roulis ±3°, tangage ±5°) ; au plus près : lacet {where[0]}°, {where[3]} du tracteur "
+                             f"et {where[4]} de la remorque" if gap >= 0 else
+                             f"attelé à {vb} : boîtes l'une dans l'autre ({gap:.2f}) à {where[0]}° de lacet, roulis "
+                             f"{where[1]}°, tangage {where[2]}° : {where[3]} du tracteur et {where[4]} de la remorque")
     # 8. modèles au shader vehiclewheel faits d'un FBX : deux couches d'uv identiques
     print("- modèles au shader vehiclewheel")
     models_x = os.path.join(os.path.dirname(os.path.abspath(root)), "models_X")

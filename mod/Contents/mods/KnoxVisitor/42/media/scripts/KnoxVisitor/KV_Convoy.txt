@@ -29,7 +29,18 @@
       - attaches : « trailer » du tracteur sur la sellette (z -1,70), « trailer » de la remorque sur le pivot
         (z +3,30) : 5 cases tout rond entre les deux origines (le serveur pose chaque véhicule au coin d'une case,
         addVehicleDebug) et moins de 6 cases pour le menu d'attelage (ISVehicleTrailerUtils : +-6 cases) ;
-        « trailerfront » du tracteur sur les crochets avant (pour être remorqué).
+        les deux à y 0,40 du modèle (0.5.0) : 0,62 sous la sellette dessinée (y 1,02), autant de chaque côté, pour
+        que le col de cygne reste posé sur la sellette ; voir l'attache du tracteur ;
+        « trailerfront » du tracteur sur les crochets avant (pour être remorqué) ;
+      - centerOfMassOffset ne va pas au moteur physique (0.5.0, vérifié) : VehicleScript.toBullet ne l'écrit que comme
+        centre de la boîte du châssis (@349-469, useChassisPhysicsCollision vrai) ou de la boîte extents s'il n'y a
+        aucune boîte (@472-587) ; Bullet.addVehicle (CarController.<init> @240-285) ne reçoit que position, rotation
+        et nom ; libPZBullet n'a pas btCompoundShape::calculatePrincipalAxisTransform. Le centre de masse de nos deux
+        véhicules est donc leur ORIGINE. Les journaux du 03/12/2026 le confirment : tracteur seul penché de 0,08° et
+        0,03°, attelé 0,29° et 0,10°, origine 0,458 puis 0,449, remorque attelée 0,25° ; calcul avec le centre de
+        masse à l'origine : 0,075°, 0,025°, 0,284°, 0,094°, 0,459, 0,450, 0,25° (avec centerOfMassOffset : 0,032°,
+        0,011°, 0,145°, 0,048°, 0,459, 0,454, 0,09° ; dev/convoi/virages.py). centerOfMassOffset ne sert qu'au jeu (boîte extents :
+        collisions entre véhicules, ombre, apparition).
     Tous les chiffres de conduite sont des PREMIÈRES VALEURS à régler en jeu. Repère de taille : le pick-up
     vanilla fait 1,58 x 1,20 x 3,98 cases.
     Les nombres de roues, d'attaches et de décalages viennent des mesures des modèles (dev/blender/convoi_mesures.py) ;
@@ -142,7 +153,8 @@ module Base
            (BaseVehicle.testCollisionWithVehicle) : de z -3,19 (feux arrière) à +3,34 (treuil) */
         extents = 2.14 1.70 6.53,
         physicsChassisShape = 2.14 1.70 6.53,
-        centerOfMassOffset = 0.0 0.45 0.075,   /* 0.4.0 : 0,85 - 0,40 (origine remontée, voir model) */
+        centerOfMassOffset = 0.0 0.45 0.075,   /* 0.4.0 : 0,85 - 0,40 (origine remontée, voir model) ; pour le jeu
+                                                  seulement : le centre de masse physique est l'origine (en-tête) */
         shadowExtents = 2.20 6.60,
         shadowOffset = 0.0 0.075,
         /* 0.4.0, essai du 02/12/2026 (nuit) : attelé, le tracteur penchait de 5° avec la remorque (1 400) comme avec la
@@ -351,10 +363,25 @@ module Base
             }
         }
 
-        /* sellette : la remorque s'y pose par son pivot (attache « trailer » de la remorque) */
+        /* sellette : la remorque s'y pose par son pivot (attache « trailer » de la remorque).
+           0.5.0 (vidéo du joueur du 03/12/2026 : en virage serré, le tracteur penchait d'environ 10° puis se
+           redressait) : le moteur pose l'attelage au point de cette attache (+ décalage du modèle, en cases :
+           BaseVehicle.getAttachmentLocalPos @25-52) : Bullet.add6DofConstraint, point bloqué, angles ±45°, ±90°, ±3°
+           (addPointConstraint @216-284). Avant, y 1,02 : l'attelage était à 1,06 du sol, 0,61 au-dessus du centre de
+           masse physique du tracteur (son origine, voir l'en-tête) ; les forces latérales des pneus agissent à 0,28
+           du sol (rollInfluence 0,4) : bras de roulis 0,79. Les 4 roues de la remorque tiennent au moins 6 850 N de
+           côté (wheelFriction 4 x leur charge ; jusqu'à 1,5 fois plus si le code natif multiplie par l'adhérence du
+           pneu, BaseVehicle.updatePartStats @142-196) : 5 400 N.m ou plus, au-dessus du moment où le tracteur
+           attelé n'a plus d'équilibre (5 300 N.m : roues arrière à 725 N de leur plafond de 6 000 N, voir la
+           remorque). Maintenant
+           y 0,40 : l'attelage est à la hauteur de l'origine du tracteur (0,45 du sol ; véhicules du jeu : attache de
+           -0,61 à +0,20 de leur origine, 0,49 du sol en médiane) : bras 0,18, 690 à 1 040 N.m au pire avec la remorque
+           allégée, 11 à 17 % du seuil. Le pivot de la remorque descend d'autant : attelés, les deux véhicules sont à la
+           même place qu'avant (le col reste sur la sellette ; contrôle : dev/blender/convoi_mesures.py). Calculs :
+           dev/check_vehicles.py (règles 5, 9, 10). */
         attachment trailer
         {
-            offset = 0.0 1.02 -1.70,
+            offset = 0.0 0.40 -1.70,
             rotate = 0.0 0.0 0.0,
             zoffset = -1.0,
             canAttach = trailer,
@@ -444,10 +471,14 @@ module Base
         centerOfMassOffset = 0.0 0.90 -2.57,
         shadowExtents = 2.60 10.40,
         shadowOffset = 0.0 -1.34,
-        /* 0.4.0 : 400 (et non plus 1 400) : comme la remorque du jeu (200) et celle du Tesla B42 (400) ; son centre de
-           masse (z -2,57) met environ un tiers du poids sur le pivot, donc sur les roues arrière du tracteur (voir la
-           masse du tracteur). */
-        mass = 400,
+        /* 0.4.0 : 400 (et non plus 1 400). 0.5.0 : 200, comme la remorque du jeu (vehicle_trailer.txt). Le centre de
+           masse physique est l'origine (z 0, en-tête), pas centerOfMassOffset (z -2,57) : 63 % du poids sur le pivot
+           (et non un tiers), donc sur les roues arrière du tracteur. Avec 468 kg en jeu : 2 870 N au pivot, roues
+           arrière du tracteur à 5 010 et 5 280 N, 725 N sous le plafond de 6 000 N par roue ; la première arrivait au
+           plafond à 2 750 N.m de roulis, plus d'équilibre au-delà de 5 300 N.m. Avec 268 kg : 1 650 N, roues à 4 480
+           et 4 650 N, plafond à 4 400 N.m, équilibre jusqu'à 6 200 N.m (tracteur seul : 7 300). La pose de la
+           remorque, attelée ou dételée, ne dépend pas de sa masse (enfoncement = part du poids x g / raideur). */
+        mass = 200,
         engineForce = 3600,
         engineQuality = 60,
         engineLoudness = 55,
@@ -565,10 +596,13 @@ module Base
             }
         }
 
-        /* pivot sous le col de cygne : se pose sur la sellette du tracteur */
+        /* pivot sous le col de cygne : se pose sur la sellette du tracteur. 0.5.0 : y 0,40 et non plus 1,02 (le
+           dessous du col dessiné) : 0,62 plus bas, comme l'attache du tracteur (voir sa sellette) ; attelés, le col
+           reste posé sur la sellette. Le menu d'attelage ne compare que x et y du monde (canAttachTrailer @125-150) ;
+           un pick-up du jeu (attache à 0,49 du sol) tiendrait maintenant la remorque presque à sa hauteur. */
         attachment trailer
         {
-            offset = 0.0 1.02 3.30,
+            offset = 0.0 0.40 3.30,
             rotate = 0.0 0.0 0.0,
             canAttach = trailer,
             updateconstraint = false,   /* 0.4.0 : comme la remorque du jeu (vehicle_trailer.txt) */
@@ -608,9 +642,10 @@ module Base
                plateau bas (dev/blender/convoi_remorque.py, version A : roues pleines SW_R 0,14, axe à y 0,11 : bas à
                y -0,03 ; de x ±0,925 à ±1,175, z 0,99). Idée du joueur (essai du 03/12/2026 : dételée, « l'avant
                descend encore » : avant, des béquilles relevées, puis une boîte au niveau de leurs pieds, à 0,215 du
-               sol ; puis deux petites roues de support). Attelée, l'appui reste environ 3 cm au-dessus de la route
-               (le tracteur ne s'affaisse plus : masses de la 0.4.0) ; dételée, la remorque s'y pose presque à plat
-               (environ 0,3°). Les routes du jeu sont plates (un étage = un plan). */
+               sol ; puis deux petites roues de support). Attelée, l'appui reste environ 2,5 cm au-dessus de la route
+               (0.5.0, centre de masse à l'origine : 2,2 cm avant, 2,6 avec la remorque allégée ; il toucherait la
+               route à 1,3° de roulis de la remorque) ; dételée, la remorque s'y pose presque à plat (environ 0,5°,
+               nez en bas). Les routes du jeu sont plates (un étage = un plan). */
             offset = 0.0 0.07 0.99,
             extents = 2.35 0.20 0.28,
             rotate = 0.0 0.0 0.0,

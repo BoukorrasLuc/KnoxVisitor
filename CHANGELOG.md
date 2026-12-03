@@ -2,6 +2,109 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.5.0 — en préparation
+
+### Les virages du convoi
+
+**Ce que le joueur a vu** (vidéo du 03/12/2026, 28 s, convoi attelé, faite avec l'ancienne boîte d'appui de la
+remorque) : ❌ dans un virage serré à petite vitesse, pendant que la remorque pivote, le **tracteur penche d'environ
+10°** sur le côté, puis se redresse en sortant du virage ; dans un autre virage serré, le **col de cygne semble passer
+contre l'arrière de la cabine**. En ligne droite, en marche arrière, à l'attelage et au dételage : rien. Le tracteur
+seul roule bien.
+
+**Pourquoi** (lu dans le jeu 42.22.2 avec `dev/jdis.py`, calculé avec `dev/check_vehicles.py`) :
+- **L'attelage.** `BaseVehicle.addPointConstraint` @216-284 pose `Bullet.add6DofConstraint` (« Trailer » dans un des
+  noms) entre le point de l'attache du tracteur et celui de la remorque : attache + décalage du modèle, dans le repère
+  de l'origine de chaque véhicule (`getAttachmentLocalPos` @25-52). Translation bloquée, angles limités à ±45°, ±90°,
+  ±3°. Attache molle 2 s (ERP 0,02 @344-348), puis ERP 0,2 (`checkTrailerAttachTime` @58-83). Le jeu n'ajoute aucune
+  force à une remorque : `CarController.updateTrailer` @0-290 lui donne seulement moteur 1e-4, frein 0, braquage 0. La
+  bibliothèque physique du jeu (`libPZBullet.dylib`) contient `btGeneric6DofConstraint` : d'après Bullet
+  (`calculateAngleInfo`, `matrixToEulerXYZ`), l'angle limité à ±3° est un **roulis autour de l'axe avant du
+  tracteur**. Il vaut : roulis du tracteur − roulis de la remorque ÷ cos(lacet) + tangage du tracteur × tan(lacet) ;
+  le tangage de la remorque n'y entre pas (vérifié par le calcul : `dev/convoi/virages.py`, partie 1). À 75° de
+  lacet, 1° de roulis de la remorque compte pour 3,9°, et 1° de tangage du tracteur pour 3,7°.
+- **Le centre de masse physique est l'origine du véhicule.** `centerOfMassOffset` n'est jamais envoyé au moteur
+  physique : `VehicleScript.toBullet` ne l'écrit que comme centre de la boîte du châssis (@349-469) ou de la boîte
+  `extents` s'il n'y a aucune boîte (@472-587). `Bullet.addVehicle` (`CarController.<init>` @240-285) ne reçoit que la
+  position, la rotation et le nom. La bibliothèque n'a pas `calculatePrincipalAxisTransform`. Les journaux du joueur
+  du 03/12/2026 le confirment : tracteur seul penché de 0,08° et 0,03°, attelé 0,29° et 0,10°, remorque attelée 0,25°,
+  origine du tracteur 0,458 seul et 0,449 attelé. Avec le centre de masse à l'origine, le calcul donne 0,075°,
+  0,025°, 0,284°, 0,094°, 0,25°, 0,459 et 0,450. Avec `centerOfMassOffset`, il donnerait 0,032°, 0,011°, 0,145°,
+  0,048°, 0,09°, 0,459 et 0,454 (`dev/convoi/virages.py`, partie 2).
+- **Donc la remorque pesait sur la sellette bien plus que prévu.** Son origine est 3,30 cases derrière le pivot :
+  **63 %** de ses 468 kg allaient sur la sellette (2 870 N), et non un tiers. Les roues arrière du tracteur portaient
+  5 010 et 5 280 N, soit **725 N sous le plafond** de 6 000 N par roue (force de suspension maximale de Bullet). Dans le
+  calcul à ressorts plafonnés, la 1re roue arrive au plafond à 2 750 N·m de roulis. Au-delà de 5 300 N·m, le tracteur
+  attelé **n'a plus d'équilibre** : il se couche jusqu'à ce que quelque chose l'arrête. Le tracteur seul tient jusqu'à
+  7 300 N·m.
+- **Et l'attelage était haut.** Il était à 1,06 case du sol, 0,61 au-dessus du centre de masse physique du tracteur.
+  Les 26 véhicules du jeu qui ont une attache « trailer » l'ont entre −0,61 et +0,20 de leur origine (0,49 du sol en
+  médiane). Les forces de côté des pneus du tracteur agissent à 0,28 du sol (`rollInfluence` 0,4). Une poussée de
+  côté de la remorque fait donc rouler le tracteur avec un bras de 0,79. Les 4 roues de la remorque tiennent au
+  moins 6 850 N de côté (`wheelFriction` 4 × leur charge). C'est peut-être jusqu'à 1,5 fois plus, si le code natif
+  multiplie aussi par l'adhérence du pneu (`BaseVehicle.updatePartStats` @142-196, `updateBulletStatsWheel` @124-137 ;
+  le code natif n'est pas lisible). Cela donne au pire **5 400 à 8 100 N·m, au-dessus des 5 300 N·m** où le tracteur
+  n'a plus d'équilibre. Cela colle avec ce que montre la vidéo : un tracteur qui se couche pendant que la remorque
+  pivote, puis se redresse. La même hauteur fait aussi tanguer le tracteur quand la remorque tire (bras 1,06), et ce
+  tangage compte × tan(lacet) dans le roulis limité de l'attache.
+- **Le col contre la cabine : les dessins se croisent, pas la physique.** Les boîtes de collision des deux véhicules
+  restent séparées d'au moins **0,23 case** (0,24 avec l'ancien attelage) sur tout le lacet de −90° à +90°, avec ±3°
+  de roulis et ±5° de tangage (`dev/check_vehicles.py`, règle 10 ; au plus près : à 34°, la boîte arrière du tracteur
+  et celle de la moitié B). Mais les **modèles** se croisent : la plaque du col de cygne (1,00 case de chaque côté, son
+  avant 0,55 devant le pivot, y 1,02 à 1,26) tourne autour du pivot et entre, dès **13° de lacet**, dans les deux
+  coffres derrière la cabine (y 1,00 à 1,24), puis vers 45° dans le bas de la roue de secours et son support, jusqu'à
+  0,2 case (`dev/convoi/virages.py`, partie 3 ; tout ce qui est à moins de 1,14 case du pivot à cette hauteur est
+  touché). C'est ce que montre la vidéo. Le script ne peut pas le régler sans déplacer l'attelage, donc le dessin : ❌
+  reste à refaire dans Blender (voir plus bas).
+- Non prouvé sans faire tourner le jeu : l'enchaînement exact pendant la vidéo (quelle force, à quel lacet). Les
+  chiffres montrent seulement que la marge était nulle.
+
+**Correction** (`KV_Convoy.txt`, deux réglages) :
+- **Attelage abaissé de 0,62 des deux côtés** : attache `trailer` du tracteur `0.0 1.02 -1.70` → `0.0 0.40 -1.70`, et
+  celle de la remorque `0.0 1.02 3.30` → `0.0 0.40 3.30`. L'attelage est maintenant à la hauteur de l'origine du
+  tracteur (0,45 du sol, comme les véhicules du jeu). Comme les deux points descendent de la même hauteur, les deux
+  véhicules attelés restent **à la même place qu'avant** : le col reste posé sur la sellette dessinée (y 1,02), et
+  `convoi_mesures.py` le contrôle (`PIVOT_Y`). Le menu d'attelage ne compare que x et y (`canAttachTrailer` @125-150).
+  Bras de roulis 0,79 → **0,18**, bras de tangage 1,06 → 0,45.
+- **Remorque 400 → 200** (comme la remorque du jeu ; 268 kg en jeu) : 1 650 N sur la sellette, roues arrière du
+  tracteur à 4 480 et 4 650 N (**1 350 N de marge**). La 1re roue arrive au plafond à 4 400 N·m, et le tracteur garde
+  son équilibre jusqu'à 6 200 N·m. Le tangage du tracteur attelé passe de 0,28° à 0,19°. La pose de la remorque,
+  attelée ou dételée, ne dépend pas de sa masse.
+- Au pire (toute l'adhérence de côté de la remorque, 3 920 à 5 880 N), le roulis vaut maintenant **690 à 1 040 N·m**,
+  soit 11 à 17 % du seuil (avant : 102 à 152 %).
+- Rien d'autre ne change. L'origine du tracteur reste à 0,45 du sol (0,454 attelé), donc on monte toujours dedans.
+  L'appui avant de la remorque reste en bas à y −0,03 : dételée, elle repose presque à plat (environ 0,5°). Attelée,
+  l'appui est à 2,6 cm de la route (avant : 2,2). Les commentaires du script disent maintenant que `centerOfMassOffset`
+  ne sert qu'au jeu (boîte `extents`).
+
+**Contrôles** :
+- `dev/check_vehicles.py` : la règle 5 met le centre de masse à l'origine et donne les deux seuils de roulis.
+  Nouvelle **règle 9** : hauteur de l'attelage au-dessus de l'origine, au plus 0,25 (jeu : −0,61 à +0,20). Nouvelle
+  **règle 10** : boîtes des deux véhicules attelés séparées de −90° à +90° de lacet. Sur l'ancien script, deux
+  ATTENTION (roue à 89 % du plafond, attelage à +0,62) ; sur le nouveau, **0 erreur, 0 attention**.
+- `dev/blender/convoi_mesures.py` : OK.
+- Banc `test_site` : 51 cas OK.
+
+**Essais en jeu à faire** (⏳, sur un nouveau monde ou avec le menu de debug « Convoy ») :
+- ⏳ **Virages serrés à petite vitesse** (5 à 10 km/h), à gauche puis à droite, jusqu'à ce que la remorque fasse un
+  angle d'environ 80° : le tracteur reste droit, sans pencher, sans tressauter.
+- ⏳ **Virages serrés à vitesse moyenne** (20 à 30 km/h), dans les deux sens, puis un S : pas de bascule. Vu de près,
+  le col reste posé sur la sellette.
+- ⏳ **Atteler et dételer** par le menu radial : la remorque vient se poser sans saut. Dételée, elle reste presque à
+  plat sur ses béquilles à roues.
+- ⏳ **Marche arrière** attelé, droit puis en tournant un peu.
+- ⏳ **Monter dans le tracteur attelé** (touche E) et en descendre ; une ligne `convoy near` donne les angles
+  (attendu : environ −179,8 / 179,9 pour le tracteur attelé).
+- ⏳ La remorque n'accroche pas le sol dans les virages (pas de bruit de frottement, pas de saut de l'avant).
+- ❌ Connu, pas encore corrigé : dès 13° de lacet, la plaque du col traverse les coffres derrière la cabine, puis le bas
+  de la roue de secours (dessins seulement).
+
+**Reste à faire** (au choix du joueur, avec 3 versions comme d'habitude) : sortir l'arrière de la cabine du cercle que
+balaie la plaque du col (1,14 case autour du pivot, de y 1,00 à 1,26). Pistes : coffres déplacés sous la cabine ou le
+long des longerons (sous y 0,98), roue de secours remontée ou posée à plat sur le support ; ou plaque du col arrondie
+et rétrécie à l'avant, comme les vrais cols de cygne ; ou les deux, en plus petit. Contrôle prêt :
+`dev/convoi/virages.py`, partie 3 (« premier recouvrement : aucun » attendu).
+
 ## 0.4.0 — 03/12/2026
 
 **En bref** : une zone militaire très gardée (plus d'épaves ni de bâtiment brûlé, que des militaires, tous les types :

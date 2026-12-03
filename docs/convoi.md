@@ -307,7 +307,7 @@ changer aussi `KV_Convoy.txt` et `dev/blender/convoi_mesures.py` (seule source, 
 | Roues avant (directrices) | ★ centre x ±0,80, z +2,15, rayon 0,46, largeur 0,36 ; roue simple, même modèle à gauche et à droite (jante des deux côtés) |
 | Essieux arrière | ★ z −1,35 et −2,42 ; roues jumelées à x ±0,80 (2 pneus de 0,26 de large, 0,025 d'écart), rayon 0,46 ; **un modèle d'essieu entier** (les deux côtés, tube d'essieu, nez de pont en cylindres d'axe X), centré en x = 0 |
 | Roues physiques | ★ FrontLeft (+0,80 ; +2,15), FrontRight (−0,80 ; +2,15), RearLeft (+0,70 ; −1,35), RearRight (−0,70 ; −2,42) ; les essieux sont recentrés par le décalage du modèle de la pièce (−0,70 et +0,70) |
-| Attache `trailer` (sellette) | ★ (0 ; 1,02 ; −1,70) : le dessus de la sellette est à y 1,02 |
+| Attache `trailer` (sellette) | ★ le dessus de la sellette est à (0 ; 1,02 ; −1,70) ; depuis la 0.5.0, l'attache du script (point d'attelage du moteur) est à (0 ; 0,40 ; −1,70), 0,62 plus bas, comme celle de la remorque (`convoi_mesures.py`, `PIVOT_Y` ; CHANGELOG 0.5.0, « Les virages du convoi ») |
 | Attache `trailerfront` (crochets avant) | (0 ; 0,62 ; +3,30) |
 | Hauteur de caisse | longerons y 0,56 à 0,76 ; pare-chocs 0,52 à 0,84 ; plancher de cabine 1,00 ; derrière la cabine, rien au-dessus de y 0,98 sauf la sellette (le col de cygne de la remorque passe au-dessus) |
 | Côté gauche (+X) | échappement, pochoirs « U.S. ARMY » et « M-994 », gyrophare ; à droite : prise d'air (pour reconnaître le sens en jeu) |
@@ -319,7 +319,7 @@ changer aussi `KV_Convoy.txt` et `dev/blender/convoi_mesures.py` (seule source, 
 |---|---|
 | Origine | au sol, au milieu de la largeur, **3,30 cases derrière le pivot** ★ |
 | Boîte | plateau x ±1,00 ; moitié B x ±1,655 (±1,725 en 0.1.x) ; y −0,03 (roues des béquilles, 0.4.0) à 2,64 (haut de la moitié B) ; z −6,535 (rampes) à +3,85 (avant du col) |
-| Pivot (attache `trailer`) | ★ (0 ; 1,02 ; +3,30), sous le col de cygne, à la hauteur de la sellette |
+| Pivot (attache `trailer`) | ★ (0 ; 1,02 ; +3,30), sous le col de cygne, à la hauteur de la sellette ; depuis la 0.5.0, l'attache du script est à (0 ; 0,40 ; +3,30), 0,62 plus bas, comme celle du tracteur |
 | Col de cygne | dessus y 1,26, dessous 1,02, z +1,75 à +3,85 ; col incliné de z +1,05 à +1,80 ; **la remorque, sa boîte `extents` et ses boîtes physiques commencent derrière z +1,40**, sauf le col de cygne (au-dessus de y 1,04) |
 | Plateau | puits y 0,36 à 0,64 (z −4,50 à +1,05) ; plateau arrière y 0,71 à 0,97 au-dessus des essieux |
 | Essieux | ★ z −5,10, −5,68, −6,26 ; roues jumelées à x ±0,72 (2 pneus de 0,22, 0,025 d'écart), rayon 0,27 |
@@ -427,7 +427,8 @@ porte, du plus grand au plus petit**.
   repli prévu : dételés, alignés.
 - ⏳ Les calques de rouille et de dégâts du jeu sur nos uv ; la couleur des bosses (`forcedColor`).
 - Un pick-up pourrait atteler la remorque par son attache arrière (les deux s'appellent `trailer`) si on aligne les
-  deux attaches à moins d'1 case (le pivot est à 1,02 case de haut) : sans gravité.
+  deux attaches à moins d'1 case (depuis la 0.5.0, l'attache de la remorque est à 0,40 au-dessus de son origine, à
+  peu près la hauteur de l'attache d'un pick-up) : sans gravité.
 - Un monde commencé en 0.1.0 garde le camion statique (voulu).
 - ⏳ 0.2.1, la cage : posée sur le plateau arrière sans clignotement contre la tôle ; porte et chapeaux du même côté
   que les bobines de la moitié B (cela vérifie aussi le sens gauche/droite du FBX) ; chapeaux visibles aux zooms 1 et
