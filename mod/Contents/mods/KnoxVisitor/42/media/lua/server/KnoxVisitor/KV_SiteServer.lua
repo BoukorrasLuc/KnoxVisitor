@@ -542,7 +542,9 @@ S.CRATE_LOOT = {
     -- tente médicale du site (S, M, L) : un peu de matériel de premiers soins, en plus des papiers « tent » de
     -- l'histoire (noms vérifiés dans media/scripts/generated/items : normal.txt, drainable.txt, clothing.txt)
     tent_medical = { { "Base.Bandage", 2 }, { "Base.AlcoholWipes", 1 }, { "Base.SutureNeedle", 1 }, { "Base.Gloves_Surgical", 1 } },
-    J07 = { { "KnoxVisitor.ArmyMemo", 1 }, { "Base.Battery", 2 }, { "Base.HandTorch", 1 } }, -- caisse J-07, salle radio
+    -- caisse J-07 de la salle radio du poste d'écoute (taille L) ; 0.5.0 : plus le cahier de l'opérateur radio
+    -- (KnoxVisitor.SITE_LORE_ITEMS, where = "J07", KV_Lore.lua)
+    J07 = { { "KnoxVisitor.ArmyMemo", 1 }, { "Base.Battery", 2 }, { "Base.HandTorch", 1 } },
 }
 
 -- Mods amis : si l'un d'eux est actif (son objet existe dans les scripts), la caisse K-7 donne en plus quelques
@@ -613,6 +615,7 @@ local function place(sq, def)
             end
         end
         if def.fill == "tent_medical" then addLore(c, "tent") end
+        if def.fill == "J07" then addLore(c, "J07") end     -- 0.5.0 : le cahier de l'opérateur radio
     end
     if def.k7 then
         obj:getModData().KV_K7 = true

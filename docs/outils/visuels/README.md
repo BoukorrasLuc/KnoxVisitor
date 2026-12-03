@@ -11,7 +11,7 @@ du mod (vérifié le 30/11/2026 ; le Rayon, son icône, la charge et les papiers
 | `models_X/KnoxVisitor/VisitorRay.x`, `textures/KnoxVisitor/VisitorRay.png` (style « esprit du jeu ») | `make_origin_model.py 1 <dossier 42>` |
 | `textures/Item_KV_VisitorRay.png` (icône retouchée en aplats) | `make_origin_model.py 1 <tmp> IconModel --epais=2.0` puis `icone_propre.py <tmp>/media/models_X/KnoxVisitor/IconModel.x <tmp>/media/textures/KnoxVisitor/IconModel.png <sortie.png> style` |
 | `textures/KnoxVisitor/VisitorRayCharge.png`, `textures/Item_KV_VisitorRayCharge.png` | `charge_style.py <dossier 42>` |
-| `textures/Item_KV_{TVListing1954,PawnTicket,ArmyMemo,JulietReport,VisitorJournal,NameBadge}.png` (style « esprit du jeu ») | `papiers_style_c.py <dossier de sortie>` |
+| `textures/Item_KV_{TVListing1954,PawnTicket,ArmyMemo,JulietReport,VisitorJournal,NameBadge,RadioLog}.png` (style « esprit du jeu » ; `RadioLog` : 0.5.0) | `papiers_style_c.py <dossier de sortie>` |
 
 Style « esprit du jeu » (1er décembre 2026, règles `~/.claude/skills/pz-mod-docs/references/style-pz.md`) : le
 Rayon garde le maillage et le dépliage de la Goutte (le `.x` ne change pas d'un octet) mais sa texture est repeinte

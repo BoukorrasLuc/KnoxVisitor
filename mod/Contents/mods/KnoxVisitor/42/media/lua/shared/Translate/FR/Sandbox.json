@@ -24,5 +24,7 @@
     "Sandbox_KnoxVisitor_BladeRechargeMinutes": "Lame du Visiteur : recharge (minutes de jeu)",
     "Sandbox_KnoxVisitor_BladeRechargeMinutes_tooltip": "Minutes de jeu pour que la lame passe de vide à pleine. Elle se recharge seule quand elle est éteinte, même dans un sac.",
     "Sandbox_KnoxVisitor_CoreEnabled": "Cœur du Visiteur : énergie sans fin",
-    "Sandbox_KnoxVisitor_CoreEnabled_tooltip": "Le Cœur du Visiteur reste plein et neuf, se rallume après une longue absence et ne dégage aucune fumée. Désactivé : c'est un générateur discret qui ne s'use pas, mais qui brûle de l'essence et fume comme les autres."
+    "Sandbox_KnoxVisitor_CoreEnabled_tooltip": "Le Cœur du Visiteur reste plein et neuf, se rallume après une longue absence et ne dégage aucune fumée. Désactivé : c'est un générateur discret qui ne s'use pas, mais qui brûle de l'essence et fume comme les autres.",
+    "Sandbox_KnoxVisitor_BeaconBatteryDays": "Pile de la balise (jours)",
+    "Sandbox_KnoxVisitor_BeaconBatteryDays_tooltip": "Une balise de détresse bipe sur 243,0 MHz quelque part dans les bois, à quelques centaines de cases du site du crash : une radio réglée sur cette fréquence l'entend, plus fort quand on s'en approche. Elle se tait quand quelqu'un la ramasse, ou quand sa pile meurt : nombre de jours de jeu depuis le début de la partie. 0 = la pile ne meurt jamais. Une pile morte ne revient pas."
 }

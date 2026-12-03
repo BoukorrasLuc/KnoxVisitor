@@ -24,5 +24,7 @@
     "Sandbox_KnoxVisitor_BladeRechargeMinutes": "Visitor's Blade: recharge (game minutes)",
     "Sandbox_KnoxVisitor_BladeRechargeMinutes_tooltip": "Game minutes for the blade to go from empty to full. It recharges by itself while off, even in a bag.",
     "Sandbox_KnoxVisitor_CoreEnabled": "Visitor's Core: endless power",
-    "Sandbox_KnoxVisitor_CoreEnabled_tooltip": "The Visitor's Core stays full and like new, restarts after a long absence and gives off no fumes. Disabled: it is a quiet generator that does not wear out, but burns fuel and gives off fumes like the others."
+    "Sandbox_KnoxVisitor_CoreEnabled_tooltip": "The Visitor's Core stays full and like new, restarts after a long absence and gives off no fumes. Disabled: it is a quiet generator that does not wear out, but burns fuel and gives off fumes like the others.",
+    "Sandbox_KnoxVisitor_BeaconBatteryDays": "Beacon battery (days)",
+    "Sandbox_KnoxVisitor_BeaconBatteryDays_tooltip": "A distress beacon beeps on 243.0 MHz somewhere in the woods, a few hundred squares from the crash site: a radio tuned to that frequency picks it up, louder as you get closer. It goes quiet when someone picks it up, or when its battery dies: number of in-game days since the start of the game. 0 = the battery never dies. A dead battery does not come back."
 }

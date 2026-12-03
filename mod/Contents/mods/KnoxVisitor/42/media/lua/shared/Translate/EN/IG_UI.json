@@ -30,5 +30,13 @@
     "IGUI_KV_BladeHoursMinutes": "%1 h %2 min",
     "IGUI_KV_CoreName": "Visitor's Core",
     "IGUI_KV_CoreEndless": "Power: endless",
-    "IGUI_KV_CoreNoFumes": "No fumes"
+    "IGUI_KV_CoreNoFumes": "No fumes",
+    "IGUI_KV_BeaconChannel": "Distress beacon",
+    "IGUI_KV_BeaconRadio": "beep... ... beep... ... beep...",
+    "IGUI_KV_BeaconBeep1": "...beep...",
+    "IGUI_KV_BeaconBeep2": "..beep.. ..beep..",
+    "IGUI_KV_BeaconBeep3": "beep... beep...",
+    "IGUI_KV_BeaconBeep4": "beep. beep. beep.",
+    "IGUI_KV_BeaconBeep5": "BEEP BEEP BEEP",
+    "IGUI_KV_BeaconBeep6": "BEEP-BEEP-BEEP"
 }

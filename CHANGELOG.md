@@ -2,6 +2,122 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.5.0 — en préparation
+
+### Le cahier de l'opérateur radio (feuille de route de l'histoire, étape 5)
+
+Un **7e papier** : le **Cahier de l'opérateur radio** du poste Juliette, du 4 au 6 juillet 1993, en taille L
+seulement (le poste d'écoute n'existe qu'en L). Il est **toujours** dans la caisse J-07 de la salle radio, avec la
+note de l'armée. Ce qu'il raconte, heure par heure : la veille du 4 au soir, le dernier message de WHIPPOORWILL 2
+(« contact bas et lent »), un seul parachute, la chute sur le poste à 22 h 52, les gens qui sortent des bois, les trois
+petits passagers dans la cage du camion, une **balise qui bipe sur 243,0 MHz** quelque part dans les bois,
+l'hélicoptère qui ne vient pas, la cage ouverte le 6 au matin, et la fin. Comme les autres papiers, il ne dit jamais
+pourquoi le poste était là, ni où sont partis les passagers ; il écrit « tombé », jamais « abattu ».
+
+- Objet `KnoxVisitor.RadioLog` (littérature, lecture rapide, modèle de livre du jeu), texte FR/EN dans
+  `Print_Text.json`, mise en page de registre (papier ligné, marge rouge, écriture à la main) dans `Print_Media.json`.
+- Icône `Item_KV_RadioLog.png` au style C « le fil vert » (le choix du joueur pour les papiers) : registre olive de
+  l'armée, étiquette au pochoir, le crayon vert de l'opérateur posé dessus (`docs/outils/visuels/papiers_style_a.py`,
+  fonction `cahier` ; les six autres icônes sont identiques à l'octet près).
+- Placement : `KnoxVisitor.SITE_LORE_ITEMS` accepte une caisse (`where = "J07"`) ; le serveur ajoute le cahier en
+  remplissant la caisse J-07 (`KV_SiteServer.lua`).
+- Bancs : `test_lore` 2 258 vérifications OK (7 papiers ; le cahier : du 4 au 6 juillet, 243,0, 22 h 52, jamais
+  « abattu », mots interdits, 10 lignes, 888 octets au plus 900) ; `test_site` 51 cas OK (le cahier dans la J-07 et
+  nulle part ailleurs) ; 2 mutations de plus, tuées.
+
+⏳ En jeu : en taille L, ouvrir la caisse J-07 de la salle radio, lire le cahier (Inspecter), FR et EN.
+
+### La balise (243,0 MHz) (feuille de route de l'histoire, étape 4)
+
+**Quoi.** Le copilote de WHIPPOORWILL 2 s'est posé loin du site, et on ne le retrouve jamais. Sa **balise de détresse
+bipe encore sur 243,0 MHz** (la vraie fréquence de détresse militaire). Une radio réglée sur 243,0 l'entend, et le
+joueur suit le signal « au chaud et froid » jusqu'à l'endroit où il s'est posé : sa **voile pliée**, sa **trousse de
+survie rangée en rang**, du plus grand au plus petit, et la **balise posée sur la voile**. Pas de corps, pas de papier.
+Quand un joueur ramasse la balise, le signal s'arrête pour tout le monde.
+
+**Pourquoi.** L'histoire validée par le joueur (relecture L3, § 1, § 3.4 et § 8 étape 4) : les deux hommes s'éjectent,
+le poste voit un seul parachute ; le pilote se pose près du site (0.3.0) ; le copilote plus loin, jamais retrouvé ; sa
+balise bipe encore le 9 juillet. Le cahier de l'opérateur radio (ci-dessus) l'entend le 5 et le 6 juillet.
+
+**Ce qui a été fait** (`shared/KnoxVisitor/KV_Beacon.lua`, `server/KnoxVisitor/KV_BeaconServer.lua`,
+`server/KnoxVisitor/KV_BeaconSpots.lua`, `client/KnoxVisitor/KV_BeaconClient.lua`) :
+- **La chaîne de radio « Balise de détresse »** sur 243000 kHz, catégorie militaire, identifiant fixe `KV-BCN-243`,
+  créée comme la chaîne d'urgence du jeu (`ISDynamicRadio.lua`) à l'événement `OnLoadRadioScripts` ; elle diffuse
+  « bip... ... bip... ... bip... » tant que la balise bipe, plus rien ensuite. Prouvé dans le jar (`dev/jdis.py`) :
+  l'événement part à **chaque** chargement d'un monde, sur le serveur et en solo (`ZomboidRadio.Init` @327-347 ; chez
+  un joueur en multijoueur, `Init` s'arrête avant, @57-93) ; les chaînes ne sont pas dans la sauvegarde
+  (`DynamicRadioChannel.LoadAiringBroadcast` ne fait rien) : **une partie existante a la chaîne dès son prochain
+  chargement** ; `RadioScriptManager.AddChannel(chaîne, false)` ne remplace pas une chaîne déjà sur 243,0 (@4-24 : le
+  mod relit sa chaîne par `getRadioChannel(uuid)` et le dit au journal) ; une émission s'arrête après sa dernière ligne
+  (`RadioChannel.update` @42-67), le serveur en pose une nouvelle chaque minute de jeu ; sur un serveur, chaque ligne
+  part à tous les joueurs (`ZomboidRadio.SendTransmission` → `GameServer.sendIsoWaveSignal` @39-111, paquet
+  `WaveSignal`), et chacun la distribue à ses propres appareils (`WaveSignalPacket.processClient` →
+  `DistributeTransmission`). Chaîne créée seulement si l'option « Site du crash » est active au chargement.
+- **Les radios qui vont jusqu'à 243,0** (`media/scripts/generated/items/radio.txt`, réglage par pas de 0,2 MHz :
+  `RWMChannel.lua:138`, `ISSliderPanel:setCurrentValue`) : les talkie-walkies `WalkieTalkie3` (25-300 MHz),
+  `WalkieTalkie4` (10-500), `WalkieTalkie5` (militaire, 0,2-1000), la radio à dos `ManPackRadio`, les radios amateurs
+  `HamRadio1`, `HamRadio2`, `HamRadioMakeShift`. Pas les talkie-walkies 1, 2 et bricolé, ni les postes FM ; pas les
+  télés (une chaîne de radio ne va qu'aux radios : `DistributeTransmission` @199-211).
+- **Le « chaud et froid »**, chez chaque joueur : toutes les 3,5 à 6 secondes réelles, si une radio est allumée sur
+  243,0 dans son inventaire (ou en main), ou posée à 3 cases au plus (pas une télé), un bip s'affiche au-dessus de lui
+  (`addLineChatElement`, affichage local : `ChatElement.addChatLine`) et un petit bip sonore joue pour lui seul (même
+  méthode locale que le bourdonnement de la Lame). 6 niveaux, sans direction : plus de 1 500 cases « ...bip... »,
+  800 à 1 500 « ..bip.. ..bip.. », 300 à 800 « bip... bip... », 100 à 300 « bip. bip. bip. », 10 à 100
+  « BIP BIP BIP », moins de 10 « BIP-BIP-BIP », plus clair, plus fort et plus serré en approchant. Jamais plus d'un bip
+  par période.
+- **La place du copilote**, une par monde : à **250 à 500 cases** du centre du site, choisie parmi jusqu'à 8 points par
+  endroit (69 en tout) vérifiés sur la carte vanilla par le nouvel outil `dev/cartes/balise.py` (`.lotpack`,
+  `.lotheader`, `objects.lua` : forêt de préférence, sinon herbe ; ni route, ni chemin, ni eau, ni bâtiment à moins de
+  60 cases, ni zone de ville, de route, de ferme ou d'histoire du jeu à moins de 20 cases, ni cellule d'un mod de carte
+  B42 connu), selon le nombre du monde (graine) : le même à chaque chargement, même après un plantage. En jeu, un point
+  qui a des pièces de bâtiment autour de lui (mod de carte inconnu) est sauté.
+- **Les objets**, posés **une fois**, quand les 13 × 13 cases autour du point sont chargées : la première case qui
+  convient en spirale (comme le pilote ; une case avec un arbre seulement s'il n'y a rien de mieux). La voile pliée :
+  le **Parachute à replier** de Knox Parachute s'il est actif, sinon un **drap** du jeu (`Base.Sheet`) ; la trousse en
+  rang : kit de premiers secours militaire, gourde, torche, couteau de chasse, allumettes, sifflet (objets du jeu) ; la
+  **Balise de détresse** (`KnoxVisitor.DistressBeacon`, nouvel objet : l'aspect du talkie-walkie militaire du jeu,
+  aucune image à nous) posée sur la voile. Drapeau dans le ModData du site et marque `KV_beacon` sur la case **avant**
+  les objets : rien en double après un rechargement ou un plantage. Quand la balise est ramassée, la marque passe à 2 :
+  après un plantage qui a perdu le ModData global, la balise redevient muette dès que la case est relue.
+- **La fin du signal** : chaque minute de jeu, le serveur regarde l'inventaire des joueurs (sacs portés compris) ; dès
+  que l'un d'eux a la balise, elle est trouvée pour tous (choix : le serveur regarde lui-même, plutôt qu'un message du
+  joueur, comme pour les Rayons du Visiteur). Nouvelle option **« Pile de la balise »** (jours de jeu depuis le début
+  de la partie, 0 à 365, 30 par défaut, 0 = jamais) : au bout, la balise se tait pour de bon.
+- **Multijoueur** : le serveur décide de tout ; l'état `{ on, x, y, seq }` part à tous les joueurs à chaque changement,
+  et à un joueur qui arrive et le demande (« beaconHello », redemandé toutes les 30 s tant que rien ne vient) ; un état
+  plus ancien (numéro plus petit) est ignoré.
+- **Sans site** (option coupée avant la construction) : ni chaîne, ni balise. Un site commencé garde sa balise.
+- Son `KV_BeaconBeep.wav` synthétisé par `dev/son_balise.py` (aucun son de tiers) ; textes FR/EN.
+
+**Bancs** : nouveau `dev/test_balise.lua` (jeu simulé strict, serveur et joueurs séparés, radio du jeu imitée d'après le
+jar) : 1 373 contrôles OK — les 69 points contre les centres des trois tailles et 45 vrais plans, la chaîne (une fois
+par chargement, fréquence prise, site coupé), le point (une fois, selon le monde, le même après un plantage, pièces
+autour), les objets (une fois, fenêtre chargée, cases refusées, plantage), l'émission seulement quand la balise bipe,
+les 6 niveaux et la cadence, radios posées et télés, trouvée (solo et à 2), la pile, multijoueur (2 joueurs, un en
+retard, messages dans le désordre), sans site, radios du jeu ; **75 mutations, toutes tuées**. `test_site` 51 cas OK
+(l'événement `OnLoadRadioScripts` ajouté à son jeu simulé ; ses scénarios chargent aussi les fichiers de la balise),
+passage complet de ses 367 mutations : toutes tuées. `dev/cartes/balise.py --verifier` : à jour avec la carte.
+
+⏳ En jeu (rien n'a encore été essayé) :
+1. Nouvelle partie, `-debug`. Dans `console.txt` : `beacon: channel 243.0 MHz registered` puis, à la première minute,
+   `beacon: copilot's point for spot X: x,y`.
+2. Prendre un talkie-walkie militaire (WalkieTalkie5) avec une pile, l'allumer, ajouter une présélection à 243,0 MHz
+   et s'y régler : la radio affiche « bip... ... bip... ... bip... », le nom de la chaîne est « Balise de
+   détresse ».
+3. Au-dessus du personnage, un bip toutes les 6 secondes environ, gris et faible loin du point ; s'en approcher (se
+   téléporter vers `x,y` du journal par étapes : 2 000, 1 000, 500, 200, 50 cases) : le texte change, devient plus
+   clair, plus serré ; le petit bip sonore monte. Aucun bip si la radio est éteinte, sur une autre fréquence, ou dans un
+   sac ; une radio amateur posée à côté marche aussi.
+4. Au point : la voile (drap, ou Parachute à replier avec Knox Parachute), la trousse en rang au sud, la balise sur la
+   voile ; une ligne `beacon: copilot's things at x,y`. Vérifier que les objets se ramassent et que la balise se voit
+   bien sur la voile (hauteur 0,1).
+5. Ramasser la balise : la radio se tait, plus de bip ; ligne `beacon picked up by …`. Sauvegarder, recharger : toujours
+   muette, rien en double au point.
+6. Option « Pile de la balise » à 1 : après un jour de jeu, ligne `battery dead after 1 days`, plus de signal.
+7. Multijoueur (Héberger + un 2e ordinateur) : les deux joueurs entendent la balise chacun à son niveau ; un joueur qui
+   se connecte plus tard aussi ; quand l'un ramasse la balise, l'autre n'entend plus rien.
+8. Une partie commencée avant la 0.5.0 : la chaîne et la balise arrivent au chargement suivant.
+
 ## 0.4.0 — en préparation
 
 **Une zone militaire très gardée** (essai du joueur du 02/12/2026, captures : « Le bâtiment brûlé n'a rien à faire là,

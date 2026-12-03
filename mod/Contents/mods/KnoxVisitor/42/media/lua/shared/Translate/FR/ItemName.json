@@ -9,5 +9,7 @@
     "KnoxVisitor.NameBadge": "Badge « Bonjour, je m'appelle »",
     "KnoxVisitor.VisitorBlade": "Lame du Visiteur",
     "KnoxVisitor.VisitorCore": "Cœur du Visiteur",
-    "KnoxVisitor.HazmatSuitArmy": "Combinaison NBC de l'armée"
+    "KnoxVisitor.HazmatSuitArmy": "Combinaison NBC de l'armée",
+    "KnoxVisitor.RadioLog": "Cahier de l'opérateur radio",
+    "KnoxVisitor.DistressBeacon": "Balise de détresse"
 }

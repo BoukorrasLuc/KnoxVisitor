@@ -36,6 +36,7 @@ Lore.MEDIA = {
     JulietReport = "KV_JulietReport",       -- Rapport du cordon, Zone Juliette (marque le site sur la carte)
     VisitorJournal = "KV_VisitorJournal",   -- Carnet de bord miniature d'un des visiteurs
     NameBadge = "KV_NameBadge",             -- Badge « Bonjour, je m'appelle : Junior »
+    RadioLog = "KV_RadioLog",               -- 0.5.0 : cahier de l'opérateur radio du poste, du 4 au 6 juillet 1993
 }
 local OUR_IDS = {}
 for _, id in pairs(Lore.MEDIA) do OUR_IDS[id] = true end
@@ -46,7 +47,9 @@ Lore.REPORT_TYPE = "KnoxVisitor.JulietReport"
 
 -- Les objets de l'histoire à mettre dans la caisse « pièces à conviction K-7 » du site (noms complets, pour
 -- container:AddItem). Le code du site les crée sur le serveur ; OnCreate leur pose leur texte.
-KV.SITE_LORE_ITEMS = { "KnoxVisitor.VisitorJournal", "KnoxVisitor.NameBadge" }
+-- 0.5.0 : une entrée peut dire sa caisse (where) : le cahier de l'opérateur radio va dans la caisse J-07 de la salle
+-- radio du poste d'écoute (taille L seulement : le poste n'existe qu'en L).
+KV.SITE_LORE_ITEMS = { "KnoxVisitor.VisitorJournal", "KnoxVisitor.NameBadge", { type = "KnoxVisitor.RadioLog", where = "J07" } }
 
 -- Est-ce un imprimé de ce mod ? (id = item:getModData().printMedia.id)
 function Lore.isOurMedia(id)

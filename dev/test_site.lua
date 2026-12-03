@@ -1237,6 +1237,9 @@ local KNOWN_EVENTS = {
     -- autres lots (noms vérifiés par leurs bancs : test_blade.lua, test_core.lua, test_saucer.lua ; LuaEventManager)
     OnInitWorld = true, OnLoadedTileDefinitions = true, OnKeyPressed = true, OnPlayerUpdate = true,
     OnEquipSecondary = true, OnObjectAboutToBeRemoved = true, OnFillWorldObjectContextMenu = true,
+    -- 0.5.0 : la chaîne de la balise (ZomboidRadio.Init @327-347 ; media/lua/server/radio/ISDynamicRadio.lua) ; le banc
+    -- ne lance pas la radio : la chaîne et le « chaud et froid » ont leur banc, dev/test_balise.lua
+    OnLoadRadioScripts = true,
 }
 
 -- Sources du mod (une copie modifiée pour les mutations).
@@ -2700,6 +2703,12 @@ scenario("solo L : construit au fil du chargement, case par case, jamais deux fo
         end
     end
     check(j07 and j07._explored and lockers == 3, "caisse J-07 avec la note de l'armée, 3 casiers (2 au poste, 1 dans la guérite)")
+    -- 0.5.0 : le cahier de l'opérateur radio, seulement dans la caisse J-07 (KnoxVisitor.SITE_LORE_ITEMS, where = "J07")
+    local logs = 0
+    for _, o in ipairs(siteObjects(solo, plan)) do
+        for _, c in ipairs(o._containers) do logs = logs + countType(c, "KnoxVisitor.RadioLog") end
+    end
+    check(j07 and countType(j07, "KnoxVisitor.RadioLog") == 1 and logs == 1, "le cahier de l'opérateur radio dans la caisse J-07, et nulle part ailleurs (" .. logs .. ")")
     -- caisse K-7
     check(d.k7 and k7Container(solo) and k7Container(solo)._explored, "caisse K-7 posée et fouillée")
     -- plus d'arbre dans l'emprise ; dehors, la forêt reste
@@ -7481,6 +7490,8 @@ local MUTATIONS = {
     { "sous-menu de debug en double au rechargement", "client/KnoxVisitor/KV_DebugMenu.lua", "        if DM.entries[i].name == name then table.remove(DM.entries, i) end\n", "" },
     { "le Coeur garde son propre menu de debug", "client/KnoxVisitor/KV_VisitorCoreClient.lua", "KV.DebugMenu.register(\"Visitor's Core\", 20,", "Events.OnFillWorldObjectContextMenu.Add(function(n, ctx, w, t) if not t then ctx:addOption(\"[KV debug] Visitor's Core\") end end); KV.DebugMenu.register(\"Visitor's Core\", 20," },
     { "caisse J-07 sans la note", "server/KnoxVisitor/KV_SiteServer.lua", "J07 = { { \"KnoxVisitor.ArmyMemo\", 1 }", "J07 = { { \"KnoxVisitor.ArmyMemoX\", 1 }" },
+    { "caisse J-07 sans le cahier de l'opérateur (0.5.0)", "server/KnoxVisitor/KV_SiteServer.lua", "        if def.fill == \"J07\" then addLore(c, \"J07\") end", "" },
+    { "cahier de l'opérateur dans la caisse K-7 au lieu de la J-07", "shared/KnoxVisitor/KV_Lore.lua", "{ type = \"KnoxVisitor.RadioLog\", where = \"J07\" }", "{ type = \"KnoxVisitor.RadioLog\", where = \"k7\" }" },
     { "baraque sans murs", "shared/KnoxVisitor/KV_SitePlan.lua", "if o.kind == \"hut\" or o.kind == \"hut_burnt\" then", "if false then" },
     { "I : piste d'origine (traverse le poste)", "shared/KnoxVisitor/KV_SiteRoutes.lua", "{ 7661, 10803 }, { 7648, 10816 }", "{ 7679, 10803 }, { 7648, 10834 }" },
     -- revue de code 0.1.0 (I-1 à M-7)

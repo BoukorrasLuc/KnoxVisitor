@@ -78,6 +78,22 @@ module KnoxVisitor
         OnCreate = KnoxVisitor.Lore.onCreate,
     }
 
+    /* 0.5.0 : cahier de l'opérateur radio du poste Juliette, du 4 au 6 juillet 1993 (taille L : caisse J-07 de la
+       salle radio du poste d'écoute). Registre relié : modèle de livre du jeu. */
+    item RadioLog
+    {
+        DisplayCategory = Literature,
+        ItemType = base:literature,
+        Weight = 0.3,
+        Icon = KV_RadioLog,
+        ReadType = newspaper,
+        StaticModel = Book,
+        WorldStaticModel = BookGrey_Ground,
+        Tags = base:fastread,
+        Tooltip = Tooltip_KV_RadioLog,
+        OnCreate = KnoxVisitor.Lore.onCreate,
+    }
+
     /* Rapport du cordon de la Zone Juliette : le lire marque le site du crash sur la carte du lecteur. */
     item JulietReport
     {

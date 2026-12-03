@@ -1,0 +1,19 @@
+/*
+    Knox Visitor 0.5.0 : le bip de la balise de détresse (« chaud et froid »), joué pour le seul joueur qui écoute
+    243,0 MHz (lua/client/KnoxVisitor/KV_BeaconClient.lua), au volume de sa distance à la balise.
+    Fichier généré par dev/son_balise.py (synthèse, aucun son de tiers).
+*/
+module Base
+{
+    sound KV_BeaconBeep
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/KV_BeaconBeep.wav,
+            distanceMax = 10,
+            volume = 0.6,
+        }
+    }
+}

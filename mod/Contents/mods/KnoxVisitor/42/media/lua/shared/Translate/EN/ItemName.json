@@ -9,5 +9,7 @@
     "KnoxVisitor.NameBadge": "\"Hello, My Name Is\" Tag",
     "KnoxVisitor.VisitorBlade": "Visitor's Blade",
     "KnoxVisitor.VisitorCore": "Visitor's Core",
-    "KnoxVisitor.HazmatSuitArmy": "Army NBC Suit"
+    "KnoxVisitor.HazmatSuitArmy": "Army NBC Suit",
+    "KnoxVisitor.RadioLog": "Radio Operator's Log",
+    "KnoxVisitor.DistressBeacon": "Distress Beacon"
 }
