@@ -2465,6 +2465,19 @@ scenario("plan : 9 endroits x 3 tailles, rotation, sols sans damier, piste, rés
         end
     end
     local postMasks = 0
+    -- D15 (0.5.0, B « le cordon seul », choix du joueur du 03/12/2026) : le long du cordon du camp (côté v = 27 du poste,
+    -- u = 7 à 24), le grillage du poste est retiré ; deux raccords (u = 7 et u = 25, v = 25 et 26, côté W) referment le
+    -- poste contre le cordon ; le reste du grillage ne bouge pas (u = 25 à 28 sur v = 27, tout v = 47, côtés W).
+    do
+        local doubled, joins, north47 = 0, 0, 0
+        for _, f in ipairs(Site.POST.fences) do
+            if f[1] == "fence_cl" and f[3] == 27 and f[4] == "N" and f[2] <= 24 then doubled = doubled + 1 end
+            if f[1] == "fence_cl" and f[4] == "W" and (f[2] == 7 or f[2] == 25) and (f[3] == 25 or f[3] == 26) then joins = joins + 1 end
+            if f[1] == "fence_cl" and f[3] == 47 and f[4] == "N" then north47 = north47 + 1 end
+        end
+        check(doubled == 0 and joins == 4 and north47 == 22,
+            "poste (D15) : plus de grillage le long du cordon (" .. doubled .. "), 4 raccords (" .. joins .. "), côté v = 47 entier (" .. north47 .. ")")
+    end
     -- le poste d'écoute (taille L) aux 9 endroits : miroir à A, 60 zombies (presque tous des soldats en tenue de combat),
     -- 3 véhicules en plus, baraque fermée par ses murs, grillage, place du camion réservée
     for _, spot in ipairs(Site.SPOTS) do
@@ -2490,7 +2503,7 @@ scenario("plan : 9 endroits x 3 tailles, rotation, sols sans damier, piste, rés
         end
         for _, u in ipairs(pl.units) do if u.kind == "vehicle" and not u.rb then vehicles = vehicles + 1 end end
         check(vehicles == 6, tag .. " : 4 + 2 véhicules (ambulance comprise), sans épave (" .. vehicles .. ")")
-        check(walls == 19 and fence >= 70 and propSq >= 60, tag .. " : baraque (19 murs), grillage, place du camion (" .. walls .. "/" .. fence .. "/" .. propSq .. ")")
+        check(walls == 19 and fence >= 60 and propSq >= 60, tag .. " : baraque (19 murs), grillage, place du camion (" .. walls .. "/" .. fence .. "/" .. propSq .. ")")
         -- la baraque (0.1.2, B) : panneaux olive, fenêtre et porte ; pilier au coin sud-est DU MONDE ; toit sur l'intérieur
         local nIn, xmax, ymax = 0, -math.huge, -math.huge
         for _, op in pairs(interior) do nIn = nIn + 1; xmax = math.max(xmax, op.x); ymax = math.max(ymax, op.y) end
@@ -3859,7 +3872,7 @@ local function checkFullL(proc, plan, tag)
         if nm:find("^location_military_tent_01_") then walls = walls + 1 end
         if nm:find("^fencing_01_5") or nm:find("^fencing_01_6") then fence = fence + 1 end
     end
-    check(walls == 20 and fence >= 70, tag .. " : le poste (baraque " .. walls .. " = 19 murs + pilier, grillage " .. fence .. ")")
+    check(walls == 20 and fence >= 60, tag .. " : le poste (baraque " .. walls .. " = 19 murs + pilier, grillage " .. fence .. ")")
     checkRoof(proc, plan, 25, tag)
     checkBuildings(proc, plan, tag)
     local vehicles = 0
@@ -7750,6 +7763,9 @@ local MUTATIONS = {
     { "bords de la piste : demi-case une fois sur deux", "shared/KnoxVisitor/KV_SitePlan.lua", "-- coins coupés en biais\n        if left[hf[1]] and left[hf[2]] then", "-- coins coupés en biais\n        if left[hf[1]] and left[hf[2]] and hf[3] % 2 == 0 then" },
     { "bords de la piste : demi-cases tournées du mauvais côté", "shared/KnoxVisitor/KV_SitePlan.lua", "-- coins coupés en biais\n        if left[hf[1]] and left[hf[2]] then\n            table.insert(out, hf[3])", "-- coins coupés en biais\n        if left[hf[1]] and left[hf[2]] then\n            table.insert(out, hf[3] % 4 + 1)" },
     { "bords de la piste : bande en plus de la demi-case (deux morceaux sur un côté)", "shared/KnoxVisitor/KV_SitePlan.lua", "            table.insert(out, hf[3])\n            left[hf[1]], left[hf[2]] = nil, nil\n        end\n    end\n    for _, s in ipairs(P.SIDES) do\n        if left[s] then table.insert(out, P.GRASS_BAND[s]) end", "            table.insert(out, hf[3])\n        end\n    end\n    for _, s in ipairs(P.SIDES) do\n        if left[s] then table.insert(out, P.GRASS_BAND[s]) end" },
+    -- D15 (0.5.0) : le grillage du poste ne double plus le cordon du camp
+    { "D15 : un raccord du poste oublié", "shared/KnoxVisitor/KV_SitePost.lua", '{"fence_cl",7,25,"W"}, ', "" },
+    { "D15 : le grillage du poste double encore le cordon", "shared/KnoxVisitor/KV_SitePost.lua", '{"fence_cl",7,47,"N"}, {"fence_cl",8,47,"N"},', '{"fence_cl",7,27,"N"}, {"fence_cl",7,47,"N"}, {"fence_cl",8,47,"N"},' },
 }
 
 -- 0.4.0 : la boucle des mutations dans sa propre fonction (le bloc principal du banc approchait la limite de 200

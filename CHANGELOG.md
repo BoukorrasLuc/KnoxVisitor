@@ -118,6 +118,20 @@ passage complet de ses 367 mutations : toutes tuées. `dev/cartes/balise.py --ve
    se connecte plus tard aussi ; quand l'un ramasse la balise, l'autre n'entend plus rien.
 8. Une partie commencée avant la 0.5.0 : la chaîne et la balise arrivent au chargement suivant.
 
+### La double clôture du poste (D15)
+
+**Choix du joueur** (page de choix, 03/12/2026) : **B « le cordon seul »**. En taille L, le grillage du poste d'écoute
+et le cordon du camp couraient côte à côte sur 18 cases, à 2 cases l'un de l'autre (défaut D15 de l'étude de la
+finition du camp, classé « faible »). Le grillage du poste est retiré le long du cordon (côté v = 27, u = 7 à 24) ; deux
+raccords de grillage (u = 7 et u = 25, v = 25 et 26) referment le poste contre le cordon, qui garde ses panneaux
+d'avertissement. Le poste en miroir (endroit A) suit tout seul (`P.postLayer`). `KV_SitePost.lua` seulement.
+
+Banc `test_site` : 51 cas OK ; nouveau contrôle des données du poste (plus de grillage le long du cordon, 4 raccords,
+côté nord entier) ; le grillage compte 69 morceaux au lieu de 83 ; 2 mutations de plus (372), tuées.
+
+En jeu (⏳) : nouvelle partie, site en taille L ; au sud du poste, une seule ligne (le cordon), le poste fermé par ses
+deux raccords, aucun trou dans le grillage. Un site déjà construit garde ses deux lignes.
+
 ## 0.4.0 — 03/12/2026
 
 **En bref** : une zone militaire très gardée (plus d'épaves ni de bâtiment brûlé, que des militaires, tous les types :
@@ -126,8 +140,10 @@ et de l'armée à l'entrée de la piste, la moitié B moins blanche, les bords d
 convoi réparé (trop lourd pour le moteur physique du jeu, origine du tracteur au ras du sol). Vu en jeu : les zombies
 rhabillés ✅, le pilote ✅, le tracteur seul qui roule ✅, le barrage et la zone ✅, **le convoi attelé : on y monte, il
 roule, on le dételle et on le réattelle** ✅ (essai du 03/12/2026, soir), dételée la remorque reste presque à plat
-sur deux petites roues de support (idée du joueur) ✅ ; pas encore : les petites roues à leur nouvelle place, les
-nouveaux bords de piste, la moitié B assombrie ⏳.
+sur deux petites roues de support (idée du joueur) ✅. Refaits le soir même après l'essai : l'avant de la remorque
+(**béquilles à roues jumelées**, version A choisie par le joueur parmi trois) et les **pneus rayés** du convoi (cause
+trouvée dans le jeu : le shader des roues lit une 2e couche d'uv), vus en jeu le soir même ✅. Pas encore vus : les nouveaux bords de piste, la
+moitié B assombrie ⏳.
 
 ### Essai du 03/12/2026 (soir) : le convoi attelé roule
 
@@ -143,7 +159,7 @@ nouveaux bords de piste, la moitié B assombrie ⏳.
   environ 2°) : « l'avant descend encore ». **Correction retenue, idée du joueur** : deux **petites roues de support**
   à la place des béquilles et la boîte « appui avant » au même niveau : attelée, 3 cm au-dessus de la route ;
   dételée, presque à plat. Le joueur : « c'est bien mieux ».
-- ❌ puis ⏳ **Les petites roues ne se voyaient pas** (« il n'y a pas les petites roues ») : elles étaient dans le
+- ❌ puis ✅ **Les petites roues ne se voyaient pas** (« il n'y a pas les petites roues ») : elles étaient dans le
   modèle, mais sous le col (x ±0,60, le col fait ±0,70), qui les cachait. Déplacées sous le **bord avant du plateau
   bas**, sur les côtés (`dev/blender/convoi_remorque.py` : x ±0,88, z 1,00, rayon 0,15, bas à y -0,03), appui avant
   élargi. Remorque 2 954 triangles (budget 3 000), `pz_style` 100. Photo suivante du joueur, sous un autre angle et
@@ -151,10 +167,21 @@ nouveaux bords de piste, la moitié B assombrie ⏳.
   paraît clair (beige) au lieu de noir, la patte est un fil, l'ensemble a l'air d'un jouet collé sous le plateau. Les
   pneus arrière du tracteur ont le même genre de défaut (couleurs du camouflage), alors que le rendu Blender, fait
   avec les mêmes fichiers, les montre noirs : la cause n'est pas encore trouvée (piste écartée : des coordonnées de
-  texture hors de l'image, il n'y en a aucune). À refaire, avec 3 versions au choix du joueur ⏳.
-- ⏳ **L'esthétique du camion** sera reprise plus tard (demande du joueur). Déjà noté sur une photo du joueur (jeu
-  lancé avant le déplacement des petites roues) : les pneus arrière du tracteur prennent les couleurs du camouflage
-  (vert, beige, traits bleus) au lieu d'être noirs comme le pneu avant ❌.
+  texture hors de l'image, il n'y en a aucune). À refaire, avec 3 versions au choix du joueur.
+- ✅ **L'avant de la remorque refait** (4 agents à la demande du joueur) : trois versions faites dans Blender (A
+  béquilles à roues jumelées, B béquilles à patins, C roues pivotantes), montrées sur une page à choix ; **le joueur a
+  choisi A**. Deux béquilles télescopiques aux coins avant du plateau bas, un peu en dehors des flancs (x ±1,00 à
+  ±1,10) : tube carré olive, tube intérieur en acier, traverse, boîte de manivelle et manivelle repliée, et au pied
+  deux roues pleines noires (rayon 0,14, moyeu acier). Point le plus bas à y -0,03 ; appui avant `offset = 0.0 0.07
+  0.99`, `extents = 2.35 0.20 0.28`. Caoutchouc et acier dans un bloc sombre de l'atlas, 1,8 fois plus dense, sans
+  boue, là où le calque de rouille du jeu (`Veh_Rust`) est vide ; la remorque est réduite à 512 × 256 dans le jeu
+  (`maxVehicleTextureSize`) et les roues restent noires à cette taille. Remorque 2 994 triangles (budget 3 000),
+  `pz_style` 100, aucun contact avec le tracteur jusqu'à 90° de virage (calcul dans Blender). Vu en jeu, attelée et
+  dételée : « C'est bon, cela fonctionne bien » (essai du 03/12/2026, 19 h) ✅.
+- ❌ puis ✅ **Pneus rayés** (photo du joueur) : les pneus arrière du tracteur prenaient les couleurs du camouflage
+  (vert, beige, traits bleus). Cause trouvée et corrigée le soir même : voir plus bas « Les pneus camouflés du convoi ».
+  Vus en jeu : pneus noirs ✅ (même essai).
+- ⏳ **L'esthétique du camion** sera reprise plus tard (demande du joueur).
 - ❌ **Virages serrés attelé** (vidéo du joueur, 28 s) : pendant le virage, le **tracteur penche** nettement sur le
   côté puis se redresse, et le col de la remorque passe contre l'arrière de la cabine. À reprendre plus tard (demande
   du joueur). Pistes, non vérifiées : l'attache est haute (1,02 au-dessus de l'origine du tracteur) et la remorque
@@ -701,8 +728,9 @@ de support de la remorque **beige** ; les rendus Blender les montraient noirs. L
 Contrôles : `check_vehicles` 0 erreur (4 modèles de roue OK), `test_site` 51 cas OK, `convoi_mesures` OK ; rendus
 refaits (`docs/images/rendu_convoi.png`, `rendu_tracteur.png`, note `pz_style` 100).
 
-⏳ En jeu : pneus du tracteur et de la remorque noirs avec jantes olive, sous tous les angles et près d'autres véhicules
-ou de zombies (avant, le motif changeait selon le dernier modèle dessiné).
+✅ En jeu (essai du 03/12/2026, 19 h) : pneus du tracteur et de la remorque noirs (« C'est bon, cela fonctionne
+bien »). ⏳ Encore à regarder : près d'autres véhicules ou de zombies (avant, le motif changeait selon le dernier modèle
+dessiné).
 
 ## 0.3.0 — 02/12/2026 (pas encore essayée en jeu)
 
