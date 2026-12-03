@@ -491,7 +491,7 @@ le couloir, ni la piste :
 - **le tracteur M-994** (« Tracteur de l'armée M-994 ») : un gros 6x6 à nez plat, treuil, pare-buffle, roue de
   secours, deux coffres derrière la cabine (40 de capacité), gyrophare éteint ;
 - **la remorque surbaissée M-377** (« Remorque surbaissée M-377 ») : 3 essieux jumelés, rampes relevées, chaînes,
-  fanions, plaque « OVERSIZE LOAD » et deux petites roues de support à l'avant (0.4.0) ; elle porte **la moitié B de la soucoupe** (elle fait partie de la remorque :
+  fanions, plaque « OVERSIZE LOAD » et deux béquilles à roues jumelées à l'avant (0.4.0) ; elle porte **la moitié B de la soucoupe** (elle fait partie de la remorque :
   on ne peut pas la décharger). Sur son plateau arrière, il y a aussi une petite cage, porte ouverte (0.2.1).
 
 <img src="docs/images/rendu_tracteur.png" width="575" alt="Le tracteur M-994 vu de près : nez plat, calandre, pare-buffle, treuil, camouflage trois tons usé, pochoir U.S. ARMY sur le capot">
@@ -524,14 +524,14 @@ pour le moteur physique du jeu (chaque roue porte au plus environ 612 kg) et l'o
 sol. Corrigé en 0.4.0 : tracteur et remorque allégés (1 200 et 400), origine du tracteur remontée — voir
 [Comment ça marche](#comment-ça-marche) (« Le convoi de l'armée »). **Vu en jeu le 03/12/2026** ✅ : on monte dans le
 tracteur attelé, le convoi roule (marche avant, arrière, virages), on le dételle et on le réattelle. Dételée, la
-remorque se pose sur **deux petites roues de support** (idée du joueur), presque à plat. Les roues, d'abord cachées
-sous le col, sont maintenant sous le bord avant du plateau bas ; elles sont encore mal faites (pneu clair au lieu de
-noir, l'air d'un jouet) et seront refaites ❌.
+remorque se posait sur deux petites roues de support (idée du joueur), presque à plat ✅, mais elles étaient mal
+faites (pneu beige, l'air d'un jouet) ❌. Refait le soir même : **deux béquilles à roues jumelées** aux coins avant
+du plateau bas (version A, choisie par le joueur parmi trois) ⏳ à voir en jeu.
 
 **Dételer et atteler** : par le menu radial du véhicule (debout à côté du véhicule), comme une remorque vanilla :
 dételer, puis, pour atteler, reculer le tracteur devant la remorque, la sellette sous le col de cygne (à moins d'1
-case), les deux à peu près dans le même axe. Dételée, la remorque se pose sur ses deux petites roues de support
-(0.4.0) ✅.
+case), les deux à peu près dans le même axe. Dételée, la remorque se pose sur ses deux béquilles à roues jumelées
+(0.4.0) ⏳.
 Un autre véhicule du jeu peut, en principe, s'atteler à la remorque par son attache arrière (le jeu n'a que deux noms
 d'attache).
 
@@ -899,9 +899,11 @@ le jar avec `dev/jdis.py`, ou en jeu). ⏳ = pas encore vu en jeu.
   maillage et une texture (`ProcessedAiScene.findMesh`) : sa peinture est dans la moitié droite de la texture de la
   remorque (1 024 × 512). 0.2.1 : la petite cage du plateau arrière est aussi dans ce maillage et cette texture
   (`dev/blender/convoi_cage.py`) : 2 882 triangles pour la remorque et ses roues ; les barreaux sont de la vraie
-  géométrie, car le shader des véhicules n'a pas de transparence (`media/shaders/vehicle.frag`). 0.4.0 : deux petites
-  roues de support à la place des béquilles, sous le bord avant du plateau bas, et la boîte invisible « appui avant »
-  à leur niveau (`KV_Convoy.txt`) : 2 954 triangles.
+  géométrie, car le shader des véhicules n'a pas de transparence (`media/shaders/vehicle.frag`). 0.4.0 : deux béquilles
+  télescopiques aux coins avant du plateau bas (tube carré, traverse, boîte de manivelle), chacune sur deux roues pleines
+  noires (rayon 0,14), et la boîte invisible « appui avant » à leur niveau (`KV_Convoy.txt` : bas à y -0,03, attelée 3 cm
+  au-dessus de la route) : 2 994 triangles. Caoutchouc et acier dans un bloc sombre de l'atlas, sans boue, là où le
+  calque de rouille du jeu est vide (règle en tête de `dev/blender/convoi_remorque.py`).
 - 0.4.0 : **la moitié B moins blanche**. Sur la remorque, sa peinture était la copie exacte de celle du cratère, un gris
   neutre clair (luminance 145 à 155 sur le dessus). Le shader des véhicules borne la lumière à 1 puis multiplie la
   couleur par elle : un véhicule n'est jamais plus clair que sa texture et, de jour, il est éclairé presque à plat. Ce
@@ -1177,8 +1179,8 @@ joueur connecté et par un joueur arrivé plus tard). ⏳ Après un redémarrage
 - **La moitié B ne se décharge pas** : elle fait partie de la remorque.
 - ✅ **Convoi attelé conduit en jeu** (essai du 03/12/2026, soir) : on y monte, il roule (marche avant, arrière,
   virages), on le dételle et on le réattelle. ❌ Dans un virage serré, le tracteur penche sur le côté et le col de la
-  remorque passe contre l'arrière de la cabine (vidéo du joueur, à reprendre plus tard). Restent à voir : les petites
-  roues de support à leur nouvelle place,
+  remorque passe contre l'arrière de la cabine (vidéo du joueur, à reprendre plus tard). Restent à voir : les béquilles
+  à roues jumelées et les pneus noirs (corrigés le 03/12/2026 au soir),
   la conduite longue (freins, pente), collisions de la moitié B, rouille et bosses (calques du jeu posés sur nos uv). Défauts vus en jeu, corrigés en 0.4.0 (⏳ à voir en jeu) : la
   moitié B trop claire sur la remorque (assombrie, version A) ; les bords en escalier de la piste (demi-cases
   vanilla, version A, sur un nouveau site seulement) ; le bord du cratère, déjà cassé par son bruit et ses mottes

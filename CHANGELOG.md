@@ -10,8 +10,10 @@ et de l'armée à l'entrée de la piste, la moitié B moins blanche, les bords d
 convoi réparé (trop lourd pour le moteur physique du jeu, origine du tracteur au ras du sol). Vu en jeu : les zombies
 rhabillés ✅, le pilote ✅, le tracteur seul qui roule ✅, le barrage et la zone ✅, **le convoi attelé : on y monte, il
 roule, on le dételle et on le réattelle** ✅ (essai du 03/12/2026, soir), dételée la remorque reste presque à plat
-sur deux petites roues de support (idée du joueur) ✅ ; pas encore : les petites roues à leur nouvelle place, les
-nouveaux bords de piste, la moitié B assombrie ⏳.
+sur deux petites roues de support (idée du joueur) ✅. Refaits le soir même après l'essai : l'avant de la remorque
+(**béquilles à roues jumelées**, version A choisie par le joueur parmi trois) et les **pneus rayés** du convoi (cause
+trouvée dans le jeu : le shader des roues lit une 2e couche d'uv) ⏳. Pas encore vus : les nouveaux bords de piste, la
+moitié B assombrie ⏳.
 
 ### Essai du 03/12/2026 (soir) : le convoi attelé roule
 
@@ -35,10 +37,20 @@ nouveaux bords de piste, la moitié B assombrie ⏳.
   paraît clair (beige) au lieu de noir, la patte est un fil, l'ensemble a l'air d'un jouet collé sous le plateau. Les
   pneus arrière du tracteur ont le même genre de défaut (couleurs du camouflage), alors que le rendu Blender, fait
   avec les mêmes fichiers, les montre noirs : la cause n'est pas encore trouvée (piste écartée : des coordonnées de
-  texture hors de l'image, il n'y en a aucune). À refaire, avec 3 versions au choix du joueur ⏳.
-- ⏳ **L'esthétique du camion** sera reprise plus tard (demande du joueur). Déjà noté sur une photo du joueur (jeu
-  lancé avant le déplacement des petites roues) : les pneus arrière du tracteur prennent les couleurs du camouflage
-  (vert, beige, traits bleus) au lieu d'être noirs comme le pneu avant ❌.
+  texture hors de l'image, il n'y en a aucune). À refaire, avec 3 versions au choix du joueur.
+- ⏳ **L'avant de la remorque refait** (4 agents à la demande du joueur) : trois versions faites dans Blender (A
+  béquilles à roues jumelées, B béquilles à patins, C roues pivotantes), montrées sur une page à choix ; **le joueur a
+  choisi A**. Deux béquilles télescopiques aux coins avant du plateau bas, un peu en dehors des flancs (x ±1,00 à
+  ±1,10) : tube carré olive, tube intérieur en acier, traverse, boîte de manivelle et manivelle repliée, et au pied
+  deux roues pleines noires (rayon 0,14, moyeu acier). Point le plus bas à y -0,03 ; appui avant `offset = 0.0 0.07
+  0.99`, `extents = 2.35 0.20 0.28`. Caoutchouc et acier dans un bloc sombre de l'atlas, 1,8 fois plus dense, sans
+  boue, là où le calque de rouille du jeu (`Veh_Rust`) est vide ; la remorque est réduite à 512 × 256 dans le jeu
+  (`maxVehicleTextureSize`) et les roues restent noires à cette taille. Remorque 2 994 triangles (budget 3 000),
+  `pz_style` 100, aucun contact avec le tracteur jusqu'à 90° de virage (calcul dans Blender). À voir en jeu ⏳.
+- ❌ puis ⏳ **Pneus rayés** (photo du joueur) : les pneus arrière du tracteur prenaient les couleurs du camouflage
+  (vert, beige, traits bleus). Cause trouvée et corrigée le soir même : voir plus bas « Les pneus camouflés du convoi ».
+  À voir en jeu ⏳.
+- ⏳ **L'esthétique du camion** sera reprise plus tard (demande du joueur).
 - ❌ **Virages serrés attelé** (vidéo du joueur, 28 s) : pendant le virage, le **tracteur penche** nettement sur le
   côté puis se redresse, et le col de la remorque passe contre l'arrière de la cabine. À reprendre plus tard (demande
   du joueur). Pistes, non vérifiées : l'attache est haute (1,02 au-dessus de l'origine du tracteur) et la remorque
