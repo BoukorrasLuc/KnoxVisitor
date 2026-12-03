@@ -34,7 +34,8 @@ avec juste leurs culottes […] tu peux les remplacer par d'autres zombies milit
 Banc `test_site` : 51 cas OK ; nouveaux contrôles : chaque vêtement de nos tenues déclaré dans le `fileGuidTable` du
 mod (34 du jeu + la combinaison) ; soldats en tenue de base partout, aucun masque à gaz ; un zombie en culotte d'une
 tenue retirée rhabillé en soldat de base ; un soldat habillé jamais rhabillé ; aucun nu à la naissance même si la
-pièce n'est jamais vue. Mutations : 374 (passage complet : voir le README).
+pièce n'est jamais vue. Mutations : 372 sur 372 tuées (passage complet) ; 5 de plus pour la 0.4.1, 7 réécrites,
+2 retirées parce qu'elles ne changeaient plus rien (opérateurs radio et officiers : tous les soldats ont la même tenue).
 
 En jeu (⏳) : quitter et relancer le jeu, recharger la partie, aller au site : plus de zombies en culotte (ceux de la
 sauvegarde sont rhabillés en quelques secondes) ; les soldats ne changent plus de vêtements ; dans `console.txt`, des
