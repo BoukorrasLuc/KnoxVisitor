@@ -11,6 +11,10 @@
               --style=actuel|A|B|C (par défaut : B, choisie par le joueur le 03/12/2026 ; actuel = le tracteur de la 0.4.0), --peinture=fini|otan (la peinture
               seule), --sortie=<dossier> (FBX, PNG, .blend et infos.json écrits là, pas dans le mod ni dans le dépôt) ;
               images : rendus_variantes.py. Sans --sortie, une variante remplace les fichiers du mod (intégration).
+    0.5 (branche v0.5/remorqueB), peintures de la remorque assorties au tracteur B, à faire choisir
+              (convoi_remorque.configure) : -- remorque --peinture=actuel|otan|vert --sortie=<dossier>
+              (avec « tout » : --peinture-remorque=...) ; par défaut « actuel », la remorque d'aujourd'hui ;
+              images : rendus_remorque.py.
 
 Pour chaque véhicule : modèle léger (le jeu) et modèle détaillé (biseaux, calandre, vitres, pochoirs, sculptures),
 dépliage des uv (Smart UV Project, îles rangées), cuisson Cycles du détaillé vers le léger (couleur, occlusion
@@ -43,6 +47,12 @@ import convoi_remorque as RE  # noqa: E402
 import convoi_cage as CG  # noqa: E402
 import convoi_moitie_b as MB  # noqa: E402
 
+# 0.5 : matières d'origine (avant tout réglage d'une variante) ; chaque véhicule part de là et règle sa propre peinture
+# (avant, le réglage du tracteur B, global, passait aussi à la remorque : son camouflage devenait celui du tracteur B)
+CATS0, CAMO_FN0, CAMO_CATS0 = dict(C.CATS), C.CAMO_FN, set(C.CAMO_CATS)
+PEINT = {"tracteur": None, "remorque": "actuel"}      # --peinture du tracteur (None : celle du style), de la remorque
+CARC = {"tracteur": (), "remorque": ()}               # ids peints en CARC mate (convoi_commun.paint) : remorque
+
 ROOT = os.path.dirname(os.path.dirname(HERE))
 MEDIA = os.path.join(ROOT, "mod", "Contents", "mods", "KnoxVisitor", "42", "media")
 MODELS = os.path.join(MEDIA, "models_X", "vehicles")
@@ -64,8 +74,18 @@ def opt(opts, name, default=None):
 
 
 def variante(key):
-    """Le tracteur dans une variante d'aspect (0.5) ? (la remorque n'a pas de variante)"""
+    """Le tracteur dans une variante d'aspect (0.5) ? (la remorque n'a que des peintures : convoi_remorque.configure)"""
     return key == "tracteur" and TR.STYLE != "actuel"
+
+
+def peinture(key):
+    """Remet les matières d'origine, puis règle la peinture du véhicule (avant sa construction)."""
+    C.CATS.clear(); C.CATS.update(CATS0)
+    C.CAMO_FN, C.CAMO_CATS = CAMO_FN0, set(CAMO_CATS0)
+    if key == "tracteur":
+        TR.set_style(TR.STYLE, PEINT["tracteur"])
+    else:
+        CARC["remorque"] = RE.configure(PEINT["remorque"])
 
 
 def reset():
@@ -282,7 +302,7 @@ def finish_textures(key, passes, info=None):
         import convoi_tracteur_variantes as VA
         c = VA.paint_fini(passes, seed=V["seed"], peinture=VA.PEINT)
     else:
-        c = C.paint(passes, seed=V["seed"])
+        c = C.paint(passes, seed=V["seed"], carc_ids=CARC[key])
     if key == "remorque":
         tole = np.round(passes["edge"][..., 1] * 32).astype(int) == C.CATS["tole"][0]
         sel = C.down2(tole[..., None].astype(np.float32))[..., 0] > 0.5
@@ -341,6 +361,7 @@ def viewer_material(name, png):
 def make_vehicle(key, opts, info):
     V = VEH[key]
     reset()
+    peinture(key)
     t0 = time.time()
     jeu = coll("jeu"); det = coll("detail")
     hb = RE.half_b() if key == "remorque" else None
@@ -371,6 +392,8 @@ def make_vehicle(key, opts, info):
                              "matieres": bad}
         print("  %s : col de cygne en virage : %d points sur %d dans son passage (enfoncement %.3f) %s"
               % (key, n_in, n_all, depth, bad))
+    if key == "remorque" and RE.PEINT != "actuel":
+        I["peinture"] = {"peinture": RE.PEINT, "nom": RE.PEINTURES[RE.PEINT]}
     info[key] = I
     if "--apercu" in opts:
         return low, high, hbo
@@ -471,7 +494,11 @@ def main():
     cmds, opts = args()
     cmds = cmds or ["tout"]
     style = opt(opts, "--style", "B")   # 0.5.0 : version B « Peinture d'époque », choisie par le joueur le 03/12/2026
-    TR.set_style(style, opt(opts, "--peinture"))
+    seule = cmds == ["remorque"]        # --peinture : celle de la remorque quand on ne fait qu'elle
+    PEINT["tracteur"] = None if seule else opt(opts, "--peinture")
+    PEINT["remorque"] = opt(opts, "--peinture-remorque") or (opt(opts, "--peinture") if seule else None) or "actuel"
+    TR.set_style(style, PEINT["tracteur"])
+    RE.configure(PEINT["remorque"])     # vérifie le nom ; réglée pour de bon dans make_vehicle
     sortie = opt(opts, "--sortie")
     if sortie:
         sortie = os.path.abspath(sortie)
@@ -480,6 +507,9 @@ def main():
         os.makedirs(sortie, exist_ok=True)
     elif style != "actuel" and "--apercu" not in opts:
         print("  style %s sans --sortie : les fichiers du tracteur du mod sont remplacés" % style)
+    if not sortie and PEINT["remorque"] != "actuel" and "--apercu" not in opts:
+        print("  peinture %s de la remorque sans --sortie : les fichiers de la remorque du mod sont remplacés"
+              % PEINT["remorque"])
     info = json.load(open(INFOS)) if os.path.exists(INFOS) else {}
     todo = ["tracteur", "remorque"] if "tout" in cmds else [c for c in cmds if c in VEH]
     for key in todo:
