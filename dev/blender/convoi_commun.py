@@ -457,6 +457,9 @@ CAMO_SEED = 7.0
 # 0.5 : autre motif de camouflage (fonction (node_tree, coordonnées) -> couleur), réglé par une variante du tracteur
 # (convoi_tracteur_variantes.otan_nodes) ; None : le motif ci-dessous (0.2.0 à 0.4.0)
 CAMO_FN = None
+# 0.5 (branche v0.5/remorqueB) : matières peintes de CAMO_FN (seulement si CAMO_FN est réglé) ; peintures de la remorque
+# (convoi_remorque.configure) : aussi les petites pièces peintes (od2, béquilles, cage)
+CAMO_CATS = {"camo"}
 
 
 def albedo_nodes(m):
@@ -469,7 +472,7 @@ def albedo_nodes(m):
     P = tc.outputs["Object"]
     x, y, z = _sep(nt, P)
     col = _c(base)
-    if cat == "camo" and CAMO_FN is not None:
+    if cat in CAMO_CATS and CAMO_FN is not None:
         col = CAMO_FN(nt, P)
     elif cat == "camo":
         n1 = _noise(nt, P, 1.05, 4.0, 0.6, w=CAMO_SEED, distortion=0.18)
@@ -976,9 +979,16 @@ def mixc(c, col, k):
 
 
 # ------------------------------------------------------------------ peinture (style du jeu, style-pz.md § 5)
-def paint(P, seed=7, dirt=0.75, rust=0.35, wear=1.0, dust_top=0.14):
+CARC_LUM = 0.82        # 0.5 : peinture CARC de la remorque (carc_ids) : même luminance que le tracteur B (mesurée)
+
+
+def paint(P, seed=7, dirt=0.75, rust=0.35, wear=1.0, dust_top=0.14, carc_ids=()):
     """Compose la peinture à partir des passes cuites (tableaux h x w) : albedo, ao, edge, geo, noise.
-    Lumière peinte, AO, taches, usure des arêtes, éclats, rouille, boue en bas, poussière dessus. Rend 0-255."""
+    Lumière peinte, AO, taches, usure des arêtes, éclats, rouille, boue en bas, poussière dessus. Rend 0-255.
+    carc_ids (0.5, peintures de la remorque assorties au tracteur B) : ids peints en CARC mate, traités comme la
+    peinture d'époque du tracteur (convoi_tracteur_variantes.paint_fini, otan) : usure des arêtes 0,45 au lieu de 0,6,
+    éclats sombres (apprêt), voile de poussière sur toute la peinture, plus de poussière dessus ; teinte assombrie
+    (CARC_LUM) pour retrouver celle du tracteur B à la même hauteur (paint_fini éclaire moins). Vide : inchangé."""
     c = P["albedo"][..., :3] * 255.0
     ao = P["ao"][..., 0]
     edge = P["edge"][..., 0]
@@ -1004,6 +1014,9 @@ def paint(P, seed=7, dirt=0.75, rust=0.35, wear=1.0, dust_top=0.14):
     # lumière peinte : dessus +8 %, dessous -22 %, côtés plus clairs en haut
     light = np.where(vertical, 0.97 + 0.10 * smooth(0.1, 2.2, h), np.where(up, 1.12, 0.80))
     c = c * light[..., None]
+    carc = np.isin(cid, list(carc_ids)) if carc_ids else None
+    if carc is not None:
+        c = np.where(carc[..., None], c * CARC_LUM, c)
     # occlusion ambiante cuite : creux -25 à -40 %, jamais noir
     c = c * (0.64 + 0.36 * np.clip(ao, 0, 1) ** 1.2)[..., None]
     # taches à moyenne échelle (plus douces sur le feutre et le tissu)
@@ -1012,11 +1025,17 @@ def paint(P, seed=7, dirt=0.75, rust=0.35, wear=1.0, dust_top=0.14):
     convex = edge * smooth(0.55, 0.9, ao)
     # usure des arêtes : peinture claire et métal qui se voit
     k = np.clip(convex * 1.7, 0, 1) * 0.6 * wear
+    if carc is not None:
+        k = np.where(carc, k * 0.75, k)
     c = np.where(painted[..., None], mixc(c, (150, 146, 132), k), c)
     c = np.where((metal | rubber)[..., None], mixc(c, (128, 124, 116), np.clip(convex, 0, 1) * 0.28), c)
     c = np.where(felt[..., None], mixc(c, np.clip(c * 1.22, 0, 255), np.clip(convex, 0, 1) * 0.35), c)   # feutre râpé
     # éclats de peinture (apprêt et métal) près des arêtes
     chip = (chn > 0.66) & (convex > 0.12) & painted
+    if carc is not None:
+        chip = chip & ~carc
+        ccarc = (chn > 0.70) & (convex > 0.10) & carc
+        c = np.where(ccarc[..., None], mixc(c, (82, 80, 68), np.full(cid.shape, 0.6, np.float32)), c)
     c = np.where(chip[..., None], mixc(c, (104, 100, 92), np.full(cid.shape, 0.6, np.float32)), c)
     # rouille : plus en bas et sur l'acier nu
     lowk = 1.0 - smooth(0.3, 1.6, h)
@@ -1027,6 +1046,11 @@ def paint(P, seed=7, dirt=0.75, rust=0.35, wear=1.0, dust_top=0.14):
     # boue sur le tiers bas, projections ; poussière sur le dessus
     kd = smooth(1.05, 0.12, h) * dirt * (0.45 + 0.75 * sp) * (~up) * (~soft) * np.where(solid, 0.0, 1.0)
     c = mixc(c, (98, 84, 63), np.clip(kd, 0, 1) * 0.75 * np.where(glass, 0.5, 1.0))
+    if carc is not None:
+        # CARC mate : un voile de poussière sur toute la peinture, plus fort en bas et sur le dessus (paint_fini)
+        film = (0.10 + 0.10 * smooth(1.3, 0.2, h) + np.where(up, 0.08, 0.0)) * carc
+        c = mixc(c, (128, 118, 96), film)
+        dust_top = np.where(carc, 0.24, dust_top)
     dk = np.where(glass, 0.6, 1.0) * np.where(soft, 0.7, 1.0) * np.where(hole, 0.0, 1.0) * np.where(solid, 0.25, 1.0)
     c = np.where(up[..., None], mixc(c, (128, 118, 96), dust_top * (0.6 + 0.6 * blot) * dk), c)
     return c

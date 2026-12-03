@@ -19,9 +19,20 @@ Petites pièces sombres dans la caisse (0.4.0, pneus du 03/12/2026 ; la petite r
   - le plus sûr pour un pneu noir : un modèle à part au shader vehiclewheel (deux couches d'uv, convoi_commun.export_fbx),
     comme les roues ; sinon, dans la caisse : bande sombre de 0,07 case ou plus, caoutchouc sans boue, et contrôle sur
     un rendu « comme le jeu » (texture 512 x 256, bilinéaire sans mipmaps, rouille).
+
+0.5 (branche v0.5/remorqueB) : peintures de la remorque, à faire choisir au joueur, assorties au tracteur B « Peinture
+d'époque » (convoi.py -- remorque --peinture=actuel|otan|vert --sortie=<dossier> ; images : rendus_remorque.py) :
+  actuel  la remorque d'aujourd'hui (0.4.0), inchangée : le défaut ;
+  otan    « Tout en OTAN » : le métal peint (caisse, col de cygne, bords, rampes, béquilles, cage, et les jantes en vert
+          383 uni comme celles du tracteur B) au camouflage OTAN trois tons du tracteur B (mêmes teintes, même échelle,
+          mêmes bords nets : convoi_tracteur_variantes.otan_nodes) et en CARC mate (convoi_commun.paint, carc_ids) ;
+  vert    « OTAN discret » : le même métal peint en vert 383 uni (le vert CARC du tracteur B), passé, poussiéreux, usé.
+Plancher en bois, tôle larmée, acier, caoutchouc, chaînes, moitié B, fanions, plaque OVERSIZE LOAD, bandes, pochoirs :
+inchangés. Géométrie inchangée (mêmes triangles, mêmes uv) : seules les rampes changent de matière (tôle -> peinte).
 """
 import math, os
 import convoi_mesures as CM
+import convoi_commun as C
 from convoi_commun import add, sub, mul, newell
 from convoi_tracteur import tire
 from lecture_modeles import read_x
@@ -35,6 +46,43 @@ R = CM.TRAILER_R
 HB_Z = -1.725           # milieu de la moitié B en z
 HB_Y0 = 0.76            # dessus des cales
 CHAINS_DZ = (-2.0, -0.7, 0.8, 2.1)
+
+
+# ------------------------------------------------------------------ peintures (0.5, branche v0.5/remorqueB)
+PEINTURES = {"actuel": "Aujourd'hui (0.4.0)", "otan": "Tout en OTAN", "vert": "OTAN discret"}
+PEINT = "actuel"
+RAMPE = "tole"                  # matière des rampes relevées : tôle (actuel) ; peintes comme la caisse sinon
+PEINTES = ("camo", "od2", "jambe", "od_peint")      # métal peint de la remorque (cage comprise) : CAMO_FN
+CARC_IDS = (1, 2, 3, 23)        # ids de ces matières (3 : jambe et od, les jantes) : CARC mate (convoi_commun.paint)
+VERT_SEED = 31.0
+
+
+def vert_nodes(nt, P):
+    """Vert 383 uni (le vert CARC du tracteur B) : passé par grandes plages (soleil), quelques retouches un peu plus
+    sombres et plus fraîches à bord net (peinture refaite au pinceau) ; aucun motif."""
+    import convoi_tracteur_variantes as VA
+    g = VA.OTAN_TONES[0]
+    n = C._noise(nt, P, 0.9, 3.0, 0.55, w=VERT_SEED, distortion=0.3)
+    col = C._mix(nt, C._smooth(nt, 0.35, 0.65, n), C._c(tuple(v * 0.95 for v in g)), C._c(tuple(v * 1.05 for v in g)))
+    r = C._noise(nt, P, 1.7, 2.0, 0.5, w=VERT_SEED + 5.0, distortion=0.35)
+    return C._mix(nt, C._smooth(nt, 0.665, 0.672, r), col, C._c((68, 80, 58)))
+
+
+def configure(peinture="actuel"):
+    """Règle la peinture de la remorque (avant toute construction ; convoi.py remet d'abord les matières d'origine).
+    Rend les ids peints en CARC (pour convoi_commun.paint) : vide pour la remorque d'aujourd'hui."""
+    global PEINT, RAMPE
+    if peinture not in PEINTURES:
+        raise SystemExit("peinture de la remorque inconnue : %s (peintures : %s)" % (peinture, ", ".join(PEINTURES)))
+    PEINT = peinture
+    RAMPE = "tole" if peinture == "actuel" else "camo"
+    if peinture == "actuel":
+        return ()
+    import convoi_tracteur_variantes as VA
+    C.CATS["od"] = (C.CATS["od"][0], VA.OTAN_CATS["od"], C.CATS["od"][2])     # jantes : vert 383 uni du tracteur B
+    C.CAMO_FN = VA.otan_nodes if peinture == "otan" else vert_nodes
+    C.CAMO_CATS = set(PEINTES)
+    return CARC_IDS
 
 
 # ------------------------------------------------------------------ moitié B
@@ -167,7 +215,7 @@ def build_body(g, hb):
     g.box((0, 0.53, -6.52), (0.62, 0.085, 0.015), "jaune", skip=("-y",))
     for sg in (1, -1):
         piv = (sg * 0.55, 0.97, -6.45)
-        g.box((sg * 0.55, 0.97 + 0.55, -6.45), (0.19, 0.55, 0.025), "tole", skip=("-y",),
+        g.box((sg * 0.55, 0.97 + 0.55, -6.45), (0.19, 0.55, 0.025), RAMPE, skip=("-y",),
               M=lambda p, piv=piv: rot_x14(p, piv))
         g.cyl((sg * 0.97, 0.97, -6.43), (sg * 0.97, 1.95, -6.43), 0.012, "acier2", n=4 if not hi else 8, caps=(False, False))
         for o in (1, -1):
@@ -364,7 +412,7 @@ def details(g):
         g.cyl((sg * 0.55 - 0.18, 0.985, -6.45), (sg * 0.55 + 0.18, 0.985, -6.45), 0.022, "acier2", n=12)
         for k in range(5):
             piv = (sg * 0.55, 0.97, -6.45)
-            g.box((sg * 0.55, 0.97 + 0.15 + 0.2 * k, -6.45 - 0.027), (0.18, 0.008, 0.004), "tole", bevel=0.002,
+            g.box((sg * 0.55, 0.97 + 0.15 + 0.2 * k, -6.45 - 0.027), (0.18, 0.008, 0.004), RAMPE, bevel=0.002,
                   M=lambda p, piv=piv: rot_x14(p, piv))
 
 
