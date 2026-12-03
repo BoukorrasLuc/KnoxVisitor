@@ -2110,6 +2110,108 @@ local function checkPlanFloors(plan, tag)
     end
     return n
 end
+-- 0.4.0, bords de la piste (version A « demi-cases vanilla », choisie par le joueur le 03/12/2026) : chaque case de
+-- terre de la piste, du parc et des ornières suit la règle des chemins de terre de la carte (343 151 cases de terre de
+-- la carte vanilla portent une demi-case d'herbe, 6 479 cases une demi-case de terre ; étude des bords) : deux côtés
+-- d'herbe qui se suivent -> la demi-case (+1 N+W, +2 E+S, +3 S+W, +4 E+N), un côté seul -> la bande (+8..+11), et rien
+-- d'autre ; les côtés couverts par ces morceaux (FloorAttachment des tuiles du jeu, repli : relevés avec dev/pz_tiles.py)
+-- sont exactement les côtés d'herbe. Une diagonale de la piste a 4 rangées (une de plus du côté (sy, -sx)) ; ses deux
+-- rangées du milieu restent de la terre pleine (sans herbe) : avec les demi-rangées du bord, 3 rangées de terre visible,
+-- soit 3 / racine(2) = 2,1 cases en travers. Une case du bord dont les deux voisines du dehors sont de l'herbe porte la
+-- demi-case. Rend les comptes dans st (demi-cases sur la piste, bords de diagonale, demi-cases de ces bords).
+-- (dans un bloc : le bloc principal du banc est à la limite de 200 variables locales de Lua)
+local checkTrackEdges
+do
+local TRACK_FLOOR = { road = true, berm = true, ruts = true }
+-- ce que le plan ne compte pas comme de l'herbe pour les fondus (nbMat : terre, brûlé, argile)
+local NOT_GRASS = { road = true, berm = true, ruts = true, helipad = true, interior = true, skid = true, clay = true,
+                    dirt = true, burnt = true }
+local EDGE_HALF = { { "N", "W", 1 }, { "E", "S", 2 }, { "S", "W", 3 }, { "E", "N", 4 } }
+local EDGE_BAND = { N = 8, W = 9, E = 10, S = 11 }
+-- une voisine compte-t-elle comme de l'herbe pour les fondus de la piste ? (le plan à contrôler est construit sans la
+-- guérite ni le mirador : voir l'appel)
+local function edgeGrass(plan, x, y)
+    return not NOT_GRASS[floorKind(plan, x, y) or "-"]
+end
+local GRASS_PIECE_SIDES = { [1] = "NW", [2] = "ES", [3] = "SW", [4] = "EN", [8] = "N", [9] = "W", [10] = "E", [11] = "S",
+                            [12] = "N", [13] = "W", [14] = "E", [15] = "S" }
+function checkTrackEdges(plan, route, tag, st)
+    for _, op in pairs(plan.squares) do
+        local f = op.floor
+        if f and TRACK_FLOOR[f.kind] then
+            local grass, left = {}, {}
+            for _, sd in ipairs({ "N", "W", "E", "S" }) do
+                local d = NB4[sd]
+                grass[sd] = edgeGrass(plan, op.x + d[1], op.y + d[2])
+                left[sd] = grass[sd]
+            end
+            local want = {}
+            for _, hp in ipairs(EDGE_HALF) do
+                if left[hp[1]] and left[hp[2]] then want[#want + 1] = hp[3]; left[hp[1]], left[hp[2]] = false, false end
+            end
+            for _, sd in ipairs({ "N", "W", "E", "S" }) do if left[sd] then want[#want + 1] = EDGE_BAND[sd] end end
+            if table.concat(f.grass, ",") ~= table.concat(want, ",") then
+                local nk = {}
+                for _, sd in ipairs({ "N", "W", "E", "S" }) do
+                    nk[#nk + 1] = sd .. "=" .. tostring(floorKind(plan, op.x + NB4[sd][1], op.y + NB4[sd][2]))
+                end
+                check(false, tag .. " : bord de la piste (" .. f.kind .. ") en " .. op.x .. "," .. op.y .. " : herbe {" ..
+                    table.concat(f.grass, ",") .. "} au lieu de {" .. table.concat(want, ",") .. "} ; voisines " .. table.concat(nk, " "))
+            end
+            local covered = {}
+            for _, g in ipairs(f.grass) do
+                local sides = attachSides("blends_natural_01_" .. (16 + g))
+                if next(sides) == nil then
+                    for c in (GRASS_PIECE_SIDES[g] or ""):gmatch(".") do sides[c] = true end
+                end
+                for sd in pairs(sides) do
+                    check(grass[sd] and not covered[sd], tag .. " : morceau d'herbe " .. (16 + g) .. " tourné vers la terre ou en double en " ..
+                        op.x .. "," .. op.y .. " (côté " .. sd .. ")")
+                    covered[sd] = true
+                end
+                if g <= 4 then st.halves = st.halves + 1 end
+            end
+            for sd, v in pairs(grass) do
+                check(not v or covered[sd], tag .. " : côté d'herbe sans morceau en " .. op.x .. "," .. op.y .. " (" .. sd .. ")")
+            end
+        end
+    end
+    local road = route.road
+    for i = 1, #road - 1 do
+        local ax, ay, bx, by = road[i][1], road[i][2], road[i + 1][1], road[i + 1][2]
+        local sx = (bx > ax and 1) or (bx < ax and -1) or 0
+        local sy = (by > ay and 1) or (by < ay and -1) or 0
+        local steps = math.max(math.abs(bx - ax), math.abs(by - ay))
+        if sx ~= 0 and sy ~= 0 then
+            for s2 = 1, steps - 1 do
+                local px, py = ax + sx * s2, ay + sy * s2
+                -- les 4 rangées (niveau x * sy - y * sx) : c - 1, c, c + 1 (le losange), c + 2 (la rangée de la 0.4.0)
+                for _, q in ipairs({ { px - sy, py }, { px, py + sx }, { px, py }, { px + sy, py }, { px, py - sx },
+                                     { px + sy, py - sx } }) do
+                    check(STRONG_FLOOR[floorKind(plan, q[1], q[2]) or "-"], tag .. " : diagonale de la piste sans ses 4 rangées en " ..
+                        q[1] .. "," .. q[2])
+                end
+                for _, q in ipairs({ { px, py }, { px + sy, py } }) do
+                    local f = plan.squares[q[1] .. "," .. q[2]].floor
+                    check(not TRACK_FLOOR[f.kind] or #f.grass == 0, tag .. " : herbe au milieu de la diagonale en " .. q[1] .. "," .. q[2])
+                end
+                -- les cases du bord (rangées c - 1 et c + 2) : demi-case si leurs deux voisines du dehors sont de l'herbe
+                for _, e in ipairs({ { px - sy, py, -1 }, { px, py + sx, -1 }, { px + sy, py - sx, 1 } }) do
+                    local f = plan.squares[e[1] .. "," .. e[2]].floor
+                    if TRACK_FLOOR[f.kind] and edgeGrass(plan, e[1] + e[3] * sy, e[2]) and edgeGrass(plan, e[1], e[2] - e[3] * sx) then
+                        st.diagEdges = st.diagEdges + 1
+                        local half = false
+                        for _, g in ipairs(f.grass) do if g >= 1 and g <= 4 then half = true end end
+                        check(half, tag .. " : bord de diagonale sans demi-case d'herbe en " .. e[1] .. "," .. e[2])
+                        if half then st.diagHalves = st.diagHalves + 1 end
+                    end
+                end
+            end
+        end
+    end
+end
+end
+
 -- La forme du cratère dans le repère local (u, v) : la même pour les quatre côtés et à chaque endroit.
 local function craterSignature(plan)
     local t = {}
@@ -2161,6 +2263,7 @@ scenario("plan : 9 endroits x 3 tailles, rotation, sols sans damier, piste, rés
     local parts = {}
     local shapes, sides, craterSize = {}, {}, {}
     local shareSum = {}   -- 0.4.0 : zombies par tenue et par taille, sur les 9 endroits
+    local edgeSt = { halves = 0, diagEdges = 0, diagHalves = 0 }   -- 0.4.0 : bords de la piste (checkTrackEdges)
     for _, spot in ipairs(Site.SPOTS) do
         for _, size in ipairs({ "S", "M", "L" }) do
             local want = P.DEFAULT_ZOMBIES[size]
@@ -2189,6 +2292,14 @@ scenario("plan : 9 endroits x 3 tailles, rotation, sols sans damier, piste, rés
             end
             -- les sols de la 0.1.2 (cratère, aire) : contrôles communs ; cases paires ET impaires (pas de damier)
             local nf = checkPlanFloors(plan, tag)
+            -- 0.4.0 : bords de la piste (version A). Le plan pose les sols (étape 4) avant la guérite et le mirador (étape
+            -- 5c, KV_SiteBuildings.lua, qui remplace le sol de leurs cases par un plancher) : on contrôle le même plan
+            -- construit sans eux, où chaque voisine a encore le sol que la piste a vu ; ses autres sols sont les mêmes
+            local savedBld = P.stepBuildings
+            P.stepBuildings = nil
+            local okE, errE = pcall(function() checkTrackEdges(P.build(spot.id, size, want, {}), route, tag, edgeSt) end)
+            P.stepBuildings = savedBld
+            if not okE then error(errE, 0) end
             local even, odd = 0, 0
             for k2, op in pairs(plan.squares) do
                 local f = op.floor
@@ -2457,6 +2568,9 @@ scenario("plan : 9 endroits x 3 tailles, rotation, sols sans damier, piste, rés
             check(planText(P.build(spot, size, 0, opt)) == planText(P2.build(spot, size, 0, opt)), spot .. size .. " : plan différent sur une autre machine")
         end
     end
+    -- 0.4.0 : les diagonales (endroit I, 3 tailles) ont leurs bords en demi-cases d'herbe : 43 + 38 + 13 pas, deux bords
+    check(edgeSt.diagEdges >= 150 and edgeSt.diagHalves == edgeSt.diagEdges and edgeSt.halves >= edgeSt.diagHalves,
+        "bords des diagonales de la piste : " .. edgeSt.diagHalves .. " demi-cases sur " .. edgeSt.diagEdges .. " cases du bord")
     -- I en L : piste redressée par l'étude du poste (elle ne traverse plus le poste)
     local rI = Site.ROUTES.I.L.road
     check(#rI == 4 and rI[2][1] == 7661 and rI[3][2] == 10816, "I : piste redressée")
@@ -2483,7 +2597,9 @@ scenario("plan : 9 endroits x 3 tailles, rotation, sols sans damier, piste, rés
     check(combat + nbc >= 150 and nbc >= 45, "les soldats portent la tenue de combat, casque ou masque à gaz (" .. combat ..
         " + " .. nbc .. "/300)")
     ok("plan : 27 plans (9 endroits x S/M/L) : emprise nettoyée, piste continue, cratère sans damier, barbelés sans " ..
-        "doublon, K-7 et camions, zombies 40/80/120 (63 % armée) ; bords tournés ; D décalé ; " .. parts.S .. "/" .. parts.M .. "/" .. parts.L .. " cases")
+        "doublon, K-7 et camions, zombies 40/80/120 (63 % armée) ; bords tournés ; D décalé ; " .. parts.S .. "/" .. parts.M .. "/" .. parts.L .. " cases ; " ..
+        "bords de la piste en demi-cases vanilla (" .. edgeSt.halves .. " demi-cases, " .. edgeSt.diagHalves .. "/" .. edgeSt.diagEdges ..
+        " bords de diagonale), diagonale de 4 rangées dont 2 de terre pleine")
     ok("tous les types de militaires (0.4.0) : 27 plans, mêmes cases et mêmes femmes que sans mélange ; " ..
         table.concat(pct, " ; ") .. " ; jaunes au plus près de la soucoupe, masques mêlés aux casques ; poste : " ..
         postMasks .. " masques sur 9 x 60, 2 kaki + 1 jaune")
@@ -4606,7 +4722,8 @@ scenario("piste libre (revue M-6) : 3 cases pour les véhicules, 9 endroits, en 
                 P.POST_MIRROR[spot.id] = saved
                 local tag = spot.id .. (mirror and " miroir " or " ") .. convoy
                 check(plan.post.mirror == mirror, tag .. " : miroir")
-                -- la piste : 3 cases de large (losange en diagonale), comme le plan (KV_SitePlan.lua, « onRoad »)
+                -- la piste : 3 cases de large (losange en diagonale, plus la rangée du côté (sy, -sx) depuis la 0.4.0 :
+                -- bords de la piste, version A), comme le plan (KV_SitePlan.lua, « onRoad ») ; la 4e rangée reste libre aussi
                 local road = KVp.Site.ROUTES[spot.id].L.road
                 local band, nBand = {}, 0
                 local function add(x, y) local k = x .. "," .. y; if not band[k] then band[k] = true; nBand = nBand + 1 end end
@@ -4617,7 +4734,7 @@ scenario("piste libre (revue M-6) : 3 cases pour les véhicules, 9 endroits, en 
                     for st = 0, math.max(math.abs(bx - ax), math.abs(by - ay)) do
                         local px, py = ax + sx * st, ay + sy * st
                         for o = -1, 1 do
-                            if sx ~= 0 and sy ~= 0 then add(px + o, py); add(px, py + o)
+                            if sx ~= 0 and sy ~= 0 then add(px + o, py); add(px, py + o); add(px + sy, py - sx)
                             elseif sx ~= 0 then add(px, py + o)
                             else add(px + o, py) end
                         end
@@ -5016,19 +5133,31 @@ scenario("finition du camp (0.1.2, B « Grillage de Louisville ») : entrée gra
         end
     end
     -- les 4 rotations pour chaque taille (endroit I, côté forcé)
+    local edgeRot = { halves = 0, diagEdges = 0, diagHalves = 0 }
     for _, size in ipairs({ "S", "M", "L" }) do
         local r = Site.ROUTES.I[size]
         local saved = r.side
         for _, sd in ipairs({ "N", "E", "S", "W" }) do
             r.side = sd
             local okB, plan = pcall(P.build, "I", size, P.DEFAULT_ZOMBIES[size], opts(size))
+            -- 0.4.0 : bords de la piste (version A) dans les 4 rotations, sur le plan sans guérite ni mirador (voir le
+            -- scénario « plan »)
+            local savedBld = P.stepBuildings
+            P.stepBuildings = nil
+            local okE, errE = pcall(function()
+                checkTrackEdges(P.build("I", size, P.DEFAULT_ZOMBIES[size], opts(size)), r, "I" .. size .. " côté " .. sd, edgeRot)
+            end)
+            P.stepBuildings = savedBld
             r.side = saved
+            if not okE then error(errE, 0) end
             check(okB and plan, "I" .. size .. " côté " .. sd .. " : " .. tostring(plan))
             check(plan.side == sd, "côté forcé")
             finitionChecks(P, Site, plan, "I" .. size .. " côté " .. sd, st, false)
         end
     end
     check(st.width >= 5 and st.gate >= 5, "couloir " .. st.width .. " cases, porte " .. st.gate .. " cases")
+    check(edgeRot.diagEdges >= 4 * 150 and edgeRot.diagHalves == edgeRot.diagEdges,
+        "bords de la piste à I dans les 4 rotations : " .. edgeRot.diagHalves .. "/" .. edgeRot.diagEdges .. " demi-cases")
     -- C10 : aucun zombie contre un véhicule, le convoi ou la soucoupe, sauf si toute sa zone y touche
     local near, total = 0, 0
     for _, spot in ipairs(Site.SPOTS) do
@@ -5139,7 +5268,8 @@ scenario("finition du camp (0.1.2, B « Grillage de Louisville ») : entrée gra
     ok("finition B, demande du joueur : porte de chantier de " .. st.gate .. " cases grande ouverte, dans l'axe de la piste, " ..
         "battants rabattus dehors ; couloir libre de " .. st.width .. " cases au moins de la piste au cratère (ni objet, ni " ..
         "clôture, ni véhicule), en ornières à bord irrégulier ; piste dégagée devant (pas de chicane) ; anneau du cratère " ..
-        "ouvert dans l'axe ; " .. nPlans .. " plans + L en miroir et en véhicules + 4 rotations par taille")
+        "ouvert dans l'axe ; " .. nPlans .. " plans + L en miroir et en véhicules + 4 rotations par taille (bords de la piste " ..
+        "à I : " .. edgeRot.diagHalves .. " demi-cases d'herbe sur " .. edgeRot.diagEdges .. " bords de diagonale)")
     ok("finition C1 à C14 : poteaux à chaque bout et coin (" .. st.points .. " points, " .. (st.busyPoints or 0) ..
         " sur une case occupée), cordon complet, sacs en murets, " .. st.signs .. " panneaux tous accrochés et tournés, " ..
         "rien sur une clôture, gabions sans bloc de béton, cônes le long de la piste, WC en cabines, radios sur leur table, " ..
@@ -7624,6 +7754,12 @@ local MUTATIONS = {
     { "convoi : tracteur de nouveau trop lourd (1 800 : roues arrière au plafond une fois attelé)", "media/scripts/KnoxVisitor/KV_Convoy.txt", "        mass = 1200,", "        mass = 1800," },
     { "convoi : remorque de nouveau trop lourde (1 400)", "media/scripts/KnoxVisitor/KV_Convoy.txt", "        mass = 400,", "        mass = 1400," },
     { "convoi : origine du tracteur de nouveau au ras du sol (étage -1 une fois penché)", "media/scripts/KnoxVisitor/KV_Convoy.txt", "            offset = 0.0 -0.40 0.0,", "            offset = 0.0 0.0 0.0," },
+    -- 0.4.0 : les bords de la piste (version A « demi-cases vanilla », choisie par le joueur le 03/12/2026)
+    { "bords de la piste : bandes seules comme en 0.3.x (bords en escalier)", "shared/KnoxVisitor/KV_SitePlan.lua", "        grassEdges(grassSides, f.grass)        -- 0.4.0", "        for _, s in ipairs(P.SIDES) do if grassSides[s] then table.insert(f.grass, P.GRASS_BAND[s]) end end        -- 0.4.0" },
+    { "bords de la piste : diagonale de 3 rangées (terre visible trop étroite pour le camion)", "shared/KnoxVisitor/KV_SitePlan.lua", " or (ox == sy and oy == -sx)", "" },
+    { "bords de la piste : demi-case une fois sur deux", "shared/KnoxVisitor/KV_SitePlan.lua", "-- coins coupés en biais\n        if left[hf[1]] and left[hf[2]] then", "-- coins coupés en biais\n        if left[hf[1]] and left[hf[2]] and hf[3] % 2 == 0 then" },
+    { "bords de la piste : demi-cases tournées du mauvais côté", "shared/KnoxVisitor/KV_SitePlan.lua", "-- coins coupés en biais\n        if left[hf[1]] and left[hf[2]] then\n            table.insert(out, hf[3])", "-- coins coupés en biais\n        if left[hf[1]] and left[hf[2]] then\n            table.insert(out, hf[3] % 4 + 1)" },
+    { "bords de la piste : bande en plus de la demi-case (deux morceaux sur un côté)", "shared/KnoxVisitor/KV_SitePlan.lua", "            table.insert(out, hf[3])\n            left[hf[1]], left[hf[2]] = nil, nil\n        end\n    end\n    for _, s in ipairs(P.SIDES) do\n        if left[s] then table.insert(out, P.GRASS_BAND[s]) end", "            table.insert(out, hf[3])\n        end\n    end\n    for _, s in ipairs(P.SIDES) do\n        if left[s] then table.insert(out, P.GRASS_BAND[s]) end" },
 }
 
 -- 0.4.0 : la boucle des mutations dans sa propre fonction (le bloc principal du banc approchait la limite de 200

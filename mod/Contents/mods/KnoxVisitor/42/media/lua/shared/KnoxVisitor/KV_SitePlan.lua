@@ -44,8 +44,13 @@
 --       d'acier rouillée industry_01_38 accrochée sur la terre (ses trous laissent voir la terre ; posée en sol, on
 --       verrait du noir) ; au bord, un anneau de terre, moitiés d'herbe aux coins et bandes ; taches de boue (P.MUD) et
 --       d'huile (P.BLOTCH). En 0.1.1 : gravier clair blends_street_01_48/53/54/55, en carré net.
---    d) La piste, le parc et les ornières (road, berm) : terre, bande d'herbe du côté de l'herbe, comme les chemins de
---       la carte ; la baraque radio (interior) : plancher.
+--    d) La piste, le parc et les ornières (road, berm) : terre ; du côté de l'herbe, la règle des chemins de terre de la
+--       carte (0.4.0, version A « demi-cases vanilla » choisie par le joueur le 03/12/2026, étude des bords) : deux côtés
+--       d'herbe qui se suivent -> la demi-case d'herbe (+1..+4), un côté seul -> la bande (+8..+11) (grassEdges, comme
+--       l'aire) ; en 0.3.x, des bandes seulement : chaque case du bord d'une diagonale gardait sa pointe (bords en
+--       escalier vus en jeu). Une diagonale de la piste a 4 rangées (une de plus du côté (sy, -sx)) : les demi-cases
+--       mangent une demi-rangée de chaque bord, la terre visible garde la largeur des 3 rangées d'avant ; la baraque
+--       radio (interior) : plancher.
 --    e) Le couloir des véhicules (ruts ; 0.1.2, demande du joueur : « bien laisser l'espace dans l'entrée de la zone,
 --       pour vraiment faire croire que le camion a pu charger la moitié de l'OVNI ») : layout.corridor = { u0, v0, u1,
 --       v1 }, de la piste (v1, juste devant la porte du cordon) au bord du cratère (v0), 5 cases de large dans l'axe de
@@ -543,7 +548,7 @@ local function stepClasses(B)
             end
         end
     end
-    -- la piste jusqu'à la route existante : 3 cases de large, bas-côtés nettoyés sur 5
+    -- la piste jusqu'à la route existante : 3 cases de large (4 rangées en diagonale), bas-côtés nettoyés sur 5
     local road = route.road or {}
     for i = 1, #road - 1 do
         local ax, ay, bx, by = road[i][1], road[i][2], road[i + 1][1], road[i + 1][2]
@@ -556,7 +561,9 @@ local function stepClasses(B)
                 for oy = -2, 2 do
                     local onRoad
                     if sx ~= 0 and sy ~= 0 then
-                        onRoad = math.abs(ox) + math.abs(oy) <= 1           -- diagonale : losange, pas de damier
+                        -- diagonale : losange, pas de damier ; 0.4.0 : plus la rangée du côté (sy, -sx) (en-tête 3d) :
+                        -- les demi-cases d'herbe des deux rangées du bord laissent 3 rangées de terre visible
+                        onRoad = math.abs(ox) + math.abs(oy) <= 1 or (ox == sy and oy == -sx)
                     elseif sx ~= 0 then
                         onRoad = ox == 0 and math.abs(oy) <= 1
                     else
@@ -836,6 +843,27 @@ local function stepCraterFloors(B)
     end
 end
 
+-- Les bords d'herbe d'une case de terre (piste, parc, ornières, aire ; en-tête 3c et 3d) : deux côtés d'herbe qui se
+-- suivent -> la demi-case d'herbe (+1 N+W, +2 E+S, +3 S+W, +4 E+N), un côté seul -> la bande (+8..+11) ; décalages
+-- dans out (f.grass : le serveur les ajoute au bloc d'herbe du sol d'origine). La règle des chemins de terre de la
+-- carte du jeu (lecture des 4 065 .lotpack de Muldraugh 42.22.2, étude des bords du 03/12/2026) : 343 151 cases de
+-- terre (blends_natural_01_64/69/70/71) portent une demi-case d'herbe (17-20, 33-36, 49-52), contre 6 479 cases qui
+-- portent une demi-case de terre (65-68) ; chemin en diagonale de la carte en 10012-10026 x 9194-9202 : 64 + 52,
+-- 64 + 51... Sur une diagonale, le bord passe ainsi en ligne droite par le milieu des cases, sans dents.
+local function grassEdges(grassSides, out)
+    local left = {}
+    for s, v in pairs(grassSides) do left[s] = v end
+    for _, hf in ipairs(P.BLEND_HALF) do                             -- coins coupés en biais
+        if left[hf[1]] and left[hf[2]] then
+            table.insert(out, hf[3])
+            left[hf[1]], left[hf[2]] = nil, nil
+        end
+    end
+    for _, s in ipairs(P.SIDES) do
+        if left[s] then table.insert(out, P.GRASS_BAND[s]) end
+    end
+end
+
 -- L'aire pour hélicoptère (en-tête 3c) : terre ; au milieu la grille accrochée ; taches ; moitiés et bandes d'herbe.
 local function helipadFloor(f, x, y, h, grassSides, nGrass)
     f.base = P.DIRT[h % 4 + 1]
@@ -846,17 +874,7 @@ local function helipadFloor(f, x, y, h, grassSides, nGrass)
     elseif h2 % 2 == 0 then
         table.insert(f.overlays, P.MUD[h2 % #P.MUD + 1])            -- boue
     end
-    local left = {}
-    for s, v in pairs(grassSides) do left[s] = v end
-    for _, hf in ipairs(P.BLEND_HALF) do                             -- coins coupés en biais
-        if left[hf[1]] and left[hf[2]] then
-            table.insert(f.grass, hf[3])
-            left[hf[1]], left[hf[2]] = nil, nil
-        end
-    end
-    for _, s in ipairs(P.SIDES) do
-        if left[s] then table.insert(f.grass, P.GRASS_BAND[s]) end
-    end
+    grassEdges(grassSides, f.grass)
 end
 
 -- Le sol d'une case de la piste, du poste ou de l'aire (kind), ou d'une case d'herbe voisine de la glissade (nil).
@@ -880,9 +898,7 @@ local function squareFloor(B, x, y, kind)
     if nBurnt > 0 then burntPieces(burntSides, hash(x, y, 37), f.overlays) end
     if kind == "berm" or kind == "road" or kind == "ruts" then
         f.base = P.DIRT[h % 4 + 1]
-        for _, s in ipairs(P.SIDES) do
-            if grassSides[s] then table.insert(f.grass, P.GRASS_BAND[s]) end
-        end
+        grassEdges(grassSides, f.grass)        -- 0.4.0 : demi-cases d'herbe aux coins (en 0.3.x : bandes seulement)
         local hm = hash(x, y, 73)
         if kind == "ruts" and hm % 100 < P.RUTS_MUD then table.insert(f.overlays, P.MUD[hm % #P.MUD + 1]) end
     elseif kind == "helipad" then

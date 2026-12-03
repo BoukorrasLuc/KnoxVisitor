@@ -423,6 +423,43 @@ En jeu (⏳) :
 3. Le convoi du site (nouvelle partie) : sortir de sa place.
 4. Après chaque essai, `console.txt` : les lignes `convoy drive:`.
 
+### Les bords de la piste (version A, choisie par le joueur le 03/12/2026)
+
+Vidéo du joueur (essai de la 0.4.0) : là où la piste de terre traverse l'herbe en diagonale (endroit I), ses bords
+font des **dents carrées en escalier**, une dent par case. La cause : une diagonale de la piste est faite de cases
+entières (3 rangées), et chaque case du bord ne recevait que des **bandes** d'herbe (+8 à +11), jamais une
+**demi-case** : elle gardait sa pointe. Étude des bords (rendus de 4 versions sur la vraie carte de l'endroit I, avec les
+sprites du jeu ; le joueur a choisi **A « demi-cases vanilla »**) :
+- **la règle de la carte du jeu**, lue dans les 4 065 `.lotpack` de Muldraugh (42.22.2) : **343 151** cases de terre
+  (`blends_natural_01_64/69/70/71`) portent une **demi-case d'herbe** (`17`-`20`, `33`-`36`, `49`-`52`), contre
+  **6 479** cases qui portent une demi-case de terre (`65`-`68`). Le chemin en diagonale de la carte en
+  10012-10026 × 9194-9202 : `64 + 52`, `64 + 51`… Sur une diagonale, le bord passe alors en ligne droite par le milieu
+  des cases ;
+- **ce qui change** (`KV_SitePlan.lua`) : la piste, le parc et les ornières suivent la même règle que l'aire
+  (`grassEdges`, partagée avec `helipadFloor`) : **deux côtés d'herbe qui se suivent → la demi-case d'herbe** (+1 N+W,
+  +2 E+S, +3 S+W, +4 E+N), **un côté seul → la bande**. Une diagonale de la piste a **4 rangées** au lieu de 3 (une de
+  plus du côté `(sy, -sx)`, dans les bas-côtés déjà nettoyés) : les demi-cases mangent une demi-rangée de chaque bord,
+  la terre visible garde la largeur d'avant (environ 2,1 cases en travers), assez pour le camion. Les bosses des
+  ornières et les coins du parc ont aussi leurs coins coupés en biais. Seule la diagonale de l'endroit I s'allonge :
+  43 cases de plus en S, 38 en M, 13 en L ;
+- **pas de nouveau message en multijoueur** : le serveur pose toujours un sol par case, avec ses fondus, par le même
+  paquet ; une demi-case remplace deux bandes (moins de fondus) ;
+- **les cases déjà construites ne sont jamais refaites** (marque `KV_sq`) : un site déjà posé garde ses bords en
+  escalier ; il faut un nouveau site (nouvelle partie) pour voir la piste corrigée.
+
+Banc `test_site` : toujours 51 cas OK. Nouveaux contrôles :
+- sur les 27 plans et les 4 rotations de I, chaque case de terre de la piste, du parc et des ornières a exactement les
+  morceaux d'herbe de la règle, et chaque côté d'herbe est couvert une fois (côtés `FloorAttachment` des tuiles du jeu) ;
+- chaque pas d'une diagonale a ses 4 rangées, les 2 du milieu en terre pleine, et chaque case du bord dont les deux
+  voisines du dehors sont de l'herbe porte sa demi-case (263 sur 263) ;
+- la 4ᵉ rangée reste libre comme le reste de la piste.
+
+5 mutations de plus, toutes tuées : bandes seules comme en 0.3.x, diagonale de 3 rangées, demi-case une fois sur deux,
+demi-cases tournées du mauvais côté, bande en plus de la demi-case.
+
+⏳ En jeu (nouvelle partie, endroit I de préférence) : les bords de la diagonale sont des lignes droites, sans dents ; la
+piste reste assez large pour le camion et le convoi ; les coins des ornières et du parc sont coupés en biais.
+
 ## 0.3.0 — 02/12/2026 (pas encore essayée en jeu)
 
 Faite sur la branche `v0.3/pilote` (partie de la 0.2.0), réunie avec la 0.2.1 le 02/12/2026.
