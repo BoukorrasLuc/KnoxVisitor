@@ -68,6 +68,12 @@ def to_blender(p):
     return (-p[0], p[2], p[1])
 
 
+# Décalage du modèle dans le script (0.4.0) : le tracteur a son origine remontée de 0,40 sans que rien ne bouge dans le
+# monde (le jeu ajoute ce décalage aux roues, aux attaches et aux places ; son centre de masse et ses boîtes sont
+# abaissés d'autant dans KV_Convoy.txt) ; les modèles FBX eux-mêmes ne changent pas.
+MODEL_OFFSET = {"KV_ArmyTractor": (0.0, -0.40, 0.0), "KV_ArmyLowboyTrailer": (0.0, 0.0, 0.0)}
+
+
 # ------------------------------------------------------------------ contrôle du script contre ces mesures
 def _block(text, kind, name):
     m = re.search(r"\b%s\s+%s\s*\{" % (kind, re.escape(name)), text)
@@ -104,8 +110,10 @@ def controle(script=SCRIPT, quiet=False):
         if mod:
             sc = re.search(r"scale\s*=\s*([-\d.]+)", mod.group(1))
             of = re.search(r"offset\s*=\s*([-\d. ]+),", mod.group(1))
-            if not sc or abs(float(sc.group(1)) - 1.0) > 1e-9 or (of and any(abs(v) > 1e-9 for v in _nums(of.group(1)))):
-                say("  ❌ %s : model { scale = 1.0, offset = 0 0 0 } attendu (les modèles sont en cases)" % vname); ok = False
+            want_off = MODEL_OFFSET.get(vname, (0.0, 0.0, 0.0))
+            got_off = _nums(of.group(1)) if of else [0.0, 0.0, 0.0]
+            if not sc or abs(float(sc.group(1)) - 1.0) > 1e-9 or any(abs(a - b) > 1e-9 for a, b in zip(got_off, want_off)):
+                say("  ❌ %s : model { scale = 1.0, offset = %s } attendu (les modèles sont en cases)" % (vname, " ".join("%g" % v for v in want_off))); ok = False
         for wname, (x, z, model, mx) in PHYS[key].items():
             wb = _block(vb, "wheel", wname)
             if wb is None:

@@ -139,8 +139,9 @@ Mesures (luminance 0-255 ; texels du maillage de la moitié B, 143 257 ; tôle :
 
 `pz_style.py` : texture de la remorque 100/100 contre `metal` (avant aussi : l'outil ne voit pas ce défaut, qui est
 relatif) ; rendus `convoi_rgba.png` 100. `docs/images/rendu_convoi.png` refait. Bancs : `test_site` 51 cas OK,
-`check_vehicles.py` 0 erreur ; `convoi_mesures.py` signale un écart **déjà là avant ce changement** (le décalage
-`offset = 0.0 -0.40 0.0` du modèle du tracteur, ajouté plus haut en 0.4.0, que le contrôle n'accepte pas encore).
+`check_vehicles.py` 0 erreur ; `convoi_mesures.py` OK (il signalait un écart déjà là avant ce changement : le
+décalage `offset = 0.0 -0.40 0.0` du modèle du tracteur, ajouté plus haut en 0.4.0 ; le contrôle l'accepte maintenant,
+`MODEL_OFFSET`, les modèles FBX ne changent pas).
 
 En jeu (⏳) : la moitié B au site et sur la route, de jour et au crépuscule, à côté de l'herbe et des pick-ups
 camouflés ; elle doit paraître en métal gris sale, pas blanche, et ressembler encore à la soucoupe du cratère (en plus
