@@ -15,6 +15,9 @@ sur deux petites roues de support (idée du joueur) ✅. Refaits le soir même a
 trouvée dans le jeu : le shader des roues lit une 2e couche d'uv), vus en jeu le soir même ✅. Pas encore vus : les nouveaux bords de piste, la
 moitié B assombrie ⏳.
 
+Banc hors jeu (`dev/test_site.lua`) : 51 cas OK, 370 mutations sur 370 tuées (passage complet sur le code de la
+0.4.0) ; `dev/check_vehicles.py` 0 erreur (avec la règle des deux couches d'uv des roues).
+
 ### Essai du 03/12/2026 (soir) : le convoi attelé roule
 
 - ✅ **On monte dans le tracteur attelé** (touche E : marche, porte, montée). Les messages d'erreur vus à l'ouverture de
