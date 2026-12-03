@@ -3,8 +3,12 @@
     Knox Visitor : tenue des soldats du site du crash, KV_ArmyCombat (homme et femme).
     Copie exacte de la tenue ArmyCamoGreen du jeu (media/clothing/clothing.xml, 42.22.2) avec deux changements :
     le casque militaire Hat_Army toujours (au lieu de 60 %, sans le chapeau de brousse) et le gilet pare-balles
-    militaire Vest_BulletArmy toujours. Les objets sont désignés par leur GUID (media/fileGuidTable.xml du jeu) ;
-    seule la tenue a un GUID neuf.
+    militaire Vest_BulletArmy toujours. Les objets sont désignés par leur GUID ; seule la tenue a un GUID neuf.
+    0.4.1 : ces GUID du jeu doivent AUSSI être déclarés dans le media/fileGuidTable.xml du mod (la version 42 cherche
+    les vêtements d'une tenue de mod avec le préfixe du mod) ; avant la 0.4.1 ils ne l'étaient pas, et ces tenues
+    laissaient les zombies en sous-vêtements. Depuis la 0.4.1, les soldats du site, du poste et du barrage portent la
+    tenue de base du jeu (ArmyCamoGreen, demande du joueur) ; KV_ArmyCombat et KV_ArmyNBC restent définies pour les
+    zombies des sauvegardes (mêmes numéros de tenue).
     Le jeu lit le media/clothing/clothing.xml de chaque mod actif et ajoute ses tenues (OutfitManager.loaded,
     getVersionDir() et getCommonDir() de chaque mod). Le serveur crée les zombies avec cette tenue
     (addZombiesInOutfit) ; les joueurs la reçoivent avec le zombie (ZombiePacket : outfitId = getPersistentOutfitID).

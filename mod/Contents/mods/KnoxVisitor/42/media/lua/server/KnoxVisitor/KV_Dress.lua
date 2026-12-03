@@ -78,8 +78,10 @@ D.RESEED = 8
 -- laisse le jeu ajouter un haut au hasard) est mort en débardeur, sans combinaison ni casque : le même tirage raté, mais
 -- pas « nu ». Chaque tenue à nous a une pièce qu'elle porte toujours ; sans elle, le tirage est raté aussi.
 D.SIGNATURE = {
-    KV_ArmyCombat = "Vest_BulletArmy",       -- gilet pare-balles, toujours
-    KV_ArmyNBC = "Hat_NBCmask",              -- masque à gaz, toujours
+    -- (KV_ArmyCombat et KV_ArmyNBC : retirees en 0.4.1, gardees pour les zombies des sauvegardes ; leurs vetements du
+    -- jeu sont declares dans le fileGuidTable.xml du mod depuis la 0.4.1, le gilet et le masque y sont donc)
+    KV_ArmyCombat = "Vest_BulletArmy",
+    KV_ArmyNBC = "Hat_NBCmask",
     KV_HazmatArmy = "HazmatSuitArmy",        -- la combinaison NBC de l'armée
     KV_Pilot = "Boilersuit_Flying",          -- la combinaison de vol
 }
@@ -223,7 +225,11 @@ end
 -- dans une tenue de la zone KV_Site. Une ligne de journal quand
 -- il y en a, et en mode -debug un compte des tenues toutes les 10 minutes.
 -- repli, comme le mélange du site (« tous les types de militaires ») : casque, masque à gaz, combinaison kaki, jaune
-D.SWEEP_OUTFITS = { "KV_ArmyCombat", "KV_ArmyCombat", "KV_ArmyCombat", "KV_ArmyNBC", "KV_HazmatArmy", "HazardSuit" }
+-- 0.4.1 : soldats dans la tenue de base du jeu (ArmyCamoGreen), plus KV_ArmyCombat ni KV_ArmyNBC
+D.SWEEP_OUTFITS = { "ArmyCamoGreen", "ArmyCamoGreen", "ArmyCamoGreen", "ArmyCamoGreen", "KV_HazmatArmy", "HazardSuit" }
+-- 0.4.1 : nos tenues retirees ; un zombie deja ne dans l'une d'elles et trouve nu (ou en sous-vetements) est rhabille
+-- dans la tenue de base du jeu
+D.RETIRED = { KV_ArmyCombat = "ArmyCamoGreen", KV_ArmyNBC = "ArmyCamoGreen" }
 D.SWEEP_CENSUS_EVERY = 10
 D.sweepCount = 0
 
@@ -236,9 +242,26 @@ function D.siteRect()
     return x, y, x + w, y + h
 end
 
+-- 0.4.1, essai du 03/12/2026 : un zombie « habille » de sa seule culotte (Base.Briefs_SmallTrunks_WhiteTINT) est nu
+-- aussi. Sous-vetements du jeu (media/scripts/generated/items/clothing.txt, emplacements underwear*, socks) : ces noms.
+D.UNDERWEAR = { "Briefs", "Boxers", "Bra_", "Underpants", "FrillyUnderpants", "Bikini", "Corset", "Garter",
+    "Stockings", "Tights", "Socks", "AthleticCup", "BoobTube", "SwimTrunks", "Swimsuit" }
+function D.isUnderwear(t)
+    for _, p in ipairs(D.UNDERWEAR) do
+        if string.find(t, "." .. p, 1, true) then return true end
+    end
+    return false
+end
 function D.isNaked(zb)
-    local ok, v = pcall(function() return zb:getItemVisuals():size() end)
-    return ok and v == 0
+    local ok, v = pcall(function()
+        local vis = zb:getItemVisuals()
+        for i = 0, vis:size() - 1 do
+            local t = vis:get(i):getItemType()
+            if t == nil or not D.isUnderwear(tostring(t)) then return false end
+        end
+        return true
+    end)
+    return ok and v == true
 end
 
 function D.sweep()
@@ -266,7 +289,11 @@ function D.sweep()
                 naked = naked + 1
                 key = key .. " (naked)"
                 local id = zb:getPersistentOutfitID()
-                if id ~= nil and id ~= 0 then
+                local newName = name ~= nil and D.RETIRED[tostring(name)] or nil
+                if newName ~= nil then
+                    zb:dressInPersistentOutfit(newName)   -- 0.4.1 : tenue retiree, la tenue de base du jeu
+                    D.reseed(zb, newName)
+                elseif id ~= nil and id ~= 0 then
                     zb:dressInPersistentOutfitID(id)   -- sa propre tenue : même numéro, même fiche de réserve
                     -- toujours nu : même tenue, autre graine (voir D.reseed)
                     if name ~= nil then D.reseed(zb, name) end

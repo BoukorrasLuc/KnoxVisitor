@@ -184,16 +184,17 @@ l'option « Site du crash » est coupée, il dit « Les coordonnées de ce rappo
 
   | Tenue | Part | Où |
   |---|---|---|
-  | soldats en casque et gilet pare-balles (ils encaissent mieux) ; en M et L, quelques officiers | 45 % | partout |
-  | les mêmes soldats en **masque à gaz NBC**, sans casque (le jeu n'en permet pas les deux) | 18 % | mêlés aux autres, dans chaque groupe |
+  | soldats dans la **tenue militaire de base du jeu** (casque 6 fois sur 10) ; en M et L, quelques officiers | 63 % | partout |
   | **combinaison NBC de l'armée**, kaki-olive | 22 % | autour du cratère, là où travaillaient les scientifiques et les médecins |
   | combinaison jaune du jeu | 15 % | au plus près de la soucoupe |
 
-  Au poste : presque tous des soldats (dont environ 16 en masque à gaz sur 60), des opérateurs radio, des officiers, et
-  3 combinaisons (2 kaki, 1 jaune) près de la moitié B. Sur les cadavres : le casque, le gilet, le masque à gaz, ou la
+  0.4.1 : les soldats en casque et gilet toujours, et ceux en masque à gaz, de la 0.4.0 laissaient des zombies en
+  sous-vêtements ; à la demande du joueur, les soldats portent maintenant la tenue de base du jeu.
+  Au poste : presque tous des soldats, des opérateurs radio, des officiers, et
+  3 combinaisons (2 kaki, 1 jaune) près de la moitié B. Sur les cadavres : le casque, ou la
   **« Combinaison NBC de l'armée »**, un vêtement du mod, copie de la combinaison du jeu (mêmes protections, bouteille
   d'oxygène comprise) ⏳. **Les zombies de la région** qui naissent ou passent sur le site (et 8 cases
-  autour) sont habillés par le jeu, eux aussi, avec les mêmes quatre tenues aux mêmes parts : une zone militaire à nous,
+  autour) sont habillés par le jeu, eux aussi, avec les mêmes trois tenues aux mêmes parts : une zone militaire à nous,
   « KV_Site », posée sur le site (0.4.0) ⏳. Seuls ceux qui ont déjà été vus ailleurs gardent leur tenue (un civil qui
   vous suit depuis Rosewood reste un civil). **Plus de zombies nus** (0.4.0) ⏳ : nos zombies sont habillés avant que le
   jeu les note dans sa réserve, et ceux qui naissent sans vêtements sont rhabillés quelques instants plus tard.
@@ -729,8 +730,8 @@ le jar avec `dev/jdis.py`, ou en jeu). ⏳ = pas encore vu en jeu.
   aussi qu'ils ne touchent ni la place du convoi, ni ses boîtes, ni le couloir, ni la porte, que le convoi est le même
   sans eux, et qu'aucun zombie ne naît sur leurs cases ni, déplacé par eux, contre le convoi.
 - **Zombies** : `addZombiesInOutfit` côté serveur, toujours par `KnoxVisitor.Dress.spawn`
-  (`server/KnoxVisitor/KV_Dress.lua`, 0.4.0) ; les soldats portent `KV_ArmyCombat` (`clothing.xml`), une copie
-  de la tenue du jeu `ArmyCamoGreen` avec casque et gilet toujours présents (`KV_ArmyNBC` en 0.4.0 : voir plus bas).
+  (`server/KnoxVisitor/KV_Dress.lua`, 0.4.0) ; les soldats portent la tenue du jeu `ArmyCamoGreen` (0.4.1 ; de la
+  0.1.0 à la 0.4.0, `KV_ArmyCombat`, une copie avec casque et gilet toujours présents : voir plus bas).
   Aucun ne naît sur une case qui touche un
   véhicule, le convoi (toute sa place), le camion ou la soucoupe (8 voisines : le modèle 3D déborde de ses cases), sauf
   si toute sa zone y touche. La zone « LA CHARGE » du poste prend une colonne de plus de chaque côté (u = -7 à 0 ;
@@ -753,13 +754,19 @@ le jar avec `dev/jdis.py`, ou en jeu). ⏳ = pas encore vu en jeu.
   zombie). Une ligne « dress: » par minute de jeu dans la console dit combien sont nés habillés, nés nus, rhabillés.
   En multijoueur, tout se passe sur le serveur ; les joueurs reçoivent le numéro de tenue avec le zombie
   (`ZombiePacket.set` @15-18) et habillent par lui. Le pilote passe par le même chemin.
-  0.4.1 (journal et vidéos du joueur du 03/12/2026 : des soldats nus au site, des vêtements qui changeaient sans
-  cesse) : un tirage de tenue « raté » (aucun vêtement visible, ou la pièce que la tenue porte toujours, gilet ou
-  masque, pas vue) est retiré au plus 8 fois, mais on garde le **premier tirage habillé** si aucun n'a la pièce
-  (même numéro = même graine) au lieu du dernier, qui laissait nu une fois sur trois ; le balayage du site ne
-  rhabille plus que les zombies **nus**. En jeu, le gilet et le masque n'étaient jamais vus : une ligne de journal,
-  une fois par partie, liste les vêtements visibles du premier soldat dans ce cas ⏳ (cause encore à trouver).
-- **Tous les types de militaires** (0.4.0, choix du joueur) : deux tenues de plus dans `clothing.xml`, homme et femme
+  0.4.1 (journal, vidéos et capture du joueur du 03/12/2026 : des soldats en culotte au site, des vêtements qui
+  changeaient sans cesse) : **un vêtement du jeu utilisé par une tenue de mod doit être déclaré dans le
+  `fileGuidTable.xml` du mod**. La version 42 préfixe chaque GUID par le mod qui le déclare (« game-… »,
+  « KnoxVisitor-… » : `ZomboidFileSystem.loadFileGuidTable` @54-61 et @174-219, `FileGuidTable.setModID` @27-38) et
+  une tenue de mod cherche ses vêtements avec le préfixe du mod (`OutfitManager.parse` @87-110,
+  `ClothingItemReference.setModID` @0-46) ; un vêtement non déclaré est sauté sans message
+  (`OutfitManager.getClothingItem`, `HumanVisual.dressInOutfit` @236-248) et il ne reste que la culotte au hasard
+  (`IsoZombie.dressInNamedOutfit` @68, `UnderwearDefinition.addRandomUnderwear` @14-25 : rien dans 29 % des cas). Les
+  34 vêtements du jeu de nos tenues sont maintenant déclarés (le banc le contrôle) ; les soldats portent la tenue de
+  base du jeu (demande du joueur) ; un zombie en sous-vêtements seulement compte comme nu, et le balayage du site ne
+  rhabille jamais un zombie habillé. ⏳ en jeu.
+- **Tous les types de militaires** (0.4.0, choix du joueur ; 0.4.1 : les soldats en masque à gaz retirés, voir plus
+  haut) : deux tenues de plus dans `clothing.xml`, homme et femme
   chacune, GUID neufs. `KV_ArmyNBC` est `KV_ArmyCombat` avec le masque NBC du jeu (`Hat_NBCmask`) au lieu du casque,
   et sans les lunettes : le masque (`FULL_HAT`) exclut le chapeau, les masques et les lunettes
   (`BodyLocations.lua:129-135`). `KV_HazmatArmy` est la tenue `HazardSuit` du jeu (la combinaison seule) avec notre
@@ -780,7 +787,7 @@ le jar avec `dev/jdis.py`, ou en jeu). ⏳ = pas encore vu en jeu.
 - **Les zombies de la région** (0.4.0) : le jeu habille un zombie ordinaire selon la zone de sa case — en solo à son
   premier affichage, sur un serveur dès sa création (`ZombiesZoneDefinition.dressInRandomOutfit` @8-106,
   `pickPersistentOutfit` @0-35). Le mod ajoute sa définition `ZombiesZoneDefinition.KV_Site`
-  (`shared/KnoxVisitor/KV_SiteZone.lua` : `KV_ArmyCombat` 90, `KV_ArmyNBC` 36, `KV_HazmatArmy` 44, `HazardSuit` 30, total
+  (`shared/KnoxVisitor/KV_SiteZone.lua` : `ArmyCamoGreen` 126 (0.4.1), `KV_HazmatArmy` 44, `HazardSuit` 30, total
   200, les parts du site ; `maleChance = 70`) et le serveur pose à
   `OnLoadedMapZones` une zone `ZombiesType` nommée `KV_Site` sur le rectangle du plan plus 8 cases
   (`getWorld():registerZone`). La zone « Army » du jeu ne suffirait pas : ses chances font 15 sur 100, le reste est
@@ -1386,7 +1393,8 @@ joueur connecté et par un joueur arrivé plus tard). ⏳ Après un redémarrage
 - ⏳ **Le pilote (0.3.0)** : sa place derrière le camp, sa tenue, le parachute sur son cadavre (aussi s'il brûle), une
   seule fois, sans Knox Parachute puis avec, en solo et à 2 en multijoueur. Liste dans la 0.3.0 du
   [CHANGELOG](CHANGELOG.md).
-- ⏳ **Tous les types de militaires (0.4.0)** : soldats en casque et en masque à gaz, combinaisons kaki et jaunes (les
+- ⏳ **Les soldats en tenue de base (0.4.1)** : plus aucun zombie en culotte au site ni au poste, des vêtements qui ne
+  changent plus ; le pilote en combinaison de vol. **Les combinaisons (0.4.0)** : kaki et jaunes (les
   jaunes au cratère), la combinaison kaki bien texturée (homme, femme, au sol, son icône) et sur les cadavres, au
   poste et en multijoueur. Liste dans la 0.4.0 du [CHANGELOG](CHANGELOG.md).
 - ⏳ **Tout le reste** : site, zombies, camion, caisse K-7, Rayon, Lame, Cœur, papiers, carte, en solo et en
@@ -1552,6 +1560,7 @@ dépôt, pas dans le mod.
 | Convoi : attelage par le serveur, joueur qui arrive plus tard, sauvegarde | `BaseVehicle.canAttachTrailer`, `addPointConstraint`, `tryReconnectToTowedVehicle`, `save` @756-814 ; `VehicleManager.attachTowing` ; `VehicleTowingAttachPacket`, `VehicleTowingStatePacket` ; `GameServer.sendInitialWorldState` (appelé par `ConnectPacket.parse`) ; `ISVehicleTrailerUtils.lua:3-18` |
 | Convoi : un seul maillage par modèle | `ProcessedAiScene.processAiScene`, `findMesh` |
 | Convoi : pneus rayés de l'atlas en jeu (0.4.0) — un FBX statique donne les uv à l'attribut 2 + k (pas de tangente), le shader `vehiclewheel` statique les lit à l'attribut 3 (roues vanilla en `.txt` : position, normale, tangente, uv) ; un attribut absent garde le tampon du modèle d'avant ; textures de véhicule sans mipmaps, bilinéaires, réduites par `maxVehicleTextureSize` (512 par défaut) | `ImportedStaticMesh.processAiScene` @35-95, @276-339 ; `VertexBufferObject.<init>(VertexPositionNormalTangentTexture[], int[])` @42-87, `BeginDraw` @39-298, `FinishDraw` @0-44 ; `ShaderUnit.attach` @57-100, `ShaderProgram.getRootVertFileName` @0-43, `ModelScript.<init>` @7-9 ; `media/shaders/vehiclewheel_static.vert`, `vehicle_static.vert` ; `BaseVehicle.LoadVehicleTexture` @0-24, `ModelManager.loadModelInternal` @54-97, `TextureID.generateHwId` @66-264, `limitMaxSize` @31-105, `Core.<init>` @1245-1256 ([docs/convoi.md](docs/convoi.md#les-pneus-et-le-shader-vehiclewheel)) |
+| Tenues du mod en sous-vêtements (0.4.1) — chaque GUID de vêtement est préfixé par le mod qui le déclare ; une tenue de mod cherche ses vêtements avec le préfixe du mod ; un vêtement du jeu non déclaré dans le `fileGuidTable.xml` du mod est sauté sans message ; culotte au hasard avant la tenue, rien dans 29 % des cas | `ZomboidFileSystem.loadFileGuidTable` @54-61, @174-219 ; `FileGuidTable.setModID` @27-38 ; `OutfitManager.parse` @87-110, `getClothingItem` @0-13 ; `ClothingItemReference.setModID` @0-46, `randomize` @75-92 ; `HumanVisual.dressInOutfit` @236-248 ; `IsoZombie.dressInNamedOutfit` @68, @86-96 ; `UnderwearDefinition.addRandomUnderwear` @14-25 |
 | Soucoupe 0.2.0 : ce que voit la caméra du jeu (d'en haut, 30° vers le bas : une face qui regarde plus de 60° sous l'horizontale n'est jamais vue ; aucune ombre portée sur le modèle, d'où la lumière d'appoint sans ombre des rendus) | `IsoUtils` (écran x = (x − y) × 32, écran y = (x + y) × 16), `IsoObjectModelDrawer.renderMain`, `media/shaders/basicEffect.frag` (lumière par les normales des sommets, une seule texture) ([docs/soucoupe.md](docs/soucoupe.md)) |
 | Convoi : format FBX, axes, échelle et côté gauche des modèles de véhicule | FBX vanilla étudiés dans Blender, rien copié (`dev/blender/calibrage.py`) : `models_X/vehicles/ModernCarWithDoors_Martin.fbx`, `Vehicles_PickUpVan.fbx`, `vehicle_livestocktrailer.fbx`, `vehicle_utilitytrailer.fbx`, `SportsCarWithDoors.fbx`, `ModernCarWithDoors.blend` ; leurs scripts `scripts/generated/vehicles/vehicle_car_modern_martin*.txt`, `vehicle_pickupvan_*.txt`, `vehicle_trailer*.txt` ; masques `textures/Vehicles/vehicle_carmodern_mask.png`, `vehicle_pickuptruck_mask.png` |
 | Convoi : nom affiché | `ISVehicleMenu.getVehicleDisplayName` (`ISVehicleMenu.lua:866-868`), `ISVehicleMechanics.lua:1155` |

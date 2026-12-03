@@ -87,8 +87,8 @@ Site.ROADBLOCK = {
         { kind = "vehicle", id = "army", script = "Base.KV_PickUpTruckCamo", u0 = -4, u1 = -3, a0 = 3, a1 = 8, corner = { -3, 5 } },
         { kind = "zombie", u = 1, a = 2, outfit = "PoliceState", female = 20 },
         { kind = "zombie", u = 1, a = 4, outfit = "PoliceState", female = 20 },
-        { kind = "zombie", u = -1, a = 2, outfit = "KV_ArmyCombat", female = 15 },
-        { kind = "zombie", u = -1, a = 4, outfit = "KV_ArmyCombat", female = 15 },
+        { kind = "zombie", u = -1, a = 2, outfit = "ArmyCamoGreen", female = 15 },   -- 0.4.1 : tenue de base du jeu
+        { kind = "zombie", u = -1, a = 4, outfit = "ArmyCamoGreen", female = 15 },
     },
 }
 -- barrière « Road Block » : une tuile face au sud (_8) et une face à l'est (_9) ; elle se lit pareil des deux côtés

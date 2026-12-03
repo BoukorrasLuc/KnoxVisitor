@@ -274,7 +274,7 @@ P.DECOR = {
 }
 P.POST_MIRROR = { A = true }   -- étude du poste (place_bases.json) : à A, la route goudronnée gêne à droite
 P.POST_OUTFIT = {               -- tenues du poste : soldats en tenue de combat ; la salle radio : opérateurs sans casque
-    ArmyCamoGreen = "KV_ArmyCombat", ArmyServiceUniform = "ArmyServiceUniform", HazardSuit = "HazardSuit", Ghillie = "Ghillie",
+    ArmyCamoGreen = "ArmyCamoGreen", ArmyServiceUniform = "ArmyServiceUniform", HazardSuit = "HazardSuit", Ghillie = "Ghillie",
 }
 -- 0.4.0 : Ghillie n'existe qu'en homme (clothing.xml du jeu) ; une femme en Ghillie restait nue (pickOutfitFemale
 -- @12-17 rend 0, IsoZombie.dressInPersistentOutfitID @24-28 s'arrête). Toute tenue à femmes > 0 doit exister pour
@@ -288,7 +288,9 @@ P.SIDE_ANGLE = { S = 0, W = 90, N = 180, E = 270 }
 
 -- Zombies : tenue du plan d'origine -> catégorie, tenue posée, femmes (%).
 P.ZOMBIE = {
-    ArmyCamoGreen = { cat = "army", outfit = "KV_ArmyCombat", female = 15 },
+    -- 0.4.1 (essai du joueur du 03/12/2026 : des soldats en culotte au site) : la tenue militaire de base du jeu
+    -- (ArmyCamoGreen) remplace nos tenues KV_ArmyCombat et KV_ArmyNBC, qui laissaient des zombies en sous-vetements
+    ArmyCamoGreen = { cat = "army", outfit = "ArmyCamoGreen", female = 15 },
     ArmyServiceUniform = { cat = "army", outfit = "ArmyServiceUniform", female = 20 },
     HazardSuit = { cat = "hazmat", outfit = "HazardSuit", female = 40 },
     -- 0.4.0 (essai du joueur du 02/12/2026 : « que des militaires, en combinaison contre les maladies ») : plus de
@@ -297,8 +299,8 @@ P.ZOMBIE = {
     MadScientist = { cat = "hazmat", outfit = "HazardSuit", female = 40 },
     Doctor = { cat = "hazmat", outfit = "HazardSuit", female = 50 },
     Nurse = { cat = "hazmat", outfit = "HazardSuit", female = 80 },
-    Cook_Generic = { cat = "army", outfit = "KV_ArmyCombat", female = 15 },
-    Mechanic = { cat = "army", outfit = "KV_ArmyCombat", female = 15 },
+    Cook_Generic = { cat = "army", outfit = "ArmyCamoGreen", female = 15 },
+    Mechanic = { cat = "army", outfit = "ArmyCamoGreen", female = 15 },
 }
 -- 0.4.0 : les parts des civils (science 7 %, médecins 5 %, intendance 3 %) rejoignent leurs nouvelles catégories.
 P.SHARES = { army = 0.63, hazmat = 0.37 }
@@ -318,8 +320,9 @@ P.CAT_ORDER = { "army", "hazmat" }
 -- Le poste d'écoute (taille L) suit la même règle avec ses propres nombres (catégorie : P.ZOMBIE de la tenue de sa
 -- zone ; le Ghillie n'en a pas) : environ 16 masques à gaz sur 60, et ses 3 combinaisons de « LA CHARGE » (loin du
 -- cratère) : 2 kaki, 1 jaune. Toutes ces tenues existent pour les deux sexes (dev/test_site.lua, cas « tenues »).
+-- 0.4.1 : plus de soldats en masque a gaz (KV_ArmyNBC laissait des zombies en sous-vetements) ; les soldats restent
+-- dans la tenue de base du jeu (ArmyCamoGreen).
 P.MIX = {
-    { cat = "army", from = "KV_ArmyCombat", to = "KV_ArmyNBC", share = 18, pick = "hash" },
     { cat = "hazmat", from = "HazardSuit", to = "KV_HazmatArmy", share = 22, pick = "far" },
 }
 P.DEFAULT_ZOMBIES = { S = 40, M = 80, L = 120 }
