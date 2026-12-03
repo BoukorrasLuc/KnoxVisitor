@@ -34,8 +34,9 @@ Les trois objets attendent dans la caisse « pièces à conviction K-7 », au si
 <img src="docs/images/rendu_convoi.png" width="640" alt="Le convoi de l'armée : tracteur 6x6 et remorque surbaissée avec la moitié B de la soucoupe, à côté du pick-up camouflé du jeu">
 
 *0.2.0 : le convoi du poste d'écoute, le tracteur M-994 et la remorque surbaissée M-377 avec la moitié B, à côté du
-pick-up camouflé du jeu pour l'échelle. Rendu Blender des modèles du mod à la caméra du jeu, pas une capture du jeu.
-Voir [Le convoi de l'armée](#le-convoi-de-larmée).*
+pick-up camouflé du jeu pour l'échelle. 0.4.0 : la moitié B de la remorque en métal terni et sali par la route, et la
+tôle larmée un peu assombrie (elle paraissait blanche en jeu). Rendu Blender des modèles du mod à la caméra du jeu, pas
+une capture du jeu. Voir [Le convoi de l'armée](#le-convoi-de-larmée).*
 
 <img src="docs/images/rendu_cratere.png" width="640" alt="La moitié A de la soucoupe cassée, sa structure à nu, une bâche sur un bout, dans un cratère">
 
@@ -879,6 +880,14 @@ le jar avec `dev/jdis.py`, ou en jeu). ⏳ = pas encore vu en jeu.
   remorque (1 024 × 512). 0.2.1 : la petite cage du plateau arrière est aussi dans ce maillage et cette texture
   (`dev/blender/convoi_cage.py`) : 2 882 triangles pour la remorque et ses roues ; les barreaux sont de la vraie
   géométrie, car le shader des véhicules n'a pas de transparence (`media/shaders/vehicle.frag`).
+- 0.4.0 : **la moitié B moins blanche**. Sur la remorque, sa peinture était la copie exacte de celle du cratère, un gris
+  neutre clair (luminance 145 à 155 sur le dessus). Le shader des véhicules borne la lumière à 1 puis multiplie la
+  couleur par elle : un véhicule n'est jamais plus clair que sa texture et, de jour, il est éclairé presque à plat. Ce
+  gris paraissait donc blanc à côté de l'herbe jaune (luminance 98) et du tracteur olive. La copie de la remorque est
+  maintenant salie à la construction (`dev/blender/convoi_moitie_b.py`, version A choisie par le joueur : métal terni,
+  occlusion de la remorque, coulures, crasse et poussière de route ; médiane 88 → 71, clairs p95 147 → 99) ; la tôle
+  larmée de la remorque est un peu assombrie (médiane 109 → 92). La soucoupe du cratère et le camion statique
+  (`Saucer.png`) ne changent pas ; le maillage, le masque et les feux non plus.
 - Les modèles sont faits dans **Blender 5.3** (`dev/blender/convoi.py`) et exportés en **FBX**, comme les 146 véhicules
   du jeu : dans un FBX de véhicule vanilla, après les transformations des objets, la gauche est à −X, l'avant à −Z, le
   haut à +Y, et la taille est celle des sommets fois le `scale` du script. Nos fichiers sont écrits pareil (en cases,
@@ -1140,7 +1149,7 @@ joueur connecté et par un joueur arrivé plus tard). ⏳ Après un redémarrage
 - ⏳ **Convoi attelé : pas encore conduit en jeu** depuis les corrections de la 0.4.0 (masses, origine du tracteur) ;
   le tracteur seul roule bien. Restent à voir : conduite attelée (moteur, freins, virages), collisions de la moitié B,
   rouille et bosses (calques du jeu posés sur nos uv). Défauts vus en jeu, à corriger après la 0.4.0 : les bords en
-  escalier de la piste et du cratère, la moitié B trop claire sur la remorque.
+  escalier de la piste et du cratère. La moitié B trop claire sur la remorque : assombrie en 0.4.0 ⏳ à voir en jeu.
 - ⏳ **Multijoueur : crépitement en double.** Quand un zombie tué par le Rayon devient squelette, chaque joueur proche
   joue le crépitement (`KV_ClientFX.lua:59`, `getEmitter():playSound`), et le jeu relaie ce son aux autres joueurs
   proches : on l'entend sans doute **une fois par joueur proche**. Correction prévue : jouer le son seulement chez soi
@@ -1345,6 +1354,7 @@ dépôt, pas dans le mod.
 | Piste de terre, érosion coupée | `Commands.object.shovelGround` (`ClientCommands.lua:183-216`), `transmitUpdatedSpriteToClients` ; `Commands.erosion.disableForSquare` (`ServerCommands.lua:62-67`) |
 | Camions posés par le serveur, sans clé ; faire les fils | `addVehicleDebug` (usage serveur : `ProfessionVehicles.lua:26`) ; `BaseVehicle.trySpawnKey` @15-18 ; `ISVehicleMenu.lua:94-118` |
 | Convoi : pose au coin de la case, écart de lacet au hasard, place non valide | `LuaManager$GlobalObject.addVehicleDebug` @0-231 ; `IsoDirections.<init>` ; `BaseVehicle.setAngles` @0-112, `setWorldTransform`, `save` @118-150 ; `IsoChunk.doSpawnedVehiclesInInvalidPosition`, `BaseVehicle.testCollisionWithVehicle` |
+| Convoi : un véhicule n'est jamais plus clair que sa texture (lumière bornée à 1, puis `col *= lumière`) ; `forcedColor` ne repeint que les texels d'alpha < 255 (et les bosses) ; masque noir = zone « Roof » (ni feu, ni reflet de vitre) : la moitié B trop claire venait de la valeur de sa texture (0.4.0) | `media/shaders/vehicle.frag` |
 | Convoi : script du véhicule (échelle, roues, attaches, passagers, masque et feux) | `VehicleScript.Load`, `Loaded` ; `BaseVehicle.updateTransform`, `getAttachmentLocalPos`, `getPassengerLocalPos`, `updateLights` ; `media/shaders/vehicle.frag` ; scripts `media/scripts/generated/vehicles/` (pick-up, remorque, briques `template_*.txt`) |
 | Convoi : attelage par le serveur, joueur qui arrive plus tard, sauvegarde | `BaseVehicle.canAttachTrailer`, `addPointConstraint`, `tryReconnectToTowedVehicle`, `save` @756-814 ; `VehicleManager.attachTowing` ; `VehicleTowingAttachPacket`, `VehicleTowingStatePacket` ; `GameServer.sendInitialWorldState` (appelé par `ConnectPacket.parse`) ; `ISVehicleTrailerUtils.lua:3-18` |
 | Convoi : un seul maillage par modèle | `ProcessedAiScene.processAiScene`, `findMesh` |
@@ -1439,7 +1449,7 @@ Rien n'a été copié de ces mods.
 | `dev/soucoupe/refaire.py`, `make_camion.py`, `demi_b.py`, `make_saucer.py` | soucoupe et camion : découpe en morceaux par case, camion et sa moitié B, contrôles (`make_saucer.py` : l'ancienne soucoupe Python de la 0.1.x, gardée pour ses outils) |
 | [Blender](https://www.blender.org/) 5.3.0 (logiciel libre, GPL ; lancé sans fenêtre : `blender -b --factory-startup`) | modèles 3D du convoi et de la soucoupe : modélisation par script (booléens, épaisseurs, simulation de tissu pour la bâche), dépliage des uv, cuisson Cycles (occlusion ambiante, usure des arêtes), export FBX et `.x`, rendus à la caméra du jeu |
 | `dev/blender/soucoupe.py`, `soucoupe_formes.py`, `soucoupe_rendus.py` | soucoupe : modèles léger et détaillé des moitiés A et B, bâche, débris, cuisson, peinture « esprit du jeu », export des sources `.x`, `.blend`, rendus (corps d'homme `MaleBody.x` du jeu posé pour l'échelle, rendu seulement) |
-| `dev/blender/convoi.py`, `convoi_tracteur.py`, `convoi_remorque.py`, `convoi_cage.py`, `convoi_commun.py`, `convoi_mesures.py`, `rendus.py`, `lecture_modeles.py`, `calibrage.py` | convoi : modèles léger et détaillé (0.2.1 : la cage du plateau arrière de la remorque), cuisson, peinture « esprit du jeu », masque et feux, export FBX, `.blend`, rendus avec le pick-up vanilla pour l'échelle (rendu seulement), contrôle de `KV_Convoy.txt`, calibrage de l'export sur les FBX vanilla |
+| `dev/blender/convoi.py`, `convoi_tracteur.py`, `convoi_remorque.py`, `convoi_cage.py`, `convoi_commun.py`, `convoi_moitie_b.py`, `convoi_mesures.py`, `rendus.py`, `lecture_modeles.py`, `calibrage.py` | convoi : modèles léger et détaillé (0.2.1 : la cage du plateau arrière de la remorque), cuisson, peinture « esprit du jeu », masque et feux, export FBX, `.blend`, rendus avec le pick-up vanilla pour l'échelle (rendu seulement), contrôle de `KV_Convoy.txt`, calibrage de l'export sur les FBX vanilla ; 0.4.0 : la moitié B de la remorque salie (passes cuites sur la moitié B, peinture en numpy à graines fixes) et sa tôle larmée assombrie (`convoi_moitie_b.py`) |
 | `dev/convoi/faire.py`, `convoi_b.py`, `vkit.py`, `vparts.py`, `scene_v.py`, `rendu_rgba.py`, `fbx_txt.py` | convoi : le prototype Python du design B (histoire ; sert à la planche avant/après) |
 | `dev/coeur/fabrique_coeur.py` | le Cœur (modèle, texture, icône, image 2D, sons) |
 | `dev/blender/tenue_nbc.py` (Blender, `blender -b --factory-startup --python dev/blender/tenue_nbc.py`) | combinaison NBC de l'armée (0.4.0) : texture 256 × 256 et icône 32 × 32 repeintes d'après celles du jeu, mesures dans `tenue_nbc_infos.json` |
