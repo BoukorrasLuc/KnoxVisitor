@@ -11,7 +11,7 @@ en 3D**, **le convoi de l'armée** qui emportait l'autre moitié (un tracteur et
 **six papiers à lire** qui racontent l'histoire, et les trois objets des visiteurs : **le Rayon, la Lame et le Cœur
 du Visiteur**.
 
-Version **0.3.0** (contient la 0.1.1, la 0.1.2, la 0.1.3, la 0.2.0 et la 0.2.1) · jeu 42.22 et plus (écrit pour 42.22.2) · solo et
+Version **0.4.0** (contient la 0.1.1, la 0.1.2, la 0.1.3, la 0.2.0, la 0.2.1 et la 0.3.0) · jeu 42.22 et plus (écrit pour 42.22.2) · solo et
 multijoueur (écrit pour les deux ; en jeu, la 0.2.0 a été essayée en solo le 02/12/2026 : site L, convoi attelé, soucoupe
 et convoi validés par le joueur ; le multijoueur n'a pas encore été essayé : voir [Essais en jeu](#essais-en-jeu)). Les modèles 3D
 du convoi et de la soucoupe sont faits dans **Blender** (convoi en FBX réglés sur les véhicules du jeu ; soucoupe découpée
@@ -491,7 +491,7 @@ le couloir, ni la piste :
 - **le tracteur M-994** (« Tracteur de l'armée M-994 ») : un gros 6x6 à nez plat, treuil, pare-buffle, roue de
   secours, deux coffres derrière la cabine (40 de capacité), gyrophare éteint ;
 - **la remorque surbaissée M-377** (« Remorque surbaissée M-377 ») : 3 essieux jumelés, rampes relevées, chaînes,
-  fanions et plaque « OVERSIZE LOAD » ; elle porte **la moitié B de la soucoupe** (elle fait partie de la remorque :
+  fanions, plaque « OVERSIZE LOAD » et deux petites roues de support à l'avant (0.4.0) ; elle porte **la moitié B de la soucoupe** (elle fait partie de la remorque :
   on ne peut pas la décharger). Sur son plateau arrière, il y a aussi une petite cage, porte ouverte (0.2.1).
 
 <img src="docs/images/rendu_tracteur.png" width="575" alt="Le tracteur M-994 vu de près : nez plat, calandre, pare-buffle, treuil, camouflage trois tons usé, pochoir U.S. ARMY sur le capot">
@@ -522,11 +522,16 @@ tracteur freine.
 **Attelé**, il ne bougeait pas (0.2.0 à 0.3.0), puis on ne pouvait plus y monter : le convoi était **trop lourd**
 pour le moteur physique du jeu (chaque roue porte au plus environ 612 kg) et l'origine du tracteur était au ras du
 sol. Corrigé en 0.4.0 : tracteur et remorque allégés (1 200 et 400), origine du tracteur remontée — voir
-[Comment ça marche](#comment-ça-marche) (« Le convoi de l'armée ») ⏳ à confirmer en jeu.
+[Comment ça marche](#comment-ça-marche) (« Le convoi de l'armée »). **Vu en jeu le 03/12/2026** ✅ : on monte dans le
+tracteur attelé, le convoi roule (marche avant, arrière, virages), on le dételle et on le réattelle. Dételée, la
+remorque se pose sur **deux petites roues de support** (idée du joueur), presque à plat. Les roues, d'abord cachées
+sous le col, sont maintenant sous le bord avant du plateau bas ; elles sont encore mal faites (pneu clair au lieu de
+noir, l'air d'un jouet) et seront refaites ❌.
 
 **Dételer et atteler** : par le menu radial du véhicule (debout à côté du véhicule), comme une remorque vanilla :
 dételer, puis, pour atteler, reculer le tracteur devant la remorque, la sellette sous le col de cygne (à moins d'1
-case), les deux à peu près dans le même axe. Dételée, la remorque se pose sur ses béquilles ⏳.
+case), les deux à peu près dans le même axe. Dételée, la remorque se pose sur ses deux petites roues de support
+(0.4.0) ✅.
 Un autre véhicule du jeu peut, en principe, s'atteler à la remorque par son attache arrière (le jeu n'a que deux noms
 d'attache).
 
@@ -894,7 +899,9 @@ le jar avec `dev/jdis.py`, ou en jeu). ⏳ = pas encore vu en jeu.
   maillage et une texture (`ProcessedAiScene.findMesh`) : sa peinture est dans la moitié droite de la texture de la
   remorque (1 024 × 512). 0.2.1 : la petite cage du plateau arrière est aussi dans ce maillage et cette texture
   (`dev/blender/convoi_cage.py`) : 2 882 triangles pour la remorque et ses roues ; les barreaux sont de la vraie
-  géométrie, car le shader des véhicules n'a pas de transparence (`media/shaders/vehicle.frag`).
+  géométrie, car le shader des véhicules n'a pas de transparence (`media/shaders/vehicle.frag`). 0.4.0 : deux petites
+  roues de support à la place des béquilles, sous le bord avant du plateau bas, et la boîte invisible « appui avant »
+  à leur niveau (`KV_Convoy.txt`) : 2 954 triangles.
 - 0.4.0 : **la moitié B moins blanche**. Sur la remorque, sa peinture était la copie exacte de celle du cratère, un gris
   neutre clair (luminance 145 à 155 sur le dessus). Le shader des véhicules borne la lumière à 1 puis multiplie la
   couleur par elle : un véhicule n'est jamais plus clair que sa texture et, de jour, il est éclairé presque à plat. Ce
@@ -1161,9 +1168,11 @@ joueur connecté et par un joueur arrivé plus tard). ⏳ Après un redémarrage
 - **Convoi dans un monde commencé en 0.1.0** : le camion statique reste (voulu). Pour voir le convoi qui roule : une
   nouvelle partie, ou le menu de debug.
 - **La moitié B ne se décharge pas** : elle fait partie de la remorque.
-- ⏳ **Convoi attelé : pas encore conduit en jeu** depuis les corrections de la 0.4.0 (masses, origine du tracteur) ;
-  le tracteur seul roule bien. Restent à voir : conduite attelée (moteur, freins, virages), collisions de la moitié B,
-  rouille et bosses (calques du jeu posés sur nos uv). Défauts vus en jeu, corrigés en 0.4.0 (⏳ à voir en jeu) : la
+- ✅ **Convoi attelé conduit en jeu** (essai du 03/12/2026, soir) : on y monte, il roule (marche avant, arrière,
+  virages), on le dételle et on le réattelle. ❌ Dans un virage serré, le tracteur penche sur le côté et le col de la
+  remorque passe contre l'arrière de la cabine (vidéo du joueur, à reprendre plus tard). Restent à voir : les petites
+  roues de support à leur nouvelle place,
+  la conduite longue (freins, pente), collisions de la moitié B, rouille et bosses (calques du jeu posés sur nos uv). Défauts vus en jeu, corrigés en 0.4.0 (⏳ à voir en jeu) : la
   moitié B trop claire sur la remorque (assombrie, version A) ; les bords en escalier de la piste (demi-cases
   vanilla, version A, sur un nouveau site seulement) ; le bord du cratère, déjà cassé par son bruit et ses mottes
   d'argile, n'a pas changé.
@@ -1207,9 +1216,10 @@ joueur connecté et par un joueur arrivé plus tard). ⏳ Après un redémarrage
   aussi la place vide de la moitié B). Refaite dans Blender en 0.2.0 (70 morceaux) : ⏳.
 - ✅ **Le tracteur seul roule** (essai du 02/12/2026, menu de debug : 48 km/h, marche arrière, virages). ❌ **Attelé**
   (0.2.0 à 0.3.0) : le moteur tournait mais rien n'avançait, puis on ne pouvait plus monter dans le tracteur ;
-  corrigé en 0.4.0 (masses, origine du tracteur) : ⏳.
-- ⏳ **Le convoi qui roule (0.2.0)** : conduite attelée, attelage et dételage, convoi du site après une
-  sauvegarde, trajet par la porte et le couloir jusqu'au cratère (à côté de la guérite), collisions de la moitié B,
+  corrigé en 0.4.0 (masses, origine du tracteur) : ✅ (essai du 03/12/2026, soir : on y monte, il roule, dételer et
+  réatteler marchent).
+- ⏳ **Le convoi qui roule (0.2.0)** : conduite attelée ✅, attelage et dételage ✅ (03/12/2026) ; restent le convoi du
+  site après une sauvegarde, trajet par la porte et le couloir jusqu'au cratère (à côté de la guérite), collisions de la moitié B,
   nuit et feux, sens gauche/droite et échelle des modèles Blender, multijoueur à 2, journaux. Liste dans la 0.2.0 du
   [CHANGELOG](CHANGELOG.md).
 - ⏳ **La petite cage de la remorque (0.2.1)** : posée sur le plateau arrière, vue dans les 4 sens du convoi, aux zooms

@@ -2,7 +2,50 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
-## 0.4.0 — en préparation
+## 0.4.0 — 03/12/2026
+
+**En bref** : une zone militaire très gardée (plus d'épaves ni de bâtiment brûlé, que des militaires, tous les types :
+casques, masques à gaz, combinaisons kaki et jaunes, zombies nus rhabillés), l'ambulance du jeu, un barrage de police
+et de l'armée à l'entrée de la piste, la moitié B moins blanche, les bords de la piste comme les chemins du jeu, et le
+convoi réparé (trop lourd pour le moteur physique du jeu, origine du tracteur au ras du sol). Vu en jeu : les zombies
+rhabillés ✅, le pilote ✅, le tracteur seul qui roule ✅, le barrage et la zone ✅, **le convoi attelé : on y monte, il
+roule, on le dételle et on le réattelle** ✅ (essai du 03/12/2026, soir), dételée la remorque reste presque à plat
+sur deux petites roues de support (idée du joueur) ✅ ; pas encore : les petites roues à leur nouvelle place, les
+nouveaux bords de piste, la moitié B assombrie ⏳.
+
+### Essai du 03/12/2026 (soir) : le convoi attelé roule
+
+- ✅ **On monte dans le tracteur attelé** (touche E : marche, porte, montée). Les messages d'erreur vus à l'ouverture de
+  la porte venaient du journal de debug `convoy enter:` lui-même (une action de porte n'a pas de numéro de place ;
+  `KV_ConvoyDrive.lua`), pas du jeu : corrigé, le journal saute ce cas.
+- ✅ **Le convoi attelé roule** : jusqu'à 22 km/h dans l'essai, marche arrière, virages. Masses en jeu (journal) :
+  tracteur **1 452 kg**, remorque **468 kg**, comme prévu par `dev/check_vehicles.py` ; tracteur attelé droit
+  (0,2° au lieu de 5,2°), origine à 0,18–0,20 étage (au lieu de -0,06).
+- ✅ **Dételer et réatteler** par le menu radial du véhicule.
+- ❌ puis ✅ **Dételée, l'avant de la remorque piquait du nez** (3,8°) : la boîte invisible des béquilles touchait le
+  sol 20 cm sous leurs pieds, qui s'enfonçaient dans la route. Première correction (boîte au niveau des pieds,
+  environ 2°) : « l'avant descend encore ». **Correction retenue, idée du joueur** : deux **petites roues de support**
+  à la place des béquilles et la boîte « appui avant » au même niveau : attelée, 3 cm au-dessus de la route ;
+  dételée, presque à plat. Le joueur : « c'est bien mieux ».
+- ❌ puis ⏳ **Les petites roues ne se voyaient pas** (« il n'y a pas les petites roues ») : elles étaient dans le
+  modèle, mais sous le col (x ±0,60, le col fait ±0,70), qui les cachait. Déplacées sous le **bord avant du plateau
+  bas**, sur les côtés (`dev/blender/convoi_remorque.py` : x ±0,88, z 1,00, rayon 0,15, bas à y -0,03), appui avant
+  élargi. Remorque 2 954 triangles (budget 3 000), `pz_style` 100. Photo suivante du joueur, sous un autre angle et
+  encore à l'ancienne place : « je les vois, les mini roues » ✅, puis « c'est très très mal fait » ❌ : en jeu, le pneu
+  paraît clair (beige) au lieu de noir, la patte est un fil, l'ensemble a l'air d'un jouet collé sous le plateau. Les
+  pneus arrière du tracteur ont le même genre de défaut (couleurs du camouflage), alors que le rendu Blender, fait
+  avec les mêmes fichiers, les montre noirs : la cause n'est pas encore trouvée (piste écartée : des coordonnées de
+  texture hors de l'image, il n'y en a aucune). À refaire, avec 3 versions au choix du joueur ⏳.
+- ⏳ **L'esthétique du camion** sera reprise plus tard (demande du joueur). Déjà noté sur une photo du joueur (jeu
+  lancé avant le déplacement des petites roues) : les pneus arrière du tracteur prennent les couleurs du camouflage
+  (vert, beige, traits bleus) au lieu d'être noirs comme le pneu avant ❌.
+- ❌ **Virages serrés attelé** (vidéo du joueur, 28 s) : pendant le virage, le **tracteur penche** nettement sur le
+  côté puis se redresse, et le col de la remorque passe contre l'arrière de la cabine. À reprendre plus tard (demande
+  du joueur). Pistes, non vérifiées : l'attache est haute (1,02 au-dessus de l'origine du tracteur) et la remorque
+  pèse un tiers du tracteur, ce qui fait basculer le tracteur ; l'attache limite le roulis entre les deux véhicules à
+  ±3°, et en virage serré une pente de la remorque peut compter comme du roulis ; les boîtes physiques ne se
+  touchent pas en ligne droite (calcul sur `KV_Convoy.txt` : 0,75 m d'écart), à revoir en virage ⏳.
+
 
 **Une zone militaire très gardée** (essai du joueur du 02/12/2026, captures : « Le bâtiment brûlé n'a rien à faire là,
 tout comme les épaves de voitures. Cela doit être une zone militaire très sécurisée. […] il faudrait que des militaires,
