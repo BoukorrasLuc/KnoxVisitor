@@ -186,8 +186,8 @@ def controle():
     def nums(s):
         return [float(v) for v in s.replace(",", " ").split()]
 
-    for vname, key, att_z, att_y, r in (("KV_ArmyTractor", "tracteur", CB.FIFTH_Z, CB.FIFTH_Y, CB.TRACTOR_R),
-                                        ("KV_ArmyLowboyTrailer", "remorque", CB.KINGPIN_Z, CB.KINGPIN_Y, CB.TRAILER_R)):
+    for vname, key, att_z, att_y, r in (("KV_ArmyTractor", "tracteur", CB.FIFTH_Z, CB.PIVOT_Y, CB.TRACTOR_R),
+                                        ("KV_ArmyLowboyTrailer", "remorque", CB.KINGPIN_Z, CB.PIVOT_Y, CB.TRAILER_R)):
         vb = block(src, "vehicle", vname)
         if vb is None:
             print("  ❌ véhicule absent du script :", vname); ok = False; continue

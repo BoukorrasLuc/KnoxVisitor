@@ -18,8 +18,14 @@ SCRIPT = os.path.join(ROOT, "mod", "Contents", "mods", "KnoxVisitor", "42", "med
                       "KV_Convoy.txt")
 
 # ------------------------------------------------------------------ ★ attaches et roues
-FIFTH_Z, FIFTH_Y = -1.70, 1.02          # sellette du tracteur (attache « trailer » du tracteur)
-KINGPIN_Z, KINGPIN_Y = 3.30, 1.02       # pivot de la remorque (attache « trailer » de la remorque)
+FIFTH_Z, FIFTH_Y = -1.70, 1.02          # sellette du tracteur : dessus de la sellette dessinée
+KINGPIN_Z, KINGPIN_Y = 3.30, 1.02       # pivot de la remorque : dessous du col de cygne dessiné
+# 0.5.0 : hauteur (repère du modèle) des attaches « trailer » du script, c.-à-d. du point où le moteur bloque
+# l'attelage (BaseVehicle.addPointConstraint -> Bullet.add6DofConstraint). Même hauteur des deux côtés, donc attelés,
+# le col reste posé sur la sellette (FIFTH_Y = KINGPIN_Y) ; 0,62 plus bas que le contact dessiné pour mettre
+# l'attelage à la hauteur de l'origine du tracteur, son centre de masse physique (virages serrés, docs : CHANGELOG
+# 0.5.0 « Les virages du convoi »).
+PIVOT_Y = 0.40
 TRACTOR_R, TRAILER_R = 0.46, 0.27       # rayons des roues
 # Roues physiques (4 au plus par véhicule) : nom -> (x, z, modèle, décalage x du modèle de la pièce). Le modèle est
 # posé au centre de la roue physique ; un essieu entier posé sur une roue décalée en x se recentre par ce décalage.
@@ -97,8 +103,10 @@ def controle(script=SCRIPT, quiet=False):
         return False
     src = re.sub(r"/\*.*?\*/", "", open(script, encoding="utf-8").read(), flags=re.S)
     ok = True
-    for vname, key, att_z, att_y, r in (("KV_ArmyTractor", "tracteur", FIFTH_Z, FIFTH_Y, TRACTOR_R),
-                                        ("KV_ArmyLowboyTrailer", "remorque", KINGPIN_Z, KINGPIN_Y, TRAILER_R)):
+    if abs(FIFTH_Y - KINGPIN_Y) > 1e-9:
+        say("  ❌ sellette (y %.2f) et dessous du col (y %.2f) dessinés à des hauteurs différentes" % (FIFTH_Y, KINGPIN_Y)); ok = False
+    for vname, key, att_z, att_y, r in (("KV_ArmyTractor", "tracteur", FIFTH_Z, PIVOT_Y, TRACTOR_R),
+                                        ("KV_ArmyLowboyTrailer", "remorque", KINGPIN_Z, PIVOT_Y, TRAILER_R)):
         vb = _block(src, "vehicle", vname)
         if vb is None:
             say("  ❌ véhicule absent du script :", vname); ok = False; continue

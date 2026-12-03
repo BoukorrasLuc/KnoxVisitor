@@ -995,12 +995,28 @@ le jar avec `dev/jdis.py`, ou en jeu). ⏳ = pas encore vu en jeu.
   2. chaque roue porte **au plus environ 612 kg** (force maximale de suspension par défaut du moteur physique, aucune
      clé de script ne la change) ; la masse en jeu = masse du script + pièces. Le tracteur faisait 1 800 (environ
      2,1 t en jeu) : attelé, la charge du pivot faisait passer ses roues arrière au-dessus de la limite, l'arrière
-     s'affaissait sur sa boîte (penché de 5,2°). Maintenant tracteur 1 200, remorque 400 : roue la plus chargée
-     environ 460 kg attelé ;
+     s'affaissait sur sa boîte (penché de 5,2°). En 0.4.0 tracteur 1 200, remorque 400 ; en 0.5.0 remorque 200
+     (règle 4) : roue la plus chargée environ 475 kg attelé ;
   3. la marche jusqu'à un siège vise l'étage `plancher(hauteur de l'origine / 2,449)`, **sans marge** : l'origine du
      tracteur était à 0,06 du sol ; penché, elle passait dessous, le jeu visait l'étage -1 et annulait « ouvrir la
      porte, monter » sans message. Elle est remontée de 0,40 sans que rien ne bouge dans le monde (décalage du modèle
-     -0,40, que le jeu ajoute aux roues, aux attaches et aux places ; centre de masse et boîtes abaissés d'autant).
+     -0,40, que le jeu ajoute aux roues, aux attaches et aux places ; boîtes abaissées d'autant) ;
+  4. (0.5.0, virages serrés) **le centre de masse du moteur physique est l'origine du véhicule** : `centerOfMassOffset`
+     ne lui est jamais envoyé (seulement comme centre de la boîte du châssis), il ne sert qu'au jeu (boîte `extents`).
+     Les pentes relevées dans les journaux (tracteur seul 0,08°, attelé 0,29°, remorque attelée 0,25°) collent à ce
+     calcul à 0,01° près. La remorque, dont l'origine est 3,30 cases derrière le pivot, posait donc **63 %** de son
+     poids sur la sellette (et non un tiers) : les roues arrière du tracteur étaient à 725 N de leur plafond. Et
+     l'**attelage** est le point de l'attache du script : il était à 1,06 du sol, 0,61 au-dessus du centre de masse
+     du tracteur (véhicules du jeu : −0,61 à +0,20). Une poussée de côté de la remorque y faisait rouler le tracteur :
+     au pire (ses pneus tiennent au moins 6 850 N de côté), 5 400 N·m ou plus ; or au-delà de 5 300 N·m, le
+     tracteur attelé n'a plus d'équilibre. Maintenant les deux attaches sont à y 0,40 (0,62 plus bas des deux côtés :
+     attelés, les deux véhicules restent à la même place, le col posé sur la sellette) et la remorque pèse 200 : au
+     pire 690 à 1 040 N·m, 11 à 17 % du seuil (6 200 N·m). L'attache bloque un point et limite les angles à ±45°
+     (tangage, autour de l'axe latéral de la remorque), ±90° (lacet) et **±3° de roulis autour de l'axe avant du
+     tracteur** : en virage serré, le roulis de la remorque compte divisé par cos(lacet), la pente du tracteur
+     multipliée par tan(lacet) ; les boîtes des deux véhicules restent séparées d'au moins 0,23 case jusqu'à ±90° de
+     lacet (mais les dessins se croisent : voir les limites). Calculs : `dev/check_vehicles.py` (règles 5, 9, 10)
+     et `dev/convoi/virages.py` ; détails dans le [CHANGELOG](CHANGELOG.md) (0.5.0).
 - **Les pneus (0.4.0)** : en jeu, les pneus arrière du tracteur étaient rayés de camouflage (essai du 03/12/2026),
   noirs dans Blender. Un FBX statique est chargé sans tangente (uv à l'attribut 2), mais le shader des roues
   `vehiclewheel` lit ses uv à l'attribut 3, comme pour les roues vanilla en `.txt` : avec une seule couche d'uv, il
@@ -1301,8 +1317,14 @@ joueur connecté et par un joueur arrivé plus tard). ⏳ Après un redémarrage
   nouvelle partie, ou le menu de debug.
 - **La moitié B ne se décharge pas** : elle fait partie de la remorque.
 - ✅ **Convoi attelé conduit en jeu** (essai du 03/12/2026, soir) : on y monte, il roule (marche avant, arrière,
-  virages), on le dételle et on le réattelle. ❌ Dans un virage serré, le tracteur penche sur le côté et le col de la
-  remorque passe contre l'arrière de la cabine (vidéo du joueur, à reprendre plus tard). Les béquilles à roues
+  virages), on le dételle et on le réattelle. ❌ puis ⏳ Dans un virage serré, le tracteur penchait d'environ 10° sur
+  le côté puis se redressait (vidéo du joueur du 03/12/2026). Cause trouvée (attelage 0,61 au-dessus du centre de
+  masse physique du tracteur, roues arrière presque au plafond) et corrigée en 0.5.0 : attelage abaissé de 0,62 des
+  deux côtés, remorque allégée ([Comment ça marche](#comment-ça-marche), règle 4 du moteur physique) ; pas encore
+  revu en jeu. ❌ Dès 13° de virage, la plaque du col de cygne passe à travers les deux coffres derrière la cabine,
+  puis le bas de la roue de secours : les dessins se croisent (aucune boîte de collision ne se touche) ; à refaire
+  dans Blender, au choix du joueur.
+  Les béquilles à roues
   jumelées et les pneus noirs (corrigés le 03/12/2026 au soir) sont vus en jeu ✅. Restent à voir :
   la conduite longue (freins, pente), collisions de la moitié B, rouille et bosses (calques du jeu posés sur nos uv). Défauts vus en jeu, corrigés en 0.4.0 (⏳ à voir en jeu) : la
   moitié B trop claire sur la remorque (assombrie, version A) ; les bords en escalier de la piste (demi-cases
@@ -1381,6 +1403,7 @@ chaque banc doit attraper) :
 | `lua dev/test_pilote.lua` (le pilote, 0.3.0 : sa place aux 9 endroits contre 45 vrais plans, choix de la case et refus, Knox Parachute absent puis ajouté, une seule fois, mort et feu, multijoueur, tenue ; 0.4.0 : par `KV_Dress.lua`, né nu puis rhabillé, retour par sa fiche) | 418 contrôles | 44 tuées sur 44 |
 | `lua dev/test_balise.lua` (la balise, 0.5.0 : les 69 points contre les centres et 45 vrais plans, la chaîne, le point du monde, les objets une fois, l'émission, les 6 niveaux et la cadence, radios posées et télés, trouvée, la pile, multijoueur à 2 et joueur en retard, messages dans le désordre, sans site, radios du jeu) | 1 373 contrôles | 75 tuées sur 75 |
 | `python3 -I dev/kahlua_limits.py mod` (limite de 200 variables locales par fonction de Kahlua) | 39 fichiers, 128 locales au plus | — |
+| `python3 -I dev/check_vehicles.py` (scripts des véhicules ; 0.5.0 : centre de masse à l'origine, seuils de roulis du tracteur attelé, hauteur de l'attelage, boîtes attelées de −90° à +90° de lacet) | 6 véhicules, 0 erreur, 0 attention | — |
 
 ## Langues
 
@@ -1532,6 +1555,7 @@ dépôt, pas dans le mod.
 | Barrage de police (0.4.0) : les tuiles | cônes « Road Cone » `street_decoration_01_26` (petit) et `_27` (haut) : `HitByCar`, `MinimumCarSpeedDmg = 5`, ni `solid`, ni `solidtrans`, ni `StopCar` (un véhicule les renverse) ; barrière de chantier « Road Block » `construction_01_8` (`Facing = S`) et `_9` (`Facing = E`), `solidtrans` ; muret de sacs `carpentry_02_13` (`HoppableN`, `WallNTrans`) et `_12` (`HoppableW`, `WallWTrans`) ; écartés : blocs de béton `street_decoration_01_28`/`29` (`StopCar`) (`media/tile_definitions`, `dev/pz_tiles.py`) |
 | Barrage de police : la voiture et les tenues | `CarLightsKST` (`media/scripts/generated/vehicles/regionalPoliceVehicles/vehicle_car_lights_kst.txt` : modèle `Vehicles_CarLights_NoRandom`, texture `vehicle_carlights_kst`, `zombieType = PoliceState`, pas de `template!`) ; nom affiché `IGUI_VehicleNameCarLightsKST` (« State Trooper Chevalier Nyala », FR « Chevalier Nyala de patrouilleurs » : `Translate/EN` et `FR/IG_UI.json`) ; `VehicleScript.Load` @1607-1627 (`neverSpawnKey`), @1722-1795 (`template` → `LoadTemplate` @89-537 ; `template!` → `Load` du modèle), `Loaded` @0-43 (extents × échelle du modèle) ; pick-up `PickUpTruck` (`vehicle_pickuptruck.txt`, extents) ; tenue `PoliceState` (hommes et femmes, `media/clothing/clothing.xml`) |
 | Convoi : la physique du véhicule | `VehicleScript.Load` (lignes lues dans l'ordre) → `LoadTemplate` @537 → `copyPhysicsFrom` @1-44 (un `template = X` entier efface les `physics box` écrites avant et remet `useChassisPhysicsCollision` à vrai) ; `VehicleScript.toBullet` @183-300 (roues attachées à roue.y + model.y + repos, centre de masse compté × 0 ; masse, ressorts, frottement envoyés au moteur physique, pas de force maximale de suspension) ; `BaseVehicle.getAttachmentLocalPos` @1-52 et `getPassengerPositionWorldPos` @0-43 (le décalage du modèle s'ajoute aux attaches et aux places, pas aux boîtes ni au centre de masse) ; `BaseVehicle.addPointConstraint` @183-284 (« Trailer » dans un des noms : attache rigide `Bullet.add6DofConstraint`, tangage ±45°, lacet ±90°, roulis ±3°) |
+| Convoi : les virages serrés (0.5.0) | `VehicleScript.toBullet` @349-588 (`centerOfMassOffset` écrit seulement comme centre de la boîte du châssis ou de la boîte `extents`) ; `CarController.<init>` @240-285 (`Bullet.addVehicle` : position, rotation, nom) ; `BaseVehicle.updateBulletStats` @193-502 et `updateBulletStatsWheel` (par roue : pneu, gonflage, frottement, amortissement et compression de la pièce `Suspension`) ; `BaseVehicle.addPointConstraint` @216-348 (`Bullet.add6DofConstraint` : pivots = attaches + décalage du modèle, translation bloquée, angles ±45° / ±90° / ±3° ; souple 2 s puis ERP 0,2 : `checkTrailerAttachTime` @58-83) ; `CarController.updateTrailer` @0-290 (rien d'autre que moteur 1e-4, frein 0, braquage 0) ; `canAttachTrailer` @125-150 (distance en x et y seulement) ; symboles de `libPZBullet.dylib` (`nm` : `btGeneric6DofConstraint`, `btRaycastVehicle`, pas de `calculatePrincipalAxisTransform`) ; sens des angles : `btGeneric6DofConstraint::calculateAngleInfo` et `btRaycastVehicle` de Bullet ([bullet3](https://github.com/bulletphysics/bullet3), force de suspension bornée à 6 000 N par défaut) ; attaches « trailer » des 26 véhicules du jeu qui en ont une (`media/scripts/generated/vehicles`) ; journaux du joueur du 03/12/2026 (`~/Zomboid/Logs/*DebugLog.txt`, lignes `convoy near` et `convoy enter`) et sa vidéo |
 | Convoi : monter dans le tracteur | touche E → `IsoPlayer.enterExitVehicle` → `OnUseVehicle` → `VehicleUtils.OnUseVehicle` (`media/lua/server/Vehicles/Vehicles.lua:1341`, `getBestSeat` renvoie toujours -1 en 42.22.2) → `Vehicles.Use.Door` (`:816`) → `ISVehicleMenu.onEnter` / `processEnter` / `onEnterAux` (`media/lua/client/Vehicles/ISUI/ISVehicleMenu.lua:1374-1484`) ; la marche jusqu'au siège vise l'étage `plancher(origine.y / 2,449)` sans marge (`PathFindBehavior2.pathToVehicleSeat` @506-526) ; un échec vide la file sans message (`ISPathFindAction:update`, `ISBaseTimedAction:stop`) ; `ISEnterVehicle.start` ne fait rien à plus de 2 cases de la place « outside » |
 | Barrage de police : où est la route | `.lotheader` / `.lotpack` de `media/maps/Muldraugh, KY` autour des 10 raccords (`dev/cartes/raccords.py` → `dev/cartes/raccords_carte.lua`) : le premier point de chaque piste est la case de la route la plus proche de la piste (routes goudronnées de 5 à 8 cases à A-H, chemin de terre de 8 cases à I) ; aucune eau, aucun bâtiment, aucun objet du jeu sur la place du barrage ; des arbres à A et E (enlevés) |
 | Construction au chargement, marque par case | événement `LoadGridsquare` (`IsoChunk.doLoadGridsquare`) ; `IsoGridSquare.save` @577-608, `load` @1083-1105 |
@@ -1621,7 +1645,8 @@ Rien n'a été copié de ces mods.
 | `dev/son_balise.py` (0.5.0) | le bip de la balise (`KV_BeaconBeep.wav`), par synthèse ; `--verifier` |
 | `dev/cartes/verif_endroits.py` | les 9 endroits passent le contrôle « aucun bâtiment à moins de 60 cases » sur la carte vanilla (pas de faux positif) ; relit le rayon dans `KV_Site.lua` |
 | `dev/pz_tiles.py` | contrôler les tuiles du jeu utilisées par le site |
-| `dev/check_vehicles.py` (0.4.0) | contrôler les scripts de véhicules du mod : ordre `template` / boîtes, au plus 10 boîtes et 4 roues, une pièce `Tire<roue>` par roue, hauteur de l'origine des véhicules à places, charge par roue (seul et attelé), attaches citées dans les deux sens ; modèles au shader `vehiclewheel` en FBX : deux couches d'uv identiques (lecteur de FBX binaire en Python standard) |
+| `dev/convoi/virages.py` (0.5.0) | les virages du convoi, trois contrôles par le calcul : ce que mesure l'angle de roulis limité à ±3° de l'attelage (décomposition de Bullet rejouée) ; le centre de masse du moteur physique à l'origine (pentes et hauteurs des journaux du 03/12/2026 contre le calcul, pour les deux hypothèses) ; la plaque du col dessinée contre l'arrière de la cabine dessinée, de 0 à 90° de lacet |
+| `dev/check_vehicles.py` (0.4.0) | contrôler les scripts de véhicules du mod : ordre `template` / boîtes, au plus 10 boîtes et 4 roues, une pièce `Tire<roue>` par roue, hauteur de l'origine des véhicules à places, charge par roue (seul et attelé ; 0.5.0 : centre de masse à l'origine, moments de roulis où une roue arrive au plafond et où le tracteur attelé n'a plus d'équilibre), attaches citées dans les deux sens ; 0.5.0 : hauteur de l'attelage au-dessus de l'origine du véhicule qui tire, boîtes du tracteur et de la remorque attelés séparées de −90° à +90° de lacet ; modèles au shader `vehiclewheel` en FBX : deux couches d'uv identiques (lecteur de FBX binaire en Python standard) |
 | `dev/soucoupe/refaire.py`, `make_camion.py`, `demi_b.py`, `make_saucer.py` | soucoupe et camion : découpe en morceaux par case, camion et sa moitié B, contrôles (`make_saucer.py` : l'ancienne soucoupe Python de la 0.1.x, gardée pour ses outils) |
 | [Blender](https://www.blender.org/) 5.3.0 (logiciel libre, GPL ; lancé sans fenêtre : `blender -b --factory-startup`) | modèles 3D du convoi et de la soucoupe : modélisation par script (booléens, épaisseurs, simulation de tissu pour la bâche), dépliage des uv, cuisson Cycles (occlusion ambiante, usure des arêtes), export FBX et `.x`, rendus à la caméra du jeu |
 | `dev/blender/soucoupe.py`, `soucoupe_formes.py`, `soucoupe_rendus.py` | soucoupe : modèles léger et détaillé des moitiés A et B, bâche, débris, cuisson, peinture « esprit du jeu », export des sources `.x`, `.blend`, rendus (corps d'homme `MaleBody.x` du jeu posé pour l'échelle, rendu seulement) |
