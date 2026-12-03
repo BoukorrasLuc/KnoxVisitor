@@ -1145,8 +1145,10 @@ joueur connecté et par un joueur arrivé plus tard). ⏳ Après un redémarrage
 - ⏳ **Le grillage du cordon ferme le camp** : on ne l'escalade pas (`CantClimb`, comme le grillage de Louisville). On
   entre et on sort par la porte, les zombies du site aussi ; les murets de sacs s'enjambent. On peut démonter le
   grillage (`CanScrap`).
-- **Deux lignes au sud du poste** : le grillage du poste et le cordon courent côte à côte, à 2 cases l'un de l'autre,
-  sur 18 cases. Laissé tel quel en 0.1.2 (on le lit comme un double périmètre).
+- **Une seule ligne au sud du poste** (0.5.0, version B « le cordon seul », choisie par le joueur) : jusqu'à la 0.4.0,
+  le grillage du poste et le cordon couraient côte à côte, à 2 cases l'un de l'autre, sur 18 cases. Le grillage du
+  poste y est retiré ; deux raccords referment le poste contre le cordon (`KV_SitePost.lua`, banc `test_site`). Un site
+  déjà construit garde ses deux lignes (le jeu ne refait jamais une case déjà posée) ⏳ à voir en jeu sur un site neuf.
 - ⏳ **Le toit de la baraque** disparaît aussi quand le joueur passe juste derrière elle (au nord-ouest), car il serait
   devant lui : c'est le comportement du jeu pour un étage construit par un joueur. Pareil pour le toit de la guérite et
   pour les étages du mirador.

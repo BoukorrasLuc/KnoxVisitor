@@ -2,6 +2,22 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.5.0 — en préparation
+
+### La double clôture du poste (D15)
+
+**Choix du joueur** (page de choix, 03/12/2026) : **B « le cordon seul »**. En taille L, le grillage du poste d'écoute
+et le cordon du camp couraient côte à côte sur 18 cases, à 2 cases l'un de l'autre (défaut D15 de l'étude de la
+finition du camp, classé « faible »). Le grillage du poste est retiré le long du cordon (côté v = 27, u = 7 à 24) ; deux
+raccords de grillage (u = 7 et u = 25, v = 25 et 26) referment le poste contre le cordon, qui garde ses panneaux
+d'avertissement. Le poste en miroir (endroit A) suit tout seul (`P.postLayer`). `KV_SitePost.lua` seulement.
+
+Banc `test_site` : 51 cas OK ; nouveau contrôle des données du poste (plus de grillage le long du cordon, 4 raccords,
+côté nord entier) ; le grillage compte 69 morceaux au lieu de 83 ; 2 mutations de plus (372), tuées.
+
+En jeu (⏳) : nouvelle partie, site en taille L ; au sud du poste, une seule ligne (le cordon), le poste fermé par ses
+deux raccords, aucun trou dans le grillage. Un site déjà construit garde ses deux lignes.
+
 ## 0.4.0 — 03/12/2026
 
 **En bref** : une zone militaire très gardée (plus d'épaves ni de bâtiment brûlé, que des militaires, tous les types :
