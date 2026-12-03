@@ -151,7 +151,8 @@ l'option « Site du crash » est coupée, il dit « Les coordonnées de ce rappo
 - **Il se construit quand on s'en approche**, au fur et à mesure que le jeu charge la carte autour, et chaque case
   une seule fois. Il ne casse jamais une base : une case où un joueur a construit quelque chose reste telle quelle.
 - **Une piste de terre de 3 cases** relie la route la plus proche à l'entrée du site : une voiture y passe, et un
-  couloir libre la prolonge jusqu'au cratère.
+  couloir libre la prolonge jusqu'au cratère. Ses bords sont ceux des chemins de terre de la carte (0.4.0) ⏳ : là où
+  elle coupe l'herbe en diagonale, des lignes droites, plus de dents en escalier.
 - **Un barrage de police à l'entrée de la piste** (0.4.0, version C « Contrôle mixte police-armée », choisie par le
   joueur) ⏳ : là où la piste quitte la route, pour empêcher les curieux de venir voir. Sur la bouche de la piste, une
   ligne de **cônes** (petits cônes sur la piste, cônes hauts sur les bas-côtés) ; sur les bas-côtés seulement, des
@@ -783,6 +784,17 @@ le jar avec `dev/jdis.py`, ou en jeu). ⏳ = pas encore vu en jeu.
   (`IsoObject.AttachExistingAnim` écrit décalage et teinte dans le sprite partagé, lu avec `dev/jdis.py`) : les
   limites suivent donc la grille des cases, comme les chemins de terre de la carte. La glissade de la moitié B suit la
   même règle. ⏳ en jeu.
+- **Les bords de la piste** (0.4.0, version A « demi-cases vanilla », choisie par le joueur ; `KV_SitePlan.lua`,
+  `grassEdges`, en-tête § 3 d) : la piste, le parc et les ornières suivent la règle des chemins de terre de la carte,
+  comme l'aire : deux côtés d'herbe qui se suivent → la **demi-case d'herbe** (+1 N+W, +2 E+S, +3 S+W, +4 E+N), un côté
+  seul → la bande (+8 à +11), dans le bloc d'herbe du sol d'origine. Preuve, lue dans les 4 065 `.lotpack` de la
+  carte : 343 151 cases de terre portent une demi-case d'herbe, 6 479 cases une demi-case de terre. En 0.3.x, des bandes
+  seulement : sur une diagonale (endroit I), chaque case du bord gardait sa pointe, d'où des dents en escalier vues en
+  jeu. Une diagonale de la piste a maintenant **4 rangées** (`stepClasses`, une de plus du côté `(sy, -sx)`) : les
+  demi-cases mangent une demi-rangée de chaque bord et la terre visible reste large d'environ 2,1 cases. Rien de nouveau
+  sur le réseau (un sol et ses fondus par case, comme avant). Une case déjà construite n'est jamais refaite : un site
+  déjà posé garde ses anciens bords. Le banc contrôle chaque case de terre de la piste sur les 27 plans et les 4
+  rotations de I. ⏳ en jeu.
 - **L'aire** : la grille `industry_01_38` est **accrochée** sur la terre (posée en sol, ses trous laisseraient voir du
   noir) ; `IsoObject.renderAttachedSprites` dessine tous les sprites accrochés, et le paquet `UpdateItemSprite` les
   envoie aux joueurs. ⏳ en jeu (si la grille ne s'affichait pas, il reste l'anneau de terre).
@@ -1151,8 +1163,10 @@ joueur connecté et par un joueur arrivé plus tard). ⏳ Après un redémarrage
 - **La moitié B ne se décharge pas** : elle fait partie de la remorque.
 - ⏳ **Convoi attelé : pas encore conduit en jeu** depuis les corrections de la 0.4.0 (masses, origine du tracteur) ;
   le tracteur seul roule bien. Restent à voir : conduite attelée (moteur, freins, virages), collisions de la moitié B,
-  rouille et bosses (calques du jeu posés sur nos uv). Défauts vus en jeu, à corriger après la 0.4.0 : les bords en
-  escalier de la piste et du cratère. La moitié B trop claire sur la remorque : assombrie en 0.4.0 ⏳ à voir en jeu.
+  rouille et bosses (calques du jeu posés sur nos uv). Défauts vus en jeu, corrigés en 0.4.0 (⏳ à voir en jeu) : la
+  moitié B trop claire sur la remorque (assombrie, version A) ; les bords en escalier de la piste (demi-cases
+  vanilla, version A, sur un nouveau site seulement) ; le bord du cratère, déjà cassé par son bruit et ses mottes
+  d'argile, n'a pas changé.
 - ⏳ **Multijoueur : crépitement en double.** Quand un zombie tué par le Rayon devient squelette, chaque joueur proche
   joue le crépitement (`KV_ClientFX.lua:59`, `getEmitter():playSound`), et le jeu relaie ce son aux autres joueurs
   proches : on l'entend sans doute **une fois par joueur proche**. Correction prévue : jouer le son seulement chez soi
@@ -1371,6 +1385,7 @@ dépôt, pas dans le mod.
 | Barrage de police : où est la route | `.lotheader` / `.lotpack` de `media/maps/Muldraugh, KY` autour des 10 raccords (`dev/cartes/raccords.py` → `dev/cartes/raccords_carte.lua`) : le premier point de chaque piste est la case de la route la plus proche de la piste (routes goudronnées de 5 à 8 cases à A-H, chemin de terre de 8 cases à I) ; aucune eau, aucun bâtiment, aucun objet du jeu sur la place du barrage ; des arbres à A et E (enlevés) |
 | Construction au chargement, marque par case | événement `LoadGridsquare` (`IsoChunk.doLoadGridsquare`) ; `IsoGridSquare.save` @577-608, `load` @1083-1105 |
 | Sol du cratère : tuiles et côtés des fondus (0.1.2) | `media/tile_definitions` (`newtiledefinitions`, `tiledefinitions_erosion`, contrôlées par `dev/pz_tiles.py`) : terre `blends_natural_01_64/69/70/71`, argile `96/101/102/103` (fondus `97`-`111`), mottes `120`-`127` (`FloorAttachmentN/W/E/S`), brûlé `floors_burnt_01_16`-`31` (`FloorAttachment*`), taches `overlay_grime_floor_01_12`-`15`, `21`-`23` ; objets `d_generic_1_*` (`Twigs`, `4Stones`, `FlatStone`, `Stone2`, herbe sèche) |
+| Bords de la piste : la règle des chemins de terre de la carte (0.4.0) | les 4 065 `.lotpack` de `media/maps/Muldraugh, KY` lus case par case (lecteur en lecture seule de l'étude du site, `IsoLot.load`) : 343 151 cases de terre `blends_natural_01_64/69/70/71` portent une demi-case d'herbe (`17`-`20`, `33`-`36`, `49`-`52`), 6 479 cases une demi-case de terre (`65`-`68`) ; chemin en diagonale en 10012-10026 × 9194-9202 (`64 + 52`, `64 + 51`) ; côtés des demi-cases : propriétés `FloorAttachmentN/W/E/S` (`dev/pz_tiles.py`) |
 | Un fondu ne se décale ni ne se teinte case par case | `IsoObject.AttachExistingAnim` (décalage et teinte écrits dans l'`IsoSprite` partagé, lu avec `dev/jdis.py`) |
 | Aire : grille rouillée accrochée sur la terre | `industry_01_38` (`solidfloor`, `transparentFloor`, `FootstepMaterial = Metal`) ; taches `overlay_grime_floor_01_27`, `32`, `33`, `40`-`42`, `44` ; `IsoObject.renderAttachedSprites`, paquet `UpdateItemSprite` |
 | Baraque : panneaux militaires olive | `location_military_tent_01_0` (`WallW`), `_1` (`WallN`), `_2` (`WallNW`), `_3` (`WallSE`, le pilier), `_8`/`_9` (fenêtres), `_10`/`_11` (portes) |
