@@ -99,6 +99,53 @@ Avant (même branche) : `test_site` 44 cas OK (comptes revus : 7 véhicules au l
 dortoir, que des soldats et des combinaisons sur les 27 plans) ; 2 mutations de plus (« scientifiques civils revenus »,
 « plus de combinaisons ») et « peu de soldats » remise à jour : tuées.
 
+### La moitié B moins blanche (version A, choisie par le joueur le 03/12/2026)
+
+Vidéo du joueur du 02/12/2026 : sur la remorque du convoi, la moitié B de la soucoupe paraît **presque blanche** à côté
+de l'herbe et des camions camouflés. Quatre versions montrées sur une page (A métal terni, B brûlée, C sous une bâche
+de l'armée, D ton seul) ; le joueur a choisi **A**.
+
+Pourquoi elle paraissait blanche :
+- la moitié droite de `KV_ArmyLowboyTrailer.png` était la **copie exacte** du carré de la moitié B de `soucoupe.png` :
+  un gris neutre clair (dessus de la coque à 145-155 de luminance ; médiane 88, p95 147) ;
+- le shader des véhicules (`media/shaders/vehicle.frag`) **borne la lumière à 1**, puis `col *= lumière` : un véhicule
+  n'est jamais plus clair que sa texture et, de jour, il est éclairé presque à plat. Mesuré sur la vidéo : à l'écran,
+  la valeur ≈ celle de la texture (pick-up camouflé du jeu : 135 pour une texture à 137 ; moitié B : 141). À côté de
+  l'herbe jaune (tuile `blends_natural_01_48` : 98) et du tracteur olive (médiane 69), ce gris neutre paraissait blanc ;
+- rien d'autre n'y était pour quelque chose : masque noir (zone « Roof » : ni feu, ni reflet de vitre), feux à alpha 0,
+  `forcedColor` sans effet sur une texture opaque, reflet de carrosserie qui ne peut qu'assombrir.
+
+Ce qui change (`dev/blender/convoi_moitie_b.py`, appelé par `convoi.py` pour la remorque) :
+- **la copie de la moitié B est salie à la construction**, sur la remorque seulement : passes cuites sur la moitié B
+  légère (normale, hauteur, position, occlusion avec la caisse et les chaînes, ~5 s), puis clairs comprimés, gris froid
+  réchauffé, occlusion de la remorque, coulures sur les côtés, traînées sur le dessus, film de crasse, poussière de
+  route en bas, voile de poussière dessus, grain ; numpy à graines fixes (même texture à chaque construction) ;
+  `--cache` / `--repeindre` gardent aussi ces passes ;
+- **la tôle larmée de la remorque** (col de cygne, plateau arrière, rampes, pente) un peu assombrie (−16 %, gris un peu
+  plus chaud) : une fois la moitié B assombrie, c'était la partie la plus claire du convoi ;
+- **ne changent pas** : `soucoupe.png` et `Saucer.png` (cratère, camion statique des mondes 0.1.0), le maillage (FBX
+  identiques), le masque et les feux de la remorque (mêmes uv, fichiers identiques), le tracteur. Les remorques
+  d'essai T1 à T3 ont la même texture.
+
+Mesures (luminance 0-255 ; texels du maillage de la moitié B, 143 257 ; tôle : 38 352 texels) :
+
+| | p5 | médiane | p95 | p99 |
+|---|---|---|---|---|
+| Moitié B avant | 55 | 88 | 147 | 154 |
+| Moitié B après | 44 | **71** | **99** | 104 |
+| Tôle larmée avant | 81 | 109 | 136 | 147 |
+| Tôle larmée après | 68 | **92** | **114** | 123 |
+| Pour comparer : tracteur (médiane, p95) | | 69 | 110 | |
+
+`pz_style.py` : texture de la remorque 100/100 contre `metal` (avant aussi : l'outil ne voit pas ce défaut, qui est
+relatif) ; rendus `convoi_rgba.png` 100. `docs/images/rendu_convoi.png` refait. Bancs : `test_site` 51 cas OK,
+`check_vehicles.py` 0 erreur ; `convoi_mesures.py` signale un écart **déjà là avant ce changement** (le décalage
+`offset = 0.0 -0.40 0.0` du modèle du tracteur, ajouté plus haut en 0.4.0, que le contrôle n'accepte pas encore).
+
+En jeu (⏳) : la moitié B au site et sur la route, de jour et au crépuscule, à côté de l'herbe et des pick-ups
+camouflés ; elle doit paraître en métal gris sale, pas blanche, et ressembler encore à la soucoupe du cratère (en plus
+sale) ; la tôle de la remorque pas plus claire que le reste.
+
 ### L'ambulance
 
 Le joueur : « Pour l'ambulance, tu peux utiliser l'ambulance dans le jeu. Pour les autres véhicules militaires aussi. »

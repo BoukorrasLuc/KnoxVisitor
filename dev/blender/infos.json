@@ -78,6 +78,38 @@
    ]
   ],
   "densite_px_par_case": 61.7,
+  "tole_luminance": {
+   "avant": {
+    "p5": 80.5,
+    "p50": 109.3,
+    "p95": 135.8,
+    "p99": 146.9,
+    "texels": 38352
+   },
+   "apres": {
+    "p5": 67.6,
+    "p50": 91.7,
+    "p95": 114.0,
+    "p99": 123.3,
+    "texels": 38352
+   }
+  },
+  "moitie_B_luminance": {
+   "avant": {
+    "p5": 47.3,
+    "p50": 82.9,
+    "p95": 142.9,
+    "p99": 152.1,
+    "texels": 241968
+   },
+   "apres": {
+    "p5": 37.5,
+    "p50": 67.0,
+    "p95": 97.4,
+    "p99": 102.6,
+    "texels": 241968
+   }
+  },
   "feux_px": 189,
   "zones_px": {
    "head_L": 0,
@@ -98,7 +130,7 @@
    "KV_ArmyLowboyTrailerWheel": 68,
    "KV_ArmyLowboyTrailerAxle": 128
   },
-  "duree_s": 29
+  "duree_s": 22
  },
  "rendus": {
   "pickup_vanilla_triangles": 1102,

@@ -34,6 +34,7 @@ import convoi_commun as C  # noqa: E402
 import convoi_tracteur as TR  # noqa: E402
 import convoi_remorque as RE  # noqa: E402
 import convoi_cage as CG  # noqa: E402
+import convoi_moitie_b as MB  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
 MEDIA = os.path.join(ROOT, "mod", "Contents", "mods", "KnoxVisitor", "42", "media")
@@ -208,10 +209,19 @@ def bake_vehicle(key, low, high, extra_occluders, opts):
     return passes
 
 
-def finish_textures(key, passes):
-    """Peinture, masque, feux : tableaux finaux (ligne 0 = bas de l'image, comme Blender)."""
+def finish_textures(key, passes, info=None):
+    """Peinture, masque, feux : tableaux finaux (ligne 0 = bas de l'image, comme Blender).
+    0.4.0 : sur la remorque, la tôle larmée est un peu assombrie (convoi_moitie_b.assombrir_tole) : une fois la moitié B
+    moins blanche, c'était la partie la plus claire du convoi."""
     V = VEH[key]
     c = C.paint(passes, seed=V["seed"])
+    if key == "remorque":
+        tole = np.round(passes["edge"][..., 1] * 32).astype(int) == C.CATS["tole"][0]
+        sel = C.down2(tole[..., None].astype(np.float32))[..., 0] > 0.5
+        before = MB.stats(C.down2(c), sel)
+        c = MB.assombrir_tole(c, tole)
+        if info is not None:
+            info["tole_luminance"] = {"avant": before, "apres": MB.stats(C.down2(c), sel)}
     c = C.down2(c)
     c = C.grain(c, seed=V["seed"] * 101)
     m = C.snap_mask(passes["mask"][::2, ::2])          # le masque : sans mélange (valeurs exactes)
@@ -219,15 +229,25 @@ def finish_textures(key, passes):
     return c, m, lights
 
 
-def assemble_trailer(c, m, lights):
+def assemble_trailer(c, m, lights, hbp=None, info=None):
     """Remorque : 1 024 x 512, la remorque à gauche ; à droite, le carré de la moitié B de la texture de la soucoupe
-    (0.2.0 : soucoupe.png fait 1 024 x 1 024 et la moitié B y occupe le carré du haut à droite, tel quel)."""
+    (0.2.0 : soucoupe.png fait 1 024 x 1 024 et la moitié B y occupe le carré du haut à droite).
+    0.4.0 : ce carré est sali sur la remorque seulement (convoi_moitie_b.salir_moitie_b, version A choisie par le joueur
+    le 03/12/2026) à partir des passes cuites sur la moitié B (hbp) : sinon il paraissait blanc en jeu. soucoupe.png et
+    Saucer.png (cratère, camion statique) ne changent pas. Masque et feux : inchangés (mêmes uv)."""
     sauc = bpy.data.images.load(RE.SAUCER_PNG)
     sa = C.img_to_np(sauc)[..., :3] * 255.0
     bpy.data.images.remove(sauc)
     h, w = sa.shape[:2]
     if (h, w) != c.shape[:2]:
         sa = sa[h // 2:, w // 2:]                      # ligne 0 = bas : le carré du haut à droite
+    if hbp is not None:
+        P = {k: v[:, v.shape[1] // 2:] for k, v in hbp.items()}      # moitié droite de l'atlas = le carré de B
+        sel = P["cov"] > 0.5
+        before = MB.stats(sa, sel)
+        sa = MB.salir_moitie_b(sa, P)
+        if info is not None:
+            info["moitie_B_luminance"] = {"avant": before, "apres": MB.stats(sa, sel)}
     full = np.concatenate([c, sa], axis=1)
     fm = np.concatenate([m, np.zeros_like(m)], axis=1)
     fl = np.concatenate([lights, np.zeros_like(lights)], axis=1)
@@ -284,17 +304,24 @@ def make_vehicle(key, opts, info):
     occ = [hbo] if hbo else []
     cache = next((o.split("=", 1)[1] for o in opts if o.startswith("--cache=")), None)
     cfile = os.path.join(cache, "passes_%s.npz" % key) if cache else None
+    hbp, baked = None, False
     if cfile and "--repeindre" in opts and os.path.exists(cfile):
         z = np.load(cfile)
-        passes = {k: z[k] for k in z.files}
+        passes = {k: z[k] for k in z.files if not k.startswith("hb_")}
+        hbp = {k[3:]: z[k] for k in z.files if k.startswith("hb_")} or None
     else:
         passes = bake_vehicle(key, low, high, occ, opts)
-        if cfile:
-            os.makedirs(cache, exist_ok=True)
-            np.savez_compressed(cfile, **passes)
-    c, m, lights = finish_textures(key, passes)
+        baked = True
+    if hbo and hbp is None:
+        # 0.4.0 : passes de la moitié B (normale, hauteur, position, occlusion avec la caisse), pour la salir
+        hbp = MB.bake_passes(hbo, [low["body"]], 2 * TEX, TEX, 32 if "--vite" in opts else 96)
+        baked = True
+    if cfile and baked:
+        os.makedirs(cache, exist_ok=True)
+        np.savez_compressed(cfile, **passes, **{"hb_" + k: v for k, v in (hbp or {}).items()})
+    c, m, lights = finish_textures(key, passes, I)
     if key == "remorque":
-        c, m, lights = assemble_trailer(c, m, lights)
+        c, m, lights = assemble_trailer(c, m, lights, hbp, I)
         for ob in lows:           # uv de la remorque : moitié gauche
             for d in ob.data.uv_layers.active.data:
                 d.uv = (d.uv[0] * 0.5, d.uv[1])

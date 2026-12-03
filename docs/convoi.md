@@ -212,6 +212,11 @@ chaque véhicule :
    sur l'acier nu, boue sur le tiers bas, poussière dessus, grain ±5. 0.2.1 : le feutre et le tissu des chapeaux
    (catégories d'id 24 et 25) n'ont ni rouille, ni éclats, ni boue ; taches plus douces, arêtes un peu râpées, moins de
    poussière ; les trous d'écoulement (id 26) restent sombres.
+   0.4.0 : sur la remorque, la tôle larmée (id 13) est assombrie de 16 % et la copie de la moitié B est salie
+   (`convoi_moitie_b.py`, version A choisie par le joueur le 03/12/2026 : passes cuites sur la moitié B, clairs
+   comprimés, gris réchauffé, occlusion de la remorque, coulures, crasse, poussière). Raison : le shader des véhicules
+   borne la lumière à 1 (`vehicle.frag`), un véhicule n'est jamais plus clair que sa texture ; le gris neutre clair de
+   la soucoupe paraissait blanc en jeu. `soucoupe.png` et `Saucer.png` ne changent pas.
 5. **Masque et feux** : chaque pixel du masque est ramené à la couleur de zone exacte la plus proche ; la texture des
    feux en est tirée (phares blanc chaud, feux arrière et stop rouges, transparent ailleurs).
 6. **Export FBX** (un fichier par modèle, triangulé, une matière, une couche d'uv) avec les réglages du calibrage ;
