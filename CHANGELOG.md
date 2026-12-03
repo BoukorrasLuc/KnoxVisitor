@@ -2,6 +2,31 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.5.0 — en préparation
+
+### Le tracteur refait (version B « Peinture d'époque »)
+
+**Demande du joueur** : « on améliorera l'esthétique du camion plus tard ». Trois versions faites dans Blender (A
+« Finition », B « Peinture d'époque », C « Silhouette ») et le tracteur d'aujourd'hui, montrés sur une page à choix ;
+**le joueur a choisi B** (03/12/2026). Le modèle de A (calandre en creux, pare-chocs et crochets, rétroviseurs sur bras,
+marchepieds, échappement avec pare-chaleur, jerricans, contours des portes, pochoirs des deux côtés, plaque de pont
+jaune au numéro inventé) peint dans le camouflage trois tons de l'armée américaine de 1993 : vert, brun, noir (46, 40,
+14 %), mat et poussiéreux, bords nets. Mêmes dimensions, roues, sellette, boîtes physiques et conduite.
+
+**Le col de cygne dans la cabine** (vidéo du joueur du 03/12/2026) : la plaque du col (±1,00 de large, y 1,02 à 1,26)
+traversait les coffres derrière la cabine dès 13° de lacet, puis la roue de secours vers 45°, et les ailes arrière
+(haut à y 1,10) étaient sous le col même en ligne droite. Maintenant : plus de roue de secours debout, le coffre et les
+jerricans contre la cabine, ailes arrière abaissées au plateau (haut à 0,995) ; le constructeur compte les points du
+tracteur sur le chemin du col de −90° à +90° : 0 (1 242 avant).
+
+Chiffres : caisse 626 triangles (1 138 en tout, budget 1 200), texture 512 × 512, 55,5 px par case (51,6 avant),
+`pz_style` 100. Contrôles : `check_vehicles` 0 erreur (pneus : deux couches d'uv), `convoi_mesures` OK, `test_site` 51
+cas OK. `convoi.py -- tracteur` fait B par défaut ; `--style=actuel` refait le tracteur de la 0.4.0.
+
+En jeu (⏳) : le tracteur posé (menu de debug) : couleurs sous la lumière du jeu, pochoirs, pneus noirs ; virages serrés
+attelé : le col ne traverse plus l'arrière de la cabine. La remorque garde sa peinture actuelle (la repeindre pareil
+serait un autre travail).
+
 ## 0.4.0 — 03/12/2026
 
 **En bref** : une zone militaire très gardée (plus d'épaves ni de bâtiment brûlé, que des militaires, tous les types :

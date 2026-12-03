@@ -8,7 +8,7 @@
               --cache=<dossier> (garde les passes cuites), --repeindre (repeint depuis ce cache, sans cuire),
               --planche=<fichier.png> --prototype=<dossier> (planche avant/après, hors du dépôt : rendus.py)
     0.5 (branche v0.5/esthetique), variantes d'aspect du tracteur, à faire choisir (convoi_tracteur_variantes.py) :
-              --style=actuel|A|B|C (par défaut : actuel, le tracteur de la 0.4.0), --peinture=fini|otan (la peinture
+              --style=actuel|A|B|C (par défaut : B, choisie par le joueur le 03/12/2026 ; actuel = le tracteur de la 0.4.0), --peinture=fini|otan (la peinture
               seule), --sortie=<dossier> (FBX, PNG, .blend et infos.json écrits là, pas dans le mod ni dans le dépôt) ;
               images : rendus_variantes.py. Sans --sortie, une variante remplace les fichiers du mod (intégration).
 
@@ -470,7 +470,7 @@ def main():
     global MODELS, TEXTURES, INFOS, BLENDS
     cmds, opts = args()
     cmds = cmds or ["tout"]
-    style = opt(opts, "--style", "actuel")
+    style = opt(opts, "--style", "B")   # 0.5.0 : version B « Peinture d'époque », choisie par le joueur le 03/12/2026
     TR.set_style(style, opt(opts, "--peinture"))
     sortie = opt(opts, "--sortie")
     if sortie:

@@ -1,13 +1,13 @@
 {
  "tracteur": {
   "triangles": {
-   "body": 624,
+   "body": 626,
    "wheel": 60,
    "axle": 196,
-   "total": 1136
+   "total": 1138
   },
   "triangles_detail": {
-   "body": 21722,
+   "body": 23366,
    "wheel": 6136,
    "axle": 17244
   },
@@ -25,28 +25,39 @@
     3.328
    ]
   ],
-  "densite_px_par_case": 51.6,
-  "feux_px": 218,
+  "col_de_cygne": {
+   "points_dans_le_passage": 0,
+   "points_testes": 1833,
+   "enfoncement_max": 0.0,
+   "matieres": []
+  },
+  "style": {
+   "style": "B",
+   "peinture": "otan",
+   "nom": "Peinture d'époque"
+  },
+  "densite_px_par_case": 55.5,
+  "feux_px": 291,
   "zones_px": {
-   "head_L": 39,
-   "head_R": 79,
-   "tail_L": 48,
-   "tail_R": 18,
-   "stop_L": 16,
-   "stop_R": 18,
-   "door_L": 1901,
-   "door_R": 1771,
-   "win_L": 1099,
-   "win_R": 1050,
-   "windshield": 1974,
-   "hood": 6526
+   "head_L": 52,
+   "head_R": 120,
+   "tail_L": 39,
+   "tail_R": 30,
+   "stop_L": 30,
+   "stop_R": 20,
+   "door_L": 2522,
+   "door_R": 2461,
+   "win_L": 1394,
+   "win_R": 1382,
+   "windshield": 2544,
+   "hood": 9035
   },
   "triangles_exportes": {
-   "KV_ArmyTractor": 624,
+   "KV_ArmyTractor": 626,
    "KV_ArmyTractorWheel": 60,
    "KV_ArmyTractorAxle": 196
   },
-  "duree_s": 14
+  "duree_s": 20
  },
  "remorque": {
   "triangles": {
