@@ -986,6 +986,10 @@ function Zombie.methods:getItemVisuals()
     local zb = self
     local function item()
         if zb._topOnly then return "Base.Vest_DefaultTEXTURE" end
+        -- 0.4.1, vu en jeu le 03/12/2026 : le gilet de KV_ArmyCombat et le masque de KV_ArmyNBC jamais vus par D.hasItem
+        if zb._proc and zb._proc.sigHidden and (zb._visual == "KV_ArmyCombat" or zb._visual == "KV_ArmyNBC") then
+            return "Base.Clothes_" .. tostring(zb._visual)
+        end
         return SIG_ITEM[zb._visual] or ("Base.Clothes_" .. tostring(zb._visual))
     end
     return { size = function() return (zb._visual == nil or zb._bare) and 0 or 1 end,
@@ -2811,6 +2815,26 @@ scenario("solo L : construit au fil du chargement, case par case, jamais deux fo
     check(nat._visual == "KV_ArmyCombat" or nat._visual == "HazardSuit" or nat._visual == "KV_ArmyNBC" or nat._visual == "KV_HazmatArmy", "balayage : le zombie de la région sans tenue reçoit une tenue militaire (" .. tostring(nat._visual) .. ")")
     check(far._visual == nil and dead._visual == nil, "balayage : rien hors du site, rien sur un mort")
     check(logged(solo, "site sweep:"), "balayage : une ligne dans le journal")
+    -- 0.4.1, vu en jeu le 03/12/2026 : un zombie habillé dont la pièce obligatoire n'est pas vue n'est plus rhabillé à
+    -- chaque minute (ses vêtements changeaient sans cesse, et un tirage sur trois le laissait nu) ; une ligne au journal,
+    -- une seule fois, avec ses vêtements visibles
+    do
+        local zc = nil
+        for _, z in ipairs(solo.zombies) do
+            if z._visual == "KV_ArmyCombat" and not z._bare and not z._dead and z._x >= bb.x0 and z._x < bb.x1 and z._y >= bb.y0 and z._y < bb.y1 then zc = z; break end
+        end
+        check(zc ~= nil, "balayage (0.4.1) : un soldat habillé dans le site")
+        if zc then
+            solo.sigHidden = true
+            local id0, r0 = zc._id, zc._resets or 0
+            solo:advance(3)
+            solo.sigHidden = nil
+            check(zc._id == id0 and (zc._resets or 0) == r0 and not zc._bare and zc._visual ~= nil,
+                "balayage (0.4.1) : soldat habillé sans gilet visible laissé tel quel (même numéro, pas de remise du modèle)")
+            check(logged(solo, "without its piece Vest_BulletArmy; visible clothes:") or logged(solo, "without its piece Hat_NBCmask; visible clothes:"),
+                "balayage (0.4.1) : une ligne au journal avec ses vêtements visibles")
+        end
+    end
     -- rechargement : même ModData, même carte (et ses véhicules), tout a été pris ou cassé
     local saved = deepcopy(solo.moddata)
     local world, vehicles = solo.world, solo.vehicles
@@ -6533,6 +6557,18 @@ scenario("habillage (0.4.0) : nos zombies habillés avant leur fiche, rhabillés
             if z._record ~= z._id then rec = rec + 1 end
         end
         check(nk == 0 and rec == 0, "graines qui laissent nu : retirées à la naissance (" .. nk .. " nus, " .. rec .. " fiches différentes sur 90)")
+        -- 0.4.1, vu en jeu le 03/12/2026 (journal et vidéos du joueur) : le gilet et le masque jamais vus ; chaque tirage
+        -- était jugé raté et le 8e gardé, nu une fois sur trois. Maintenant : jamais nu, fiche juste
+        solo.sigHidden = true
+        local nk2, rec2 = 0, 0
+        for i = 1, 90 do
+            local z = D.spawn(plan.x + 410 + (i % 9), plan.y + 3 + math.floor(i / 9), 0, i % 2 == 0 and "KV_ArmyCombat" or "KV_ArmyNBC", 15):get(0)
+            made[#made + 1] = z
+            if z._bare or z._visual == nil then nk2 = nk2 + 1 end
+            if z._record ~= z._id then rec2 = rec2 + 1 end
+        end
+        solo.sigHidden = nil
+        check(nk2 == 0 and rec2 == 0, "pièce obligatoire jamais vue (0.4.1) : aucun nu à la naissance (" .. nk2 .. " nus, " .. rec2 .. " fiches différentes sur 90)")
         -- le pilote : un tirage raté lui laisse un haut au hasard (pas nu) ; sa combinaison de vol manque : nouveau tirage
         local topOnly = 0
         for i = 1, 30 do
@@ -7739,6 +7775,10 @@ local MUTATIONS = {
     { "bords de la piste : demi-case une fois sur deux", "shared/KnoxVisitor/KV_SitePlan.lua", "-- coins coupés en biais\n        if left[hf[1]] and left[hf[2]] then", "-- coins coupés en biais\n        if left[hf[1]] and left[hf[2]] and hf[3] % 2 == 0 then" },
     { "bords de la piste : demi-cases tournées du mauvais côté", "shared/KnoxVisitor/KV_SitePlan.lua", "-- coins coupés en biais\n        if left[hf[1]] and left[hf[2]] then\n            table.insert(out, hf[3])", "-- coins coupés en biais\n        if left[hf[1]] and left[hf[2]] then\n            table.insert(out, hf[3] % 4 + 1)" },
     { "bords de la piste : bande en plus de la demi-case (deux morceaux sur un côté)", "shared/KnoxVisitor/KV_SitePlan.lua", "            table.insert(out, hf[3])\n            left[hf[1]], left[hf[2]] = nil, nil\n        end\n    end\n    for _, s in ipairs(P.SIDES) do\n        if left[s] then table.insert(out, P.GRASS_BAND[s]) end", "            table.insert(out, hf[3])\n        end\n    end\n    for _, s in ipairs(P.SIDES) do\n        if left[s] then table.insert(out, P.GRASS_BAND[s]) end" },
+    -- 0.4.1 : pièce obligatoire jamais vue en jeu (gilet, masque) : jamais nu, pas de rhabillage en boucle
+    { "habillage 0.4.1 : le dernier tirage gardé, même nu", "server/KnoxVisitor/KV_Dress.lua", "    if dressedId ~= nil and dressedId ~= 0 and D.isNaked(zb) then\n        zb:dressInPersistentOutfitID(dressedId)\n    end\n", "" },
+    { "balayage 0.4.1 : rhabille aussi les habillés sans leur pièce", "server/KnoxVisitor/KV_Dress.lua", "            if D.isNaked(zb) then\n                naked = naked + 1", "            if D.isNaked(zb) or (name ~= nil and D.badSeed(zb, name)) then\n                naked = naked + 1" },
+    { "balayage 0.4.1 : pas de ligne sur les vêtements visibles", "server/KnoxVisitor/KV_Dress.lua", "if not D.sigLogged then D.sigLogged = true; log(D.visualsText(zb, name)) end", "" },
 }
 
 -- 0.4.0 : la boucle des mutations dans sa propre fonction (le bloc principal du banc approchait la limite de 200

@@ -101,13 +101,36 @@ function D.badSeed(zb, outfit)
     local sig = D.SIGNATURE[outfit or name]
     return sig ~= nil and not D.hasItem(zb, sig)
 end
+-- 0.4.1, essai du 03/12/2026 (journal et videos du joueur) : dans le jeu, D.hasItem ne voyait jamais le gilet de
+-- KV_ArmyCombat ni le masque de KV_ArmyNBC ; chaque tirage etait donc juge rate, D.reseed allait jusqu'au 8e tirage
+-- et le gardait (nu une fois sur trois), et le balayage recommencait chaque minute : des zombies nus, des vetements
+-- qui changent sans cesse. Maintenant on garde le premier tirage avec la piece obligatoire ; sinon on revient au
+-- premier tirage habille (meme numero = meme graine, dressInPersistentOutfitID) : jamais un nu quand un tirage habille
+-- a ete vu.
 function D.reseed(zb, outfit)
-    local n = 0
+    local n, dressedId = 0, nil
+    if not D.isNaked(zb) then dressedId = zb:getPersistentOutfitID() end
     while n < D.RESEED and D.badSeed(zb, outfit) do
         zb:dressInPersistentOutfit(outfit)
         n = n + 1
+        if dressedId == nil and not D.isNaked(zb) then dressedId = zb:getPersistentOutfitID() end
+    end
+    if dressedId ~= nil and dressedId ~= 0 and D.isNaked(zb) then
+        zb:dressInPersistentOutfitID(dressedId)
     end
     return n
+end
+
+-- 0.4.1 : une ligne au journal, une seule fois par partie, pour le premier zombie habille sans sa piece obligatoire :
+-- ses vetements visibles (pour comprendre pourquoi le gilet ou le masque n'est pas vu).
+function D.visualsText(zb, name)
+    local parts = {}
+    pcall(function()
+        local v = zb:getItemVisuals()
+        for i = 0, math.min(v:size(), 16) - 1 do table.insert(parts, tostring(v:get(i):getItemType())) end
+    end)
+    return string.format("outfit %s without its piece %s; visible clothes: %s", tostring(name),
+        tostring(D.SIGNATURE[tostring(name)]), table.concat(parts, ", "))
 end
 
 function D.onZombieCreate(zombie)
@@ -225,7 +248,7 @@ function D.sweep()
     local list = cell and cell:getZombieList()
     if list == nil then return end
     D.sweepCount = D.sweepCount + 1
-    local n, naked, fixed, census = 0, 0, 0, {}
+    local n, naked, fixed, census, nosig = 0, 0, 0, {}, 0
     for i = 0, list:size() - 1 do
         local zb = list:get(i)
         local x, y = zb:getX(), zb:getY()
@@ -233,7 +256,13 @@ function D.sweep()
             n = n + 1
             local name = zb:getOutfitName()
             local key = name ~= nil and tostring(name) or "none"
-            if D.isNaked(zb) or (name ~= nil and D.badSeed(zb, name)) then
+            -- 0.4.1 : seulement les zombies nus ; un zombie habille sans sa piece obligatoire est laisse tel quel (le
+            -- rhabiller chaque minute changeait ses vetements sans cesse et pouvait le laisser nu)
+            if not D.isNaked(zb) and name ~= nil and D.badSeed(zb, name) then
+                nosig = nosig + 1
+                if not D.sigLogged then D.sigLogged = true; log(D.visualsText(zb, name)) end
+            end
+            if D.isNaked(zb) then
                 naked = naked + 1
                 key = key .. " (naked)"
                 local id = zb:getPersistentOutfitID()
@@ -256,8 +285,8 @@ function D.sweep()
     local parts = {}
     for k, v in pairs(census) do table.insert(parts, k .. " " .. tostring(v)) end
     table.sort(parts)
-    log(string.format("site sweep: %d zombie(s) in the site, %d naked, %d re-dressed at once; outfits: %s",
-        n, naked, fixed, table.concat(parts, ", ")))
+    log(string.format("site sweep: %d zombie(s) in the site, %d naked, %d re-dressed at once, %d dressed without their piece (left); outfits: %s",
+        n, naked, fixed, nosig, table.concat(parts, ", ")))
 end
 
 function D.everyMinuteAll()

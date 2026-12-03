@@ -2,6 +2,36 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.4.1 — 03/12/2026
+
+**Des soldats nus au site, et des vêtements qui changeaient sans cesse** (journal et deux vidéos du joueur, partie du
+03/12/2026 en 0.4.0, endroit H, taille L). Le journal disait, toutes les 7 secondes environ : « site sweep: 186
+zombie(s) in the site, 127 naked, 88 re-dressed at once », 62 fois en 10 minutes ; tous les `KV_ArmyCombat` et
+`KV_ArmyNBC` comptés « nus ».
+
+- **La cause** : la 0.4.0 juge raté un tirage de tenue sans la pièce que la tenue porte toujours (`D.SIGNATURE` :
+  gilet pare-balles de `KV_ArmyCombat`, masque à gaz de `KV_ArmyNBC`), ajoutée le 02/12 au soir et jamais vue en jeu.
+  En jeu, `D.hasItem` ne voit **jamais** ces deux pièces (la combinaison kaki de `KV_HazmatArmy`, elle, est vue). Alors
+  `D.reseed` refaisait 8 tirages et gardait **le dernier**, qui laisse nu une fois sur trois (graines ratées vues le
+  02/12), et le balayage recommençait chaque minute sur tous ces soldats.
+- **Correction** (`server/KnoxVisitor/KV_Dress.lua`) : `D.reseed` garde le premier tirage avec la pièce, sinon revient
+  au **premier tirage habillé** (même numéro = même graine, `dressInPersistentOutfitID`) ; le balayage du site ne
+  rhabille plus que les zombies **nus** ; un soldat habillé sans sa pièce est laissé tel quel, et une ligne de journal,
+  une fois par partie, liste ses vêtements visibles (« outfit KV_ArmyCombat without its piece Vest_BulletArmy;
+  visible clothes: … ») pour trouver pourquoi la pièce n'est pas vue ⏳.
+- Vérifié dans le jeu 42.22.2 (`dev/jdis.py`) : les identifiants du gilet et du masque de nos tenues sont ceux du jeu
+  (`media/fileGuidTable.xml`) ; le type d'un vêtement de tenue est le nom complet de l'objet
+  (`HumanVisual.addClothingItem` @419-426, `ItemVisual.getItemType`) ; un vêtement dont le modèle n'est pas encore
+  chargé est sauté (`ClothingItem.isReady`, @103-110) : piste la plus probable, non prouvée ⏳.
+
+Banc `test_site` : 51 cas OK ; nouveaux contrôles « pièce obligatoire jamais vue » : 90 naissances, aucun nu, fiches
+justes ; un soldat habillé sans pièce visible n'est plus rhabillé (même numéro, pas de remise du modèle) ; la ligne de
+journal. 3 mutations de plus (373), tuées.
+
+En jeu (⏳) : quitter et relancer le jeu, aller au site (une partie déjà commencée suffit) : plus de zombies nus ; les
+soldats ne changent plus de vêtements ; dans `console.txt`, au plus une ligne « without its piece » et des lignes
+« site sweep » rares, avec peu de nus.
+
 ## 0.4.0 — 03/12/2026
 
 **En bref** : une zone militaire très gardée (plus d'épaves ni de bâtiment brûlé, que des militaires, tous les types :
