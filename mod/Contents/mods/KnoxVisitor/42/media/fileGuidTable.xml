@@ -3,10 +3,153 @@
     Knox Visitor 0.4.0 : GUID des vêtements du mod (le jeu lit le media/fileGuidTable.xml de chaque mod actif et relie
     un GUID de tenue, <itemGUID> de media/clothing/clothing.xml, au fichier du vêtement). GUID neuf, absent du
     fileGuidTable.xml du jeu 42.22.2 (contrôlé par dev/test_site.lua).
+    0.4.1 : dans la version 42, le jeu préfixe chaque GUID par le mod qui le déclare (« game-… » pour le jeu,
+    « KnoxVisitor-… » pour nous : ZomboidFileSystem.loadFileGuidTable, FileGuidTable.setModID) et une tenue de notre
+    clothing.xml cherche ses vêtements avec NOTRE préfixe (OutfitManager.parse, ClothingItemReference.setModID). Un
+    vêtement du jeu utilisé par nos tenues doit donc être déclaré ici aussi, avec son chemin et son GUID du jeu ; sinon
+    il est sauté sans message (OutfitManager.getClothingItem rend nil) : c'est ce qui laissait KV_ArmyCombat et
+    KV_ArmyNBC en sous-vêtements et le pilote en débardeur (essai du 03/12/2026). Les 34 vêtements du jeu de nos tenues
+    suivent ; le fichier du jeu n'est pas copié.
 -->
 <fileGuidTable>
 	<files>
 		<path>media/clothing/clothingItems/KV_HazmatSuitArmy.xml</path>
 		<guid>747d7c8a-65c8-4826-af78-117fd23399a2</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/Bag_ALICE_BeltSus_Camo.xml</path>
+		<guid>46038787-7141-4501-80b7-4d5f6df2da78</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/Bag_ALICEpack_Army.xml</path>
+		<guid>e5e131ff-bc65-4b94-9bc1-b70e8f99e68d</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/Bag_HydrationBackpack_Camo.xml</path>
+		<guid>936b03d6-21e8-49fe-8df0-cd506c9951e2</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/Bag_ManPackRadio.xml</path>
+		<guid>97c2ccd1-5973-414a-bf8e-d8253f266804</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/Bag_Military.xml</path>
+		<guid>9e68c5f7-4396-46b3-b1d5-1d012da11189</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/Belt.xml</path>
+		<guid>86a018e3-8701-4f67-9751-afd478c81f3f</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/Boilersuit_Flying.xml</path>
+		<guid>25b7d5d3-c92f-4aaa-8fe7-a8563871621c</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/ElbowPad_Left_Military.xml</path>
+		<guid>0d643453-3478-40b1-b848-885010848608</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/Glasses.xml</path>
+		<guid>825f5380-d6ef-4cf8-8d77-d3a115724f4a</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/Glasses_Normal.xml</path>
+		<guid>6d702d88-4ca0-4bcb-9aee-d88f2be29e69</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/Glasses_Normal_HornRimmed.xml</path>
+		<guid>62ef5f1f-8eca-4ef2-8ade-fd4fa604762f</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/Glasses_Shooting.xml</path>
+		<guid>a5643cfa-9468-4815-8057-d192730b9344</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/Hat_Army.xml</path>
+		<guid>9709be80-dbd9-4f98-90a6-aaab8e87cd28</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/Hat_NBCmask.xml</path>
+		<guid>3ecbd0ed-beef-4532-9823-c2a9437e8484</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/Hat_SPHhelmet.xml</path>
+		<guid>28c04952-0f67-45fa-a325-2288b032fe5d</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/Jacket_ArmyCamoGreen.xml</path>
+		<guid>b0d642f6-eb11-456c-aeb0-1b190b29a364</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/Kneepad_Left_Military.xml</path>
+		<guid>c20eb725-802b-4393-8b2e-825d44584047</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/Necklace_DogTag_Female.xml</path>
+		<guid>6881c7a5-b977-49b8-97f0-b9ff4ec4cfc9</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/Necklace_DogTag_Male.xml</path>
+		<guid>49c8541a-7929-4752-bac3-4e303c9b9baf</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/Ring_Left_RingFinger_Gold.xml</path>
+		<guid>4cbb081e-0e9a-4248-bec1-0aa226e082e1</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/Ring_Left_RingFinger_Silver.xml</path>
+		<guid>e4b3135f-a541-4870-a7b9-2ba6f730bc5c</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/ShemaghScarf_Green.xml</path>
+		<guid>aa2546c7-3b85-47d1-9ce9-af8c55a628f9</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/Shirt_CamoGreen.xml</path>
+		<guid>48efaf62-6a65-474a-8773-886e05ea7632</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/Shoes_ArmyBoots.xml</path>
+		<guid>227cb2d5-05a5-44ed-872d-ac4ca16e80bc</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/Shoes_Black.xml</path>
+		<guid>593bea3d-c127-4574-ac1e-2197dc56e486</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/Socks_Heavy.xml</path>
+		<guid>6d9f4838-ed93-449a-9603-4b43e630b5b8</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/Trousers_CamoGreen.xml</path>
+		<guid>d325b65d-497d-4c77-8919-74a65172cb94</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/Tshirt_ArmyGreen.xml</path>
+		<guid>0cc9f034-1d90-4f4c-9b17-e1dcf008b356</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/Tshirt_CamoGreen.xml</path>
+		<guid>cbe793fe-97d9-4585-88e0-bc18be39d714</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/Vest_BulletArmy.xml</path>
+		<guid>1a437dbb-cee9-4013-8e8a-e158acf98b62</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/WristWatch_Left_ClassicBlack.xml</path>
+		<guid>5fc22466-2942-4ba1-8c33-2a8528b73021</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/WristWatch_Left_ClassicBrown.xml</path>
+		<guid>ce1a8520-7120-432e-8a3a-aa7b3094f0bb</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/WristWatch_Left_DigitalBlack.xml</path>
+		<guid>c7cc655b-284a-4087-85a6-d7c116385fb0</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/WristWatch_Left_DigitalRed.xml</path>
+		<guid>0383956a-3fbd-4001-9749-69e2ba70b134</guid>
 	</files>
 </fileGuidTable>

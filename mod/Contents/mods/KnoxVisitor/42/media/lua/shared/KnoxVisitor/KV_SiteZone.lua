@@ -46,8 +46,8 @@ ZombiesZoneDefinition = ZombiesZoneDefinition or {}   -- comme le jeu (ZombiesZo
 -- les jaunes et les kaki sont mêlés partout.
 ZombiesZoneDefinition.KV_Site = {                       -- la clé = Site.ZONE_NAME (contrôlé par le banc)
     maleChance = 70,
-    KV_ArmyCombat = { name = "KV_ArmyCombat", chance = 90 },   -- soldats en tenue de combat (casque, gilet) : 45 %
-    KV_ArmyNBC = { name = "KV_ArmyNBC", chance = 36 },         -- soldats en masque à gaz NBC (gilet) : 18 %
+    -- 0.4.1 (essai du joueur du 03/12/2026 : des soldats en culotte au site) : la tenue militaire de base du jeu remplace KV_ArmyCombat et KV_ArmyNBC
+    ArmyCamoGreen = { name = "ArmyCamoGreen", chance = 126 },  -- soldats : 63 %
     KV_HazmatArmy = { name = "KV_HazmatArmy", chance = 44 },   -- combinaisons NBC kaki de l'armée : 22 %
     HazardSuit = { name = "HazardSuit", chance = 30 },         -- combinaisons jaunes du jeu : 15 % ; total 200 > 100
 }
