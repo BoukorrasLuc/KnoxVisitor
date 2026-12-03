@@ -2,6 +2,23 @@
 0.2.1 : la cage aux trois chapeaux sur le plateau arrière (convoi_cage.py), dans le maillage de la caisse.
 Repère du script (+X gauche, +Y haut, +Z avant, en cases) ; l'origine est 3,30 cases derrière le pivot. Mesures ★ dans
 convoi_mesures.py. Formes inventées : rien n'est repris d'un véhicule réel, d'un jeu ou d'un mod.
+
+Petites pièces sombres dans la caisse (0.4.0, pneus du 03/12/2026 ; la petite roue de support paraissait beige en jeu) :
+  - en jeu, l'atlas 1 024 x 512 est réduit à 512 x 256 (option maxVehicleTextureSize, 512 par défaut :
+    TextureID.limitMaxSize @31-105, moyenne 2 x 2) ; ni mipmaps ni compression par défaut, filtre bilinéaire
+    (TextureID.generateHwId @66-264). La caisse a donc environ 30 texels par case en jeu (61 dans le fichier), 15 avec
+    l'option 256 ; au zoom 1 (90 px par case), un texel fait 3 px et le bilinéaire mélange un texel de chaque bord ;
+  - la bande sombre la plus fine doit faire au moins 2 texels en jeu : 0,07 case, 4 px dans le fichier (0,13 case
+    pour l'option 256). L'anneau de pneu de la roue de support (0,34 x 0,15 = 0,05 case) est en dessous ;
+  - pas de boue sur le caoutchouc : la peinture (convoi_commun.paint) pousse le bas de la caisse vers la boue
+    (98, 84, 63), jusqu'à 68 % sous y = 0,12 ; les modèles de roue en reçoivent moins (kv_h = 0,55,
+    convoi.bake_vehicle). Îles du pneu de support : moyenne 67, 62, 49 (roues : 61, 58, 48), beige-brun en jeu
+    (photo : 111, 93, 72) ;
+  - le shader vehicle mêle Veh_Rust (lu avec nos uv) à toute la caisse, caoutchouc compris, selon la rouille du
+    véhicule (20 à 40 % à la pose, KV_SiteServer.lua) ; les modèles au shader vehiclewheel ne rouillent pas ;
+  - le plus sûr pour un pneu noir : un modèle à part au shader vehiclewheel (deux couches d'uv, convoi_commun.export_fbx),
+    comme les roues ; sinon, dans la caisse : bande sombre de 0,07 case ou plus, caoutchouc sans boue, et contrôle sur
+    un rendu « comme le jeu » (texture 512 x 256, bilinéaire sans mipmaps, rouille).
 """
 import math, os
 import convoi_mesures as CM

@@ -23,11 +23,18 @@ Règles (Knox Visitor 0.4.0, essais du 02/12/2026 ; recherche GitHub scratchpad 
   6. Attaches : chaque attache qui en cite une autre dans canAttach doit être citée en retour (canAttachTrailer).
   7. Garde au sol d'apparition : centerOfMassOffset.y - extents.y / 2 pas sous le bas des roues (règle reprise du
      moteur par le bus Citaro).
+  8. Un modèle au shader « vehiclewheel » fait d'un FBX doit avoir deux couches d'uv, la 2e égale à la 1re : un FBX
+     statique donne les attributs 0 position, 1 normale, 2 + k couche d'uv k (ImportedStaticMesh.processAiScene
+     @35-95) et vehiclewheel_static.vert lit ses uv à l'attribut 3 (fait pour les roues vanilla en .txt : position,
+     normale, tangente, uv). Avec une seule couche, le pneu lit l'attribut 3 d'un autre modèle : rayures de l'atlas en
+     jeu (pneus camouflés du convoi, 03/12/2026), invisibles dans Blender.
 Les véhicules « template! = X » (copies complètes d'un véhicule du jeu) ne sont contrôlés que s'ils ont leurs roues.
 """
 import os
 import re
+import struct
 import sys
+import zlib
 
 CAP_KG = 6000 / 9.8
 PARTS_KG = 280.0
@@ -110,6 +117,87 @@ def vehicles_in(path):
             if it[0] == "blk" and it[1].startswith("vehicle "):
                 out[it[1].split()[1]] = it[2]
     return out
+
+
+def models_in(path):
+    """Blocs « model » des modules : nom -> éléments."""
+    out = {}
+    tree = parse(strip_comments(open(path, encoding="utf-8", errors="replace").read()))
+    for mod in tree:
+        if mod[0] == "blk" and mod[1].startswith("module "):
+            for it in mod[2]:
+                if it[0] == "blk" and it[1].startswith("model "):
+                    out[it[1].split()[1]] = it[2]
+    return out
+
+
+def fbx_tree(path):
+    """Nœuds d'un FBX binaire : [(nom, propriétés, enfants)] ; None si ce n'est pas un FBX binaire."""
+    d = open(path, "rb").read()
+    if not d.startswith(b"Kaydara FBX Binary  \x00"):
+        return None
+    big = struct.unpack_from("<I", d, 23)[0] >= 7500
+    scal = {"Y": "<h", "C": "<?", "I": "<i", "F": "<f", "D": "<d", "L": "<q"}
+    arr = {"f": "f", "d": "d", "l": "q", "i": "i", "b": "?"}
+
+    def node(p):
+        end, n, _ = struct.unpack_from("<QQQ" if big else "<III", d, p)
+        p += 24 if big else 12
+        nl = d[p]; p += 1
+        if end == 0:
+            return None, p
+        name = d[p:p + nl].decode("ascii", "replace"); p += nl
+        props = []
+        for _ in range(n):
+            t = chr(d[p]); p += 1
+            if t in scal:
+                props.append(struct.unpack_from(scal[t], d, p)[0]); p += struct.calcsize(scal[t])
+            elif t in arr:
+                ln, enc, cl = struct.unpack_from("<III", d, p); p += 12
+                raw = zlib.decompress(d[p:p + cl]) if enc == 1 else d[p:p + cl]; p += cl
+                props.append(struct.unpack("<%d%s" % (ln, arr[t]), raw))
+            else:
+                ln = struct.unpack_from("<I", d, p)[0]; p += 4
+                props.append(d[p:p + ln]); p += ln
+        kids = []
+        while p < end:
+            k, p = node(p)
+            if k is None:
+                break
+            kids.append(k)
+        return (name, props, kids), end
+
+    out, p = [], 27
+    while p < len(d):
+        k, p = node(p)
+        if k is None:
+            break
+        out.append(k)
+    return out
+
+
+def fbx_uv_sets(path):
+    """Couches d'uv de chaque géométrie d'un FBX binaire : liste (par géométrie) de listes d'uv par coin de face."""
+    tree = fbx_tree(path)
+    if tree is None:
+        return None
+    geoms = []
+    for top in tree:
+        if top[0] != "Objects":
+            continue
+        for g in top[2]:
+            if g[0] != "Geometry":
+                continue
+            sets = []
+            for e in g[2]:
+                if e[0] != "LayerElementUV":
+                    continue
+                f = {k[0]: k[1][0] for k in e[2] if k[1]}
+                uv, idx = f.get("UV", ()), f.get("UVIndex")
+                ids = idx if idx is not None else range(len(uv) // 2)
+                sets.append((e[1][0], [(uv[2 * i], uv[2 * i + 1]) for i in ids]))
+            geoms.append([s for _, s in sorted(sets)])
+    return geoms
 
 
 def wheel_loads(wheels, loads):
@@ -272,6 +360,32 @@ def main():
             mx = max(f)
             lvl = "ERREUR" if mx > CAP_KG else "ATTENTION" if mx > 0.85 * CAP_KG else "OK"
             rep.line(lvl, name, f"{label} : roue la plus chargée {mx:.0f} kg (plafond {CAP_KG:.0f} ; masse en jeu ~{m:.0f})")
+    # 8. modèles au shader vehiclewheel faits d'un FBX : deux couches d'uv identiques
+    print("- modèles au shader vehiclewheel")
+    models_x = os.path.join(os.path.dirname(os.path.abspath(root)), "models_X")
+    for f in sorted(files):
+        for mname, items in sorted(models_in(f).items()):
+            if (kv(items, "shader") or "").lower() != "vehiclewheel":
+                continue
+            mesh = kv(items, "mesh") or ""
+            path = os.path.join(models_x, *mesh.split("/")) + ".fbx"
+            if not os.path.exists(path):
+                rep.line("ATTENTION", mname, f"maillage {mesh} : pas de .fbx dans models_X, non contrôlé")
+                continue
+            geoms = fbx_uv_sets(path)
+            if not geoms:
+                rep.line("ATTENTION", mname, f"{mesh}.fbx : pas un FBX binaire lisible, non contrôlé")
+                continue
+            bad = [len(g) for g in geoms if len(g) < 2]
+            diff = [g for g in geoms if len(g) >= 2 and (len(g[0]) != len(g[1]) or any(
+                abs(a[0] - b[0]) > 1e-6 or abs(a[1] - b[1]) > 1e-6 for a, b in zip(g[0], g[1])))]
+            if bad:
+                rep.line("ERREUR", mname, f"{mesh}.fbx : {min(bad)} couche d'uv ; vehiclewheel lit la 2e (attribut 3) : "
+                         "pneu rayé de l'atlas en jeu")
+            elif diff:
+                rep.line("ATTENTION", mname, f"{mesh}.fbx : 2e couche d'uv différente de la 1re (le jeu peint la roue avec la 2e)")
+            else:
+                rep.line("OK", mname, f"{mesh}.fbx : {len(geoms[0])} couches d'uv, la 2e = la 1re (lue par vehiclewheel)")
     # 6. attaches réciproques
     print("- attaches")
     for (va, aa), can in sorted(attach.items()):

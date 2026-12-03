@@ -558,6 +558,36 @@ demi-cases tournées du mauvais côté, bande en plus de la demi-case.
 ⏳ En jeu (nouvelle partie, endroit I de préférence) : les bords de la diagonale sont des lignes droites, sans dents ; la
 piste reste assez large pour le camion et le convoi ; les coins des ornières et du parc sont coupés en biais.
 
+### Les pneus camouflés du convoi (essai du 03/12/2026, branche `v0.4/pneus`)
+
+Photos du joueur : les pneus arrière du tracteur **rayés de camouflage** (vert, beige, bleu des vitres), la petite roue
+de support de la remorque **beige** ; les rendus Blender les montraient noirs. Lu dans le jeu 42.22.2 (`dev/jdis.py`) :
+- **la cause des pneus rayés** : un FBX statique est chargé avec les attributs 0 position, 1 normale, 2 + k couche
+  d'uv k, sans tangente (`ImportedStaticMesh.processAiScene` @35-95) ; le shader des roues `vehiclewheel` (variante
+  statique) lit ses uv à l'**attribut 3** (`vehiclewheel_static.vert` : « location = 2 is tangent », fait pour les roues
+  vanilla en `.txt`, `VertexBufferObject.<init>` @42-87). Nos roues n'avaient qu'une couche d'uv : l'attribut 3 gardait
+  le tampon du dernier modèle dessiné qui l'avait (`BeginDraw` @39-298, `FinishDraw` @0-44), le pneu prenait des bandes
+  de tout l'atlas. Les mipmaps ne sont pas en cause : les textures de véhicule n'en ont pas (`TextureID.generateHwId`
+  @66-264, drapeaux 256 + 4 sans le 64) et, au zoom 1 à 1,5, elles sont agrandies ;
+- **correction** : les FBX des roues et des essieux (tracteur et remorque) ont **deux couches d'uv identiques**
+  (`convoi_commun.export_fbx(..., uv_sets=2)`), comme 121 des 146 FBX de véhicules du jeu ; les textures, la caisse et
+  les triangles ne changent pas (même couche 0 ; la nouvelle cuisson ne bougeait que le grain : textures et caisses
+  gardées). `dev/check_vehicles.py` a une **règle 8** :
+  un modèle `vehiclewheel` en FBX doit avoir deux couches d'uv, la 2e égale à la 1re ;
+- **la roue de support beige** : ce n'est pas un défaut de lecture (la caisse lit ses uv à l'attribut 2, juste). Son
+  caoutchouc est peint avec la boue du bas de caisse (brun 67, 62, 49 dans l'atlas), la rouille `Veh_Rust` du shader
+  (20 à 40 % à la pose) s'y mêle et la texture de la remorque est vue en 512 × 256 en jeu (option
+  `maxVehicleTextureSize`, 512 par défaut : `TextureID.limitMaxSize` @31-105) ; un rendu « comme le jeu », éclairci
+  comme la photo, donne le même beige-brun. La géométrie du support est refaite sur d'autres branches : la règle des
+  petites pièces sombres est en tête de `dev/blender/convoi_remorque.py` (bande sombre ≥ 0,07 case, caoutchouc sans
+  boue, ou modèle à part au shader `vehiclewheel`).
+
+Contrôles : `check_vehicles` 0 erreur (4 modèles de roue OK), `test_site` 51 cas OK, `convoi_mesures` OK ; rendus
+refaits (`docs/images/rendu_convoi.png`, `rendu_tracteur.png`, note `pz_style` 100).
+
+⏳ En jeu : pneus du tracteur et de la remorque noirs avec jantes olive, sous tous les angles et près d'autres véhicules
+ou de zombies (avant, le motif changeait selon le dernier modèle dessiné).
+
 ## 0.3.0 — 02/12/2026 (pas encore essayée en jeu)
 
 Faite sur la branche `v0.3/pilote` (partie de la 0.2.0), réunie avec la 0.2.1 le 02/12/2026.
