@@ -351,6 +351,12 @@ pare-balles toujours).
   explique sa pente identique) ; maintenant 460 kg seul + remorque, 25 % de marge. Le journal donne aussi `debugZ`
   (hauteur de l'origine en étages). Banc : origine du tracteur au moins 0,30 au-dessus du sol, 1 mutation de plus,
   tuée. ⏳
+- **Nouvel outil `dev/check_vehicles.py`** (`python3 -I dev/check_vehicles.py`) : contrôle tous les scripts de
+  véhicules du mod avec les règles du moteur trouvées pendant ces essais — aucun `template = X` entier après les
+  boîtes, au plus 10 boîtes et 4 roues, une pièce `Tire<roue>` par roue, hauteur de l'origine des véhicules à places,
+  charge de la roue la plus chargée (seul, et attelé à chaque remorque du mod qui peut s'y atteler), attaches citées
+  dans les deux sens, garde au sol d'apparition. Sur les anciennes valeurs, il trouve les trois pannes (boîtes
+  effacées, origine à 0,10, roue à 785 kg attelé) ; sur la version actuelle : 0 erreur.
 
 ### La panne du camion attelé : trouvée (⏳ à confirmer en jeu)
 
