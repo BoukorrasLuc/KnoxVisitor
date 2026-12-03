@@ -425,7 +425,14 @@ lu seulement ; un bus B42 `kipavy/pz-citaro`, MIT, décrit le même « ventre qu
 - Les trois remorques d'essai restent au menu de debug : si le convoi normal roule, elles ne servent plus et seront
   retirées avant la sortie.
 
-### Trois remorques d'essai (menu de debug seulement)
+### Trois remorques d'essai (menu de debug seulement) — retirées avant la sortie
+
+**Retirées le 03/12/2026** : la cause de la panne est trouvée (roues arrière du tracteur au plafond du moteur physique,
+origine au ras du sol ; voir plus haut) et `dev/check_vehicles.py` contrôle maintenant ces règles. Les scripts
+`KV_ArmyLowboyTrailerT1` à `T3`, leurs noms, leurs 3 options du menu de debug et `S.TEST_TRAILERS` sont enlevés ;
+le menu garde le tracteur seul, la remorque seule et « s'asseoir au volant », et le journal `convoy enter:`.
+Ce qui suit est l'historique de l'essai.
+
 
 Le joueur ne peut pas essayer tout de suite (« n'hésite pas à itérer par toi-même ») ; la physique des véhicules est
 dans le code natif du jeu (Bullet), illisible ici. Plutôt qu'un seul changement à l'aveugle, trois remorques d'essai,

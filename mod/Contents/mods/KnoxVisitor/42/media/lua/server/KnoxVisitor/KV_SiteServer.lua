@@ -1217,11 +1217,6 @@ function S.convoyLayout(fx, fy, heading, gap)
     return { tractor = { tx, ty }, trailer = { tx - h[1] * gap, ty - h[2] * gap }, h = h }
 end
 
--- 0.4.0, ESSAI (menu de debug seulement) : remorques d'essai (KV_Convoy.txt, KV_ArmyLowboyTrailerT1 à T3) pour trouver
--- pourquoi le tracteur attelé ne bouge pas. T3 a son pivot 1,3 case plus en arrière : origines à 4 cases (le jeu
--- attelle des attaches à moins d'1 case l'une de l'autre, BaseVehicle.canAttachTrailer).
-S.TEST_TRAILERS = { T1 = { gap = 5 }, T2 = { gap = 5 }, T3 = { gap = 4 } }
-
 -- Pose un véhicule du convoi à l'origine (x, y). nil si le script manque (addVehicleDebug prendrait alors un véhicule
 -- au hasard : BaseVehicle.setScript -> chooseRandomScript), si la case n'est pas chargée, ou si le jeu ne l'a pas mis
 -- dans le monde (place non valide : IsoChunk.doSpawnedVehiclesInInvalidPosition). Dans ce dernier cas, le véhicule
@@ -1337,11 +1332,10 @@ end
 -- ou "none" (pas les scripts).
 -- only (menu de debug, 0.4.0) : "tractor" ou "trailer" pour poser un seul des deux, à sa place dans le convoi (essai
 -- du tracteur seul : il démarrait mais ne bougeait pas, attelé, le 02/12/2026).
-function S.placeConvoy(fx, fy, z, heading, only, test)
+function S.placeConvoy(fx, fy, z, heading, only)
     if S.convoyMode() ~= "vehicles" then return "none" end
-    local T = test and S.TEST_TRAILERS[test] or nil
-    local trailerScript = T and (S.CONVOY.trailer .. test) or S.CONVOY.trailer
-    local L = S.convoyLayout(fx, fy, heading, T and T.gap or nil)
+    local trailerScript = S.CONVOY.trailer
+    local L = S.convoyLayout(fx, fy, heading)
     if not L then
         log("convoy: bad heading " .. tostring(heading))
         return "failed"
@@ -1377,8 +1371,8 @@ function S.placeConvoy(fx, fy, z, heading, only, test)
     -- la portière du tracteur (ISOpenVehicleDoor.complete n'ouvre qu'une porte non verrouillée, sans message) : les
     -- portes sont déverrouillées de nouveau APRÈS l'attelage, et le journal de debug dit leur état (KV_ConvoyDrive.lua).
     S.unlockCabDoors(tractor)
-    log(string.format("convoy: tractor at %d,%d and trailer at %d,%d heading %s, %s%s", L.tractor[1], L.tractor[2],
-        L.trailer[1], L.trailer[2], heading, hitched and "hitched" or "not hitched", T and (" (test trailer " .. test .. ")") or ""))
+    log(string.format("convoy: tractor at %d,%d and trailer at %d,%d heading %s, %s", L.tractor[1], L.tractor[2],
+        L.trailer[1], L.trailer[2], heading, hitched and "hitched" or "not hitched"))
     return hitched and "hitched" or "unhitched"
 end
 
@@ -1426,9 +1420,8 @@ function S.onConvoyDebug(player, args)
         return
     end
     local only = (args.only == "tractor" or args.only == "trailer") and args.only or nil
-    local test = (type(args.test) == "string" and S.TEST_TRAILERS[args.test]) and args.test or nil
     S.placingDebug = true
-    local okP, res = pcall(S.placeConvoy, x, y, pz, args.heading, only, test)
+    local okP, res = pcall(S.placeConvoy, x, y, pz, args.heading, only)
     S.placingDebug = false
     if not okP then
         log("debug: convoy error " .. tostring(res))

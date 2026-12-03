@@ -3944,8 +3944,8 @@ scenario("intégration 0.1.0 : infobulles Rayon + Lame enchaînées une fois, me
     local sub = m._options[1].subMenu._options
     check(#sub == 3 and sub[1].name == "Saucer" and sub[2].name == "Convoy" and sub[3].name == "Visitor's Core"
         and sub[1].subMenu and sub[2].subMenu and sub[3].subMenu, "[KV debug] > Saucer, Convoy, Visitor's Core")
-    check(#sub[1].subMenu._options == 12 and #sub[2].subMenu._options == 10 and #sub[3].subMenu._options == 2,
-        "options de la soucoupe (12), du convoi (10 : 4 sens, tracteur seul, remorque seule, 3 remorques d'essai, s'asseoir au volant) et du Coeur (2)")
+    check(#sub[1].subMenu._options == 12 and #sub[2].subMenu._options == 7 and #sub[3].subMenu._options == 2,
+        "options de la soucoupe (12), du convoi (7 : 4 sens, tracteur seul, remorque seule, s'asseoir au volant ; 0.4.0 : plus de remorques d'essai) et du Coeur (2)")
     -- multijoueur : un administrateur (sans -debug) demande, le serveur vérifie et agit
     resetWorld()
     local server = newProcess("server", "serveur")
@@ -4442,7 +4442,7 @@ scenario("convoi 0.2.0 : posé, tourné juste, attelé par le serveur, état de 
     sd:fire("OnFillWorldObjectContextMenu", 0, menu, { { getSquare = function() return sqAt(sd, 100, 100) end } }, false)
     local conv
     for _, o in ipairs(menu._options[1].subMenu._options) do if o.name == "Convoy" then conv = o end end
-    check(conv and #conv.subMenu._options == 10, "[KV debug] > Convoy : 4 sens de marche, tracteur seul, remorque seule, 3 remorques d'essai, s'asseoir au volant")
+    check(conv and #conv.subMenu._options == 7, "[KV debug] > Convoy : 4 sens de marche, tracteur seul, remorque seule, s'asseoir au volant")
     local south
     for _, o in ipairs(conv.subMenu._options) do if o.name:find("south") then south = o end end
     south.onSelect(south.target, table.unpack(south.params))
@@ -4472,7 +4472,6 @@ scenario("convoi 0.2.0 : posé, tourné juste, attelé par le serveur, état de 
     sd:advance(1)
     local trB, tlB = convoyOf(sd)
     check(#trB == 2 and #tlB == 2 and logged(sd, "convoy: trailer alone at"), "debug (solo) : la remorque seule")
-    -- 0.4.0, ESSAI : les 3 remorques d'essai, attelées ; T3 tirée de plus loin (origines à 4 cases) ; chacune à sa place
     -- 0.4.0, ESSAI : s'asseoir au volant du tracteur qui tire la remorque proche, sans passer par la porte
     local sit
     for _, o in ipairs(conv.subMenu._options) do if o.name:find("sit at the wheel", 1, true) then sit = o end end
@@ -4490,26 +4489,6 @@ scenario("convoi 0.2.0 : posé, tourné juste, attelé par le serveur, état de 
     pd._vehicle, trD[1]._seats, pd._near = nil, nil, nil
     sit.onSelect(sit.target, table.unpack(sit.params))
     check(pd._said[#pd._said] == "No army tractor within 4 squares", "debug : pas de tracteur proche : le personnage le dit")
-    for i, t in ipairs({ "T1", "T2", "T3" }) do
-        local opt
-        for _, o in ipairs(conv.subMenu._options) do if o.name:find("TEST " .. t:sub(2), 1, true) then opt = o end end
-        check(opt and opt.params[1].test == t, "menu : option de la remorque d'essai " .. t)
-        local args = netcopy(opt.params[1])
-        args.x, args.y = 100 + 6 * i, 100
-        sd:fire("OnClientCommand", "KnoxVisitor", "convoyDebug", pd, args)
-        sd:advance(1)
-        check(logged(sd, "hitched (test trailer " .. t .. ")"), "debug (solo) : convoi d'essai " .. t .. " posé et attelé")
-    end
-    local trT = convoyOf(sd)
-    local tlT = {}
-    for _, v in ipairs(sd.vehicles or {}) do if v._script == "Base.KV_ArmyLowboyTrailerT3" then table.insert(tlT, v) end end
-    local gapT3
-    for _, v in ipairs(tlT) do
-        if v._script == "Base.KV_ArmyLowboyTrailerT3" then
-            for _, w in ipairs(trT) do if w:getVehicleTowing() == v then gapT3 = math.abs(w._y - v._y) + math.abs(w._x - v._x) end end
-        end
-    end
-    check(gapT3 == 4, "remorque d'essai T3 : origines à 4 cases du tracteur (" .. tostring(gapT3) .. ")")
     resetWorld()
     local srv = newProcess("server", "serveur debug convoi")
     SERVER = srv
@@ -5638,10 +5617,10 @@ scenario("fichiers : options, traductions FR/EN, chaînes ASCII, syntaxe Kahlua,
     end
     check(originH >= 0.30 and originH < 1e9,
         "tracteur : origine au moins 0,30 au-dessus du sol au repos (" .. tostring(originH) .. ") : attelé et penché, la marche jusqu'au siège ne vise pas l'étage -1")
-    check(nv == 9 and MOD_VEHICLES["Base.KV_PickUpTruckCamo"] and MOD_VEHICLES["Base.KV_PickUpVanCamo"]
+    check(nv == 6 and MOD_VEHICLES["Base.KV_PickUpTruckCamo"] and MOD_VEHICLES["Base.KV_PickUpVanCamo"]
         and MOD_VEHICLES["Base.KV_VanAmbulance"] and MOD_VEHICLES["Base.KV_CarLightsKST"] and VEHICLE_GEOM["Base.KV_ArmyTractor"] and VEHICLE_GEOM["Base.KV_ArmyLowboyTrailer"]
-        and VEHICLE_GEOM["Base.KV_ArmyLowboyTrailerT1"] and VEHICLE_GEOM["Base.KV_ArmyLowboyTrailerT2"] and VEHICLE_GEOM["Base.KV_ArmyLowboyTrailerT3"],
-        "deux camions camouflés, l'ambulance et la voiture de police (0.4.0), le convoi et ses 3 remorques d'essai, sans clé")
+        and VEHICLE_GEOM["Base.KV_ArmyLowboyTrailerT1"] == nil,
+        "deux camions camouflés, l'ambulance et la voiture de police (0.4.0), le convoi, sans clé ; plus de remorques d'essai (retirées avant la 0.4.0)")
     -- 0.2.0, le convoi (KV_Convoy.txt) : la remorque a « Trailer » dans son nom, le tracteur non ; les modèles, textures
     -- et briques de pièces cités existent (mod ou jeu) ; une attache « trailer » de chaque côté, à 5 cases d'écart
     check(not ("Base.KV_ArmyTractor"):find("Trailer") and ("Base.KV_ArmyLowboyTrailer"):find("Trailer"), "« Trailer » dans le nom de la remorque seulement")
