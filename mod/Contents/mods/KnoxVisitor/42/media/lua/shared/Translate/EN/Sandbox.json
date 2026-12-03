@@ -16,7 +16,7 @@
     "Sandbox_KnoxVisitor_RayDisintegrateChance": "Ray disintegration chance (%%)",
     "Sandbox_KnoxVisitor_RayDisintegrateChance_tooltip": "Chance that a zombie killed by the Visitor's Ray falls with the disintegration effect (same crackle, longer flash). A shot that lands always kills, and the zombie turns into a skeleton.",
     "Sandbox_KnoxVisitor_LoreLoot": "Story papers in loot",
-    "Sandbox_KnoxVisitor_LoreLoot_tooltip": "Multiplies how often the story papers are found: 1954 TV listings, pawn ticket, Army memo and report, miniature logbook. Does not change the crate at the crash site. 0 = never, 1 = normal.",
+    "Sandbox_KnoxVisitor_LoreLoot_tooltip": "Multiplies how often the story papers are found: 1954 TV listings, pawn ticket, Army memo and report (the miniature logbook and the name badge are only in the crate at the crash site). Does not change the crate at the crash site. 0 = never, 1 = normal.",
     "Sandbox_KnoxVisitor_BladeOneHitKill": "Visitor's Blade: one lit hit kills a zombie",
     "Sandbox_KnoxVisitor_BladeOneHitKill_tooltip": "A hit with the lit Visitor's Blade kills the zombie it touches, whatever its health (up to 3 zombies per swing). Off, the blade stays weak. Disabled: the lit blade deals its normal damage.",
     "Sandbox_KnoxVisitor_BladeLitMinutes": "Visitor's Blade: lit time (game minutes)",

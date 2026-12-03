@@ -183,13 +183,13 @@ l'option « Site du crash » est coupée, il dit « Les coordonnées de ce rappo
 
   | Tenue | Part | Où |
   |---|---|---|
-  | soldats dans la **tenue militaire de base du jeu** (casque 6 fois sur 10) ; en M et L, quelques officiers | 63 % | partout |
+  | soldats dans la **tenue militaire de base du jeu** (casque ou chapeau de brousse 6 fois sur 10) ; en M et L, quelques officiers | 63 % | partout |
   | **combinaison NBC de l'armée**, kaki-olive | 22 % | autour du cratère, là où travaillaient les scientifiques et les médecins |
   | combinaison jaune du jeu | 15 % | au plus près de la soucoupe |
 
   0.4.1 : les soldats en casque et gilet toujours, et ceux en masque à gaz, de la 0.4.0 laissaient des zombies en
   sous-vêtements ; à la demande du joueur, les soldats portent maintenant la tenue de base du jeu.
-  Au poste : presque tous des soldats, des opérateurs radio, des officiers, et
+  Au poste : presque tous des soldats, des opérateurs radio, des officiers, 2 tireurs en tenue de camouflage ghillie, et
   3 combinaisons (2 kaki, 1 jaune) près de la moitié B. Sur les cadavres : le casque, ou la
   **« Combinaison NBC de l'armée »**, un vêtement du mod, copie de la combinaison du jeu (mêmes protections, bouteille
   d'oxygène comprise) ⏳. **Les zombies de la région** qui naissent ou passent sur le site (et 8 cases
@@ -717,8 +717,8 @@ le jar avec `dev/jdis.py`, ou en jeu). ⏳ = pas encore vu en jeu.
   cherché dans le module Base (`ScriptBucketCollection.getScript` @45-63). Le mélange (`P.MIX` de `KV_SitePlan.lua`) se
   fait après le placement, zones inchangées : dans chaque catégorie, round(n × part ÷ part de la catégorie) zombies
   changent de tenue ; les combinaisons les plus loin du centre du cratère deviennent kaki (les jaunes restent au plus
-  près), les masques sont tirés au hasard fixe parmi les soldats en casque de toutes les zones (jamais les officiers ni
-  les opérateurs radio) ; le poste suit la même règle avec ses propres nombres. Le serveur écrit le compte par tenue
+  près) ; jusqu'à la 0.4.0, des soldats en casque passaient aussi en masque à gaz (retirés en 0.4.1) ; le poste suit la
+  même règle avec ses propres nombres. Le serveur écrit le compte par tenue
   (`zombie outfits: site … ; post …`).
 - **Les zombies de la région** (0.4.0) : le jeu habille un zombie ordinaire selon la zone de sa case — en solo à son
   premier affichage, sur un serveur dès sa création (`ZombiesZoneDefinition.dressInRandomOutfit` @8-106,
@@ -1030,7 +1030,9 @@ locales en tout, boucles comprises (`dev/kahlua_limits.py`) : au-delà, Kahlua r
   tuile du Cœur, des scripts de véhicules dans le module Base (`KV_PickUpTruckCamo`, `KV_PickUpVanCamo`,
   `KV_VanAmbulance`, `KV_CarLightsKST`, le tracteur et la remorque du convoi : `KV_Vehicles.txt`, `KV_Convoy.txt`), les tenues
   `KV_ArmyCombat`, `KV_Pilot` (0.3.0), `KV_ArmyNBC` et `KV_HazmatArmy` (0.4.0) (`clothing.xml`), un vêtement
-  `KV_HazmatSuitArmy` (0.4.0, GUID neuf dans le `fileGuidTable.xml` du mod) et un type de munition
+  `KV_HazmatSuitArmy` (0.4.0, GUID neuf dans le `fileGuidTable.xml` du mod), les 34 vêtements du jeu de ces tenues
+  redéclarés dans ce `fileGuidTable.xml` (0.4.1, chemin et GUID du jeu), une zone de zombies `KV_Site` et sa
+  définition `ZombiesZoneDefinition.KV_Site` (0.4.0, `KV_SiteZone.lua`) et un type de munition
   (`AmmoType.register`, `registries.lua:7`).
 - **Mods en conflit connus** :
   - **Retro Ray Gun 0.3.0** construit son propre site du crash : avec Knox Visitor, prendre Retro Ray Gun **0.4.0 ou
@@ -1378,7 +1380,7 @@ Aucune. Tous les modèles, textures, icônes et sons sont faits par les outils d
 `models_X/Skinned/MaleBody.x` et `textures/Body/MaleBody01.png`, n'est posé que dans les rendus de la soucoupe et des
 maquettes de la cage pour l'échelle, jamais copié). Les sons du
 Rayon et de la Lame viennent des sons synthétisés de Retro Ray Gun et de Ray Saber (même auteur). La charge posée au
-sol utilise le maillage de la pile du jeu ; les pick-up camouflés et la tenue des soldats sont des copies des scripts du jeu
+sol utilise le maillage de la pile du jeu ; les pick-up camouflés et les tenues à nous (du pilote, de 0.1.0 à 0.4.0 des soldats) sont des copies des scripts du jeu ; depuis la 0.4.1, les soldats portent la tenue `ArmyCamoGreen` du jeu elle-même
 (permis par le § 2.1 des conditions de The Indie Stone). **La combinaison NBC de l'armée (0.4.0)** réutilise par son nom
 le maillage de la combinaison du jeu (`Bob_Hazmat`, `Kate_Hazmat`) ; sa texture et son icône sont celles du jeu
 (`textures/Clothes/Hazmat/Hazmat_Yellow.png`, `Item_Hazmatsuit` de `texturepacks/UI2.pack`) repeintes en kaki-olive par
