@@ -516,6 +516,12 @@ aux arbres, aux poteaux et aux rues étroites.
 La remorque n'a ni moteur ni frein : c'est le tracteur qui freine pour les deux. Ses feux stop s'allument quand le
 tracteur freine.
 
+**État en jeu (0.4.0)** : le tracteur **seul** roule bien (essai du 02/12/2026 : 48 km/h, marche arrière, virages) ✅.
+**Attelé**, il ne bougeait pas (0.2.0 à 0.3.0), puis on ne pouvait plus y monter : le convoi était **trop lourd**
+pour le moteur physique du jeu (chaque roue porte au plus environ 612 kg) et l'origine du tracteur était au ras du
+sol. Corrigé en 0.4.0 : tracteur et remorque allégés (1 200 et 400), origine du tracteur remontée — voir
+[Comment ça marche](#comment-ça-marche) (« Le convoi de l'armée ») ⏳ à confirmer en jeu.
+
 **Dételer et atteler** : par le menu radial du véhicule (debout à côté du véhicule), comme une remorque vanilla :
 dételer, puis, pour atteler, reculer le tracteur devant la remorque, la sellette sous le col de cygne (à moins d'1
 case), les deux à peu près dans le même axe. Dételée, la remorque se pose sur ses béquilles ⏳.
@@ -881,6 +887,20 @@ le jar avec `dev/jdis.py`, ou en jeu). ⏳ = pas encore vu en jeu.
   la sellette (z −1,70) et le pivot (z +3,30) tombent au même point ; `setAngles` efface l'écart de ±11° que
   `addVehicleDebug` ajoute au hasard. Puis il règle l'état de départ et les **attelle sans joueur**, si le jeu dit
   que c'est possible (`canAttachTrailer`, puis `addPointConstraint(nil, …)`).
+- **Le moteur physique du jeu (0.4.0)**, trois règles trouvées pendant les essais du 02/12/2026 et vérifiées dans le
+  jeu (contrôlées par `dev/check_vehicles.py` et le banc) :
+  1. un `template = X` entier (sans `/part/`) **efface les boîtes de collision** écrites avant lui : nos boîtes et
+     `useChassisPhysicsCollision = false` viennent après tous les templates (avant, le jeu prenait la grande boîte
+     du châssis, qui frottait le sol une fois attelé : le moteur tournait, rien n'avançait) ;
+  2. chaque roue porte **au plus environ 612 kg** (force maximale de suspension par défaut du moteur physique, aucune
+     clé de script ne la change) ; la masse en jeu = masse du script + pièces. Le tracteur faisait 1 800 (environ
+     2,1 t en jeu) : attelé, la charge du pivot faisait passer ses roues arrière au-dessus de la limite, l'arrière
+     s'affaissait sur sa boîte (penché de 5,2°). Maintenant tracteur 1 200, remorque 400 : roue la plus chargée
+     environ 460 kg attelé ;
+  3. la marche jusqu'à un siège vise l'étage `plancher(hauteur de l'origine / 2,449)`, **sans marge** : l'origine du
+     tracteur était à 0,06 du sol ; penché, elle passait dessous, le jeu visait l'étage -1 et annulait « ouvrir la
+     porte, monter » sans message. Elle est remontée de 0,40 sans que rien ne bouge dans le monde (décalage du modèle
+     -0,40, que le jeu ajoute aux roues, aux attaches et aux places ; centre de masse et boîtes abaissés d'autant).
 - **Monde commencé en 0.1.0** : le mode du convoi est figé au début du site ; un site déjà commencé garde le camion
   statique (rien n'est posé par-dessus, rien ne plante).
 - **Avec le camp de la 0.1.2** : la voie du convoi (4 cases de large sur 18, au bord de la piste, du côté opposé au
@@ -1117,9 +1137,10 @@ joueur connecté et par un joueur arrivé plus tard). ⏳ Après un redémarrage
 - **Convoi dans un monde commencé en 0.1.0** : le camion statique reste (voulu). Pour voir le convoi qui roule : une
   nouvelle partie, ou le menu de debug.
 - **La moitié B ne se décharge pas** : elle fait partie de la remorque.
-- ⏳ **Convoi : rien n'est encore réglé en jeu** : sens gauche/droite et échelle des modèles FBX (réglés sur les
-  véhicules du jeu, pas encore vus en jeu), hauteur des roues, conduite (masse, moteur, freins), collisions de la
-  moitié B, rouille et bosses (calques du jeu posés sur nos uv).
+- ⏳ **Convoi attelé : pas encore conduit en jeu** depuis les corrections de la 0.4.0 (masses, origine du tracteur) ;
+  le tracteur seul roule bien. Restent à voir : conduite attelée (moteur, freins, virages), collisions de la moitié B,
+  rouille et bosses (calques du jeu posés sur nos uv). Défauts vus en jeu, à corriger après la 0.4.0 : les bords en
+  escalier de la piste et du cratère, la moitié B trop claire sur la remorque.
 - ⏳ **Multijoueur : crépitement en double.** Quand un zombie tué par le Rayon devient squelette, chaque joueur proche
   joue le crépitement (`KV_ClientFX.lua:59`, `getEmitter():playSound`), et le jeu relaie ce son aux autres joueurs
   proches : on l'entend sans doute **une fois par joueur proche**. Correction prévue : jouer le son seulement chez soi
@@ -1158,7 +1179,10 @@ joueur connecté et par un joueur arrivé plus tard). ⏳ Après un redémarrage
 - ❌ **La soucoupe « Sous la bâche » de la 0.1.x** (captures du joueur du 01/12/2026, site L, endroit I) : au
   cratère, la moitié A ressemblait à une soucoupe entière sous un drap froissé percé d'un trou noir (la bâche couvrait
   aussi la place vide de la moitié B). Refaite dans Blender en 0.2.0 (70 morceaux) : ⏳.
-- ⏳ **Le convoi qui roule (0.2.0)** : tracteur seul, conduite, attelage et dételage, convoi du site après une
+- ✅ **Le tracteur seul roule** (essai du 02/12/2026, menu de debug : 48 km/h, marche arrière, virages). ❌ **Attelé**
+  (0.2.0 à 0.3.0) : le moteur tournait mais rien n'avançait, puis on ne pouvait plus monter dans le tracteur ;
+  corrigé en 0.4.0 (masses, origine du tracteur) : ⏳.
+- ⏳ **Le convoi qui roule (0.2.0)** : conduite attelée, attelage et dételage, convoi du site après une
   sauvegarde, trajet par la porte et le couloir jusqu'au cratère (à côté de la guérite), collisions de la moitié B,
   nuit et feux, sens gauche/droite et échelle des modèles Blender, multijoueur à 2, journaux. Liste dans la 0.2.0 du
   [CHANGELOG](CHANGELOG.md).
@@ -1178,7 +1202,7 @@ chaque banc doit attraper) :
 
 | Banc | Cas | Mutations |
 |---|---|---|
-| `lua dev/test_site.lua` (site, cratère, aire, baraque et toit, finition du camp, porte et couloir, guérite et mirador, poste, **convoi** et sa place dans le camp avec la guérite et le mirador, soucoupe, camion, K-7, Rayon, infobulles, menu, intégration ; 0.4.0 : tenues des deux sexes, habillage de nos zombies, zone `KV_Site`, tous les types de militaires, fichiers de la combinaison NBC de l'armée ; les mutations cassent aussi les fichiers de données) | 49 cas | 328 ; les 43 nouvelles de la 0.4.0 (17 + 26) tuées une à une, et les anciennes qui touchent aux zombies et aux zones relancées : tuées ; ⏳ passage complet |
+| `lua dev/test_site.lua` (site, cratère, aire, baraque et toit, finition du camp, porte et couloir, guérite et mirador, poste, **convoi** et sa place dans le camp avec la guérite et le mirador, soucoupe, camion, K-7, Rayon, infobulles, menu, intégration ; 0.4.0 : tenues des deux sexes, habillage de nos zombies, zone `KV_Site`, tous les types de militaires, fichiers de la combinaison NBC de l'armée ; les mutations cassent aussi les fichiers de données) | 51 cas | 365 tuées sur 365 (passage complet du 03/12/2026) |
 | `lua dev/test_lore.lua mod/Contents/mods/KnoxVisitor/42/media` (papiers, histoire) | 2 016 vérifications | 11 tuées sur 11 |
 | `lua dev/test_effect.lua` (effet du rayon) | 9 cas | 9 tuées sur 9 |
 | `lua dev/test_blade.lua` (Lame du Visiteur) | 11 cas | 40 tuées sur 40 |
@@ -1329,6 +1353,8 @@ dépôt, pas dans le mod.
 | Convoi : nom affiché | `ISVehicleMenu.getVehicleDisplayName` (`ISVehicleMenu.lua:866-868`), `ISVehicleMechanics.lua:1155` |
 | Barrage de police (0.4.0) : les tuiles | cônes « Road Cone » `street_decoration_01_26` (petit) et `_27` (haut) : `HitByCar`, `MinimumCarSpeedDmg = 5`, ni `solid`, ni `solidtrans`, ni `StopCar` (un véhicule les renverse) ; barrière de chantier « Road Block » `construction_01_8` (`Facing = S`) et `_9` (`Facing = E`), `solidtrans` ; muret de sacs `carpentry_02_13` (`HoppableN`, `WallNTrans`) et `_12` (`HoppableW`, `WallWTrans`) ; écartés : blocs de béton `street_decoration_01_28`/`29` (`StopCar`) (`media/tile_definitions`, `dev/pz_tiles.py`) |
 | Barrage de police : la voiture et les tenues | `CarLightsKST` (`media/scripts/generated/vehicles/regionalPoliceVehicles/vehicle_car_lights_kst.txt` : modèle `Vehicles_CarLights_NoRandom`, texture `vehicle_carlights_kst`, `zombieType = PoliceState`, pas de `template!`) ; nom affiché `IGUI_VehicleNameCarLightsKST` (« State Trooper Chevalier Nyala », FR « Chevalier Nyala de patrouilleurs » : `Translate/EN` et `FR/IG_UI.json`) ; `VehicleScript.Load` @1607-1627 (`neverSpawnKey`), @1722-1795 (`template` → `LoadTemplate` @89-537 ; `template!` → `Load` du modèle), `Loaded` @0-43 (extents × échelle du modèle) ; pick-up `PickUpTruck` (`vehicle_pickuptruck.txt`, extents) ; tenue `PoliceState` (hommes et femmes, `media/clothing/clothing.xml`) |
+| Convoi : la physique du véhicule | `VehicleScript.Load` (lignes lues dans l'ordre) → `LoadTemplate` @537 → `copyPhysicsFrom` @1-44 (un `template = X` entier efface les `physics box` écrites avant et remet `useChassisPhysicsCollision` à vrai) ; `VehicleScript.toBullet` @183-300 (roues attachées à roue.y + model.y + repos, centre de masse compté × 0 ; masse, ressorts, frottement envoyés au moteur physique, pas de force maximale de suspension) ; `BaseVehicle.getAttachmentLocalPos` @1-52 et `getPassengerPositionWorldPos` @0-43 (le décalage du modèle s'ajoute aux attaches et aux places, pas aux boîtes ni au centre de masse) ; `BaseVehicle.addPointConstraint` @183-284 (« Trailer » dans un des noms : attache rigide `Bullet.add6DofConstraint`, tangage ±45°, lacet ±90°, roulis ±3°) |
+| Convoi : monter dans le tracteur | touche E → `IsoPlayer.enterExitVehicle` → `OnUseVehicle` → `VehicleUtils.OnUseVehicle` (`media/lua/server/Vehicles/Vehicles.lua:1341`, `getBestSeat` renvoie toujours -1 en 42.22.2) → `Vehicles.Use.Door` (`:816`) → `ISVehicleMenu.onEnter` / `processEnter` / `onEnterAux` (`media/lua/client/Vehicles/ISUI/ISVehicleMenu.lua:1374-1484`) ; la marche jusqu'au siège vise l'étage `plancher(origine.y / 2,449)` sans marge (`PathFindBehavior2.pathToVehicleSeat` @506-526) ; un échec vide la file sans message (`ISPathFindAction:update`, `ISBaseTimedAction:stop`) ; `ISEnterVehicle.start` ne fait rien à plus de 2 cases de la place « outside » |
 | Barrage de police : où est la route | `.lotheader` / `.lotpack` de `media/maps/Muldraugh, KY` autour des 10 raccords (`dev/cartes/raccords.py` → `dev/cartes/raccords_carte.lua`) : le premier point de chaque piste est la case de la route la plus proche de la piste (routes goudronnées de 5 à 8 cases à A-H, chemin de terre de 8 cases à I) ; aucune eau, aucun bâtiment, aucun objet du jeu sur la place du barrage ; des arbres à A et E (enlevés) |
 | Construction au chargement, marque par case | événement `LoadGridsquare` (`IsoChunk.doLoadGridsquare`) ; `IsoGridSquare.save` @577-608, `load` @1083-1105 |
 | Sol du cratère : tuiles et côtés des fondus (0.1.2) | `media/tile_definitions` (`newtiledefinitions`, `tiledefinitions_erosion`, contrôlées par `dev/pz_tiles.py`) : terre `blends_natural_01_64/69/70/71`, argile `96/101/102/103` (fondus `97`-`111`), mottes `120`-`127` (`FloorAttachmentN/W/E/S`), brûlé `floors_burnt_01_16`-`31` (`FloorAttachment*`), taches `overlay_grime_floor_01_12`-`15`, `21`-`23` ; objets `d_generic_1_*` (`Twigs`, `4Stones`, `FlatStone`, `Stone2`, herbe sèche) |
@@ -1395,6 +1421,7 @@ Rien n'a été copié de ces mods.
 |---|---|
 | Functional Appliances 2, norby007 (3042138819, retiré du Workshop) | même méthode pour les propriétés d'une tuile créée en Lua (`OnInitWorld`, `OnLoadedTileDefinitions`) |
 | [CommunityTilePack](https://steamcommunity.com/sharedfiles/filedetails/?id=3628736763) (3628736763) | exemple réel de `common/media/spriteModels.txt` |
+| [Tesla Semi pour B42](https://github.com/Minidoracat/MinidoracatTeslaFor42), Minidoracat (GitHub, licence MIT) et [bus Citaro](https://github.com/kipavy/pz-citaro), kipavy (GitHub, licence MIT) | lus seulement (0.4.0) : un tracteur et sa semi-remorque qui roulent attelés en B42 (masses 1 250 et 400, peu de poids sur le pivot, boîtes après les templates) ; mesures en jeu du bus : au-delà de 1,8 à 1,9 t sur 4 roues, la caisse s'affaisse. Ont mis sur la piste des deux pannes du convoi, revérifiées dans le jeu |
 | Mods de véhicules de KI5 : [M911](https://steamcommunity.com/sharedfiles/filedetails/?id=2618213077) (2618213077), [Trailers!](https://steamcommunity.com/sharedfiles/filedetails/?id=3330403100) (3330403100), [that DAMN Library](https://steamcommunity.com/sharedfiles/filedetails/?id=3171167894) (3171167894), [P19A](https://steamcommunity.com/sharedfiles/filedetails/?id=2566953935) (2566953935), [M998](https://steamcommunity.com/sharedfiles/filedetails/?id=2642541073) (2642541073) | lus seulement (rien exécuté, rien copié ; leurs pages demandent une permission) pour comprendre l'organisation d'un camion à remorque en B42 : essieux entiers dessinés sur une roue physique, roues physiques en quinconce, semi-remorque attelée à la sellette, boîtes de collision ; le convoi de la 0.2.0 (modèles, textures, scripts, code) est entièrement à nous et ne dépend d'aucun d'eux |
 
 ### Outils
@@ -1408,6 +1435,7 @@ Rien n'a été copié de ces mods.
 | `dev/cartes/raccords.py` (0.4.0) | la carte vanilla autour des raccords de la piste sur la route (`raccords_carte.lua`, relu par le banc : rien du barrage sur la route) ; `--verifier` : le fichier est-il à jour avec le jeu installé |
 | `dev/cartes/verif_endroits.py` | les 9 endroits passent le contrôle « aucun bâtiment à moins de 60 cases » sur la carte vanilla (pas de faux positif) ; relit le rayon dans `KV_Site.lua` |
 | `dev/pz_tiles.py` | contrôler les tuiles du jeu utilisées par le site |
+| `dev/check_vehicles.py` (0.4.0) | contrôler les scripts de véhicules du mod : ordre `template` / boîtes, au plus 10 boîtes et 4 roues, une pièce `Tire<roue>` par roue, hauteur de l'origine des véhicules à places, charge par roue (seul et attelé), attaches citées dans les deux sens |
 | `dev/soucoupe/refaire.py`, `make_camion.py`, `demi_b.py`, `make_saucer.py` | soucoupe et camion : découpe en morceaux par case, camion et sa moitié B, contrôles (`make_saucer.py` : l'ancienne soucoupe Python de la 0.1.x, gardée pour ses outils) |
 | [Blender](https://www.blender.org/) 5.3.0 (logiciel libre, GPL ; lancé sans fenêtre : `blender -b --factory-startup`) | modèles 3D du convoi et de la soucoupe : modélisation par script (booléens, épaisseurs, simulation de tissu pour la bâche), dépliage des uv, cuisson Cycles (occlusion ambiante, usure des arêtes), export FBX et `.x`, rendus à la caméra du jeu |
 | `dev/blender/soucoupe.py`, `soucoupe_formes.py`, `soucoupe_rendus.py` | soucoupe : modèles léger et détaillé des moitiés A et B, bâche, débris, cuisson, peinture « esprit du jeu », export des sources `.x`, `.blend`, rendus (corps d'homme `MaleBody.x` du jeu posé pour l'échelle, rendu seulement) |
