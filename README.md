@@ -591,7 +591,10 @@ anglais).
 - **Saucer** : poser la soucoupe entière, le cratère (moitié A + débris), une moitié, le camion statique avec la
   moitié B (4 rotations), ou tout enlever dans un rayon de 16 cases.
 - **Convoy** : poser le convoi attelé (tracteur + remorque avec la moitié B), l'avant du tracteur sur la case visée,
-  vers le nord, l'est, le sud ou l'ouest ; il s'étend sur environ 15 cases derrière.
+  vers le nord, l'est, le sud ou l'ouest ; il s'étend sur environ 15 cases derrière. Aussi (0.4.0) : le tracteur seul
+  ou la remorque seule (tracteur démarré aux fils), et « s'asseoir au volant du tracteur proche » sans passer par la
+  porte. En `-debug`, chaque étape pour monter dans un véhicule du convoi écrit une ligne `convoy enter:` dans
+  `console.txt`.
 - **Visitor's Core** : un Cœur dans l'inventaire ; entretien immédiat des Cœurs chargés.
 
 Sur un serveur, il faut toujours être administrateur, même si le serveur tourne en `-debug`.
@@ -984,7 +987,7 @@ locales en tout, boucles comprises (`dev/kahlua_limits.py`) : au-delà, Kahlua r
   `ISReadABook.start` et `displayPrintMedia` (le temps d'afficher un de nos papiers, `getText` est remplacé). Ajouts :
   des lignes dans 10 listes de butin du jeu, une icône de conteneur (`KV_K7`), une valeur `KV_Core` pour `GeneratorSound`, la
   tuile du Cœur, des scripts de véhicules dans le module Base (`KV_PickUpTruckCamo`, `KV_PickUpVanCamo`,
-  `KV_VanAmbulance`, `KV_CarLightsKST` et les remorques d'essai du convoi : `KV_Vehicles.txt`, `KV_Convoy.txt`), les tenues
+  `KV_VanAmbulance`, `KV_CarLightsKST`, le tracteur et la remorque du convoi : `KV_Vehicles.txt`, `KV_Convoy.txt`), les tenues
   `KV_ArmyCombat`, `KV_Pilot` (0.3.0), `KV_ArmyNBC` et `KV_HazmatArmy` (0.4.0) (`clothing.xml`), un vêtement
   `KV_HazmatSuitArmy` (0.4.0, GUID neuf dans le `fileGuidTable.xml` du mod) et un type de munition
   (`AmmoType.register`, `registries.lua:7`).
