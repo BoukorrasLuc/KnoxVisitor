@@ -671,16 +671,17 @@ Mods de carte : [mods_de_carte.md](mods_de_carte.md).
 
 Liste complète de l'ancien README (la version courte est dans le README).
 
-- ⚠️ **Cœur du Visiteur et générateur à rayons de Knox Ray Generator dans le même bâtiment : le bâtiment reste
-  toxique** (bug entre les deux mods, trouvé à la relecture de Knox Ray Generator le 2026-12-04). Le jeu marque un
-  bâtiment toxique quand un générateur y tourne ; chaque mod efface ensuite ce drapeau pour sa machine, mais seulement
-  si aucun *autre* générateur allumé ne se trouve dans le bâtiment. Ici, `Core.otherFumes`
+- **Cœur du Visiteur et générateur à rayons de Knox Ray Generator dans le même bâtiment : corrigé dans Knox Ray
+  Generator 0.2.2** (bug entre les deux mods, trouvé à la relecture de Knox Ray Generator le 2026-12-04, pas vu en
+  jeu). Le jeu marque un bâtiment toxique quand un générateur y tourne ; chaque mod efface ensuite ce drapeau pour sa
+  machine, mais seulement si aucun *autre* générateur qui fume ne se trouve dans le bâtiment. `Core.otherFumes`
   (`lua/server/KnoxVisitor/KV_VisitorCoreServer.lua`, lignes 100 à 110) compte tout `IsoGenerator` allumé qui n'est pas
-  un Cœur, donc aussi le générateur à rayons, et `Core.clearFumes` (lignes 113 à 130) n'efface alors rien. Knox Ray
-  Generator fait la même chose dans l'autre sens (`S.otherGeneratorRunning`, `RGEN_Server.lua`), qui compte le Cœur
-  comme un générateur ordinaire. Cela n'arrive que si l'option « Cœur du Visiteur : énergie sans fin » est active ici
-  **et** « Pas de fumées toxiques » dans Knox Ray Generator. En attendant : ne les faites pas tourner dans le même
-  bâtiment (ou gardez l'un des deux dehors). La correction est prévue dans Knox Ray Generator.
+  un Cœur, donc aussi le générateur à rayons, et `Core.clearFumes` (lignes 113 à 130) n'efface alors rien. Jusqu'à sa
+  0.2.1, Knox Ray Generator faisait la même chose dans l'autre sens (`S.otherGeneratorRunning`, `RGEN_Server.lua`) :
+  le bâtiment restait toxique. Depuis sa 0.2.2, il ne compte plus le Cœur tant que l'option « Cœur du Visiteur :
+  énergie sans fin » est active (`RG.isFumelessCore`, type d'objet `KnoxVisitor.VisitorCore`) : c'est lui qui efface
+  le drapeau. Knox Visitor n'a pas eu à changer. Option coupée, le Cœur fume comme un générateur à essence, et les
+  fumées restent, comme il se doit.
 
 - **Un site commencé avec la 0.1.1** garde les cases déjà construites (elles ne sont jamais refaites) : le cratère, l'aire
   ou le poste peuvent mélanger l'ancien et le nouveau sol, une baraque construite en 0.1.1 garde ses parois blanches, et

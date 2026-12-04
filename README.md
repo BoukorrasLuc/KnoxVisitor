@@ -94,8 +94,7 @@ Knox Parachute adds Army surplus parachutes. Every mod works on its own.
   Cells** (Knox Ray Saber) and 1 or 2 **Ray Cells** (Knox Ray Generator), when those mods are on;
 - **with Knox Parachute**, the site holds a surprise for parachutists (spoiler below);
 - **Knox Ray Generator** accepts Knox Retro Ray Gun's Energy Cells (its own option, on by default);
-- ⚠️ **a Visitor's Core and a Ray Generator in the same building** leave it toxic for now: see
-  [Known issues](#known-issues);
+- **a Visitor's Core and a Ray Generator** can share a building without fumes (from Knox Ray Generator 0.2.2);
 - **the papers** link the copies to the visitors' things.
 
 <details><summary>Spoiler: what Knox Parachute adds</summary>
@@ -394,10 +393,6 @@ The details, with the game code checked for every point (in French): [docs/techn
 - A site already built doesn't get the new features of later versions: a new world has everything.
 - The camp fence can't be climbed: use the gate.
 - A player with several accounts gets one Ray and one Blade per account.
-- ⚠️ **A Visitor's Core and a Ray Generator (Knox Ray Generator) running in the same building**: the building stays
-  toxic, when "Visitor's Core: endless power" is on here and "No toxic fumes" is on in Knox Ray Generator. Each mod
-  counts the other's machine as a generator giving off fumes. Keep them in separate buildings; the fix is planned in
-  Knox Ray Generator.
 
 Full list (in French): [docs/technique.md](docs/technique.md#limites-connues); tests: [docs/essais.md](docs/essais.md).
 

@@ -94,8 +94,8 @@ cellules et s'usent. Knox Parachute ajoute des parachutes des surplus de l'armé
   de sabre à rayons** (Knox Ray Saber) et 1 ou 2 **cellules à rayons** (Knox Ray Generator), si ces mods sont là ;
 - **avec Knox Parachute**, le site réserve une surprise aux parachutistes (spoiler ci-dessous) ;
 - **Knox Ray Generator** accepte les cellules d'énergie de Knox Retro Ray Gun (son option, activée par défaut) ;
-- ⚠️ **un Cœur du Visiteur et un Générateur à rayons dans le même bâtiment** le laissent toxique pour l'instant : voir
-  [Limites connues](#limites-connues) ;
+- **un Cœur du Visiteur et un Générateur à rayons** peuvent tourner dans le même bâtiment sans fumées (depuis Knox
+  Ray Generator 0.2.2) ;
 - **les papiers** relient les copies aux objets des visiteurs.
 
 <details><summary>Spoiler : ce qu'ajoute Knox Parachute</summary>
@@ -397,10 +397,6 @@ Le détail, avec le code du jeu vérifié pour chaque point : [docs/technique.md
 - Un site déjà construit ne reçoit pas les nouveautés des versions suivantes : un nouveau monde a tout.
 - Le grillage du camp ne s'escalade pas : on passe par la porte.
 - Un joueur qui a plusieurs comptes reçoit un Rayon et une Lame par compte.
-- ⚠️ **Un Cœur du Visiteur et un Générateur à rayons (Knox Ray Generator) allumés dans le même bâtiment** : le
-  bâtiment reste toxique, si « Cœur du Visiteur : énergie sans fin » est active ici et « Pas de fumées toxiques » dans
-  Knox Ray Generator. Chaque mod compte la machine de l'autre comme un générateur qui fume. Mettez-les dans deux
-  bâtiments ; la correction est prévue dans Knox Ray Generator.
 
 Liste complète : [docs/technique.md](docs/technique.md#limites-connues) ; essais : [docs/essais.md](docs/essais.md).
 
