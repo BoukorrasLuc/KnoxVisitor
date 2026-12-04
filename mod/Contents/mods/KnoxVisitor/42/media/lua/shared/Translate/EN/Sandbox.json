@@ -1,7 +1,7 @@
 {
     "Sandbox_KnoxVisitor": "Knox Visitor",
     "Sandbox_KnoxVisitor_SiteEnabled": "Crash site (Zone Juliet)",
-    "Sandbox_KnoxVisitor_SiteEnabled_tooltip": "One site per world, picked among 9 places in woods or fields away from towns, and built when someone gets close: an abandoned Army cordon, the wreck, zombies in uniform, and the 'Evidence K-7' crate with the Visitor's Ray (one per player). Off: no new site; a site already started stays, with its crate and its map mark.",
+    "Sandbox_KnoxVisitor_SiteEnabled_tooltip": "One site per world, picked from 9 places in woods or fields away from towns, and built when someone gets close: an abandoned Army cordon, the wreck, zombies in uniform, and the 'Evidence K-7' crate with the Visitor's Ray (one per player). Off: no new site; a site already started stays, with its crate and its map mark.",
     "Sandbox_KnoxVisitor_SiteSize": "Crash site size",
     "Sandbox_KnoxVisitor_SiteSize_tooltip": "S: the cordon (27 x 27 squares, 3 tents). M: the crisis camp (37 x 37, 3 trucks, decontamination tent, helipad). L: the field camp (51 x 51, barbed wire around the crater, mess, latrines, fuel point), and the Army listening post next to it. Used until something is built: a site already started keeps its size.",
     "Sandbox_KnoxVisitor_SiteSize_option1": "S: the cordon",
@@ -19,7 +19,7 @@
     "Sandbox_KnoxVisitor_VisitorRayOneHitKill_tooltip": "A shot from the Visitor's Ray that lands kills the zombie, whatever its health, even in an arm or a leg. A shot whose damage the game ignores (game option 'Firearms Use Damage Chance') does not kill. Off: the Ray deals a pistol's normal damage, and a zombie it kills still turns into a skeleton.",
     "Sandbox_KnoxVisitor_LoreLoot": "Story papers in loot",
     "Sandbox_KnoxVisitor_LoreLoot_tooltip": "Multiplies how often the story papers are found: 1954 TV listings, pawn ticket, Army memo and report (the miniature logbook and the name badge are only in the crate at the crash site, the radio operator's log only in crate J-07 of the listening post). Does not change the crate at the crash site. 0 = never, 1 = normal.",
-    "Sandbox_KnoxVisitor_BladeOneHitKill": "Visitor's Blade: one lit hit kills a zombie",
+    "Sandbox_KnoxVisitor_BladeOneHitKill": "Visitor's Blade: one hit with the lit blade kills a zombie",
     "Sandbox_KnoxVisitor_BladeOneHitKill_tooltip": "A hit with the lit Visitor's Blade kills the zombie it touches, whatever its health (up to 3 zombies per swing). Unlit, the blade stays weak. Disabled: the lit blade deals its normal damage.",
     "Sandbox_KnoxVisitor_BladeLitMinutes": "Visitor's Blade: lit time (game minutes)",
     "Sandbox_KnoxVisitor_BladeLitMinutes_tooltip": "How many game minutes a full blade stays lit before it is empty. 60 = 1 game hour (under 4 real minutes with the default day length). When empty, it turns off by itself.",

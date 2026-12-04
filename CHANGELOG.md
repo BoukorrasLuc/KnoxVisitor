@@ -2,57 +2,7 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
-## Prochaine version — en préparation (branche `langues`, 04/12/2026)
-
-**Quatre langues de plus : espagnol, portugais du Brésil, russe et chinois simplifié.** Traductions faites par IA,
-annoncées comme telles sur la page Workshop (« corrections welcome ») ; `modversion` ne change pas (0.5.1).
-
-- `Translate/ES`, `PTBR`, `RU` : les 132 textes des fichiers EN, papiers compris, mêmes paramètres (`%1`, `%%`) et
-  balises (`<br>`, `\n` des papiers). Noms repris de la traduction du jeu : villes (« Вест-Пойнт », « 西点镇 »…),
-  véhicules (« Скорая помощь », « 骑士·林羚 (州警) »), Fort Knox, « Новая механика стрельбы » (nom russe de l'option
-  « Chances d'infliger des dégâts »), autocinéma Onyx. Noms de rues en anglais, comme sur la carte du jeu. Registre du
-  jeu : tutoiement en espagnol, « você » en portugais, vouvoiement en russe, point décimal partout (« 243.0 MHz »),
-  ponctuation demi-chasse en chinois. Le nom du mod reste en anglais.
-- `Translate/CN` : tout sauf les **papiers**, qui restent en anglais. Vérifié dans le jeu 42.22.2 : la fenêtre d'un
-  papier n'écrit qu'avec les polices SDF (`PZAPI/ui/organisms/PrintMedia.lua` ; feuille en `SdfOldRegular`,
-  `SdfCaveat`, `SdfOldBold` ; vue « texte » et titre en `SdfRegular`), qu'aucune langue ne remplace et qui n'ont aucun
-  caractère chinois : la feuille serait vide et la vue texte en « ? » (`AtomUIText.updateInternalValues`). Les papiers
-  chinois du jeu ont le même défaut. README (Langues, Limites connues) et page Workshop le disent.
-- `Translate/ES_MX`, `ES_CL` : copies de `ES` (sans langue de base dans leur `language.json`, ces joueurs verraient
-  l'anglais).
-- `Mod.json` (FR, ES, PTBR, RU, CN et copies) : la description de la liste des mods est traduite, aussi en français ;
-  le nom reste « Knox Visitor ».
-- Les règles de l'histoire dans chaque langue : les papiers n'expliquent jamais pourquoi l'armée était là, l'avion est
-  « perdu », jamais « abattu » ; WHIPPOORWILL 2, K-7, J-07, 58-K, 243.0 MHz, dates et heures du cahier gardées.
-- Tampons des papiers traduits (« NO RECLAMADO », « RESERVADO », « НЕ ВЫКУПЛЕНО »…) et déplacés pour rester sur la
-  feuille ; en russe, « ДЛЯ СЛУЖЕБНОГО ПОЛЬЗОВАНИЯ » est sur deux lignes (sur une seule, il dépasse la feuille).
-- Bancs : `dev/test_lore.lua` vérifie les 8 dossiers de langue (mêmes clés, `Mod.json`, copies, phrases protégées
-  et mots interdits de chaque langue, affichage dans chaque langue, pas de papiers en chinois). La limite « 900 octets
-  par papier » est remplacée par la vraie : le banc refait le retour à la ligne du jeu avec ses polices (coupure à une
-  espace quand la ligne atteint `autoWidth`, `lineHeight` × `scaleY`) et vérifie que le texte s'arrête avant le tampon
-  ou le dessin placé dessous ; sans les polices du jeu, 900 caractères (et non octets). Conseils de chargement :
-  1 280 pixels de large au plus avec la police du jeu (une seule ligne à l'écran) au lieu de 160 octets. 12 365
-  vérifications, **23 mutations tuées sur 23** (+12). `dev/test_site.lua` : `Mod.json` n'est pas compté comme une clé
-  du jeu.
-- Contrôle `check_translations.py` (skill) : il signalait déjà en erreur les tampons déplacés de la version française
-  (positions x différentes de EN) ; il permet maintenant de déplacer un élément de mise en page, et l'absence des
-  papiers dans une langue que leurs polices n'écrivent pas (chinois). 0 erreur.
-
-Contrôles hors jeu : `check_translations.py . --game …` 0 erreur ; `check_readme.py` 0 erreur ; `test_lore` 12 365
-vérifications, mutations 23 / 23 ; `test_site` 51 cas ; `test_balise` 1 382 contrôles ; `test_pilote` 432 contrôles ;
-`test_saucer` 18 cas ; `test_core` 16 cas ; `test_blade` 11 cas ; `test_effect` 10 cas.
-
-### ⏳ À essayer en jeu
-
-1. Options > Langue > Español (España), puis Español (México) : noms, infobulles, options de partie, la balise
-   (« bip... »), un papier ouvert (feuille et vue texte, tampon sur la feuille) ; description traduite dans la liste
-   des mods.
-2. Même chose en Português (Brasil) et en Russian : les papiers russes (lettres cyrilliques sur la feuille, tampon de
-   la note sur deux lignes).
-3. Chinese (Simplified) : tout en chinois sauf les papiers, en anglais et lisibles ; des caractères peuvent manquer
-   (police du jeu), comme dans les menus du jeu.
-
-## 0.5.1 — en préparation (stabilisation)
+## 0.5.1 — 04/12/2026 (stabilisation et langues)
 
 ⏳ En jeu : la balise emportée dans un coffre se tait ; un joueur `-debug` sans droit ne voit pas [KV debug] ; à deux,
 un seul crépitement par zombie tué au Rayon ; l'option du Rayon coupée.
@@ -110,6 +60,8 @@ série (rien de bloquant ; pour Knox Visitor, 2 points mineurs).
 - README : la 0.5.0 n'est plus « en préparation » ; « une seule clôture entre le camp et le poste » (et non « au sud
   du poste ») ; la tuile `fencing_burnt_01_53` n'est plus posée ; la balise emportée.
 - Commentaires du code sur les tenues remis à jour (ce sont eux qui avaient donné les infobulles fausses).
+- Repérées par la traduction : « An Army logbook » (majuscule), « picked from 9 places », nom de l'option de la Lame
+  (« un coup de lame allumée tue un zombie », « one hit with the lit blade kills a zombie »).
 
 ### Bancs
 - `test_lore` : nouveau contrôle des textes montrés au joueur (plus de « masque à gaz », « gilet pare-balles »,
@@ -125,6 +77,56 @@ série (rien de bloquant ; pour Knox Visitor, 2 points mineurs).
   `fileGuidTable.xml` pour un vêtement du mod, alors que la 0.4.1 y redéclare les vêtements du jeu de nos tenues. Il
   sépare maintenant les deux, et vérifie en plus que chaque vêtement du pilote y est redéclaré. Le mod ne change pas.
   432 contrôles, 0 échec ; 44 mutations tuées sur 44 ; sans la ligne de la combinaison de vol, il échoue.
+
+### Quatre langues de plus
+
+**Quatre langues de plus : espagnol, portugais du Brésil, russe et chinois simplifié.** Traductions faites par IA,
+annoncées comme telles sur la page Workshop (« corrections welcome ») ; `modversion` ne change pas (0.5.1).
+
+- `Translate/ES`, `PTBR`, `RU` : les 132 textes des fichiers EN, papiers compris, mêmes paramètres (`%1`, `%%`) et
+  balises (`<br>`, `\n` des papiers). Noms repris de la traduction du jeu : villes (« Вест-Пойнт », « 西点镇 »…),
+  véhicules (« Скорая помощь », « 骑士·林羚 (州警) »), Fort Knox, « Новая механика стрельбы » (nom russe de l'option
+  « Chances d'infliger des dégâts »), autocinéma Onyx. Noms de rues en anglais, comme sur la carte du jeu. Registre du
+  jeu : tutoiement en espagnol, « você » en portugais, vouvoiement en russe, point décimal partout (« 243.0 MHz »),
+  ponctuation demi-chasse en chinois. Le nom du mod reste en anglais.
+- `Translate/CN` : tout sauf les **papiers**, qui restent en anglais. Vérifié dans le jeu 42.22.2 : la fenêtre d'un
+  papier n'écrit qu'avec les polices SDF (`PZAPI/ui/organisms/PrintMedia.lua` ; feuille en `SdfOldRegular`,
+  `SdfCaveat`, `SdfOldBold` ; vue « texte » et titre en `SdfRegular`), qu'aucune langue ne remplace et qui n'ont aucun
+  caractère chinois : la feuille serait vide et la vue texte en « ? » (`AtomUIText.updateInternalValues`). Les papiers
+  chinois du jeu ont le même défaut. README (Langues, Limites connues) et page Workshop le disent.
+- `Translate/ES_MX`, `ES_CL` : copies de `ES` (sans langue de base dans leur `language.json`, ces joueurs verraient
+  l'anglais).
+- `Mod.json` (FR, ES, PTBR, RU, CN et copies) : la description de la liste des mods est traduite, aussi en français ;
+  le nom reste « Knox Visitor ».
+- Les règles de l'histoire dans chaque langue : les papiers n'expliquent jamais pourquoi l'armée était là, l'avion est
+  « perdu », jamais « abattu » ; WHIPPOORWILL 2, K-7, J-07, 58-K, 243.0 MHz, dates et heures du cahier gardées.
+- Tampons des papiers traduits (« NO RECLAMADO », « RESERVADO », « НЕ ВЫКУПЛЕНО »…) et déplacés pour rester sur la
+  feuille ; en russe, « ДЛЯ СЛУЖЕБНОГО ПОЛЬЗОВАНИЯ » est sur deux lignes (sur une seule, il dépasse la feuille).
+- Bancs : `dev/test_lore.lua` vérifie les 8 dossiers de langue (mêmes clés, `Mod.json`, copies, phrases protégées
+  et mots interdits de chaque langue, affichage dans chaque langue, pas de papiers en chinois). La limite « 900 octets
+  par papier » est remplacée par la vraie : le banc refait le retour à la ligne du jeu avec ses polices (coupure à une
+  espace quand la ligne atteint `autoWidth`, `lineHeight` × `scaleY`) et vérifie que le texte s'arrête avant le tampon
+  ou le dessin placé dessous ; sans les polices du jeu, 900 caractères (et non octets). Conseils de chargement :
+  1 280 pixels de large au plus avec la police du jeu (une seule ligne à l'écran) au lieu de 160 octets. 12 365
+  vérifications, **23 mutations tuées sur 23** (+12). `dev/test_site.lua` : `Mod.json` n'est pas compté comme une clé
+  du jeu.
+- Contrôle `check_translations.py` (skill) : il signalait déjà en erreur les tampons déplacés de la version française
+  (positions x différentes de EN) ; il permet maintenant de déplacer un élément de mise en page, et l'absence des
+  papiers dans une langue que leurs polices n'écrivent pas (chinois). 0 erreur.
+
+Contrôles hors jeu : `check_translations.py . --game …` 0 erreur ; `check_readme.py` 0 erreur ; `test_lore` 12 365
+vérifications, mutations 23 / 23 ; `test_site` 51 cas ; `test_balise` 1 382 contrôles ; `test_pilote` 432 contrôles ;
+`test_saucer` 18 cas ; `test_core` 16 cas ; `test_blade` 11 cas ; `test_effect` 10 cas.
+
+#### ⏳ À essayer en jeu
+
+1. Options > Langue > Español (España), puis Español (México) : noms, infobulles, options de partie, la balise
+   (« bip... »), un papier ouvert (feuille et vue texte, tampon sur la feuille) ; description traduite dans la liste
+   des mods.
+2. Même chose en Português (Brasil) et en Russian : les papiers russes (lettres cyrilliques sur la feuille, tampon de
+   la note sur deux lignes).
+3. Chinese (Simplified) : tout en chinois sauf les papiers, en anglais et lisibles ; des caractères peuvent manquer
+   (police du jeu), comme dans les menus du jeu.
 
 ## 0.5.0 — 04/12/2026
 

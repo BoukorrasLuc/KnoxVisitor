@@ -648,7 +648,7 @@ Aucune autre touche.
 | Chance de désintégration du rayon (%) | 10 | 0 à 100 | éclair plus long, même crépitement ; effet visuel seulement : le tir tue de toute façon |
 | Rayon du Visiteur : un tir tue un zombie (0.5.1) | oui | oui / non | non : le Rayon fait les dégâts normaux d'un pistolet ; un zombie qu'il tue devient quand même un squelette |
 | Papiers de l'histoire dans le butin | 1 | 0 à 5 | multiplie la fréquence des papiers dans le butin ; meubles pas encore fouillés seulement ; ne change pas les caisses du site |
-| Lame du Visiteur : un coup allumée tue un zombie | oui | oui / non | non : la lame allumée fait ses dégâts normaux |
+| Lame du Visiteur : un coup de lame allumée tue un zombie | oui | oui / non | non : la lame allumée fait ses dégâts normaux |
 | Lame du Visiteur : durée allumée (minutes de jeu) | 60 | 5 à 1440 | de pleine à vide |
 | Lame du Visiteur : recharge (minutes de jeu) | 120 | 10 à 2880 | de vide à pleine, lame éteinte |
 | Cœur du Visiteur : énergie sans fin | oui | oui / non | non : un générateur discret qui ne s'use pas, mais brûle de l'essence et fume comme les autres ; il revient quand même après un incendie |
