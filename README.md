@@ -529,7 +529,8 @@ Clic droit sur un papier > **Inspecter** : il s'ouvre comme un journal du jeu. S
 **Programme télé du 14 mars 1954**, **Reçu de prêteur sur gages (1984)**, **Note de l'armée du 6 juillet 1993**,
 **Rapport de l'armée : Zone Juliette** (il marque le site sur la carte), **Carnet de bord miniature**,
 **Badge « Bonjour, je m'appelle »**, et depuis la 0.5.0 le **Cahier de l'opérateur radio** du poste, du 4 au
-6 juillet 1993 (taille L : caisse J-07 de la salle radio). Il entend une balise sur 243,0 MHz.
+6 juillet 1993 (taille L : caisse J-07 de la salle radio). Il entend une balise sur 243,0 MHz. Les papiers sont
+traduits dans toutes les langues du mod sauf le chinois, où ils restent en anglais (voir [Langues](#langues)).
 
 ### Le convoi de l'armée
 
@@ -1316,6 +1317,8 @@ joueur connecté et par un joueur arrivé plus tard). ⏳ Après un redémarrage
   des cadres sans vitre (de vraies vitres seraient des fenêtres du jeu, à casser), ses lampes sont éteintes, ses
   comptoirs et son casier sont vides. Ses garde-corps s'enjambent : on peut sauter du 2e étage (la chute fait mal).
 
+- **Chinois** : les sept papiers restent en anglais (les polices des papiers du jeu n'ont aucun caractère chinois),
+  et la police chinoise du jeu n'a pas tous les caractères simplifiés : voir [Langues](#langues).
 - **Le pilote (0.3.0)** : il n'existe qu'avec Knox Parachute ; s'il disparaît (le jeu efface parfois des zombies loin
   des joueurs), il ne revient jamais. Si aucune case de son carré ne convient (eau, route, bâtiment d'un mod de carte),
   il n'y a pas de pilote (une ligne dans le journal). Un zombie en tenue `KV_Pilot` posé par un administrateur (menu de
@@ -1423,7 +1426,7 @@ chaque banc doit attraper) :
 | Banc | Cas | Mutations |
 |---|---|---|
 | `lua dev/test_site.lua` (site, cratère, aire, baraque et toit, finition du camp, porte et couloir, guérite et mirador, poste, **convoi** et sa place dans le camp avec la guérite et le mirador, soucoupe, camion, K-7, Rayon, infobulles, menu, intégration ; 0.4.0 : tenues des deux sexes, habillage de nos zombies, zone `KV_Site`, tous les types de militaires, fichiers de la combinaison NBC de l'armée ; les mutations cassent aussi les fichiers de données) | 51 cas | 378 tuées sur 378 (passage complet du 04/12/2026, code de la 0.5.0) |
-| `lua dev/test_lore.lua mod/Contents/mods/KnoxVisitor/42/media` (papiers, histoire) | 2 330 vérifications | 11 tuées sur 11 |
+| `lua dev/test_lore.lua mod/Contents/mods/KnoxVisitor/42/media` (papiers, histoire ; langues : les 8 dossiers, mêmes clés, `Mod.json`, copies `ES_MX` / `ES_CL`, phrases protégées et mots interdits de chaque langue, hauteur des papiers à l'écran calculée avec les polices du jeu, caractères et tampons, largeur des conseils de chargement, pas de papiers en chinois, affichage dans chaque langue) | 12 365 vérifications | 23 tuées sur 23 |
 | `lua dev/test_effect.lua` (effet du rayon) | 9 cas | 9 tuées sur 9 |
 | `lua dev/test_blade.lua` (Lame du Visiteur) | 11 cas | 40 tuées sur 40 |
 | `lua dev/test_saucer.lua` (soucoupe et camion) | 18 cas | 72 tuées sur 72 |
@@ -1437,8 +1440,42 @@ chaque banc doit attraper) :
 
 | Langue | Code | Fichiers |
 |---|---|---|
-| Français | FR | `media/lua/shared/Translate/FR/` : `IG_UI.json`, `ItemName.json`, `Print_Media.json`, `Print_Text.json`, `Sandbox.json`, `Tooltip.json`, `UI.json` |
-| Anglais | EN | `media/lua/shared/Translate/EN/` : mêmes fichiers, mêmes clés |
+| Anglais | EN | `media/lua/shared/Translate/EN/` : `IG_UI.json`, `ItemName.json`, `Print_Media.json`, `Print_Text.json`, `Sandbox.json`, `Tooltip.json`, `UI.json` |
+| Français | FR | `media/lua/shared/Translate/FR/` : mêmes fichiers, mêmes clés ; plus `Mod.json` |
+| Espagnol | ES, ES_MX, ES_CL | `media/lua/shared/Translate/ES/`, copié tel quel dans `ES_MX/` et `ES_CL/` ; plus `Mod.json` |
+| Portugais du Brésil | PTBR | `media/lua/shared/Translate/PTBR/` ; plus `Mod.json` |
+| Russe | RU | `media/lua/shared/Translate/RU/` ; plus `Mod.json` |
+| Chinois simplifié | CN | `media/lua/shared/Translate/CN/` : tout **sauf les papiers** (`Print_Media.json`, `Print_Text.json`) ; plus `Mod.json` |
+
+Les traductions espagnole, portugaise, russe et chinoise sont **faites par IA, corrections bienvenues** (en
+commentaire sur la page Workshop). Le jeu affiche le mod dans sa langue ; une phrase qui manque reste en anglais.
+Les noms de lieux sont ceux de la traduction du jeu (« Малдро », « 马尔德劳 »…) ; les noms de rues restent en anglais,
+comme sur la carte du jeu ; WHIPPOORWILL 2, K-7, J-07, 58-K, 243.0 MHz, les dates et les heures du cahier ne changent
+pas. Les papiers suivent les règles de l'histoire dans chaque langue : ils n'expliquent jamais pourquoi l'armée était
+là, et l'avion est « perdu », jamais « abattu » (le banc `dev/test_lore.lua` vérifie les phrases et les mots).
+
+**En chinois, les sept papiers restent en anglais** (le reste est traduit : noms, infobulles, options, conseils de
+chargement, balise). Vérifié dans le code du jeu 42.22.2 : la fenêtre d'un papier (`ISReadABook.displayPrintMedia` →
+`PZAPI.UI.PrintMedia`) n'écrit qu'avec les polices SDF du jeu, sur la feuille (`SdfOldRegular`, `SdfCaveat`, tampons en
+`SdfOldBold`) comme dans la vue « texte » et le titre de la fenêtre (`SdfRegular`). Ces 10 polices n'ont aucun caractère
+chinois, et aucune langue ne les remplace (`media/fonts/CN/fonts.txt` n'en parle pas). Un caractère absent n'est pas
+dessiné sur la feuille, ou devient « ? » dans la vue texte (`AtomUIText.updateInternalValues`). Les papiers chinois du
+jeu ont le même défaut. Le joueur chinois lit donc les papiers en anglais, en entier.
+
+Vérifié aussi dans le code du jeu 42.22.2 (détails dans « Sources et outils ») :
+- l'espagnol du Mexique et du Chili (`ES_MX`, `ES_CL`) ne reprend pas `ES` tout seul : sans la copie, ces joueurs
+  verraient l'anglais ;
+- `Mod.json` traduit la description dans la liste des mods (aussi en français) ; le nom reste « Knox Visitor » ;
+- le jeu prend lui-même ses polices russe et chinoise. Sa police chinoise n'a pas tous les caractères simplifiés :
+  certains ne s'affichent pas, dans le mod comme dans les textes du jeu (⏳ à voir en jeu) ;
+- la taille d'un papier : le jeu ne coupe une ligne qu'à une espace, dès qu'elle atteint la largeur de la feuille. Le
+  banc refait ce calcul avec les polices du jeu, pour chaque langue : le texte doit s'arrêter avant le tampon ou le
+  dessin placé dessous. Le papier le plus rempli est le badge russe (88 % de la place). Un tampon trop long est déplacé
+  pour rester sur la feuille ; en russe, « ДЛЯ СЛУЖЕБНОГО ПОЛЬЗОВАНИЯ » tient sur deux lignes ;
+- un conseil de chargement s'écrit sur une seule ligne, sans retour à la ligne : 1 280 pixels de large au plus (le plus
+  large, en russe, en fait 1 008) ;
+- le nom de la chaîne de la balise est dans la langue du serveur en multijoueur (en solo, la vôtre) ;
+- contrôle : `python3 -I -B ~/.claude/skills/pz-mod-docs/scripts/check_translations.py . --game "<dossier Java du jeu>"`.
 
 Les sous-menus du menu de debug sont en anglais seulement.
 
@@ -1642,6 +1679,11 @@ dépôt, pas dans le mod.
 | Balise : bip au-dessus du joueur, local ; son local | `IsoGameCharacter.addLineChatElement(String,float,float,float)` → `ChatElement.addChatLine` ; `getWorld():getFreeEmitter`, `playSoundImpl(nom, false, nil)`, `setVolume` (comme la Lame) |
 | Balise : objets posés et envoyés ; pile | `IsoGridSquare.AddWorldInventoryItem` (objet, x, y, h) @0-10 → @533-546 `transmitCompleteItemToClients` ; `GameTime.getWorldAgeHours` (heures depuis le début, nuits × 24 + heure − 7) |
 | Au plus 200 variables locales déclarées par fonction en mode debug (boucle `for i` = 4, `for k, v in` = 3 + 2) | `org.luaj.kahluafork.compiler.LexState.new_localvar`, `fornum`, `forlist` ; `FuncState.actvarline` (200 cases, indexé par `registerlocalvar`) |
+| Langues : une phrase absente dans la langue du joueur reste en anglais ; `ES_MX` et `ES_CL` n'ont pas de langue de base (d'où la copie de `ES`) ; `Mod.json` traduit la description du `mod.info` dans la liste des mods ; un `language.json` dans un mod remplacerait la langue du jeu (le mod n'en a pas) | `Translator.forLanguageStack`, `Translator.tryFillMapFromFile`, `Translator.readModTranslation` (appelé par `ChooseGameInfo.readModInfoAux`), `LanguageFile` (clé `base`), `Languages.loadTranslateDirectory` ; `media/lua/shared/Translate/*/language.json` (aucun n'a de `base`) |
+| Langues : le jeu charge lui-même ses polices selon la langue ; la police chinoise (« Noto Sans TC », la même que pour le chinois traditionnel) n'a pas une partie des caractères simplifiés, qui ne sont pas dessinés | `TextManager.Init`, `TextManager.getFontFilePath`, `AngelCodeFont.render` ; `media/fonts/CN/fonts.txt`, `media/fonts/CN/1x/zomboidSmallChinese.fnt`, `media/fonts/RU/fonts.txt` |
+| Papiers en chinois : la fenêtre d'un papier n'écrit qu'avec les polices SDF (feuille : police de la mise en page ; vue « texte » : `SdfRegular`, titre `SdfOldBold` ; barre : `SdfRegular`), déclarées seulement dans `media/fonts/EN/fonts.txt` ; aucune n'a de caractère chinois (ni japonais, coréen, thaï, arabe) ; caractère au-delà de la table : « ? », dans la table sans glyphe : rien ; les papiers chinois du jeu (`Translate/CN/Print_Media.json`, 369 textes de feuille en chinois, `Print_Text.json`) ont le même défaut | `ISReadABook.displayPrintMedia` ; `PZAPI/ui/organisms/PrintMedia.lua` (`printMedia.init`, `textNode`), `PZAPI/ui/atoms/Text.lua` (`font = UIFont.SdfRegular`) ; `AtomUIText.loadFromTable`, `updateInternalValues` ; `TextManager.getFontFromEnum` ; `AngelCodeFont` (table de taille id maximal + 1) ; `media/fonts/SdfOldRegular.fnt`, `sdfCaveat.fnt`, `SdfOldBold.fnt`, `sdfRegular.fnt` (0 caractère entre U+4E00 et U+9FFF) |
+| Taille d'un papier : retour à la ligne seulement à une espace, quand la largeur atteint `autoWidth` ; hauteur de ligne = `lineHeight` de la police × `scaleY` ; `^` = ligne suivante dans la mise en page | `AtomUIText.updateInternalValues` (1re boucle), `AngelCodeFont$CharDef.getKerning` ; `PZAPI/ui/organisms/PrintMedia.lua` (`^`) ; `lineHeight=41` des polices SDF |
+| Conseils de chargement : une seule ligne, centrée, sans retour à la ligne, police `NewMedium` ; à 1080 lignes en taille automatique, polices « 1x » | `GameLoadingState.doQuickTips` (`TextManager.DrawStringCentre`), `loadQuickTipList` ; `Core.getOptionFontSizeReal`, `TextManager.Init` |
 
 ### Documentation et outils de la communauté
 
@@ -1690,6 +1732,7 @@ Rien n'a été copié de ces mods.
 | `pz_map.py` (skill pz-mod-docs) | cartes du README, dessinées à partir des fichiers de carte du jeu (`worldmap.xml`, `streets.xml`, `forest.pyramid.zip`) |
 | `render_x.py`, `png_tools.py`, `pz_style.py`, `anim_check.swift` (skill pz-mod-docs) | rendus 3D, icônes agrandies, planches, contrôle de l'esprit graphique du jeu, contrôle de l'animation |
 | `check_readme.py` (skill pz-mod-docs) | contrôle de ce README |
+| `check_translations.py` (skill pz-mod-docs, avec `--game`) | traductions : mêmes clés et paramètres que EN, copies `ES_MX` / `ES_CL`, `Mod.json`, caractères absents des polices du jeu ; papiers absents permis en chinois (polices des papiers sans caractères chinois), tampons déplacés permis |
 | [`find_sites.py`](https://github.com/fb1cc8d3/KnoxVisitor-RayGun/blob/v0.3.0/dev/find_sites.py) (Retro Ray Gun 0.3.0) et `make_assets.py` (dépôt [KnoxVisitor-RayGun](https://github.com/fb1cc8d3/KnoxVisitor-RayGun)) ; `make_assets.py` ([KnoxVisitor-RaySaber](https://github.com/fb1cc8d3/KnoxVisitor-RaySaber)) (dépôts privés) | choix des 9 endroits ; sons du Rayon ; sons de la Lame |
 
 ### Recherches

@@ -1,0 +1,22 @@
+{
+    "Tooltip_KV_VisitorRay": "A arma dos visitantes, apreendida pelo Exército: etiqueta \"Evidências K-7\".<br>Um tiro que acerta mata um zumbi (opção do sandbox); só sobra o esqueleto.<br>Sem células: 6 cargas que voltam sozinhas. Nunca se desgasta.",
+    "Tooltip_KV_VisitorRayCharge": "Uma carga do Raio do Visitante. Ela volta sozinha para o raio.",
+    "Tooltip_KV_RayCharges": "Cargas",
+    "Tooltip_KV_RayNextCharge": "Próxima carga em",
+    "Tooltip_KV_RayMinutes": "%1 min de jogo",
+    "Tooltip_KV_RayFull": "Carga completa",
+    "Tooltip_KV_TVListing1954": "Uma página amarelada arrancada de um jornal de 1954. Alguém escreveu na margem, a lápis.",
+    "Tooltip_KV_PawnTicket": "Uma cautela de penhor, dobrada em quatro.",
+    "Tooltip_KV_ArmyMemo": "Um memorando do Exército datilografado. Carimbado RESERVADO.",
+    "Tooltip_KV_JulietReport": "Um relatório do Exército com um croqui do local. Ao lê-lo, o local fica marcado no seu mapa.",
+    "Tooltip_KV_VisitorJournal": "Um caderninho minúsculo, escrito com extremo cuidado.",
+    "Tooltip_KV_NameBadge": "Uma etiqueta adesiva com nome, pequena demais para um adulto.",
+    "Tooltip_KV_VisitorBlade": "Uma das lâminas dos visitantes, apreendida pelo Exército nos destroços do disco voador.<br>Acesa, um golpe mata um zumbi (opção do sandbox). Apagada, é só um cabo de metal desgastado.<br>Sem célula: a carga volta sozinha enquanto a lâmina está apagada, mesmo dentro de uma bolsa. Nunca se desgasta.<br>Para acendê-la: clique com o botão direito nela enquanto a segura, ou aperte a tecla escolhida em Opções > Mods.",
+    "Tooltip_KV_BladeCharge": "Carga:",
+    "Tooltip_KV_BladeFullIn": "Cheia em:",
+    "Tooltip_KV_BladeLitLeft": "Acesa, resta:",
+    "Tooltip_KV_BladeFull": "Cheia",
+    "Tooltip_KV_VisitorCore": "Energia sem fim. O coração do motor do disco voador, apreendido pelo Exército.<br>Coloque, conecte e ligue como um gerador: nunca esvazia, nunca se desgasta, não solta gases e só zumbe baixinho (opção do sandbox, ativada por padrão).",
+    "Tooltip_KV_RadioLog": "Um diário do Exército, escrito a lápis, hora por hora.",
+    "Tooltip_KV_DistressBeacon": "Um sinalizador de socorro do Exército, ajustado em 243.0 MHz. Pintado com estêncil na carcaça: WHIPPOORWILL 2."
+}

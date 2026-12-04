@@ -1,0 +1,10 @@
+{
+    "UI_quick_tip_KV_1": "\"没有人会和死人打仗.\" 第14号试验报告, 1962年.",
+    "UI_quick_tip_KV_2": "7月4日晚上, 在两轮烟花之间, 电视上说起了流星. 官方说法.",
+    "UI_quick_tip_joke_KV_1": "如果有个很小很小的人递给你一个馅饼, 说\"晚上好, 邻居!\", 请保持礼貌.",
+    "UI_KV_BladeModOptions": "访客之刃",
+    "UI_KV_BladeKey": "开启 / 关闭光刃",
+    "UI_KV_BladeKey_tooltip": "开启或关闭你手持的访客之刃.",
+    "UI_KV_BladeHumVolume": "光刃嗡鸣音量",
+    "UI_KV_BladeHumVolume_tooltip": "你开启的光刃的背景嗡鸣声. 100 = 正常, 0 = 关闭. 只改变你自己光刃的嗡鸣声; 设为0时, 谁也听不到."
+}

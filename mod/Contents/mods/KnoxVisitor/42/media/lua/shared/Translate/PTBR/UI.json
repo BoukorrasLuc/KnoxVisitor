@@ -1,0 +1,10 @@
+{
+    "UI_quick_tip_KV_1": "\"Ninguém faz guerra contra os mortos.\" Relatório de Teste nº 14, 1962.",
+    "UI_quick_tip_KV_2": "Na noite de 4 de julho, entre dois fogos de artifício, a TV falou de meteoros. Oficialmente.",
+    "UI_quick_tip_joke_KV_1": "Se alguém bem pequeno oferecer uma torta a você dizendo \"Boa noite, vizinho!\", seja educado.",
+    "UI_KV_BladeModOptions": "Lâmina do Visitante",
+    "UI_KV_BladeKey": "Acender / Apagar a Lâmina",
+    "UI_KV_BladeKey_tooltip": "Acende ou apaga a Lâmina do Visitante que você está segurando.",
+    "UI_KV_BladeHumVolume": "Volume do Zumbido da Lâmina",
+    "UI_KV_BladeHumVolume_tooltip": "Zumbido de fundo da sua lâmina acesa. 100 = normal, 0 = desligado. Só muda o zumbido da sua própria lâmina; em 0, ninguém o ouve."
+}

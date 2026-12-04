@@ -5619,7 +5619,8 @@ scenario("fichiers : options, traductions FR/EN, chaînes ASCII, syntaxe Kahlua,
     local T, mine = {}, {}
     for _, lang in ipairs({ "EN", "FR" }) do
         T[lang], mine[lang] = {}, {}
-        local pj = io.popen('find "' .. MEDIA .. '/lua/shared/Translate/' .. lang .. '" -name "*.json" | sort')
+        -- Mod.json (langues, 04/12/2026) traduit la description de mod.info, pas des clés du jeu : FR seulement
+        local pj = io.popen('find "' .. MEDIA .. '/lua/shared/Translate/' .. lang .. '" -name "*.json" -not -name Mod.json | sort')
         for path in pj:lines() do
             for k, v in pairs(parseJson(path)) do
                 check(mine[lang][k] == nil, lang .. " : clé de traduction en double " .. k)

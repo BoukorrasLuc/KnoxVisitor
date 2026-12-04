@@ -1,0 +1,22 @@
+{
+    "Tooltip_KV_VisitorRay": "访客的随身武器, 被军方扣押: 标签为\"证物K-7\".<br>命中即可杀死僵尸 (沙盒选项), 只留下骷髅.<br>无需电池: 6次充能会自行恢复. 永不磨损.",
+    "Tooltip_KV_VisitorRayCharge": "访客射线的一次充能. 它会自行回到射线里.",
+    "Tooltip_KV_RayCharges": "充能",
+    "Tooltip_KV_RayNextCharge": "下次充能还需",
+    "Tooltip_KV_RayMinutes": "%1 游戏分钟",
+    "Tooltip_KV_RayFull": "已充满",
+    "Tooltip_KV_TVListing1954": "从1954年的报纸上撕下的一页发黄的纸. 有人用铅笔在页边写了字.",
+    "Tooltip_KV_PawnTicket": "一张折成四折的当票.",
+    "Tooltip_KV_ArmyMemo": "一份打字机打出的军方备忘录. 盖着RESTRICTED (限阅) 的印章.",
+    "Tooltip_KV_JulietReport": "一份附有现场草图的军方报告. 阅读后会在你的地图上标出该地点.",
+    "Tooltip_KV_VisitorJournal": "一本小小的笔记本, 字写得极其工整.",
+    "Tooltip_KV_NameBadge": "一张贴纸姓名牌, 对大人来说太小了.",
+    "Tooltip_KV_VisitorBlade": "访客的光刃之一, 军方从飞碟残骸中扣押.<br>开启时一击即可杀死僵尸 (沙盒选项). 关闭时只是一把饱经风霜的金属剑柄.<br>无需电池: 光刃关闭时电量会自行恢复, 即使在包里也一样. 永不磨损.<br>开启方法: 手持时右键点击它, 或按下在游戏选项 > 模组中设置的按键.",
+    "Tooltip_KV_BladeCharge": "电量:",
+    "Tooltip_KV_BladeFullIn": "充满还需:",
+    "Tooltip_KV_BladeLitLeft": "开启中, 剩余:",
+    "Tooltip_KV_BladeFull": "已充满",
+    "Tooltip_KV_VisitorCore": "无穷能源. 飞碟引擎的核心, 被军方扣押.<br>像发电机一样放置, 接线并启动: 它永不耗尽, 永不磨损, 不排放有毒气体, 只发出轻微的嗡嗡声 (沙盒选项, 默认开启).",
+    "Tooltip_KV_RadioLog": "一本军方日志, 用铅笔逐小时记录.",
+    "Tooltip_KV_DistressBeacon": "一个军用遇险信标, 设定在243.0 MHz. 外壳上喷印着: WHIPPOORWILL 2."
+}
