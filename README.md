@@ -11,7 +11,7 @@ en 3D**, **le convoi de l'armée** qui emportait l'autre moitié (un tracteur et
 **sept papiers à lire** qui racontent l'histoire, et les trois objets des visiteurs : **le Rayon, la Lame et le Cœur
 du Visiteur**.
 
-Version **0.4.1** (contient la 0.4.0, la 0.1.1, la 0.1.2, la 0.1.3, la 0.2.0, la 0.2.1 et la 0.3.0) · jeu 42.22 et plus (écrit pour 42.22.2) · solo et
+Version **0.5.0** (contient la 0.4.1, la 0.4.0, la 0.1.1, la 0.1.2, la 0.1.3, la 0.2.0, la 0.2.1 et la 0.3.0) · jeu 42.22 et plus (écrit pour 42.22.2) · solo et
 multijoueur (écrit pour les deux ; en jeu, la 0.2.0 a été essayée en solo le 02/12/2026 : site L, convoi attelé, soucoupe
 et convoi validés par le joueur ; le multijoueur n'a pas encore été essayé : voir [Essais en jeu](#essais-en-jeu)). Les modèles 3D
 du convoi et de la soucoupe sont faits dans **Blender** (convoi en FBX réglés sur les véhicules du jeu ; soucoupe découpée
@@ -37,7 +37,7 @@ Les trois objets attendent dans la caisse « pièces à conviction K-7 », au si
 *0.2.0 : le convoi du poste d'écoute, le tracteur M-994 et la remorque surbaissée M-377 avec la moitié B, à côté du
 pick-up camouflé du jeu pour l'échelle. 0.4.0 : la moitié B de la remorque en métal terni et sali par la route, et la
 tôle larmée un peu assombrie (elle paraissait blanche en jeu). 0.5.0 : le tracteur refait (version B « Peinture
-d'époque », camouflage trois tons de l'armée de 1993). Rendu Blender des modèles du mod à la caméra du jeu, pas
+d'époque », camouflage trois tons de l'armée de 1993) et la remorque repeinte comme lui. Rendu Blender des modèles du mod à la caméra du jeu, pas
 une capture du jeu. Voir [Le convoi de l'armée](#le-convoi-de-larmée).*
 
 <img src="docs/images/rendu_cratere.png" width="640" alt="La moitié A de la soucoupe cassée, sa structure à nu, une bâche sur un bout, dans un cratère">
@@ -540,7 +540,8 @@ le couloir, ni la piste :
   capacité), gyrophare éteint ; peint en camouflage trois tons de l'armée américaine de 1993 (vert, brun, noir, mat et
   poussiéreux ; 0.5.0, version B « Peinture d'époque », choisie par le joueur) ;
 - **la remorque surbaissée M-377** (« Remorque surbaissée M-377 ») : 3 essieux jumelés, rampes relevées, chaînes,
-  fanions, plaque « OVERSIZE LOAD » et deux béquilles à roues jumelées à l'avant (0.4.0) ; elle porte **la moitié B de la soucoupe** (elle fait partie de la remorque :
+  fanions, plaque « OVERSIZE LOAD » et deux béquilles à roues jumelées à l'avant (0.4.0), peinte comme le tracteur
+  (camouflage trois tons, 0.5.0) ; elle porte **la moitié B de la soucoupe** (elle fait partie de la remorque :
   on ne peut pas la décharger). Sur son plateau arrière, il y a aussi une petite cage, porte ouverte (0.2.1).
 
 <img src="docs/images/rendu_tracteur.png" width="575" alt="Le tracteur M-994 vu de près : nez plat, calandre en creux, pare-buffle, camouflage vert, brun et noir, pochoir U.S. ARMY sur le capot">

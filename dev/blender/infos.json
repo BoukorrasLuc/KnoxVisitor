@@ -88,6 +88,10 @@
     3.85
    ]
   ],
+  "peinture": {
+   "peinture": "otan",
+   "nom": "Tout en OTAN"
+  },
   "densite_px_par_case": 58.4,
   "bloc_bequilles": {
    "iles": 21,
@@ -119,18 +123,18 @@
   },
   "tole_luminance": {
    "avant": {
-    "p5": 80.5,
-    "p50": 109.4,
-    "p95": 135.2,
-    "p99": 145.8,
-    "texels": 32645
+    "p5": 80.4,
+    "p50": 110.9,
+    "p95": 135.9,
+    "p99": 146.0,
+    "texels": 27073
    },
    "apres": {
-    "p5": 67.6,
-    "p50": 91.8,
-    "p95": 113.5,
-    "p99": 122.4,
-    "texels": 32645
+    "p5": 67.5,
+    "p50": 93.1,
+    "p95": 114.1,
+    "p99": 122.6,
+    "texels": 27073
    }
   },
   "moitie_B_luminance": {
@@ -169,7 +173,7 @@
    "KV_ArmyLowboyTrailerWheel": 68,
    "KV_ArmyLowboyTrailerAxle": 128
   },
-  "duree_s": 59
+  "duree_s": 50
  },
  "rendus": {
   "pickup_vanilla_triangles": 1102,

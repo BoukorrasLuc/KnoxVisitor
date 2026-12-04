@@ -13,7 +13,7 @@
               images : rendus_variantes.py. Sans --sortie, une variante remplace les fichiers du mod (intégration).
     0.5 (branche v0.5/remorqueB), peintures de la remorque assorties au tracteur B, à faire choisir
               (convoi_remorque.configure) : -- remorque --peinture=actuel|otan|vert --sortie=<dossier>
-              (avec « tout » : --peinture-remorque=...) ; par défaut « actuel », la remorque d'aujourd'hui ;
+              (avec « tout » : --peinture-remorque=...) ; par défaut « otan » (choisie par le joueur le 04/12/2026), « actuel » = la remorque de la 0.4.0 ;
               images : rendus_remorque.py.
 
 Pour chaque véhicule : modèle léger (le jeu) et modèle détaillé (biseaux, calandre, vitres, pochoirs, sculptures),
@@ -496,7 +496,8 @@ def main():
     style = opt(opts, "--style", "B")   # 0.5.0 : version B « Peinture d'époque », choisie par le joueur le 03/12/2026
     seule = cmds == ["remorque"]        # --peinture : celle de la remorque quand on ne fait qu'elle
     PEINT["tracteur"] = None if seule else opt(opts, "--peinture")
-    PEINT["remorque"] = opt(opts, "--peinture-remorque") or (opt(opts, "--peinture") if seule else None) or "actuel"
+    # 0.5.0 : « Tout en OTAN », choisie par le joueur le 04/12/2026 ; « actuel » refait la remorque de la 0.4.0
+    PEINT["remorque"] = opt(opts, "--peinture-remorque") or (opt(opts, "--peinture") if seule else None) or "otan"
     TR.set_style(style, PEINT["tracteur"])
     RE.configure(PEINT["remorque"])     # vérifie le nom ; réglée pour de bon dans make_vehicle
     sortie = opt(opts, "--sortie")

@@ -2,7 +2,27 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
-## 0.5.0 — en préparation
+## 0.5.0 — 04/12/2026
+
+**En bref** : le cahier de l'opérateur radio (7e papier, caisse J-07 du poste, taille L), la balise de détresse du
+copilote sur 243,0 MHz (chaîne de radio, « chaud et froid », voile et trousse au bout, pile), une seule clôture au sud
+du poste, le convoi qui ne penche plus dans les virages (attelage abaissé, remorque allégée), le tracteur refait
+(version B « Peinture d'époque ») et la remorque repeinte comme lui (« Tout en OTAN »). **Essai du joueur du
+04/12/2026** : « je testé et c'est ok » ✅ (journal : convoi attelé conduit jusqu'à 37 km/h, virages compris, sans
+erreur du mod). ⏳ Pas encore vue en jeu : la remorque repeinte (choisie le même matin). Bancs : `test_site` 51 cas,
+378 mutations sur 378 ; `test_balise` 1 373 contrôles, 75 sur 75 ; `test_lore` 2 330 vérifications, 11 sur 11.
+
+### La remorque repeinte (« Tout en OTAN »)
+
+**Choix du joueur** (page à choix, 04/12/2026, parmi « aujourd'hui », « Tout en OTAN » et « vert uni ») : le métal
+peint de la remorque (flancs, col de cygne, longerons, feux, rampes, tubes des béquilles, cadre de la cage) prend le
+camouflage trois tons du tracteur B (même motif, mêmes couleurs, bords nets, fini mat, poussière) ; les rampes passent
+de la tôle à damier à la peinture, les jantes au vert 383 du tracteur. Le bois, la tôle à damier du plateau, l'acier,
+le caoutchouc, les chaînes, la moitié B, les fanions et la plaque ne changent pas. Même forme, mêmes uv, 2 994
+triangles, `pz_style` 100. `convoi.py -- remorque` fait « otan » par défaut ; `--peinture=actuel` refait celle de la
+0.4.0. Au passage, un défaut du constructeur corrigé : depuis le tracteur B, ses réglages de peinture débordaient sur
+la remorque si on la refaisait (chaque véhicule repart maintenant des matériaux d'origine). Contrôles :
+`check_vehicles` 0 erreur, `convoi_mesures` OK, `test_site` 51 cas OK.
 
 ### Le cahier de l'opérateur radio (feuille de route de l'histoire, étape 5)
 
