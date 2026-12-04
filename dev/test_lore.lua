@@ -1,6 +1,16 @@
 -- Banc d'essai hors jeu de l'HISTOIRE de Knox Visitor (reprise de Retro Ray Gun 0.3.0) : objets à lire, textes
--- FR/EN, affichage, marque du site sur la carte (KnoxVisitor.Site.revealOnMap), butin et option, objets de la caisse
--- du site, chaînes ASCII dans le code, phrases de l'histoire encore à décider (LORE_SENTENCES).
+-- dans toutes les langues du mod (EN, FR, ES et ses copies ES_MX / ES_CL, PTBR, RU, CN), affichage, marque du site
+-- sur la carte (KnoxVisitor.Site.revealOnMap), butin et option, objets de la caisse du site, chaînes ASCII dans le
+-- code, phrases de l'histoire encore à décider (LORE_SENTENCES).
+--
+-- Taille des papiers (langues, 04/12/2026) : la vraie limite n'est pas le nombre d'octets mais la hauteur du texte sur
+-- la feuille. Le jeu (42.22.2) écrit le texte d'un papier avec un élément AtomUIText : retour à la ligne seulement à
+-- une espace, dès que la ligne atteint autoWidth (AtomUIText.updateInternalValues), hauteur de ligne = lineHeight de
+-- la police (.fnt) x scaleY. Avec les polices du jeu, le banc refait ce calcul (mêmes avances et crénages) et vérifie
+-- que le texte s'arrête avant le premier élément placé dessous (tampon, croquis, bande) ou avant la marge du bas.
+-- Sans les polices du jeu : 900 caractères (et non octets : le russe prend 2 octets par lettre) au plus par papier.
+-- Les papiers ne sont pas traduits en chinois : les polices SDF des papiers n'ont aucun caractère chinois (CN lit
+-- l'anglais, voir la partie 2).
 --
 -- Usage (Lua 5.3 ou plus récent) :
 --   lua dev/test_lore.lua mod/Contents/mods/KnoxVisitor/42/media [dossier media du jeu]
@@ -11,10 +21,13 @@
 --
 -- Parties :
 --   1. scripts des objets (scripts/KnoxVisitor/KV_Lore.txt) : champs connus du jeu, valeurs ;
---   2. traductions FR/EN : JSON valide, pas de clé en double, mêmes clés dans les deux langues, clés citées
---      présentes, textes de 4 à 10 lignes, repère {texte}, conseils de chargement, option de partie ;
+--   2. traductions (toutes les langues) : JSON valide, pas de clé en double, mêmes clés que EN, clés citées
+--      présentes, Mod.json, copies ES_MX / ES_CL, phrases protégées et mots interdits de chaque langue, textes de
+--      4 à 10 lignes qui tiennent sur la feuille, caractères présents dans les polices des papiers, tampons sur la
+--      feuille, repère {texte}, conseils de chargement (largeur à l'écran), option de partie ;
 --   3. avec les fichiers du jeu : icônes, modèles, textures, listes de butin vraiment tirées par une pièce ;
---   4. dans un monde simulé (Kahlua : ni next ni math.random) : donnée printMedia, affichage FR/EN, marque du site
+--   4. dans un monde simulé (Kahlua : ni next ni math.random) : donnée printMedia, affichage dans chaque langue (clé
+--      absente : l'anglais, comme le jeu), marque du site
 --      (fonction présente, absente, en panne), objets sans OnCreate, butin et options (les deux options de butin
 --      du mod ne se gênent pas), caisse du site, côté joueur du multijoueur ;
 --   5. pas de caractère non ASCII dans les chaînes du code Lua.
@@ -47,6 +60,21 @@ local LORE_MUTATIONS = {
     { "texte du rapport : la phrase LORE retirée", "lua/shared/Translate/FR/Print_Text.json", "Ce rapport n'a pas à dire pourquoi.", "" },
     { "le rapport explique pourquoi l'armée était là", "lua/shared/Translate/EN/Print_Text.json", "This report has no need to say why.", "The post was there because of the saucer." },
     { "chaîne accentuée dans le code", "lua/shared/KnoxVisitor/KV_Lore.lua", 'print("[KnoxVisitor] lore: Site.revealOnMap error: "', 'print("[KnoxVisitor] histoire : erreur \195\169 "' },
+    -- langues (04/12/2026) ; m[3] == false : le fichier m[2] est créé avec le contenu m[4]
+    { "RU : la phrase LORE du rapport retirée", "lua/shared/Translate/RU/Print_Text.json", "Пост уже стоял там до падения. Этот рапорт не обязан объяснять почему.", "" },
+    { "ES : la note donne une raison (« porque »)", "lua/shared/Translate/ES/Print_Text.json", "Nadie sabe por qué. No pregunten.", "Estaban allí porque lo sabían. No pregunten." },
+    { "RU : le cahier dit « сбит » (l'avion abattu)", "lua/shared/Translate/RU/Print_Text.json", "Что-то упало на пост.", "Что-то сбитое упало на пост." },
+    { "PTBR : clé absente", "lua/shared/Translate/PTBR/Sandbox.json", '    "Sandbox_KnoxVisitor_LoreLoot": "Papéis da História no Saque",\n', "" },
+    { "ES_MX n'est plus une copie de ES", "lua/shared/Translate/ES_MX/UI.json", "sé educado.", "sea educado." },
+    { "RU : badge trop haut pour la feuille (moins de 900 caractères)", "lua/shared/Translate/RU/Print_Text.json",
+      "(написано от руки, очень старательно, красивыми буквами в стиле 1955 года)",
+      string.rep("(написано от руки, очень старательно, красивыми буквами в стиле 1955 года) ", 3) },
+    { "RU : tampon de la note sur une ligne, plus large que la feuille", "lua/shared/Translate/RU/Print_Media.json", "ДЛЯ СЛУЖЕБНОГО^ПОЛЬЗОВАНИЯ", "ДЛЯ СЛУЖЕБНОГО ПОЛЬЗОВАНИЯ" },
+    { "ES : caractère absent de la police du papier", "lua/shared/Translate/ES/Print_Text.json", "HOLA, ME LLAMO:", "HOLA, ME LLAMO \226\152\134:" },
+    { "PTBR : conseil de chargement plus large que l'écran", "lua/shared/Translate/PTBR/UI.json", "seja educado.", "seja educado e " .. string.rep("muito, ", 14) .. "muito gentil." },
+    { "papiers en chinois (police sans caractères chinois)", "lua/shared/Translate/CN/Print_Text.json", false,
+      '{\n    "Print_Text_KV_PawnTicket_info": "\229\189\147\231\165\168"\n}\n' },
+    { "FR : Mod.json sans description", "lua/shared/Translate/FR/Mod.json", '"description"', '"nom"' },
 }
 if RUN_MUTATIONS then
     local function readAll(p) local f = io.open(p, "rb"); if not f then return nil end local s = f:read("a"); f:close(); return s end
@@ -56,7 +84,8 @@ if RUN_MUTATIONS then
         os.execute('rm -rf "' .. tmp .. '/media" && cp -R "' .. MEDIA .. '" "' .. tmp .. '/media"')
         local path = tmp .. "/media/" .. m[2]
         local src = readAll(path) or ""
-        local a, b = src:find(m[3], 1, true)
+        local a, b
+        if m[3] == false then a, b, src = 1, 0, "" else a, b = src:find(m[3], 1, true) end
         if not a then
             print("  MUTATION " .. i .. " introuvable : " .. m[1]); alive = alive + 1
         else
@@ -102,16 +131,56 @@ local function mediaId(name) return "KV_" .. name end
 local LORE_SENTENCES = {
     -- LORE: le rapport dit que le poste était là avant, sans dire pourquoi.
     { "Print_Text_KV_JulietReport_info", FR = "Le poste était déjà en place avant la chute. Ce rapport n'a pas à dire pourquoi.",
-      EN = "The post was already in place before the fall. This report has no need to say why." },
+      EN = "The post was already in place before the fall. This report has no need to say why.",
+      ES = "El puesto ya estaba allí antes de la caída. Este informe no tiene que decir por qué.",
+      PTBR = "O posto já estava no lugar antes da queda. Este relatório não precisa dizer por quê.",
+      RU = "Пост уже стоял там до падения. Этот рапорт не обязан объяснять почему." },
     -- LORE: la note fait remarquer que la soucoupe et les premiers morts relevés sont du même soir.
     { "Print_Text_KV_ArmyMemo_info", FR = "6. L'appareil est tombé le 4 au soir. Les premiers morts se sont relevés le même soir. N'en tirez aucune conclusion.",
-      EN = "6. The craft came down on the evening of the 4th. The first dead got up the same evening. Draw no conclusions." },
+      EN = "6. The craft came down on the evening of the 4th. The first dead got up the same evening. Draw no conclusions.",
+      ES = "6. El aparato cayó la noche del 4. Los primeros muertos se levantaron esa misma noche. No saquen conclusiones.",
+      PTBR = "6. O aparelho caiu na noite do dia 4. Os primeiros mortos se levantaram na mesma noite. Não tirem conclusões.",
+      RU = "6. Аппарат упал вечером 4-го. Первые мёртвые поднялись в тот же вечер. Никаких выводов не делать." },
     -- LORE: les visiteurs tombent « au milieu d'un camp de voisins en vert », sans savoir pourquoi ils sont là.
-    { "Print_Text_KV_VisitorJournal_info", FR = "au milieu d'un camp de voisins en vert", EN = "in the middle of a camp of neighbors in green" },
+    { "Print_Text_KV_VisitorJournal_info", FR = "au milieu d'un camp de voisins en vert", EN = "in the middle of a camp of neighbors in green",
+      ES = "en medio de un campamento de vecinos de verde", PTBR = "no meio de um acampamento de vizinhos de verde",
+      RU = "посреди лагеря соседей в зелёном" },
 }
--- Mots qui donneraient une raison à la présence de l'armée (à ne jamais écrire dans les papiers).
+-- Mots qui donneraient une raison à la présence de l'armée (à ne jamais écrire dans les papiers). ES et PTBR :
+-- « por qué » / « por quê » (pourquoi) sont permis, « porque » (parce que) ne l'est pas.
 local LORE_FORBIDDEN = { FR = { "parce que", "à cause de", "pour surveiller", "pour garder", "pour attendre", "pour une autre affaire" },
-                         EN = { "because", "to watch", "to guard", "waiting for", "on another matter" } }
+                         EN = { "because", "to watch", "to guard", "waiting for", "on another matter" },
+                         ES = { "porque", "a causa de", "debido a", "para vigilar", "para custodiar", "a la espera de", "por otro asunto" },
+                         PTBR = { "porque", "por causa de", "devido a", "para vigiar", "para guardar", "à espera de", "esperando por",
+                                  "por outro assunto" },
+                         RU = { "потому что", "из-за", "так как", "чтобы следить", "чтобы охранять", "в ожидании", "по другому делу" } }
+-- Repères de l'histoire dans chaque langue (L3 § 1 et § 8) : le cahier de l'opérateur radio va du 4 au 6 juillet,
+-- entend la balise sur 243,0 MHz (point décimal hors FR, comme le jeu et l'écran radio), garde l'heure de la chute du
+-- rapport et ne dit jamais que l'avion a été abattu ni qu'on a tiré (règle 5 : « tombé », « perdu ») ; la note est du
+-- 6 juillet 1993, le rapport du 5 et la soucoupe s'y casse en deux.
+local LORE_MARKS = {
+    EN = { log = { "July 4", "July 6" }, freq = "243.0", fall = "10:52 p.m.", logForbidden = { "shot down", "shoot", "fired" },
+           memo = "July 6, 1993", report = "July 5, 1993", broke = "broke in two" },
+    FR = { log = { "4 juillet", "6 juillet" }, freq = "243,0", fall = "22 h 52", logForbidden = { "abattu", "tir ", "tiré" },
+           memo = "6 juillet 1993", report = "5 juillet 1993", broke = "cassé en deux" },
+    ES = { log = { "4 de julio", "6 de julio" }, freq = "243.0", fall = "22:52", logForbidden = { "derribad", "dispar", "abatid" },
+           memo = "6 de julio de 1993", report = "5 de julio de 1993", broke = "partió en dos" },
+    PTBR = { log = { "4 de julho", "6 de julho" }, freq = "243.0", fall = "22h52", logForbidden = { "abatid", "derrubad", "dispar", "atir" },
+             memo = "6 de julho de 1993", report = "5 de julho de 1993", broke = "partiu em dois" },
+    RU = { log = { "4 июля", "6 июля" }, freq = "243.0", fall = "22:52", logForbidden = { "сбит", "сбил", "выстрел", "стрел", "огонь" },
+           memo = "6 июля 1993", report = "5 июля 1993", broke = "раскололся надвое" },
+}
+-- Langues du mod. RULES : langue dont une copie suit les règles (ES_MX et ES_CL sont des copies de ES : sans copie, ces
+-- joueurs verraient l'anglais, leur language.json n'ayant pas de « base » : Translator.forLanguageStack, jeu 42.22.2).
+-- PAPERLESS : pas de Print_Media ni de Print_Text. Le jeu écrit les papiers (PZAPI/ui/organisms/PrintMedia.lua) avec
+-- les polices SDF de media/fonts/ (SdfOldRegular, SdfCaveat, SdfOldBold sur la feuille ; SdfRegular pour la vue
+-- « texte » et le titre de la fenêtre), qu'aucune langue ne remplace (media/fonts/CN/fonts.txt n'en parle pas) et qui
+-- n'ont aucun caractère chinois : un caractère absent n'est pas dessiné (feuille) ou devient « ? » (SdfRegular),
+-- AtomUIText.updateInternalValues. Les papiers chinois du jeu ont le même défaut. Le joueur chinois lit l'anglais.
+local LANGS = { "EN", "FR", "ES", "ES_MX", "ES_CL", "PTBR", "RU", "CN" }
+local RULES = { ES_MX = "ES", ES_CL = "ES" }
+local PAPERLESS = { CN = true }
+local function rulesOf(lang) return RULES[lang] or lang end
 
 -- ================================================================== 1. scripts des objets
 print("== 1. scripts des objets (KV_Lore.txt)")
@@ -168,7 +237,7 @@ for _, n in ipairs(ITEM_NAMES) do table.insert(iconList, n .. "=" .. tostring(IT
 say("%d objets, champs connus du jeu ; icônes : %s", nItems, table.concat(iconList, ", "))
 
 -- ================================================================== 2. traductions
-print("== 2. traductions FR / EN")
+print("== 2. traductions (" .. "EN, FR, ES, ES_MX, ES_CL, PTBR, RU, CN" .. ")")
 -- Lecteur JSON strict d'un objet { "clé": "texte", ... } : refuse le JSON invalide et les clés en double.
 local function parseJSON(src, where)
     local i, n = 1, #src
@@ -220,14 +289,36 @@ local function parseJSON(src, where)
     ws(); if i <= n then err("texte après }") end
     return obj, dup
 end
-local TR = { FR = {}, EN = {} }               -- TR[langue][fichier] = table
+local TR = {}                                  -- TR[langue][fichier] = table
 local FILES = { "ItemName.json", "Tooltip.json", "IG_UI.json", "Sandbox.json", "Print_Media.json", "Print_Text.json",
                 "UI.json" }
-for _, lang in ipairs({ "FR", "EN" }) do
+local PAPER_FILES = { ["Print_Media.json"] = true, ["Print_Text.json"] = true }
+local function expected(lang, file) return not (PAPERLESS[lang] and PAPER_FILES[file]) end
+local TDIR = ROOT .. "/shared/Translate/"
+-- dossiers de langue : exactement LANGS (une langue ajoutée doit l'être aussi ici), jamais de language.json (il
+-- remplacerait la langue du jeu : Languages.loadTranslateDirectory)
+do
+    local want, found = {}, {}
+    for _, l in ipairs(LANGS) do want[l] = true end
+    local p = io.popen('ls "' .. TDIR .. '"')
+    for d in p:lines() do
+        found[d] = true
+        check(want[d], "dossier de langue inattendu : Translate/" .. d .. " (l'ajouter à LANGS dans ce banc)")
+    end
+    p:close()
+    for _, l in ipairs(LANGS) do
+        check(found[l], "dossier de langue manquant : Translate/" .. l)
+        check(not exists(TDIR .. l .. "/language.json"), l .. "/language.json : il remplacerait la langue du jeu")
+    end
+end
+for _, lang in ipairs(LANGS) do
+    TR[lang] = {}
     for _, file in ipairs(FILES) do
-        local p = ROOT .. "/shared/Translate/" .. lang .. "/" .. file
-        local src = readFile(p)
-        if check(src ~= nil, "fichier manquant : " .. lang .. "/" .. file) then
+        local src = readFile(TDIR .. lang .. "/" .. file)
+        if not expected(lang, file) then
+            check(src == nil, lang .. "/" .. file .. " : pas de papiers dans cette langue (les polices des papiers n'en ont "
+                .. "aucun caractère : feuille vide, « ? » dans la vue texte ; le joueur lit l'anglais)")
+        elseif check(src ~= nil, "fichier manquant : " .. lang .. "/" .. file) then
             local ok, obj, dup = pcall(parseJSON, src, lang .. "/" .. file)
             if check(ok, tostring(obj)) then
                 check(#dup == 0, lang .. "/" .. file .. " : clé en double " .. table.concat(dup, ", "))
@@ -236,18 +327,52 @@ for _, lang in ipairs({ "FR", "EN" }) do
         end
     end
 end
+-- Mod.json : la description de la liste des mods dans la langue du joueur (Translator.readModTranslation) ; le nom
+-- du mod reste en anglais (pas de clé « name ») ; EN n'en a pas besoin (mod.info est en anglais)
+for _, lang in ipairs(LANGS) do
+    local src = readFile(TDIR .. lang .. "/Mod.json")
+    if lang == "EN" then
+        check(src == nil, "EN/Mod.json : inutile, la description anglaise est celle de mod.info")
+    elseif check(src ~= nil, lang .. "/Mod.json manquant : description de la liste des mods") then
+        local ok, obj = pcall(parseJSON, src, lang .. "/Mod.json")
+        if check(ok, tostring(obj)) then
+            local n = 0
+            for k in pairs(obj) do
+                n = n + 1
+                check(k == "description", lang .. "/Mod.json : clé « " .. k .. " » (seulement description)")
+            end
+            check(n == 1 and (obj.description or ""):match("%S"), lang .. "/Mod.json : une description non vide")
+        end
+    end
+end
+-- copies : ES_MX et ES_CL = ES, fichier pour fichier
+for copy, base in pairs(RULES) do
+    local list = { "Mod.json" }
+    for _, f in ipairs(FILES) do list[#list + 1] = f end
+    for _, f in ipairs(list) do
+        check(readFile(TDIR .. copy .. "/" .. f) == readFile(TDIR .. base .. "/" .. f), copy .. "/" .. f .. " : copie exacte de " .. base .. " attendue")
+    end
+end
+-- mêmes clés que EN, textes non vides
 local nKeys = 0
 for _, file in ipairs(FILES) do
-    local fr, en = TR.FR[file] or {}, TR.EN[file] or {}
-    for k in pairs(fr) do nKeys = nKeys + 1; check(en[k] ~= nil, "EN/" .. file .. " : clé manquante " .. k) end
-    for k in pairs(en) do check(fr[k] ~= nil, "FR/" .. file .. " : clé manquante " .. k) end
-    for lang, t in pairs({ FR = fr, EN = en }) do
-        for k, v in pairs(t) do check(v:match("%S"), lang .. "/" .. file .. " : texte vide pour " .. k) end
+    local en = TR.EN[file] or {}
+    for _ in pairs(en) do nKeys = nKeys + 1 end
+    for _, lang in ipairs(LANGS) do
+        local t = TR[lang][file]
+        if lang ~= "EN" and expected(lang, file) then
+            t = t or {}
+            for k in pairs(en) do check(t[k] ~= nil, lang .. "/" .. file .. " : clé manquante " .. k) end
+            for k in pairs(t) do check(en[k] ~= nil, lang .. "/" .. file .. " : clé en trop " .. k) end
+        end
+        for k, v in pairs(t or {}) do check(v:match("%S"), lang .. "/" .. file .. " : texte vide pour " .. k) end
     end
 end
 local function need(file, key)
-    for _, lang in ipairs({ "FR", "EN" }) do
-        check(TR[lang][file] and TR[lang][file][key], lang .. "/" .. file .. " : clé " .. tostring(key) .. " manquante")
+    for _, lang in ipairs(LANGS) do
+        if expected(lang, file) then
+            check(TR[lang][file] and TR[lang][file][key], lang .. "/" .. file .. " : clé " .. tostring(key) .. " manquante")
+        end
     end
 end
 for name, f in pairs(ITEMS) do
@@ -265,55 +390,67 @@ need("Tooltip.json", "Tooltip_KV_VisitorRay")
 need("Sandbox.json", "Sandbox_KnoxVisitor_LoreLoot")
 need("Sandbox.json", "Sandbox_KnoxVisitor_LoreLoot_tooltip")
 -- l'histoire : 4 juillet 1993, le poste de l'armée déjà là, la soucoupe cassée en deux ; plus de « secteur 7 »
-for _, lang in ipairs({ "FR", "EN" }) do
+for _, lang in ipairs(LANGS) do
     for _, file in ipairs(FILES) do
         for k, v in pairs(TR[lang][file] or {}) do
-            check(not v:lower():find("secteur 7", 1, true) and not v:lower():find("sector 7", 1, true),
-                  lang .. "/" .. file .. " " .. k .. " : « secteur 7 » est devenu « Zone Juliette »")
+            local low = v:lower()
+            for _, w in ipairs({ "secteur 7", "sector 7", "сектор 7", "7区" }) do
+                check(not low:find(w, 1, true), lang .. "/" .. file .. " " .. k .. " : « " .. w .. " » est devenu la Zone Juliet")
+            end
         end
     end
-    local pt = TR[lang]["Print_Text.json"] or {}
-    for _, ls in ipairs(LORE_SENTENCES) do
-        -- LORE: si le joueur change une de ces phrases, la changer ici et dans le JSON
-        check((pt[ls[1]] or ""):find(ls[lang], 1, true), lang .. " " .. ls[1] .. " : phrase de l'histoire absente : " .. ls[lang])
-    end
-    for _, name in ipairs({ "ArmyMemo", "JulietReport", "VisitorJournal", "RadioLog" }) do
-        local text = (pt["Print_Text_KV_" .. name .. "_info"] or ""):lower()
-        for _, w in ipairs(LORE_FORBIDDEN[lang]) do
-            check(not text:find(w, 1, true), lang .. " " .. name .. " : « " .. w .. " » expliquerait pourquoi l'armée était là")
+end
+for _, lang in ipairs(LANGS) do
+    if not PAPERLESS[lang] then
+        local R = rulesOf(lang)
+        local pt = TR[lang]["Print_Text.json"] or {}
+        for _, ls in ipairs(LORE_SENTENCES) do
+            -- LORE: si le joueur change une de ces phrases, la changer ici et dans le JSON de chaque langue
+            check(ls[R] and (pt[ls[1]] or ""):find(ls[R], 1, true), lang .. " " .. ls[1] .. " : phrase de l'histoire absente : " .. tostring(ls[R]))
         end
+        for _, name in ipairs({ "ArmyMemo", "JulietReport", "VisitorJournal", "RadioLog" }) do
+            local text = (pt["Print_Text_KV_" .. name .. "_info"] or ""):lower()
+            for _, w in ipairs(LORE_FORBIDDEN[R] or {}) do
+                check(not text:find(w, 1, true), lang .. " " .. name .. " : « " .. w .. " » expliquerait pourquoi l'armée était là")
+            end
+        end
+        check(LORE_FORBIDDEN[R] and LORE_MARKS[R], lang .. " : mots interdits et repères de l'histoire à écrire dans ce banc")
+        -- 0.5.0 : le cahier de l'opérateur radio (L3 § 8, étape 5) : du 4 au 6 juillet, la balise sur 243,0, « tombé »
+        -- et jamais « abattu » ni « tir » (L3 § 1, règle 5), l'heure de la chute (22 h 52) comme le rapport
+        local M = LORE_MARKS[R] or { log = {}, logForbidden = {} }
+        local log = pt.Print_Text_KV_RadioLog_info or ""
+        local low = log:lower()
+        check(log:find(M.log[1] or "?", 1, true) and log:find(M.log[2] or "?", 1, true), lang .. " : le cahier va du 4 au 6 juillet")
+        check(log:find(M.freq or "?", 1, true), lang .. " : le cahier entend la balise sur " .. tostring(M.freq) .. " MHz")
+        check(log:find(M.fall or "?", 1, true), lang .. " : la chute à " .. tostring(M.fall) .. ", comme le rapport")
+        for _, w in ipairs(M.logForbidden) do
+            check(not low:find(w, 1, true), lang .. " : le cahier ne dit jamais « " .. w .. " »")
+        end
+        local memo, report = pt.Print_Text_KV_ArmyMemo_info or "", pt.Print_Text_KV_JulietReport_info or ""
+        check(memo:find(M.memo or "?", 1, true), lang .. " : la note est du 6 juillet 1993")
+        check(report:find(M.report or "?", 1, true) and report:find(M.broke or "?", 1, true), lang .. " : le rapport (5 juillet) : soucoupe cassée en deux")
+        -- les repères gardés tels quels dans toutes les langues
+        check(log:find("WHIPPOORWILL 2", 1, true) and report:find("K-7", 1, true) and memo:find("58-K", 1, true)
+              and memo:find("XM-58", 1, true) and memo:find("57-E", 1, true), lang .. " : WHIPPOORWILL 2, K-7, 58-K, XM-58, 57-E gardés")
     end
-    -- 0.5.0 : le cahier de l'opérateur radio (L3 § 8, étape 5) : du 4 au 6 juillet, la balise sur 243,0, « tombé »
-    -- et jamais « abattu » ni « tir » (L3 § 1, règle 5), l'heure de la chute (22 h 52) comme le rapport
-    local log = pt.Print_Text_KV_RadioLog_info or ""
-    local low = log:lower()
-    check(log:find(lang == "FR" and "4 juillet" or "July 4", 1, true) and log:find(lang == "FR" and "6 juillet" or "July 6", 1, true),
-        lang .. " : le cahier va du 4 au 6 juillet")
-    check(log:find(lang == "FR" and "243,0" or "243.0", 1, true), lang .. " : le cahier entend la balise sur 243,0 MHz")
-    check(log:find(lang == "FR" and "22 h 52" or "10:52 p.m.", 1, true), lang .. " : la chute à 22 h 52, comme le rapport")
-    for _, w in ipairs(lang == "FR" and { "abattu", "tir " , "tiré" } or { "shot down", "shoot", "fired" }) do
-        check(not low:find(w, 1, true), lang .. " : le cahier ne dit jamais « " .. w .. " »")
-    end
-    local memo, report = pt.Print_Text_KV_ArmyMemo_info or "", pt.Print_Text_KV_JulietReport_info or ""
-    check(memo:find(lang == "FR" and "6 juillet 1993" or "July 6, 1993", 1, true), lang .. " : la note est du 6 juillet 1993")
-    check(report:find(lang == "FR" and "5 juillet 1993" or "July 5, 1993", 1, true)
-          and report:find(lang == "FR" and "cassé en deux" or "broke in two", 1, true), lang .. " : le rapport (5 juillet) : soucoupe cassée en deux")
 end
 -- 0.5.1 (relecture de stabilisation, I1 et I2) : les textes montrés au joueur suivent le code. Depuis la 0.4.1, les
 -- soldats portent la tenue du jeu ArmyCamoGreen : plus de masque à gaz, de gilet pare-balles ni d'opérateurs radio ;
 -- le dortoir brûlé du poste a disparu en 0.4.0. Et la page Workshop annonce la version de mod.info.
 do
     local FORBIDDEN = { "gas mask", "bulletproof", "radio operators", "dormitor", "masque à gaz", "gilet pare-balles",
-                        "opérateurs radio", "dortoir" }
+                        "opérateurs radio", "dortoir", "máscara antigás", "antibalas", "operadores de radio", "máscara de gás",
+                        "colete balístico", "operadores de rádio", "dormitório", "противогаз", "бронежилет", "радисты",
+                        "радистов", "казарм", "防毒面具", "防弹", "宿舍" }
     local function scan(name, text)
         local low = text:lower()
         for _, w in ipairs(FORBIDDEN) do
             check(not low:find(w, 1, true), name .. " : « " .. w .. " » ne correspond plus au site (0.4.1)")
         end
     end
-    for _, lang in ipairs({ "FR", "EN" }) do
+    for _, lang in ipairs(LANGS) do
         for _, f in ipairs({ "Sandbox.json", "Tooltip.json", "IG_UI.json" }) do
-            local s = readFile(MEDIA .. "/lua/shared/Translate/" .. lang .. "/" .. f)
+            local s = readFile(TDIR .. lang .. "/" .. f)
             if s then scan(lang .. "/" .. f, s) end
         end
     end
@@ -327,14 +464,129 @@ do
     end -- sinon : banc lancé sur une copie du seul dossier media (mutations) : rien à comparer
 end
 
+-- Polices du jeu (fichiers .fnt AngelCode) : avance de chaque caractère, crénages, hauteur de ligne. Le jeu lit
+-- media/fonts/EN/fonts.txt puis media/fonts/<langue>/fonts.txt (TextManager.Init) ; une police « sdf » est dans
+-- media/fonts/, les autres dans media/fonts/<dossier>/1x/ (taille de police automatique à 1080 lignes : « 1x »,
+-- Core.getOptionFontSizeReal). nil sans les fichiers du jeu.
+local FONT_FILES, FONT_TABLES = {}, {}
+local function loadFnt(path)
+    if FONT_FILES[path] ~= nil then return FONT_FILES[path] or nil end
+    local src = readFile(path)
+    if not src then FONT_FILES[path] = false; return nil end
+    local f = { adv = {}, kern = {}, max = -1, lineHeight = tonumber(src:match("lineHeight=(%d+)")) }
+    for sid, adv in src:gmatch("char id=(%d+)[^\n]-xadvance=(%-?%d+)") do
+        local id = tonumber(sid)
+        f.adv[id] = tonumber(adv)
+        if id > f.max then f.max = id end
+    end
+    for a, b, n in src:gmatch("kerning first=(%d+)%s+second=(%d+)%s+amount=(%-?%d+)") do
+        f.kern[tonumber(a) * 65536 + tonumber(b)] = tonumber(n)
+    end
+    FONT_FILES[path] = f
+    return f
+end
+local function gameFont(lang, name)
+    local t = FONT_TABLES[lang]
+    if not t then
+        t = {}
+        for _, d in ipairs({ "EN", lang }) do
+            local src = readFile(GAME .. "/fonts/" .. d .. "/fonts.txt")
+            for fname, body in (src or ""):gmatch("font%s+([%w_]+)%s*(%b{})") do
+                local fnt = body:match("fnt%s*=%s*([^,%s}]+)")
+                if fnt then t[fname] = { dir = d, fnt = fnt, sdf = body:find("type%s*=%s*sdf") ~= nil } end
+            end
+        end
+        FONT_TABLES[lang] = t
+    end
+    local e = t[name]
+    if not e then return nil end
+    if e.sdf then return loadFnt(GAME .. "/fonts/" .. e.fnt) end
+    return loadFnt(GAME .. "/fonts/" .. e.dir .. "/1x/" .. e.fnt) or loadFnt(GAME .. "/fonts/" .. e.fnt)
+end
+-- Un caractère que la police n'a pas : au-delà de sa table, « ? » ; dans la table sans glyphe, rien
+-- (AtomUIText.updateInternalValues, AngelCodeFont : table de taille id maximal + 1).
+local function glyph(font, c)
+    if c > font.max then return 63, true end
+    return c, font.adv[c] == nil
+end
+-- Largeur d'une ligne sans retour à la ligne (tampons, conseils de chargement), en pixels de la police.
+local function lineWidth(s, font)
+    local x, prev = 0, nil
+    for _, c in utf8.codes(s) do
+        local g = glyph(font, c)
+        if font.adv[g] then
+            if prev then x = x + (font.kern[prev * 65536 + g] or 0) end
+            x = x + font.adv[g]
+            prev = g
+        end
+    end
+    return x
+end
+-- Nombre de lignes à l'écran d'un texte d'AtomUIText avec autoWidth (AtomUIText.updateInternalValues, 1re boucle) :
+-- une ligne passe à la suivante à la dernière espace vue, dès que la largeur atteint autoWidth ; sans espace, pas de
+-- coupure. Rend aussi les caractères que la police n'a pas.
+local function wrapLines(text, font, autoWidth)
+    local lastSpace, x, xAtSpace, prev, lines, missing = -1, 0, 0, nil, 1, {}
+    local i = 0
+    for _, c in utf8.codes(text) do
+        i = i + 1
+        if c == 10 then
+            x, lastSpace, lines = 0, -1, lines + 1
+        else
+            if c == 32 then lastSpace, xAtSpace = i, x end
+            if x >= autoWidth and lastSpace ~= -1 then
+                lastSpace, lines, x = -1, lines + 1, x - xAtSpace
+            end
+            local g, absent = glyph(font, c)
+            if absent then missing[utf8.char(c)] = true end
+            if font.adv[g] then
+                if prev then x = x + (font.kern[prev * 65536 + g] or 0) end
+                prev = g
+                x = x + font.adv[g]
+            end
+        end
+    end
+    return lines, missing
+end
+local function keysOf(t)
+    local out = {}
+    for k in pairs(t) do out[#out + 1] = k end
+    table.sort(out)
+    return table.concat(out)
+end
+local function absentFrom(s, font)
+    local miss = {}
+    for _, c in utf8.codes(s) do
+        local _, absent = glyph(font, c)
+        if absent and c ~= 10 then miss[utf8.char(c)] = true end
+    end
+    return keysOf(miss)
+end
+local FONTS_OK = gameFont("EN", "SdfOldRegular") ~= nil and gameFont("EN", "NewMedium") ~= nil
+
 -- conseils de l'écran de chargement : le jeu prend les clés qui commencent par UI_quick_tip (et UI_quick_tip_joke)
--- (GameLoadingState : loadQuickTipList, chaînes « UI_quick_tip » et « UI_quick_tip_joke » de la classe)
-for _, lang in ipairs({ "FR", "EN" }) do
+-- (GameLoadingState : loadQuickTipList, chaînes « UI_quick_tip » et « UI_quick_tip_joke » de la classe). Il en écrit
+-- un sur une seule ligne, centrée, sans retour à la ligne, en bas de l'écran (GameLoadingState.doQuickTips :
+-- TextManager.DrawStringCentre(UIFont.NewMedium, largeur / 2, hauteur - 40, ...)). Limite : 1280 pixels avec la
+-- police NewMedium de la langue en « 1x » (celle de 1920 x 1080 en taille automatique) : le conseil tient en entier
+-- même sur un écran de 1280 de large, et reste plus court que le plus long conseil anglais du jeu (1374 pixels).
+-- Sans les polices du jeu : moins de 160 caractères (80 en chinois, deux fois plus larges).
+local TIP_MAX_PX = 1280
+local tipWidest = {}
+for _, lang in ipairs(LANGS) do
     local n = 0
+    local font = gameFont(lang, "NewMedium")
     for k, v in pairs(TR[lang]["UI.json"] or {}) do
         if k:match("^UI_quick_tip") then
             if k:match("^UI_quick_tip.*KV") then n = n + 1 end
-            check(not v:find("%", 1, true) and #v < 160, lang .. " " .. k .. " : conseil court, sans %")
+            check(not v:find("%", 1, true), lang .. " " .. k .. " : conseil sans %")
+            if font then
+                local w = lineWidth(v, font)
+                if w > (tipWidest[lang] or 0) then tipWidest[lang] = w end
+                check(w <= TIP_MAX_PX, string.format("%s %s : %.0f pixels de large (%d au plus : une seule ligne à l'écran)", lang, k, w, TIP_MAX_PX))
+            else
+                check(utf8.len(v) < (lang == "CN" and 80 or 160), lang .. " " .. k .. " : conseil court")
+            end
         else
             -- intégration 0.1.0 : les options du joueur de la Lame du Visiteur (lot « lame », UI_KV_Blade*) sont aussi
             -- dans UI.json ; toute autre clé est inattendue
@@ -343,17 +595,34 @@ for _, lang in ipairs({ "FR", "EN" }) do
     end
     check(n >= 2 and n <= 3, lang .. " : 2 ou 3 conseils d'écran de chargement attendus, " .. n)
 end
--- textes des imprimés : 4 à 10 lignes, pas de < > ^ (mise en page du jeu), pas de %, repère {texte} à sa place
+-- textes des imprimés : 4 à 10 lignes, pas de < > ^ (mise en page du jeu), pas de %, repère {texte} à sa place ; la
+-- mise en page est celle de EN, sauf le texte et la place des tampons ; le texte tient sur la feuille et ses caractères
+-- sont dans les polices des papiers
 local LAYOUT_TEXTURES = {}
-for _, lang in ipairs({ "FR", "EN" }) do
+local STAMP = "(<type:text, )x:%-?%d+, y:%-?%d+(, [^>]*font:SdfOldBold>)[^<]*"
+local function elements(layout)
+    local out = {}
+    for params, text in layout:gmatch("<([^>]*)>([^<]*)") do
+        local p = {}
+        for kv in params:gmatch("[^,]+") do
+            local k, v = kv:match("^%s*([%w_]+)%s*:%s*(.-)%s*$")
+            if k then p[k] = v end
+        end
+        out[#out + 1] = { p = p, text = text }
+    end
+    return out
+end
+local fill = {}                                  -- fill[langue] = { part de la place prise, papier }
+for _, lang in ipairs(LANGS) do
+    if not PAPERLESS[lang] then
     for _, name in ipairs(ITEM_NAMES) do
         local id = mediaId(name)
         local text = (TR[lang]["Print_Text.json"] or {})["Print_Text_" .. id .. "_info"] or ""
+        local title = (TR[lang]["Print_Media.json"] or {})["Print_Media_" .. id .. "_title"] or ""
         local layout = (TR[lang]["Print_Media.json"] or {})["Print_Media_" .. id .. "_info"] or ""
         local lines = 0
         for line in (text .. "\\n"):gmatch("(.-)\\n") do if line:match("%S") then lines = lines + 1 end end
         check(lines >= 4 and lines <= 10, string.format("%s %s : %d lignes (4 à 10 attendues)", lang, id, lines))
-        check(#text <= 900, string.format("%s %s : %d caractères (900 au plus : la feuille a une taille fixe)", lang, id, #text))
         check(not text:find("[<>%^]"), lang .. " " .. id .. " : < > ^ interdits dans le texte (mise en page du jeu)")
         check(not text:find("%", 1, true) and not layout:find("%", 1, true), lang .. " " .. id .. " : pas de % (le traducteur du jeu s'en sert)")
         check(not text:find("\n", 1, true), lang .. " " .. id .. " : retours à la ligne écrits \\\\n comme le jeu")
@@ -361,6 +630,9 @@ for _, lang in ipairs({ "FR", "EN" }) do
         local _, nTexte = layout:gsub("{texte}", "")
         check(nTexte == 1, lang .. " " .. id .. " : la mise en page doit avoir un seul repère {texte}")
         check(layout:match("^<type:parent, width:%d+, height:%d+>"), lang .. " " .. id .. " : la mise en page commence par type:parent")
+        local enLayout = (TR.EN["Print_Media.json"] or {})["Print_Media_" .. id .. "_info"] or ""
+        check(layout:gsub(STAMP, "%1x:#, y:#%2") == enLayout:gsub(STAMP, "%1x:#, y:#%2"),
+              lang .. " " .. id .. " : mise en page différente de EN (seuls le texte et la place des tampons changent)")
         for elem in layout:gmatch("<([^>]*)>") do
             check(elem:match("^type:"), lang .. " " .. id .. " : élément sans type : " .. elem)
             for kv in elem:gmatch("[^,]+") do
@@ -374,9 +646,74 @@ for _, lang in ipairs({ "FR", "EN" }) do
                       lang .. " " .. id .. " : police inconnue " .. font)
             end
         end
+        if not FONTS_OK then
+            check(utf8.len(text) and utf8.len(text) <= 900, string.format("%s %s : %d caractères (900 au plus sans les polices du jeu)",
+                  lang, id, utf8.len(text) or -1))
+        else
+            local elems = elements(layout)
+            local W, H = tonumber(elems[1].p.width), tonumber(elems[1].p.height)
+            local te
+            for _, e in ipairs(elems) do if e.text == "{texte}" then te = e end end
+            local font = te and gameFont("EN", te.p.font or "SdfRegular")
+            if check(font and W and H, lang .. " " .. id .. " : élément {texte} et sa police") then
+                local body = text:gsub("\\n", "\n")
+                local nLines, missing = wrapLines(body, font, tonumber(te.p.autoWidth) or 1e9)
+                local top = tonumber(te.p.y)
+                local bottom = top + nLines * font.lineHeight * tonumber(te.p.scaleY)
+                local limit, below = H - top, "la marge du bas"
+                for _, e in ipairs(elems) do
+                    local y = tonumber(e.p.y or "")
+                    if e ~= te and (e.p.type == "text" or e.p.type == "texture") and y and y > top and y < limit
+                       and (e.p.height == nil or tonumber(e.p.height) < H - 20) then
+                        limit, below = y, (e.p.type == "text" and "le tampon" or "un dessin")
+                    end
+                end
+                check(bottom <= limit, string.format("%s %s : %d lignes à l'écran, le texte descend à %.0f px, plus bas que %s (%.0f px)",
+                      lang, id, nLines, bottom, below, limit))
+                local part = (bottom - top) / (limit - top)
+                if part > ((fill[lang] or {})[1] or 0) then fill[lang] = { part, name } end
+                check(next(missing) == nil, lang .. " " .. id .. " : caractères absents de la police " .. tostring(te.p.font)
+                      .. " de la feuille : " .. keysOf(missing))
+                -- vue « texte » (bouton carnet) : le texte en SdfRegular, le titre en SdfOldBold ; barre de la fenêtre :
+                -- le titre en SdfRegular (PZAPI/ui/organisms/PrintMedia.lua, PZAPI/ui/atoms/Text.lua)
+                local reg, bold = gameFont("EN", "SdfRegular"), gameFont("EN", "SdfOldBold")
+                check(absentFrom(body, reg) == "", lang .. " " .. id .. " : caractères absents de SdfRegular (vue texte) : " .. absentFrom(body, reg))
+                check(absentFrom(title, reg) == "" and absentFrom(title, bold) == "", lang .. " " .. id .. " : titre : caractères absents de SdfRegular ou SdfOldBold")
+                -- tampons (texte en SdfOldBold sans autoWidth, « ^ » = ligne suivante) : sur la feuille, en entier
+                for _, e in ipairs(elems) do
+                    if e ~= te and e.p.type == "text" and e.text ~= "" then
+                        local f = gameFont("EN", e.p.font or "SdfRegular")
+                        local w, n = 0, 0
+                        for l in (e.text .. "^"):gmatch("(.-)%^") do
+                            n = n + 1
+                            w = math.max(w, lineWidth(l, f))
+                            check(absentFrom(l, f) == "", lang .. " " .. id .. " : tampon « " .. l .. " » : caractères absents de " .. tostring(e.p.font))
+                        end
+                        local x, y = tonumber(e.p.x), tonumber(e.p.y)
+                        local sx, sy = tonumber(e.p.scaleX or 1), tonumber(e.p.scaleY or 1)
+                        check(x >= 10 and x + w * sx <= W - 10 and y + n * f.lineHeight * sy <= H - 4,
+                              string.format("%s %s : tampon « %s » hors de la feuille (x %.0f à %.0f, feuille %.0f x %.0f)", lang, id, e.text, x, x + w * sx, W, H))
+                    end
+                end
+            end
+        end
+    end
     end
 end
-say("%d clés par langue, mêmes clés en FR et en EN, JSON valides sans doublon ; textes de 4 à 10 lignes", nKeys)
+if FONTS_OK then
+    local parts = {}
+    for _, lang in ipairs(LANGS) do
+        if fill[lang] then parts[#parts + 1] = string.format("%s %.0f %% (%s)", lang, fill[lang][1] * 100, fill[lang][2]) end
+    end
+    say("papiers : feuille la plus remplie par langue (hauteur du texte / place libre) : %s", table.concat(parts, ", "))
+    parts = {}
+    for _, lang in ipairs(LANGS) do parts[#parts + 1] = lang .. " " .. math.floor(tipWidest[lang] or 0) end
+    say("conseils de chargement, le plus large en pixels (%d au plus) : %s", TIP_MAX_PX, table.concat(parts, ", "))
+else
+    say("polices du jeu introuvables : taille des papiers comptée en caractères (900 au plus)")
+end
+say("%d clés EN ; %d langues (%s), mêmes clés que EN, JSON valides sans doublon ; CN sans papiers ; textes de 4 à 10 lignes",
+    nKeys, #LANGS, table.concat(LANGS, ", "))
 -- option de partie
 local sandboxSrc = readFile(MEDIA .. "/sandbox-options.txt") or ""
 local opt = sandboxSrc:match("option KnoxVisitor%.LoreLoot%s*(%b{})")
@@ -510,10 +847,13 @@ local function newWorld(opts)
     env.instanceof = function() return false end
     env.ScriptManager = { instance = { getItem = function() return nil end } }
     env.SandboxVars = { KnoxVisitor = { LoreLoot = opts.loreLoot or 1.0 } }
+    -- comme le jeu (Translator.forLanguageStack) : la langue du joueur, puis l'anglais clé par clé, puis la clé
     env.getText = function(k)
-        for _, file in ipairs(ALL_FILES) do
-            local v = (TR[lang][file] or {})[k]
-            if v then return v end
+        for _, l in ipairs({ lang, "EN" }) do
+            for _, file in ipairs(ALL_FILES) do
+                local v = ((TR[l] or {})[file] or {})[k]
+                if v then return v end
+            end
         end
         return k
     end
@@ -710,15 +1050,27 @@ env.ISReadABook.start({ item = W.newItem("Base.Book"), character = W.player })
 check(env.ISReadABook.starts == starts + 2, "un livre du jeu : start du jeu, rien d'autre")
 check(pcall(env.ISReadABook.start, { item = nil, character = W.player }), "start sans objet : pas d'erreur de notre part")
 
--- 4f. en anglais
-local WE = newWorld({ lang = "EN" })
-for _, name in ipairs(ITEM_NAMES) do
-    local id = mediaId(name)
-    local s = show(WE, WE.newItem("KnoxVisitor." .. name))
-    check(s and s.title == TR.EN["Print_Media.json"]["Print_Media_" .. id .. "_title"]
-          and s.text == TR.EN["Print_Text.json"]["Print_Text_" .. id .. "_info"]:gsub("\\n", "\n"), name .. " : titre et texte EN")
+-- 4f. dans chaque autre langue du mod : titre, texte et feuille de la langue ; en chinois (pas de papiers traduits),
+-- les papiers du joueur sont ceux de l'anglais, par le repli du jeu, et la feuille porte le texte anglais
+local shownLangs = {}
+for _, lang in ipairs(LANGS) do
+    if lang ~= "FR" then
+        local WL = newWorld({ lang = lang })
+        local src = PAPERLESS[lang] and "EN" or lang
+        local okL = true
+        for _, name in ipairs(ITEM_NAMES) do
+            local id = mediaId(name)
+            local s = show(WL, WL.newItem("KnoxVisitor." .. name))
+            local want = ((TR[src]["Print_Text.json"] or {})["Print_Text_" .. id .. "_info"] or "?"):gsub("\\n", "\n")
+            local firstLine = want:match("^[^\n]+") or "?"
+            okL = check(s and s.title == (TR[src]["Print_Media.json"] or {})["Print_Media_" .. id .. "_title"] and s.text == want
+                  and s.data:find(firstLine .. "^", 1, true) and not s.data:find("{texte}", 1, true),
+                  lang .. " " .. name .. " : titre, texte et feuille " .. (src == lang and "de la langue" or "en anglais (repli)")) and okL
+        end
+        if okL then shownLangs[#shownLangs + 1] = lang .. (src ~= lang and " (anglais)" or "") end
+    end
 end
-say("anglais : 6 titres et textes")
+say("affichés aussi en : %s", table.concat(shownLangs, ", "))
 
 -- 4g. butin et option LoreLoot
 local function lootCount(world, fullType)
