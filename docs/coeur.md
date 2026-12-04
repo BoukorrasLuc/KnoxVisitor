@@ -3,7 +3,8 @@
 Le Cœur du Visiteur (EN « Visitor's Core », `KnoxVisitor.VisitorCore`) est une source d'énergie extraterrestre sans
 fin : le joueur le pose dans sa maison, le branche et l'allume comme un générateur. Modèle choisi : **V1 « L'Orbe »**.
 
-Recherche de départ : `scratchpad/crash_v2/energie/E_energie.md` (fonctionnement des générateurs, preuves).
+Recherche de départ : `crash_v2/energie/E_energie.md`, dans un dossier de travail temporaire de l'auteur (fonctionnement
+des générateurs, preuves).
 Les offsets `@N` renvoient au bytecode du jeu 42.22.2 lu avec `KnoxVisitor-RayGun/dev/jdis.py`.
 
 ## La décision : (a) notre propre tuile, créée en Lua

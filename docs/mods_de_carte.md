@@ -3,6 +3,48 @@
 Recherche du 1er décembre 2026, pour Project Zomboid B42 (42.22.2).
 Rien n'a été lancé (ni le jeu, ni Java) : seulement des fichiers du jeu et des pages web lus. Fait par un agent, relu par le coordinateur (taille des cellules, listes de Grapeseed, Erika's Furniture Store, Constown et RaccoonCityB42 recontrôlées sur leurs descriptions).
 
+<!-- ajout refonte README 2026-12-04 -->
+## En bref, pour le joueur (repris de l'ancien README)
+
+Le site du crash tombe à **un de 9 endroits fixes** de la carte du jeu, dans les bois et les champs du comté de Knox.
+Un mod de carte remplace des **cellules entières** de la carte (256 × 256 cases en B42 : `map.info` du jeu). Si un
+mod de carte actif a remplacé la cellule de l'endroit choisi, le site se construit **au milieu de ce que le mod a
+posé** (une ville, une base).
+
+Ce qui se passe alors, d'après le code du site (`KV_SiteServer.lua`, `clearSquare` et `setFloor`) :
+- le site **n'abîme rien** du mod de carte : il n'enlève que la végétation (arbres, buissons, herbes, rochers), ne
+  change que les sols d'herbe et de terre (`blends_natural_01_*` : routes, trottoirs, eau et planchers restent), et
+  ne pose rien dans un bâtiment ni sur une case qui porte déjà un objet (mur, clôture, meuble…) ;
+- mais le camp est **en morceaux** : tentes, caisses, zombies, soucoupe et camion vont sur les cases libres qui
+  restent (rues, jardins, parkings), et la marque de la carte peut tomber sur une ville.
+
+**Depuis la 0.2.1, le mod évite les endroits pris par un mod de carte.** Au début d'une nouvelle partie, le serveur
+regarde dans la carte chargée (mods de carte compris) s'il y a un bâtiment à moins de 60 cases du centre de chaque
+endroit. Un endroit avec des bâtiments est écarté : ligne `[KnoxVisitor] site: spot X skipped (map mod?)` dans
+`console.txt`. La carte du jeu sans mod n'en écarte aucun (le bâtiment le plus proche d'un endroit est à 103 cases).
+Limites :
+- un mod de carte qui ne pose **que** des routes, des arbres, de l'eau ou des clôtures, sans bâtiment, n'est pas vu ;
+- une partie déjà commencée **garde** son endroit, même si un mod de carte arrive ensuite ;
+- si les 9 endroits étaient tous pris, le choix normal reste (mieux vaut un site en morceaux que pas de site).
+
+Les mods de carte « B41 seulement » ne comptent pas : ils ne se chargent pas en B42 (le jeu refuse leurs cellules de
+300 × 300 cases), seuls leurs portages B42 comptent.
+
+Aucun mod connu ne touche **F, G et H** : ce sont les endroits les plus sûrs. Les plus exposés sont **E** (5 mods),
+**B**, **D** et **I**. Des mods proches (moins de 300 cases, sans recouvrir) sont listés plus bas (§ 2a et § 3). Un petit mod
+de carte inconnu peut toujours tomber sur un endroit : l'outil du Workshop
+[Map Mod Manager](https://steamcommunity.com/sharedfiles/filedetails/?id=3360392628) montre les cellules prises par
+les mods de carte abonnés.
+
+Pour savoir quel endroit a été choisi : ligne `[KnoxVisitor] site: chosen spot X at x,y` dans `console.txt` (le
+tableau des endroits est dans le spoiler de [Comment l'obtenir](histoire.md#les-9-endroits-possibles-du-site)). Si le
+site d'une partie commencée avant la 0.2.1 est recouvert, une nouvelle partie l'évitera.
+
+Le tableau des mods de carte B42 qui recouvrent un endroit, que l'ancien README cachait dans un spoiler, est le § 2a
+ci-dessous (avec les cellules et les sources) ; le bilan endroit par endroit est au § 3.
+
+---
+
 ## Comment lire ce rapport
 
 - **Zone du site** : le carré centre ± 110 cases (règle demandée).

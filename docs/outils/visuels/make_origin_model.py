@@ -391,7 +391,7 @@ def window_patch(b, body, yc, thc, ay, ath, bulge, glass_mat, rim_mat, rim_r, K=
 # alliage terne au lieu de la nacre (pas d'irisation, pas de blanc), cuivre oxydé avec du vert-de-gris, verre fumé,
 # bobine verte à peine visible derrière le verre (saturation < 30 %), cristal éteint ; grain de ±5 niveaux par texel,
 # marbrure lente, rayures claires, suie et terre sur les faces tournées vers le bas.
-# Règles : ~/.claude/skills/pz-mod-docs/references/style-pz.md.
+# Règles : le skill pz-mod-docs de l'auteur, references/style-pz.md.
 def vnoise(x, y, seed=0):
     """Bruit de valeur lissé (0..1)."""
     xi, yi = math.floor(x), math.floor(y)

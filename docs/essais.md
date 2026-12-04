@@ -1,0 +1,98 @@
+# Knox Visitor : essais en jeu et bancs d'essai
+
+[← Index de docs](README.md) · [README du mod](../README.fr.md) · [English README](../README.md)
+
+L'historique des essais, version par version et avec les journaux, est dans le [CHANGELOG](../CHANGELOG.md). Cette
+page reprend la liste « Essais en jeu » de l'ancien README et le tableau des bancs d'essai hors jeu, mis à jour pour la
+0.5.1. Le README n'en garde qu'une ligne (section « Multijoueur »).
+
+## Dernier essai en jeu (0.5.1, 2026-12-04, solo)
+
+Solo, `-debug`, endroit G, taille L, avec les cinq mods de la série : le site construit (180 zombies habillés), le
+Rayon, la Lame et le Cœur trouvés ; après rechargement, les zombies rhabillés dans leur tenue ; le convoi démarré aux
+fils, conduit en avant et en arrière, dételé et réattelé, jamais basculé ; la balise bipe sur 243,0 MHz, les affaires
+du copilote sont au point (voile de Knox Parachute, trousse, balise), la ramasser arrête le signal pour tout le monde.
+Aucune erreur du mod dans le journal. Pas encore vus : la balise glissée dans un coffre, le cahier de la caisse J-07,
+l'option du Rayon coupée, les langues, le multijoueur. Détail : [CHANGELOG](../CHANGELOG.md) (0.5.1).
+
+## Liste des essais (ancien README, état de la 0.5.0)
+
+- ✅ **La balise du copilote (0.5.0)** : vue en jeu en solo le 2026-12-04 avec la 0.5.1 (elle bipe, les affaires du
+  copilote sont au point, la ramasser arrête le signal) ; restent la balise glissée dans un coffre et le multijoueur
+  (étapes 1 à 8 dans le [CHANGELOG](../CHANGELOG.md), « La balise (243,0 MHz) »).
+- ⏳ **Le cahier de l'opérateur radio (0.5.0)** : dans la caisse J-07 du poste (taille L), sa lecture et son icône.
+- ⏳ **Les virages du convoi (0.5.0)** : attelage abaissé, remorque à 200 : le tracteur reste droit en virage serré.
+- ⏳ **Le tracteur refait (0.5.0, version B)** : couleurs sous la lumière du jeu, pochoirs, et le col de cygne qui ne
+  traverse plus l'arrière de la cabine.
+- ⏳ **Une seule clôture entre le camp et le poste (0.5.0)** : sur un site neuf, taille L.
+- ⏳ **Le barrage de police (0.4.0)** : pas encore vu en jeu (étapes dans le [CHANGELOG](../CHANGELOG.md), « Le barrage de
+  police »).
+- ✅ **La 0.2.0** (2026-12-02, solo, `-debug`, nouvelle partie, endroit I, taille L, avec Knox Parachute et Knox Ray
+  Saber) : le site s'est construit en entier (120 + 60 zombies, toits, mirador), le convoi est posé attelé au bord de
+  la piste, la caisse K-7 donne le Rayon, la Lame et le Cœur, qui tuent comme prévu ; aucune erreur du mod dans
+  `console.txt`. La soucoupe refaite dans Blender et le convoi : « nettement mieux », d'après le joueur, avec des
+  retouches à venir. Pas encore vus : la conduite à la main, la nuit, le rechargement, le multijoueur.
+- ✅ **La première soucoupe, d'avant la bâche** (2026-11-30, solo, `-debug`, menu de debug, 62 morceaux) : elle
+  s'affichait comme le rendu, sans raccord, la coque bloquait, les 4 rotations marchaient (`console.txt` : « saucer
+  placed … (62 pieces) »).
+- ❌ **Chargement de la 0.1.0 en mode debug** (2026-12-01, solo, `-debug`) : `KV_SitePlan.lua` refusé au chargement
+  (`ArrayIndexOutOfBoundsException: Index 200 out of bounds for length 200` dans `LexState.new_localvar`) : la
+  fonction du plan du site déclarait 496 variables locales. Corrigé en 0.1.1 (le plan est construit en étapes, 82 au
+  plus par fonction). ✅ la 0.1.1 s'est chargée : son site s'est construit (ligne suivante).
+- ✅ **Le site de la 0.1.1 s'est construit** (2026-12-01, solo, taille L, endroit I) : vu sur les captures du joueur.
+- ❌ **La zone du crash de la 0.1.1** (mêmes captures) : l'aire pour hélicoptère sortait en carré de gravier blanc ; le
+  cratère était une dalle de brûlé uni, avec des dents noires sur l'herbe et des bords en escalier ; la baraque radio
+  était faite de parois blanches de remorque, sans toit. Refait en 0.1.2 (cratère « terre retournée », aire
+  « plaques d'atterrissage », baraque « panneaux militaires olive » avec un toit plat) : ⏳.
+- ❌ **Le camp de la 0.1.1** (vidéos du joueur du 2026-12-01, solo, taille L, endroit I) : barbelé couché sans poteau
+  et en tirets, sacs de sable en tas, panneaux qui flottent, blocs de béton isolés, WC nus dans l'herbe, radio par
+  terre, comptoir et évier dehors, un zombie coincé dans un pick-up, une entrée sans forme. Refait en 0.1.2 (version B
+  « Grillage de Louisville », porte grande ouverte, couloir libre jusqu'au cratère) : ⏳.
+- ⏳ **La guérite et le mirador** (0.1.3) : monter et descendre les deux volées, les zombies qui suivent, le toit et les
+  étages cachés quand on passe dessous ou derrière, posés une seule fois, vus par un joueur qui se connecte après coup.
+- ❌ **La soucoupe « Sous la bâche » de la 0.1.x** (captures du joueur du 2026-12-01, site L, endroit I) : au
+  cratère, la moitié A ressemblait à une soucoupe entière sous un drap froissé percé d'un trou noir (la bâche couvrait
+  aussi la place vide de la moitié B). Refaite dans Blender en 0.2.0 (70 morceaux) : ⏳.
+- ✅ **Le tracteur seul roule** (essai du 2026-12-02, menu de debug : 48 km/h, marche arrière, virages). ❌ **Attelé**
+  (0.2.0 à 0.3.0) : le moteur tournait mais rien n'avançait, puis on ne pouvait plus monter dans le tracteur ;
+  corrigé en 0.4.0 (masses, origine du tracteur) : ✅ (essai du 2026-12-03, soir : on y monte, il roule, dételer et
+  réatteler marchent).
+- ⏳ **Le convoi qui roule (0.2.0)** : conduite attelée ✅, attelage et dételage ✅ (2026-12-03) ; restent le convoi du
+  site après une sauvegarde, trajet par la porte et le couloir jusqu'au cratère (à côté de la guérite), collisions de la moitié B,
+  nuit et feux, sens gauche/droite et échelle des modèles Blender, multijoueur à 2, journaux. Liste dans la 0.2.0 du
+  [CHANGELOG](../CHANGELOG.md).
+- ⏳ **La petite cage de la remorque (0.2.1)** : posée sur le plateau arrière, vue dans les 4 sens du convoi, aux zooms
+  1 et 2, en conduite et à 2 joueurs. Liste dans la 0.2.1 du [CHANGELOG](../CHANGELOG.md).
+- ⏳ **Le pilote (0.3.0)** : sa place derrière le camp, sa tenue, le parachute sur son cadavre (aussi s'il brûle), une
+  seule fois, sans Knox Parachute puis avec, en solo et à 2 en multijoueur. Liste dans la 0.3.0 du
+  [CHANGELOG](../CHANGELOG.md).
+- ⏳ **Les soldats en tenue de base (0.4.1)** : plus aucun zombie en culotte au site ni au poste, des vêtements qui ne
+  changent plus ; le pilote en combinaison de vol. **Les combinaisons (0.4.0)** : kaki et jaunes (les
+  jaunes au cratère), la combinaison kaki bien texturée (homme, femme, au sol, son icône) et sur les cadavres, au
+  poste et en multijoueur. Liste dans la 0.4.0 du [CHANGELOG](../CHANGELOG.md).
+- ⏳ **Tout le reste** : site, zombies, camion, caisse K-7, Rayon, Lame, Cœur, papiers, carte, en solo et en
+  multijoueur. La liste des essais (étapes 1 à 33) est dans « À essayer en jeu » de la 0.1.0 du [CHANGELOG](../CHANGELOG.md).
+
+## Bancs d'essai hors jeu
+
+Bancs d'essai hors jeu (Lua 5.5, jeu simulé strict ; les « mutations » sont des versions cassées exprès du mod, que
+chaque banc doit attraper) :
+
+| Banc | Cas | Mutations |
+|---|---|---|
+| `lua dev/test_site.lua` (site, cratère, aire, baraque et toit, finition du camp, porte et couloir, guérite et mirador, poste, **convoi** et sa place dans le camp avec la guérite et le mirador, soucoupe, camion, K-7, Rayon, infobulles, menu, intégration ; 0.4.0 : tenues des deux sexes, habillage de nos zombies, zone `KV_Site`, tous les types de militaires, fichiers de la combinaison NBC de l'armée ; les mutations cassent aussi les fichiers de données) | 51 cas | 380 tuées sur 380 (passe complète, 0.5.1) |
+| `lua dev/test_lore.lua mod/Contents/mods/KnoxVisitor/42/media` (papiers, histoire ; langues : les 8 dossiers, mêmes clés, `Mod.json`, copies `ES_MX` / `ES_CL`, phrases protégées et mots interdits de chaque langue, hauteur des papiers à l'écran calculée avec les polices du jeu, caractères et tampons, largeur des conseils de chargement, pas de papiers en chinois, affichage dans chaque langue) | 12 365 vérifications | 23 tuées sur 23 |
+| `lua dev/test_effect.lua` (effet du rayon ; 0.5.1 : option « un tir tue » coupée) | 10 cas | 12 tuées sur 12 |
+| `lua dev/test_blade.lua` (Lame du Visiteur) | 11 cas | 40 tuées sur 40 |
+| `lua dev/test_saucer.lua` (soucoupe et camion) | 18 cas | 73 tuées sur 73 |
+| `lua dev/test_core.lua` (Cœur du Visiteur) | 16 cas | 70 tuées sur 70 |
+| `lua dev/test_pilote.lua` (le pilote, 0.3.0 : sa place aux 9 endroits contre 45 vrais plans, choix de la case et refus, Knox Parachute absent puis ajouté, une seule fois, mort et feu, multijoueur, tenue ; 0.4.0 : par `KV_Dress.lua`, né nu puis rhabillé, retour par sa fiche) | 432 contrôles | 44 tuées sur 44 |
+| `lua dev/test_balise.lua` (la balise, 0.5.0 : les 69 points contre les centres et 45 vrais plans, la chaîne, le point du monde, les objets une fois, l'émission, les 6 niveaux et la cadence, radios posées et télés, trouvée, la pile, multijoueur à 2 et joueur en retard, messages dans le désordre, sans site, radios du jeu) | 1 382 contrôles | 79 tuées sur 79 |
+| `python3 -I dev/kahlua_limits.py mod` (limite de 200 variables locales par fonction de Kahlua) | 39 fichiers, 128 locales au plus | — |
+| `python3 -I dev/check_vehicles.py` (scripts des véhicules ; 0.5.0 : centre de masse à l'origine, seuils de roulis du tracteur attelé, hauteur de l'attelage, boîtes attelées de −90° à +90° de lacet) | 6 véhicules, 0 erreur, 0 attention | — |
+
+Cas et contrôles revérifiés le 2026-12-04 sur la 0.5.1 (bancs lancés sans `--mutations`) : `test_site` 51 cas,
+`test_lore` 12 365 vérifications, `test_effect` 10 cas, `test_blade` 11 cas, `test_saucer` 18 cas, `test_core`
+16 cas, `test_pilote` 432 contrôles, `test_balise` 1 382 contrôles, tous sans échec ; `kahlua_limits.py` : 39 fichiers,
+128 locales au plus ; `check_vehicles.py` : 0 erreur. Les mutations sont celles notées au CHANGELOG de la 0.5.1.
+Commandes : [developper.md](developper.md).

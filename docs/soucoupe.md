@@ -11,7 +11,7 @@ visible ; la coque bloque le passage ; les rotations 90, 180 et 270 marchent. Le
 ressemblait à **une soucoupe entière** sous un drap froissé percé d'un trou noir : la bâche (dans le groupe D) couvrait
 aussi la place vide de la moitié B, partie sur la remorque, et la cassure regardait de l'autre côté. Le joueur : « il y
 a une moitié de soucoupe sur le camion, il ne peut rester que l'autre moitié sur le sol ». Règle du joueur : les
-modèles 3D se font dans Blender (`~/.claude/skills/pz-mod-docs/references/blender.md`).
+modèles 3D se font dans Blender (fiche `blender.md` du skill de documentation de l'auteur).
 
 **Ce qui est gardé** : le design choisi (V2 « La Brisée », version « Sous la bâche »), les mesures de la coque (6,1 m,
 profils `PROF_*` de `make_saucer.py`), les poses des deux moitiés dans la scène (A tournée de 195°, B relevée sur sa

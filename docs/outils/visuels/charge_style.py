@@ -8,7 +8,7 @@ Python standard seulement.
 Remplace la cellule verte néon de Retro Ray Gun (make_assets.py, copiée telle quelle jusqu'ici) : une fiole de verre
 terne et poussiéreux, liquide vert pâle (saturation < 30 %), bouchons de métal sombre usé, deux joints rouge sombre
 d'un pixel, spires de cuivre oxydé vues à travers le verre ; grain et crasse. Aucune lueur : le jeu ne met pas de lumière
-sur un objet posé. Règles : ~/.claude/skills/pz-mod-docs/references/style-pz.md.
+sur un objet posé. Règles : le skill pz-mod-docs de l'auteur, references/style-pz.md.
 
 La texture se pose sur le maillage du jeu WorldItems/Battery (scripts/KnoxVisitor/KV_Models.txt, modèle
 VisitorRayCharge), donc même disposition que textures/WorldItems/Battery.png du jeu (relevée dans les uv de

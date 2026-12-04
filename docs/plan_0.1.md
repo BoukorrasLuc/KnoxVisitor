@@ -21,7 +21,7 @@ le push.
   - La mini base et le camion remorque de cette récupération sont en cours de dessin : variantes à faire choisir au
     joueur, pas dans ce lot.
 - **Soucoupe V2 « La Brisée »** : cassée en deux moitiés. Modèle :
-  `scratchpad/crash_v2/soucoupe/soucoupe_v2.x` + `soucoupe_v2.png`, constructeur `make_saucer.py 2 [--sans-sol]`.
+  `crash_v2/soucoupe/soucoupe_v2.x` + `soucoupe_v2.png`, constructeur `make_saucer.py 2 [--sans-sol]`.
   Les moitiés doivent pouvoir être posées séparément (une moitié ira peut-être sur la remorque).
 - **Le Rayon du Visiteur** (EN « Visitor's Ray ») : l'ancien « pistolet de politesse », modèle « Goutte ».
   - Même rayon que le pistolet à rayons : un tir qui porte tue, cadavre en squelette, désintégration.
@@ -29,18 +29,18 @@ le push.
   - Un par compte en multijoueur, un par monde en solo.
   - Nouveau : son infobulle affiche les charges et le temps avant la prochaine charge (le joueur a cru à une panne).
 - **La Lame du Visiteur** (EN « Visitor's Blade »), version **V1 « Goutte »** :
-  - modèle `scratchpad/crash_v2/sabre/sabre_v1.x` (éteinte) et `sabre_v1_lit.x` (allumée), texture `sabre_v1.png`,
+  - modèle `crash_v2/sabre/sabre_v1.x` (éteinte) et `sabre_v1_lit.x` (allumée), texture `sabre_v1.png`,
     icône `icone_v1.png`, constructeur `make_alien_saber.py 1` ; repeinte dans l'esprit du jeu le 2026-12-01
     (texture `texture_style`, icône `icone_lame.py`, les deux par `docs/outils/lame/assets_lame.py --visuels`) ;
   - même logique que le pistolet : trouvée au crash, pas de cellule, des charges qui reviennent seules, pas
     d'usure, un coup allumé tue.
 - **Site taille L par défaut** (51×51), avec une option de partie S / M / L.
-  - Plans case par case : `scratchpad/crash_v2/site/layouts.lua`, `plan_{S,M,L}.png`, rapport `SI_site.md`.
+  - Plans case par case : `crash_v2/site/layouts.lua`, `plan_{S,M,L}.png`, rapport `SI_site.md`.
   - Zombies du site : défaut selon la taille (S 25, M 40, L 60), option jusqu'à 100.
-- **Route de terre** de 3 cases entre la route la plus proche et l'entrée du site. Tracés : `scratchpad/crash_v2/site/routes.lua`.
-- **Sol brûlé sans damier** : `scratchpad/crash_v2/technique/T_technique.md` § 4.
+- **Route de terre** de 3 cases entre la route la plus proche et l'entrée du site. Tracés : `crash_v2/site/routes.lua`.
+- **Sol brûlé sans damier** : `crash_v2/technique/T_technique.md` § 4.
 
-`scratchpad` = le dossier de travail temporaire de la session Claude (non conservé ; les rapports utiles sont résumés dans docs/ et le CHANGELOG).
+`crash_v2/…` = un dossier de travail temporaire de l'auteur (non conservé ; les rapports utiles sont résumés dans docs/ et le CHANGELOG).
 Le rapport technique `crash_v2/technique/T_technique.md` donne les preuves pour : la soucoupe en modèles de sprite,
 la route, les véhicules et le sol brûlé.
 

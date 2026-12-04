@@ -1,4 +1,4 @@
-"""Police bitmap 5x7 en majuscules (reprise de ~/.claude/skills/pz-mod-docs/scripts/pz_map.py) pour les apercus."""
+"""Police bitmap 5x7 en majuscules (reprise du skill pz-mod-docs de l'auteur, scripts/pz_map.py) pour les apercus."""
 import unicodedata
 _FONT_SRC = """
 A .###. #...# #...# ##### #...# #...# #...#

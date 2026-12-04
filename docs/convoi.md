@@ -459,3 +459,72 @@ porte, du plus grand au plus petit**.
   que les bobines de la moitié B (cela vérifie aussi le sens gauche/droite du FBX) ; chapeaux visibles aux zooms 1 et
   2 ; barreaux qui ne scintillent pas trop ; vue dans les 4 sens du convoi ; elle suit la remorque en conduite ; une
   tache des calques de sang ou de rouille du jeu sur un chapeau ; deux joueurs voient la même chose.
+
+<!-- ajout refonte README 2026-12-04 -->
+## Le convoi en jeu
+
+Texte joueur de l'ancienne section « Le convoi de l'armée » du README (0.5.1), avec l'historique des essais ; la
+version courte est dans le README, le fonctionnement dans [technique.md](technique.md#le-convoi-de-larmée).
+
+Au poste d'écoute (site L), sur le bas-côté de la piste, l'avant tourné vers la route, juste à côté de la porte grande
+ouverte du camp (0.1.2) : il est censé être venu par le couloir en ornières, avoir chargé la moitié B au bord du
+cratère, puis être ressorti se garer dehors. Rien n'est posé sur sa place ni sous lui, et il ne touche ni la porte, ni
+le couloir, ni la piste :
+
+- **le tracteur M-994** (« Tracteur de l'armée M-994 ») : un gros 6x6 à nez plat, treuil, pare-buffle, calandre en
+  creux, rétroviseurs sur bras, marchepieds, échappement avec pare-chaleur, jerricans, un coffre contre la cabine (40 de
+  capacité), gyrophare éteint ; peint en camouflage trois tons de l'armée américaine de 1993 (vert, brun, noir, mat et
+  poussiéreux ; 0.5.0, version B « Peinture d'époque », choisie par le joueur) ;
+- **la remorque surbaissée M-377** (« Remorque surbaissée M-377 ») : 3 essieux jumelés, rampes relevées, chaînes,
+  fanions, plaque « OVERSIZE LOAD » et deux béquilles à roues jumelées à l'avant (0.4.0), peinte comme le tracteur
+  (camouflage trois tons, 0.5.0) ; elle porte **la moitié B de la soucoupe** (elle fait partie de la remorque :
+  on ne peut pas la décharger). Sur son plateau arrière, il y a aussi une petite cage, porte ouverte (0.2.1).
+
+<img src="images/rendu_tracteur.png" width="575" alt="Le tracteur M-994 vu de près : nez plat, calandre en creux, pare-buffle, camouflage vert, brun et noir, pochoir U.S. ARMY sur le capot">
+
+*Le tracteur M-994 de près (128 px par case, le zoom 1 du jeu) : à gauche, côté conducteur, l'échappement, le
+gyrophare et les pochoirs « U.S. ARMY » et « M-994 » ; derrière la cabine, le coffre et la sellette, plus de roue de
+secours debout : le col de cygne de la remorque passe dans les virages serrés (0.5.0). Rendu
+Blender, pas une capture du jeu.*
+
+Ce qu'on trouve en arrivant :
+
+| | Tracteur | Remorque |
+|---|---|---|
+| Attelage | **attelé** à la remorque par le serveur | attelée au tracteur |
+| Clé | **aucune** : il faut **faire les fils** (Électricité 1 et Mécanique 2, ou le trait Cambrioleur) ⏳ | |
+| Portes | fermées, pas verrouillées ; pas d'alarme | |
+| Essence | **10 à 25 %** du réservoir : prévoir un bidon | |
+| Batterie | 55 à 80 % : elle marche | |
+| Pièces | usées : 55 à 80 % (pièces « robustes » de l'armée, comme le pick-up camouflé) | 55 à 80 % |
+
+**Conduire** : le tracteur se conduit comme un camion lourd (premières valeurs, à régler en jeu ⏳) : il démarre et
+freine lentement avec la remorque, plus lent qu'un pick-up (vitesse maximale du script : 55 ; pick-up : 70), braquage
+large. Le convoi fait environ 15 cases de long et 3,5 de large avec la moitié B, qui dépasse des deux côtés : attention
+aux arbres, aux poteaux et aux rues étroites.
+La remorque n'a ni moteur ni frein : c'est le tracteur qui freine pour les deux. Ses feux stop s'allument quand le
+tracteur freine.
+
+**État en jeu (0.4.0)** : le tracteur **seul** roule bien (essai du 2026-12-02 : 48 km/h, marche arrière, virages) ✅.
+**Attelé**, il ne bougeait pas (0.2.0 à 0.3.0), puis on ne pouvait plus y monter : le convoi était **trop lourd**
+pour le moteur physique du jeu (chaque roue porte au plus environ 612 kg) et l'origine du tracteur était au ras du
+sol. Corrigé en 0.4.0 : tracteur et remorque allégés (1 200 et 400 ; remorque 200 depuis la 0.5.0), origine du tracteur remontée — voir
+[Comment ça marche](technique.md#le-convoi-de-larmée) (« Le convoi de l'armée »). **Vu en jeu le 2026-12-03** ✅ : on monte dans le
+tracteur attelé, le convoi roule (marche avant, arrière, virages), on le dételle et on le réattelle. Dételée, la
+remorque se posait sur deux petites roues de support (idée du joueur), presque à plat ✅, mais elles étaient mal
+faites (pneu beige, l'air d'un jouet) ❌. Refait le soir même : **deux béquilles à roues jumelées** aux coins avant
+du plateau bas (version A, choisie par le joueur parmi trois), vues en jeu avec les pneus noirs ✅ (« C'est bon, cela fonctionne bien » (essai du 2026-12-03, 19 h)).
+
+**Dételer et atteler** : par le menu radial du véhicule (debout à côté du véhicule), comme une remorque vanilla :
+dételer, puis, pour atteler, reculer le tracteur devant la remorque, la sellette sous le col de cygne (à moins d'1
+case), les deux à peu près dans le même axe. Dételée, la remorque se pose sur ses deux béquilles à roues jumelées
+(0.4.0) ✅.
+Un autre véhicule du jeu peut, en principe, s'atteler à la remorque par son attache arrière (le jeu n'a que deux noms
+d'attache).
+
+**Si le serveur n'a pas pu les atteler** (le jeu a refusé, voir le journal), les deux véhicules sont posés dételés,
+alignés, la sellette sous le pivot : un clic dans le menu du véhicule suffit.
+
+Essai du 2026-12-04 (0.5.1, solo) : tracteur démarré aux fils, conduit jusqu'à 14 km/h environ, en avant et en
+arrière, remorque dételée puis réattelée, jamais basculé ; ce que le joueur a vu dans les virages n'est pas noté
+([CHANGELOG](../CHANGELOG.md)).

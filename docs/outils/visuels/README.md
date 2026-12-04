@@ -13,7 +13,7 @@ du mod (vérifié le 30/11/2026 ; le Rayon, son icône, la charge et les papiers
 | `textures/KnoxVisitor/VisitorRayCharge.png`, `textures/Item_KV_VisitorRayCharge.png` | `charge_style.py <dossier 42>` |
 | `textures/Item_KV_{TVListing1954,PawnTicket,ArmyMemo,JulietReport,VisitorJournal,NameBadge,RadioLog}.png` (style « esprit du jeu » ; `RadioLog` : 0.5.0) | `papiers_style_c.py <dossier de sortie>` |
 
-Style « esprit du jeu » (1er décembre 2026, règles `~/.claude/skills/pz-mod-docs/references/style-pz.md`) : le
+Style « esprit du jeu » (1er décembre 2026, règles : la fiche `style-pz.md` du skill de documentation de l'auteur) : le
 Rayon garde le maillage et le dépliage de la Goutte (le `.x` ne change pas d'un octet) mais sa texture est repeinte
 comme la soucoupe style C : alliage terne au lieu de la nacre (plus d'irisation ni de blanc), cuivre oxydé et
 vert-de-gris, verre fumé, bobine verte à peine visible, cristal éteint, grain, marbrure, rayures, suie et terre
