@@ -41,9 +41,12 @@ tenue retirée rhabillé en soldat de base ; un soldat habillé jamais rhabillé
 pièce n'est jamais vue. Mutations : 374 sur 374 tuées (passage complet) ; 7 de plus pour la 0.4.1, 8 réécrites,
 2 retirées parce qu'elles ne changeaient plus rien (opérateurs radio et officiers : tous les soldats ont la même tenue).
 
-En jeu (⏳) : quitter et relancer le jeu, recharger la partie, aller au site : plus de zombies en culotte (ceux de la
-sauvegarde sont rhabillés en quelques secondes) ; les soldats ne changent plus de vêtements ; dans `console.txt`, des
-lignes « site sweep » rares ; le pilote (avec Knox Parachute) en combinaison de vol.
+**Essai du 04/12/2026 (matin)**, nouvelle partie, endroit E, taille L, avec Knox Parachute : « Pilote, camion et zombie
+ok » ✅. Le journal : après le chargement du site, le balayage compte **0 nu** à chaque minute (290 zombies : 183
+soldats en tenue de base, 14 officiers, 2 Ghillie, 37 combinaisons jaunes, 54 kaki) ; les zombies de la région arrivés
+sans tenue sont habillés aussitôt ; le pilote posé à sa place (6436, 10972), son parachute dans l'inventaire ; aucune
+erreur du mod. ⏳ Encore à voir : une sauvegarde de la 0.4.0 rechargée (ses zombies en culotte rhabillés) ; en
+multijoueur.
 
 ## 0.4.0 — 03/12/2026
 
