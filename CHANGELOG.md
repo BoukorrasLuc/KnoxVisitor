@@ -4,7 +4,12 @@ Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore tes
 
 ## 0.5.1 — en préparation (stabilisation)
 
-Pas de nouveau contenu sur le site : cette version corrige et règle.
+⏳ En jeu : la balise emportée dans un coffre se tait ; un joueur `-debug` sans droit ne voit pas [KV debug] ; à deux,
+un seul crépitement par zombie tué au Rayon ; l'option du Rayon coupée.
+
+Pas de nouveau contenu sur le site : cette version corrige et règle. Elle reprend une relecture complète de la 0.5.0
+(aucune erreur Lua possible trouvée, 5 problèmes importants et 11 mineurs) et un audit du multijoueur des 5 mods de la
+série (rien de bloquant ; pour Knox Visitor, 2 points mineurs).
 
 ### Équilibre : option « Rayon du Visiteur : un tir tue un zombie »
 - Nouvelle option de partie, **activée par défaut** (rien ne change pour les parties en cours), comme celle de la Lame
@@ -14,7 +19,53 @@ Pas de nouveau contenu sur le site : cette version corrige et règle.
 - Banc : `test_effect` 10 cas (+1), 12 mutations tuées sur 12 (+3).
 - ⏳ En jeu : option coupée, il faut plusieurs tirs ; le dernier laisse un squelette.
 
+### Anciennes sauvegardes
+- **La pile de la balise** compte maintenant depuis la **mise en route de la balise** (`beacon.since`), et non plus
+  depuis le début de la partie. Avant, une sauvegarde de plus de 30 jours mise à jour en 0.5.0 recevait une balise
+  déjà morte, sans aucun message. Une balise de la 0.5.0 reçoit son heure à son premier contrôle. Infobulle et README
+  mis à jour (EN, FR).
+- **Le cahier de l'opérateur radio** n'arrive que dans un poste construit avec la 0.5.0 ou plus : la caisse J-07 d'un
+  poste déjà construit ne change pas. Le README et la page Workshop le disent maintenant (pas de rattrapage : un poste
+  déjà construit n'est jamais retouché).
+
+### La balise
+- **Emportée sans passer par un inventaire** (glissée du sol directement dans un coffre ou une caisse) : elle est
+  maintenant « trouvée », et le signal s'arrête pour tout le monde. Avant, elle continuait de biper jusqu'à la mort de
+  sa pile. Le serveur regarde, quand la case est chargée, si la balise est encore au sol (`getWorldObjects`).
+- **Option « Site du crash » coupée après le début du site** : la chaîne 243,0 MHz est maintenant créée quand même.
+  Avant, le « chaud et froid » marchait mais la radio restait muette. Sans site, la chaîne reste muette.
+
+### Multijoueur
+- **Le crépitement d'un zombie tué au Rayon** est joué chez chaque joueur seulement (`getFreeEmitter` +
+  `playSoundImpl`, qui ne passe pas par le réseau) : avant, à deux, on l'entendait deux fois.
+- **Menu [KV debug]** : sur un serveur, seuls les administrateurs le voient (hôte compris). Un joueur lancé avec
+  `-debug` sans être admin le voyait, et « TEST: sit at the wheel » s'exécutait chez lui. En solo, rien ne change
+  (`-debug`).
+- **Contre un jeu modifié** : le serveur n'appelle jamais `isValid` d'une action (seulement `serverStart`, `animEvent`
+  et `complete`). Le refus de décharger le Rayon et celui de la masse sur le Cœur ou sur la soucoupe y sont maintenant
+  aussi. Rien ne change pour un joueur normal.
+
+### Textes (EN, FR)
+- Infobulles « Zombies du site » et « Zombies du poste d'écoute » : plus de masques à gaz, de gilets pare-balles ni
+  d'opérateurs radio (faux depuis la 0.4.1 : les soldats portent la tenue de l'armée du jeu).
+- Infobulle « Papiers de l'histoire dans le butin » : le cahier (caisse J-07 seulement) est nommé.
+- Infobulle de la Lame (EN) : « Unlit, the blade stays weak » au lieu de « Off », qui se lisait comme l'option.
+- Infobulle du Cœur : « (option de partie, active par défaut) ».
+- Page Workshop : soldats, salle radio en toile (plus de dortoir brûlé), radios qui captent 243,0 MHz, options de la
+  pile et du Rayon, et la version annoncée était encore la 0.2.0.
+- README : la 0.5.0 n'est plus « en préparation » ; « une seule clôture entre le camp et le poste » (et non « au sud
+  du poste ») ; la tuile `fencing_burnt_01_53` n'est plus posée ; la balise emportée.
+- Commentaires du code sur les tenues remis à jour (ce sont eux qui avaient donné les infobulles fausses).
+
 ### Bancs
+- `test_lore` : nouveau contrôle des textes montrés au joueur (plus de « masque à gaz », « gilet pare-balles »,
+  « opérateurs radio », « dortoir » dans les infobulles et la page Workshop) et de la version de la page Workshop,
+  qui doit être celle de `mod.info`. 2 399 vérifications, 12 mutations tuées sur 12.
+- `test_balise` : pile comptée depuis la mise en route (sauvegarde de 45 jours, balise de la 0.5.0 sans heure),
+  balise glissée dans un coffre, chaîne créée quand l'option est coupée. 1 382 contrôles, 79 mutations tuées sur 79.
+- `test_core` et `test_saucer` : menu de debug caché pour un joueur `-debug` sans droit, `complete()` de la masse
+  refusé. 16 cas / 70 mutations, 18 cas / 73 mutations.
+- `test_site` : décharger le Rayon refusé aussi par `serverStart`, `animEvent` et `complete`. 51 cas.
 - `test_pilote` échouait depuis la 0.4.1 (10 échecs, pas vus à la sortie) : il prenait chaque ligne de
   `fileGuidTable.xml` pour un vêtement du mod, alors que la 0.4.1 y redéclare les vêtements du jeu de nos tenues. Il
   sépare maintenant les deux, et vérifie en plus que chaque vêtement du pilote y est redéclaré. Le mod ne change pas.

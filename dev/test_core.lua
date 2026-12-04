@@ -624,7 +624,7 @@ function Process:makeEnv()
         g:remove()
         return true
     end }
-    env.ISDestroyStuffAction = { isValid = function(self) return true end }
+    env.ISDestroyStuffAction = { isValid = function(self) return true end, complete = function(self) return true end }
     if p.kind ~= "server" then
         env.getText = function(k, ...)
             check(type(k) == "string", "getText(clé) attendu")
@@ -731,7 +731,7 @@ local function mp(opts)
     CLIENTS = {}
     NET.toServer = {}
     local s = newProcess("server", "serveur", { debug = opts.serverDebug, sandbox = opts.sandbox }):boot()
-    local c = newProcess("client", "joueur", { admin = opts.admin, sandbox = opts.sandbox }):boot()
+    local c = newProcess("client", "joueur", { admin = opts.admin, sandbox = opts.sandbox, debug = opts.clientDebug }):boot()
     c.user = "bob"
     table.insert(CLIENTS, c)
     addPlayer(s, "bob", { caps = opts.caps })
@@ -1118,6 +1118,9 @@ case("la masse ne casse pas un coeur (action du serveur, curseur du joueur)", fu
     local v = addGenerator(s, s:square(4, 3, 0), s.manager.named.appliances_misc_01_0)
     check(s.env.ISDestroyStuffAction.isValid({ item = g }) == false, "serveur : la masse casse le coeur")
     check(s.env.ISDestroyStuffAction.isValid({ item = v }) == true, "serveur : la masse ne casse plus rien")
+    -- 0.5.1 (audit multijoueur M-3) : le serveur n'appelle que complete()
+    check(s.env.ISDestroyStuffAction.complete({ item = g }) == false, "serveur : complete() de la masse casse le coeur")
+    check(s.env.ISDestroyStuffAction.complete({ item = v }) == true, "serveur : complete() de la masse ne casse plus rien")
     pump(s)
     local cg = generators(c, CORE_SPRITE)[1]
     check(c.env.ISDestroyCursor.canDestroy({}, cg) == false, "joueur : curseur de la masse sur le coeur")
@@ -1203,6 +1206,11 @@ case("debug : menu réservé, le serveur vérifie et donne un coeur neuf", funct
     check(#s2.players[1]._inv._items == 1 and (s2.sentItems or 0) == 1, "serveur : coeur non donné (ou non envoyé)")
     check(#c2.players[1]._said == 1, "administrateur : réponse non reçue")
     check(#other.players[1]._said == 0, "réponse du debug envoyée à un autre joueur")
+    -- 0.5.1 : joueur de serveur lancé en -debug sans être administrateur : pas de menu (rien ne s'exécute chez lui)
+    local s4, c4 = mp({ clientDebug = true })
+    local m4 = newMenu()
+    c4:fire("OnFillWorldObjectContextMenu", 0, m4, {}, false)
+    check(#m4._options == 0, "joueur -debug sans droit : menu de debug affiché")
     ok()
 end)
 
@@ -1307,6 +1315,7 @@ local MUTATIONS = {
     { "feu : liste jamais vidée", SERVER, "    g.pending = keep\n", "" },
     { "feu : reposé sans préparer", SERVER, "            Core.prepareNew(item)\n            -- tag", "            -- tag" },
     { "masse : action non protégée", SERVER, "Core.protectFromSledgehammer()\nEvents", "Events" },
+    { "0.5.1 : complete() de la masse non protégé", SERVER, "            if Core.isCore(self.item) then return false end\n            return originalComplete", "            return originalComplete" },
     { "debug permis à tous (solo sans -debug)", SERVER, "    return getDebug() == true\nend\nCore.debugAllowed", "    return true\nend\nCore.debugAllowed" },
     { "debug : le -debug du serveur suffit (revue M-5)", SERVER, "local function debugAllowed(player)\n    if isServer() then", "local function debugAllowed(player)\n    if getDebug() then return true end\n    if isServer() then" },
     { "debug : droit d'administrateur ignoré", SERVER, "if role ~= nil and role:hasCapability(Capability.AddItem) then return true end", "" },
@@ -1322,7 +1331,8 @@ local MUTATIONS = {
     { "option de carburant gardée", CLIENT, "        if endless(generator) then return end\n", "" },
     { "carburant refusé à tous les générateurs", CLIENT, "        if endless(generator) then return end\n", "        if true then return end\n" },
     { "curseur de la masse non protégé", CLIENT, "    Client.protectFromSledgehammer()\nend", "end" },
-    { "menu de debug pour tous", DEBUGMENU, "return getDebug() or isAdmin()", "return true" },
+    { "menu de debug pour tous", DEBUGMENU, "    if isClient() then return isAdmin() end\n    return getDebug()", "    return true" },
+    { "0.5.1 : le -debug d'un joueur de serveur suffit", DEBUGMENU, "if isClient() then return isAdmin() end", "if isClient() then return isAdmin() or getDebug() end" },
     { "menu : le joueur se donne le coeur", CLIENT, 'sendClientCommand(player, Core.MODULE, "coreDebug", { action = action })',
         'player:getInventory():AddItem(instanceItem(Core.ITEM))' },
     { "réponse du serveur non dite", CLIENT, "player:Say(args.text)", "local _ = args.text" },

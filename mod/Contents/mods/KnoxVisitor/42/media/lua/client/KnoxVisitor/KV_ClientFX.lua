@@ -56,7 +56,11 @@ end
 -- Appelé par KV_Effect.lua quand un zombie tué par le rayon devient squelette.
 function KV.onSkeletonized(zombie, disintegrated)
     if isServer() then return end
-    zombie:getEmitter():playSound("KV_RayDisintegrate")
+    -- 0.5.1 : un émetteur libre et playSoundImpl, qui ne part pas sur le réseau (comme le bip de la balise,
+    -- KV_BeaconClient.lua). zombie:getEmitter():playSound envoyait le son aux autres joueurs, qui jouent déjà le leur
+    -- (chacun reçoit la mort du zombie) : deux crépitements à deux (PlaySoundPacket.processServer).
+    local e = getWorld():getFreeEmitter(zombie:getX(), zombie:getY(), zombie:getZ())
+    if e then e:playSoundImpl("KV_RayDisintegrate", false, nil) end
     local ms = disintegrated and 380 or 220
     addFlash(zombie:getX(), zombie:getY(), zombie:getZ(), 0.3, 1.0, 0.4, 4, ms)
 end

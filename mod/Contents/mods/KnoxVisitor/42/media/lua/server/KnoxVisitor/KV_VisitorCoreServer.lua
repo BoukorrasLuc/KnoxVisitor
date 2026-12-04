@@ -198,6 +198,14 @@ function Core.protectFromSledgehammer()
         if Core.isCore(self.item) then return false end
         return original(self)
     end
+    -- 0.5.1 : le serveur n'appelle pas isValid, seulement complete() (NetTimedAction.perform)
+    local originalComplete = ISDestroyStuffAction.complete
+    if originalComplete then
+        ISDestroyStuffAction.complete = function(self, ...)
+            if Core.isCore(self.item) then return false end
+            return originalComplete(self, ...)
+        end
+    end
     Core.wrappedDestroy = true
 end
 

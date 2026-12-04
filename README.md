@@ -11,13 +11,14 @@ en 3D**, **le convoi de l'armée** qui emportait l'autre moitié (un tracteur et
 **sept papiers à lire** qui racontent l'histoire, et les trois objets des visiteurs : **le Rayon, la Lame et le Cœur
 du Visiteur**.
 
-Version **0.5.0** (contient la 0.4.1, la 0.4.0, la 0.1.1, la 0.1.2, la 0.1.3, la 0.2.0, la 0.2.1 et la 0.3.0) · jeu 42.22 et plus (écrit pour 42.22.2) · solo et
+Version **0.5.1** (contient la 0.5.0, la 0.4.1, la 0.4.0, la 0.1.1, la 0.1.2, la 0.1.3, la 0.2.0, la 0.2.1 et la 0.3.0) · jeu 42.22 et plus (écrit pour 42.22.2) · solo et
 multijoueur (écrit pour les deux ; en jeu, la 0.2.0 a été essayée en solo le 02/12/2026 : site L, convoi attelé, soucoupe
 et convoi validés par le joueur ; le multijoueur n'a pas encore été essayé : voir [Essais en jeu](#essais-en-jeu)). Les modèles 3D
 du convoi et de la soucoupe sont faits dans **Blender** (convoi en FBX réglés sur les véhicules du jeu ; soucoupe découpée
 en morceaux par case). La 0.2.1 ajoute l'évitement des endroits pris par un mod de carte et la petite cage de la remorque ⏳ ; la 0.3.0, le
-pilote de l'armée près du site, avec un parachute de Knox Parachute ⏳. La 0.5.0 (en préparation) : le cahier de
-l'opérateur radio et la balise de détresse du copilote, sur 243,0 MHz ⏳.
+pilote de l'armée près du site, avec un parachute de Knox Parachute ⏳. La 0.5.0 : le cahier de
+l'opérateur radio et la balise de détresse du copilote, sur 243,0 MHz ⏳. La 0.5.1 corrige (relecture complète et audit du
+multijoueur) et ajoute l'option « Rayon du Visiteur : un tir tue un zombie », activée par défaut.
 Identifiants : Mod ID `KnoxVisitor` · Workshop ID : pas encore publié.
 L'état des tests en jeu de chaque version est dans [CHANGELOG.md](CHANGELOG.md).
 
@@ -342,7 +343,7 @@ alcoolisées, une aiguille de suture, des gants chirurgicaux ; **caisse J-07** d
 | **Reçu de prêteur sur gages (1984)** (`KnoxVisitor.PawnTicket`) | casiers à armes du bureau du prêteur de Louisville ; étagères des prêteurs | le bureau : Louisville, Scholars Lane (le seul de la carte) ; prêteurs de Louisville, Rosewood, Brandenburg, Muldraugh | **≈ 4,7 % par casier à armes du bureau** ; ≈ 0,2 % par étagère |
 | **Carnet de bord miniature** (`KnoxVisitor.VisitorJournal`) | seulement dans la caisse K-7 (**toujours un**) ; plus dans les laboratoires depuis la 0.1.3 | — | — |
 | **Badge « Bonjour, je m'appelle »** (`KnoxVisitor.NameBadge`) | seulement dans la caisse K-7 | — | — |
-| **Cahier de l'opérateur radio** (`KnoxVisitor.RadioLog`, 0.5.0) | seulement dans la caisse J-07 de la salle radio du poste d'écoute (**toujours un**, taille L) | — | — |
+| **Cahier de l'opérateur radio** (`KnoxVisitor.RadioLog`, 0.5.0) | seulement dans la caisse J-07 de la salle radio du poste d'écoute (**toujours un**, taille L ; seulement sur un poste construit avec la 0.5.0 ou plus : la caisse J-07 d'un poste déjà construit ne change pas) | — | — |
 
 La chance est celle qu'**un** meuble de ce type contienne le papier quand on le fouille, avec le préréglage
 *Apocalypse* (rareté « Littérature » 0,6) et l'option du mod à 1 ; chaque meuble fait plusieurs tirages. L'option
@@ -414,10 +415,11 @@ détresse** du copilote de WHIPPOORWILL 2 bipe sur **243,0 MHz**. Le cahier de l
 
    Il n'y a **pas de direction** : seulement la force. Marchez, et voyez si le bip monte ou descend.
 4. **Au bout** : la voile du copilote (pliée en carré, ou en vrac avec Knox Parachute), sa trousse de survie rangée en rang, et la **Balise de détresse**
-   (`KnoxVisitor.DistressBeacon`) posée sur la voile. Ramasser la balise arrête le signal **pour tout le monde**.
+   (`KnoxVisitor.DistressBeacon`) posée sur la voile. Ramasser la balise, ou l'emporter (même glissée du sol dans un coffre), arrête le signal **pour tout le monde**.
 
-La balise se tait aussi quand **sa pile meurt** : 30 jours de jeu après le début de la partie par défaut (option
-« Pile de la balise »). Sans site du crash (option coupée avant la construction), il n'y a pas de balise.
+La balise se tait aussi quand **sa pile meurt** : 30 jours de jeu après sa mise en route par défaut, c'est-à-dire le
+début de la partie, ou le premier chargement avec la balise pour une sauvegarde plus ancienne (option « Pile de la
+balise », 0.5.1). Sans site du crash (option coupée avant la construction), il n'y a pas de balise.
 
 ### Spoiler : les 9 endroits possibles du site
 
@@ -649,7 +651,7 @@ Aucune autre touche.
 | Lame du Visiteur : durée allumée (minutes de jeu) | 60 | 5 à 1440 | de pleine à vide |
 | Lame du Visiteur : recharge (minutes de jeu) | 120 | 10 à 2880 | de vide à pleine, lame éteinte |
 | Cœur du Visiteur : énergie sans fin | oui | oui / non | non : un générateur discret qui ne s'use pas, mais brûle de l'essence et fume comme les autres ; il revient quand même après un incendie |
-| Pile de la balise (jours) (0.5.0) | 30 | 0 à 365 | jours de jeu depuis le début de la partie avant que la balise du copilote se taise ; 0 = jamais ; une pile morte ne revient pas |
+| Pile de la balise (jours) (0.5.0) | 30 | 0 à 365 | jours de jeu après la mise en route de la balise (le début de la partie ; pour une sauvegarde plus ancienne que la balise, son premier chargement avec elle) avant qu'elle se taise ; 0 = jamais ; une pile morte ne revient pas |
 
 Une partie créée avant une option prend sa valeur par défaut.
 
@@ -1119,7 +1121,9 @@ le jar avec `dev/jdis.py`, ou en jeu). ⏳ = pas encore vu en jeu.
   aux joueurs (@0-10 puis @533-546 `transmitCompleteItemToClients`). Le drapeau du ModData du site (`beacon.placed`) et
   la marque `KV_beacon` de la case (enregistrée avec la carte) sont posés **avant** : jamais deux fois.
 - **La fin** : chaque minute de jeu, le serveur regarde l'inventaire des joueurs (`containsTypeRecurse`, sacs portés
-  compris) ; la pile : `getWorldAgeHours` (heures depuis le début de la partie) ≥ jours × 24. Les deux sont notés dans
+  compris), et la case de la balise quand elle est chargée : plus d'objet `KnoxVisitor.DistressBeacon` au sol = emportée
+  (`getWorldObjects`, 0.5.1) ; la pile : `getWorldAgeHours` − `beacon.since` (heure de mise en route) ≥ jours × 24 (0.5.1 ;
+  avant, depuis le début de la partie). Les deux sont notés dans
   le ModData du site (`beacon.found`, `beacon.dead`) et la case reçoit `KV_beacon = 2` quand la balise est trouvée.
 - **Le réseau** : l'état `{ on, x, y, seq }` part à tous les joueurs à chaque changement (`sendServerCommand`), et à un
   joueur qui arrive et le demande (`beaconHello`) ; le numéro `seq` écarte un état plus ancien arrivé en retard (les
@@ -1292,7 +1296,7 @@ joueur connecté et par un joueur arrivé plus tard). ⏳ Après un redémarrage
 - ⏳ **Le grillage du cordon ferme le camp** : on ne l'escalade pas (`CantClimb`, comme le grillage de Louisville). On
   entre et on sort par la porte, les zombies du site aussi ; les murets de sacs s'enjambent. On peut démonter le
   grillage (`CanScrap`).
-- **Une seule ligne au sud du poste** (0.5.0, version B « le cordon seul », choisie par le joueur) : jusqu'à la 0.4.0,
+- **Une seule ligne entre le camp et le poste** (0.5.0, version B « le cordon seul », choisie par le joueur) : jusqu'à la 0.4.0,
   le grillage du poste et le cordon couraient côte à côte, à 2 cases l'un de l'autre, sur 18 cases. Le grillage du
   poste y est retiré ; deux raccords referment le poste contre le cordon (`KV_SitePost.lua`, banc `test_site`). Un site
   déjà construit garde ses deux lignes (le jeu ne refait jamais une case déjà posée) ⏳ à voir en jeu sur un site neuf.
@@ -1319,7 +1323,7 @@ joueur connecté et par un joueur arrivé plus tard). ⏳ Après un redémarrage
 - **La balise (0.5.0)** : pas de direction, seulement la force (voulu). Une radio dans un **sac** ne compte pas (dans
   l'inventaire, en main ou posée à 3 cases seulement) ; la radio d'un véhicule non plus. Une partie commencée bien
   après le début de l'épidémie (option du jeu « Temps depuis l'apocalypse ») a quand même une balise qui bipe : la pile
-  compte depuis le début de la partie. Le nom de la chaîne est dans la langue du serveur en multijoueur. Si la balise
+  compte depuis la mise en route de la balise. Le nom de la chaîne est dans la langue du serveur en multijoueur. Si la balise
   est ramassée puis que le serveur plante avant la sauvegarde suivante, elle peut biper de nouveau jusqu'à ce que celui
   qui l'a soit connecté, ou qu'un joueur repasse au point (la case marquée la remet « trouvée »). ⏳ Une radio haut de gamme née après le chargement
   (talkie-walkie et radio à dos de l'armée, radioamateur de l'armée) a 1 chance sur 100 d'avoir déjà la chaîne en
@@ -1364,7 +1368,7 @@ joueur connecté et par un joueur arrivé plus tard). ⏳ Après un redémarrage
 - ⏳ **Les virages du convoi (0.5.0)** : attelage abaissé, remorque à 200 : le tracteur reste droit en virage serré.
 - ⏳ **Le tracteur refait (0.5.0, version B)** : couleurs sous la lumière du jeu, pochoirs, et le col de cygne qui ne
   traverse plus l'arrière de la cabine.
-- ⏳ **Une seule clôture au sud du poste (0.5.0)** : sur un site neuf, taille L.
+- ⏳ **Une seule clôture entre le camp et le poste (0.5.0)** : sur un site neuf, taille L.
 - ⏳ **Le barrage de police (0.4.0)** : pas encore vu en jeu (étapes dans le [CHANGELOG](CHANGELOG.md), « Le barrage de
   police »).
 - ✅ **La 0.2.0** (02/12/2026, solo, `-debug`, nouvelle partie, endroit I, taille L, avec Knox Parachute et Knox Ray
@@ -1591,7 +1595,7 @@ dépôt, pas dans le mod.
 | Baraque : panneaux militaires olive | `location_military_tent_01_0` (`WallW`), `_1` (`WallN`), `_2` (`WallNW`), `_3` (`WallSE`, le pilier), `_8`/`_9` (fenêtres), `_10`/`_11` (portes) |
 | Toit plat posé par le serveur à z = 1, caché quand on entre | tuile de sol `industry_trucks_01_38` (`solidfloor`) ; `ISBuildIsoEntity.lua:528-537`, `ISWoodenFloor.lua:6-8`, `buildRecipeCode.lua:282-299` ; `FBORenderCutaways$OrphanStructures.calculateOrphanStructureSquare`, `shouldCutaway`, `FBORenderCutaways.shouldRenderBuildingSquare`, `IsoGridSquare.getPlayerBuiltFloor`, `IsoCell.GetBuildingsInFrontOfCharacter`, `IsoGridOcclusionData` ; chez le joueur `IsoObject.loadFromRemoteBuffer` (`IsoCell.EnsureSurroundNotNull`), `AddItemToMapPacket.processClient` ; Umbrella : `IsoGridSquare.addFloor`, `EnsureSurroundNotNull`, `RecalcAllWithNeighbours`, `IsoCell.createNewGridSquare`, `IsoWorld.isValidSquare` |
 | Finition du camp (0.1.2) : la référence | le camp de l'armée du barrage de la Dixie Highway (Route 31W) à l'entrée sud de Louisville, x 12455-12605, y 4165-4362 (cellules 48-49 × 16-17 ; `.lotheader`, `.lotpack`, `streets.xml` de `media/maps/Muldraugh, KY`) : grillage de chantier doublé d'un muret de sacs, gabion toutes les 3 cases, panneaux accrochés au grillage, petits cônes toutes les 3 cases le long de l'approche, désordre contre les structures (7,5 objets pour 1 000 cases), aucun bloc de béton ; ordre des tuiles d'une case (12504,4238 : grillage puis gabion) ; barbelé sur piquets (13985,4707 : poteau toutes les 3 ou 4 cases, coin, bout) ; cabine de WC (12458,4227) ; panneaux sur un grillage ou un mur (2542,10948 ; 1483,5518 ; 12217,1311) |
-| Finition du camp : les tuiles | grillage de chantier `fencing_01_88`/`_89` (`WallNTrans`), `_90`/`_91` (`WallWTrans`), coin `_92`, tous `CantClimb` ; barbelé sur piquets `fencing_01_20`/`_21`, avec poteau `_16`/`_17`, coin `_18` (`HoppableN`/`W`), poteau seul `_19` ; muret de sacs `carpentry_02_13` (`HoppableN`), `_12` (`HoppableW`), coin `_14`, `IsLow` ; gabion `fencing_01_96`/`_97`/`_100` (« Military Barrier », `solidtrans`) ; montant du grillage du poste `fencing_01_61`, `fencing_burnt_01_53` ; cabine de WC `fixtures_bathroom_02_20` (`WallW`), `_21` (`WallN`), `_22` (`WallNW`), `_23` (`WallSE`), encadrement `_10`/`_11` (`DoorWallW`/`N`), WC chimique `_4`/`_5`/`_14`/`_15` (`Facing` S, E, W, N) ; panneaux `location_military_generic_01_16`-`_21` (`Facing S`) et `_24`-`_29` (`Facing E`), `MoveType = WallObject` ; tables pliantes `furniture_tables_high_01_48`-`_51`, chaises pliantes `furniture_seating_indoor_01_60`-`_63` ; caisses `location_military_generic_01_0`/`_1`/`_8`/`_9` (`militarycrate`), fûts `_6`/`_14`/`_15` ; fût de balisage `street_decoration_01_27`, petit cône `_26` ; désordre `trash_01_*`, cartons `trashcontainers_01_24`/`_26`/`_27`, palettes `construction_01_5`, `location_military_knox_01_0`, pneus `location_business_machinery_01_40`/`_48`, petit groupe électrogène `appliances_misc_01_0` (`media/tile_definitions`, `dev/pz_tiles.py`) |
+| Finition du camp : les tuiles | grillage de chantier `fencing_01_88`/`_89` (`WallNTrans`), `_90`/`_91` (`WallWTrans`), coin `_92`, tous `CantClimb` ; barbelé sur piquets `fencing_01_20`/`_21`, avec poteau `_16`/`_17`, coin `_18` (`HoppableN`/`W`), poteau seul `_19` ; muret de sacs `carpentry_02_13` (`HoppableN`), `_12` (`HoppableW`), coin `_14`, `IsLow` ; gabion `fencing_01_96`/`_97`/`_100` (« Military Barrier », `solidtrans`) ; montant du grillage du poste `fencing_01_61` (le grillage brûlé `fencing_burnt_01_*` n'est plus posé depuis la 0.4.0) ; cabine de WC `fixtures_bathroom_02_20` (`WallW`), `_21` (`WallN`), `_22` (`WallNW`), `_23` (`WallSE`), encadrement `_10`/`_11` (`DoorWallW`/`N`), WC chimique `_4`/`_5`/`_14`/`_15` (`Facing` S, E, W, N) ; panneaux `location_military_generic_01_16`-`_21` (`Facing S`) et `_24`-`_29` (`Facing E`), `MoveType = WallObject` ; tables pliantes `furniture_tables_high_01_48`-`_51`, chaises pliantes `furniture_seating_indoor_01_60`-`_63` ; caisses `location_military_generic_01_0`/`_1`/`_8`/`_9` (`militarycrate`), fûts `_6`/`_14`/`_15` ; fût de balisage `street_decoration_01_27`, petit cône `_26` ; désordre `trash_01_*`, cartons `trashcontainers_01_24`/`_26`/`_27`, palettes `construction_01_5`, `location_military_knox_01_0`, pneus `location_business_machinery_01_40`/`_48`, petit groupe électrogène `appliances_misc_01_0` (`media/tile_definitions`, `dev/pz_tiles.py`) |
 | Guérite et mirador (0.1.3) : la référence | le barrage de la Dixie Highway à l'entrée sud de Louisville (`.lotheader`, `.lotpack` de `media/maps/Muldraugh, KY`) : la guérite préfabriquée en x 12502-12515, y 4351-4364 (5 × 4 cases, murs de remorque `location_trailer_01_24`-`35`, fenêtres grillagées `walls_commercial_01_40`/`41` et `location_shop_mall_01_18`/`19`, toit plat `roofs_03_55` à z = 1) ; le mirador métallique en x 12526-12530, y 4345-4350 (vue 12521-12535 × 4340-4355 ; le même aux barrages de 1514,5619 et 15649,3942) : deux volées, coursive à z = 1 et 2, cabine à z = 2, toit à z = 3 |
 | Guérite et mirador : les tuiles | guérite `industry_trucks_01_0` (`WallW`), `_1` (`WallN`), `_2` (`WallNW`), `_3` (`WallSE`), `_8`/`_9` (`WindowW`/`N`), `_10`/`_11` (`DoorWallW`/`N`), grilles `location_shop_mall_01_18`/`19` (`WallWTrans`/`NTrans`), crasse `overlay_grime_wall_01_16`/`17`/`40`/`41`, sol `floors_interior_tilesandwood_01_18`, toit `roofs_03_55` (`solidfloor`), lampe `lighting_outdoor_01_32`/`33`/`36`/`37` (`WallObject`) ; mirador : pieds `constructedobjects_01_68`-`71` (`WallWTrans`/`NTrans`, `Hoppable`), socle `walls_detailing_01_88`-`91`, marches `fixtures_stairs_01_3`/`4`/`5` (`stairsBW`/`MW`/`TW`), rampes et garde-corps `fixtures_railings_01_48`-`61`, caillebotis `industry_01_37`/`38` et tôle `industry_01_7` (`solidfloor`), bandeau `industry_01_29`, cabine `industry_trucks_01_5`/`6`/`48`, cadres sans vitre `walls_commercial_01_60`/`61`, encadrement `_26`, pilier `_115`, comptoirs `fixtures_counters_01_56`-`63`, écrans `security_01_0`/`4`, radio `appliances_com_01_11`, toit `floors_interior_tilesandwood_01_18` (`media/tile_definitions`, `dev/pz_tiles.py`) |
 | Escalier posé par le serveur = escalier de la carte | `IsoWorld.LoadTileDefinitions` @936-988 (`IsoObjectType.FromString`, `IsoSprite.setTileType`), `IsoObject.getType` ; `IsoGridSquare.AddTileObject` @72 (`RecalcAllWithNeighbours`), `RecalcProperties` @206-222 (`hasTypes`), `HasStairs`, `getStairs` ; `CellLoader.DoTileObjectCreation` (`IsoDoor` @283, `IsoWindow` @777, `IsoWindowFrame` @882, escalier par `IsoObject.getNew` @1637, @1988, @2420) ; palier et case du dessus : `server/BuildRecipeCode/buildRecipeCode.lua:270-306` ; `PolygonalMap2.squareChanged` |

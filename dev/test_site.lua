@@ -1611,10 +1611,12 @@ function Process:makeEnv()
     -- modules du jeu demandés par require
     env.require = function(name)
         if name == "TimedActions/ISUnloadBulletsFromFirearm" then
-            env.ISUnloadBulletsFromFirearm = env.ISUnloadBulletsFromFirearm or { isValid = function() return true end }
+            env.ISUnloadBulletsFromFirearm = env.ISUnloadBulletsFromFirearm or { isValid = function() return true end, serverStart = function(self) self.started = true end,
+                animEvent = function(self) self.unloaded = true end, complete = function() return true end }
             return
         elseif name == "TimedActions/ISRackFirearm" then
-            env.ISRackFirearm = env.ISRackFirearm or { isValid = function() return true end }
+            env.ISRackFirearm = env.ISRackFirearm or { isValid = function() return true end, serverStart = function(self) self.started = true end,
+                animEvent = function(self) self.unloaded = true end, complete = function() return true end }
             return
         elseif name == "TimedActions/ISReadABook" then
             -- lecture des papiers de l'histoire (KV_LoreClient.lua, testée par dev/test_lore.lua) : la fenêtre des
@@ -3441,6 +3443,15 @@ scenario("solo : le Rayon du Visiteur (charges, recharge, pas d'usure)", functio
     check(env.ISRackFirearm.isValid({ gun = gun }) == false, "retirer une munition : refusé")
     local other = makeItem(solo, "Base.Pistol") or makeItem(solo, "KnoxVisitor.VisitorRayCharge")
     check(env.ISUnloadBulletsFromFirearm.isValid({ gun = other }) == true, "décharger une autre arme : permis")
+    -- 0.5.1 (audit multijoueur M-3) : le serveur n'appelle pas isValid ; serverStart, animEvent et complete refusent aussi
+    for _, cls in ipairs({ env.ISUnloadBulletsFromFirearm, env.ISRackFirearm }) do
+        local a = { gun = gun }
+        cls.serverStart(a); cls.animEvent(a, "unloadFinished")
+        check(not a.started and not a.unloaded and cls.complete(a) == false, "serveur : décharger le Rayon refusé (serverStart, animEvent, complete)")
+        local b = { gun = other }
+        cls.serverStart(b); cls.animEvent(b, "unloadFinished")
+        check(b.started and b.unloaded and cls.complete(b) == true, "serveur : décharger une autre arme permis")
+    end
     p1._inv:AddItem(gun)
     gun._ammo = 3
     gun._md.KV_chargeT = solo.hours
@@ -7466,6 +7477,8 @@ local MUTATIONS = {
     { "option de recharge ignorée", "shared/KnoxVisitor/KV_Ray.lua", "Ray.intervalMinutes() / 60", "20 / 60" },
     { "plus de 6 charges", "shared/KnoxVisitor/KV_Ray.lua", "if add > max - ammo then add = max - ammo end", "" },
     { "décharger permis", "shared/KnoxVisitor/KV_Ray.lua", "refuseForRay(ISUnloadBulletsFromFirearm)", "" },
+    { "0.5.1 : serveur : serverStart et animEvent du Rayon permis", "shared/KnoxVisitor/KV_Ray.lua", "                    if isServer() and self.netAction then self.netAction:forceComplete() end\n                    return\n", "" },
+    { "0.5.1 : serveur : complete() du Rayon permis", "shared/KnoxVisitor/KV_Ray.lua", "            if self.gun ~= nil and Ray.isRay(self.gun) then return false end\n            return originalComplete", "            return originalComplete" },
     { "retirer une munition permis", "shared/KnoxVisitor/KV_Ray.lua", "refuseForRay(ISRackFirearm)", "" },
     { "le Rayon du Visiteur ne tue plus d'un tir", "shared/KnoxVisitor/KV_Effect.lua", "KV.RAY_WEAPONS = { [KV.RAY] = true }", "KV.RAY_WEAPONS = {}" },
     { "joueur multijoueur : la demande au serveur oubliée", "shared/KnoxVisitor/KV_Site.lua", "sendClientCommand(player, Site.MODULE, \"siteReveal\", {})", "" },

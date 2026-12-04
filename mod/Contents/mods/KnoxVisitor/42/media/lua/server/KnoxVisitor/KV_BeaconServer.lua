@@ -41,8 +41,9 @@
 --    du plus grand au plus petit, la balise posée sur la voile. Pas de corps, pas de papier.
 -- 4. La fin du signal : chaque minute de jeu, le serveur regarde l'inventaire des joueurs (comme le service des Rayons
 --    du Visiteur, KV_SiteServer.lua) ; dès qu'un joueur a la balise, elle est « trouvée » pour tout le monde. La pile
---    meurt aussi au bout de l'option « Pile de la balise » (jours de jeu depuis le début, getWorldAgeHours). Les deux
---    sont définitifs.
+--    meurt aussi au bout de l'option « Pile de la balise » (jours de jeu depuis la mise en route de la balise, b.since,
+--    en heures getWorldAgeHours). Elle est aussi « trouvée » si elle n'est plus sur sa case chargée (glissée du sol dans
+--    un coffre : S.checkGone). Les deux sont définitifs.
 -- 5. Multijoueur : l'état public { on, x, y, seq } part à tous les joueurs à chaque changement (seq croissant), et à un
 --    joueur qui le demande en arrivant (« beaconHello »). En solo, le joueur le lit directement (B.server.state).
 -- Kahlua : pas de next(), pas de goto, pas de math.random ; chaînes ASCII seulement.
@@ -112,11 +113,9 @@ end
 S.channel = nil
 S.broadcasts = 0
 
+-- 0.5.1 : la chaîne est créée même si l'option « Site du crash » est coupée : un site déjà commencé garde sa balise
+-- (S.allowed) et doit pouvoir émettre ; sans site, la chaîne reste muette (S.updateRadio(S.active(d))).
 function S.registerChannel(scriptManager)
-    if not Site.enabled() then
-        log("crash site option off: no 243.0 MHz channel")
-        return nil
-    end
     local ch = DynamicRadioChannel.new(getText("IGUI_KV_BeaconChannel"), B.FREQ, ChannelCategory.Military, B.UUID)
     scriptManager:AddChannel(ch, false)
     local got = scriptManager:getRadioChannel(B.UUID)
@@ -210,6 +209,7 @@ function S.ensureTarget(d)
     b = d.beacon
     b.spot, b.index, b.tx, b.ty, b.tz = d.spot, i, c.x, c.y, 0
     b.seq = b.seq or 0
+    b.since = b.since or nowHours()
     log(string.format("copilot's point for spot %s: %d,%d (point %d of %d, %d squares from the site)", tostring(d.spot),
         c.x, c.y, i, #S.candidates(d.spot), c.d or 0))
     return b
@@ -360,10 +360,32 @@ function S.checkFound(d)
     end
 end
 
+-- 0.5.1 : la pile compte depuis la mise en route de la balise (b.since), pas depuis le début de la partie : une
+-- sauvegarde plus vieille que l'option quand la balise arrive (mise à jour en 0.5.0) l'avait déjà morte. Une balise
+-- d'avant la 0.5.1 n'a pas b.since : on le pose à son premier contrôle.
+-- 0.5.1 : la balise n'est plus sur sa case (glissée du sol directement dans un coffre, une caisse ou une autre
+-- case : ISTransferAction ne la fait jamais passer par un inventaire). Seulement quand la case est chargée, où ses
+-- objets au sol le sont aussi.
+function S.checkGone(d)
+    local b = d.beacon
+    if not b.placed or b.none or b.x == nil then return end
+    local sq = getCell():getGridSquare(b.x, b.y, b.z or 0)
+    if sq == nil then return end
+    local objs = sq:getWorldObjects()
+    for i = 0, objs:size() - 1 do
+        local item = objs:get(i):getItem()
+        if item and item:getFullType() == B.ITEM then return end
+    end
+    log("beacon no longer on its square: taken away")
+    S.markFound(d, nil)
+end
+
 function S.checkBattery(d)
+    local b = d.beacon
+    if b.since == nil then b.since = nowHours() end
     local days = B.batteryDays()
     if days <= 0 then return end
-    if nowHours() >= days * 24 then
+    if nowHours() - (tonumber(b.since) or 0) >= days * 24 then
         d.beacon.dead, d.beacon.deadAt = true, nowHours()
         log(string.format("battery dead after %d days (option): the signal stops", days))
     end
@@ -419,6 +441,7 @@ function S.update()
         local b = S.ensureTarget(d)
         if b then
             if not b.found then S.checkFound(d) end
+            if not b.found then S.checkGone(d) end
             if not b.found and not b.dead then S.checkBattery(d) end
             if not b.placed then S.tryPlace(d) end
         end

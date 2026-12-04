@@ -63,7 +63,7 @@ Site.Pilot = P
 
 P.OUTFIT = "KV_Pilot"                         -- tenue du zombie (media/clothing/clothing.xml)
 P.PARACHUTE = "KnoxParachute.Parachute"       -- Knox Parachute (mod KnoxParachute) : le parachute plié, prêt à servir
-P.FEMALE_CHANCE = 15                          -- femmes (%), comme les soldats KV_ArmyCombat (KV_SitePlan.lua P.ZOMBIE)
+P.FEMALE_CHANCE = 15                          -- femmes (%), comme les soldats du site (KV_SitePlan.lua P.ZOMBIE)
 P.ZONE_U, P.ZONE_V = -36, -36                 -- centre de la fenêtre, repère local du plan
 P.ZONE_HALF = 6                               -- fenêtre de 13 x 13 cases
 -- Ce qui peut rester sur la case du pilote : herbe, buissons, plantes, feuilles, branches et cailloux (comme le

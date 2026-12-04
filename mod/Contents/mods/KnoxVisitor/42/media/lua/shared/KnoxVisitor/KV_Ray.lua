@@ -13,8 +13,10 @@
 --   - syncHandWeaponFields envoie aussi le ModData de l'arme (SyncHandWeaponFieldsPacket.setData @196-212 :
 --     hasModData -> moddata ; processClient @197-256 le recopie chez le joueur) : l'infobulle du joueur connaît donc
 --     l'heure de la dernière charge (KV_chargeT) et peut dire quand arrive la suivante ;
---   - décharger le rayon ou « retirer une munition » est refusé ici, des deux côtés : sinon les charges sortiraient
---     en objets et on pourrait les entasser pendant que le rayon se recharge.
+--   - décharger le rayon ou « retirer une munition » est refusé ici : sinon les charges sortiraient en objets et on
+--     pourrait les entasser pendant que le rayon se recharge. Chez le joueur par isValid ; sur le serveur, qui
+--     n'appelle jamais isValid (NetTimedAction.isValid rend faux sans appeler le Lua), par serverStart, animEvent et
+--     complete() (0.5.1).
 
 require "TimedActions/ISUnloadBulletsFromFirearm"
 require "TimedActions/ISRackFirearm"
@@ -118,8 +120,8 @@ end
 
 ---------------------------------------------------------------------------------------------------
 -- Décharger le rayon est refusé (les deux actions du jeu qui sortent une munition en objet : « Décharger » et
--- « Retirer une munition » / armer). isValid est aussi demandé par le serveur pour une action du joueur en
--- multijoueur : le refus vaut des deux côtés.
+-- « Retirer une munition » / armer). isValid chez le joueur ; sur le serveur, qui ne l'appelle pas, serverStart,
+-- animEvent et complete() (NetTimedAction) : le même refus y est (0.5.1, contre un jeu modifié qui enverrait l'action).
 local function refuseForRay(class)
     if class == nil or class.KV_rayGuard then return end
     local original = class.isValid
@@ -127,6 +129,28 @@ local function refuseForRay(class)
         if self.gun ~= nil and Ray.isRay(self.gun) then return false end
         if original then return original(self, ...) end
         return true
+    end
+    -- Sur le serveur, le déchargement se fait dans serverStart et animEvent (ISUnloadBulletsFromFirearm.lua:37-91,
+    -- ISRackFirearm.lua:133-170, « if not isClient() ») : rien n'y est fait pour le Rayon, et l'action est close tout de
+    -- suite ; complete() rend faux.
+    for _, name in ipairs({ "serverStart", "animEvent" }) do
+        local orig = class[name]
+        if orig then
+            class[name] = function(self, ...)
+                if self.gun ~= nil and Ray.isRay(self.gun) then
+                    if isServer() and self.netAction then self.netAction:forceComplete() end
+                    return
+                end
+                return orig(self, ...)
+            end
+        end
+    end
+    local originalComplete = class.complete
+    if originalComplete then
+        class.complete = function(self, ...)
+            if self.gun ~= nil and Ray.isRay(self.gun) then return false end
+            return originalComplete(self, ...)
+        end
     end
     class.KV_rayGuard = true
 end

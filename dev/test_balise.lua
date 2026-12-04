@@ -236,6 +236,19 @@ function Square.methods:getRoom() return self._room end
 function Square.methods:isWaterSquare() return self._water == true end
 function Square.methods:getObjects() return list(self._objs) end
 function Square.methods:getVehicleContainer() return self._vehicle end
+local WorldItemObj = Class("IsoWorldInventoryObject", IsoObject)
+function WorldItemObj.methods:getItem() return self._item end
+function Square.methods:getWorldObjects()
+    local out = {}
+    for _, it in ipairs(self._items) do table.insert(out, WorldItemObj.make({ _item = it.item })) end
+    return list(out)
+end
+-- Un joueur glisse un objet du sol dans un coffre (ISTransferAction) : il quitte la case sans passer par un inventaire.
+function Square.methods:testTakeAway(fullType)
+    for i, it in ipairs(self._items) do
+        if it.t == fullType then table.remove(self._items, i); return it.item end
+    end
+end
 function Square.methods:AddWorldInventoryItem(item, x, y, h, ...)
     local P = self._proc or self._w.mapProc
     local ok = instanceOf(item, "InventoryItem") and select("#", ...) == 0
@@ -840,9 +853,12 @@ local function run_all()
         check(taken.channels[243000]._guid == "OTHER-1", "fréquence prise : la chaîne de l'autre mod reste")
         check(taken.env.KnoxVisitor.Beacon.server.channel == nil and taken.logged("already used"), "fréquence prise : pas de chaîne, une ligne")
         -- site coupé au chargement
+        -- site coupé au chargement (0.5.1) : la chaîne existe quand même, muette tant qu'il n'y a pas de site
         local off = boot(newProcess("solo", newWorld(), { moddata = {}, sandbox = { SiteEnabled = false } }))
-        check(off.channels[243000] == nil and off.env.KnoxVisitor.Beacon.server.channel == nil and off.logged("option off"),
-            "site coupé : pas de chaîne")
+        check(off.channels[243000] ~= nil and off.env.KnoxVisitor.Beacon.server.channel == off.channels[243000],
+            "site coupé : chaîne enregistrée quand même")
+        run(off.W or newWorld(), { off }, 2)
+        check(off.channels[243000]._airing == nil, "site coupé, pas de site : chaîne muette")
     end
 
     -------------------------------------------------------------------------------- 3. le point du monde
@@ -1152,11 +1168,14 @@ local function run_all()
     end
 
     -------------------------------------------------------------------------------- 7. la pile
-    say("== 7. la pile : option « Pile de la balise » (jours de jeu depuis le début)")
+    say("== 7. la pile : option « Pile de la balise » (jours de jeu depuis la mise en route de la balise, 0.5.1)")
     do
-        local function proc(sandbox, hours)
+        -- since : heure de mise en route de la balise (0 = le début de la partie) ; false = pas encore de balise
+        local function proc(sandbox, hours, since)
             local W = newWorld()
-            local P = boot(newProcess("solo", W, { moddata = siteData("B", true), worldNumber = 4242, sandbox = sandbox, hours = hours }))
+            local md = siteData("B", true)
+            if since ~= false then md[SITE_MODDATA].beacon = { since = since or 0 } end
+            local P = boot(newProcess("solo", W, { moddata = md, worldNumber = 4242, sandbox = sandbox, hours = hours }))
             return P, W
         end
         local P, W = proc({}, 30 * 24 - 2 / 60)
@@ -1188,6 +1207,45 @@ local function run_all()
         Wd.fill(want.x, want.y, 7)
         run(Wd, { Dd }, 1)
         check(Dd.moddata[SITE_MODDATA].beacon.dead and #Wd.items() == 8, "pile morte : la voile et la trousse sont là")
+        -- 0.5.1 : une sauvegarde de 45 jours qui reçoit la balise (mise à jour) : elle arrive vivante, puis meurt 30 jours
+        -- après sa mise en route.
+        local O, Wo = proc({}, 45 * 24, false)
+        run(Wo, { O }, 1)
+        local ob = O.moddata[SITE_MODDATA].beacon
+        check(ob and not ob.dead and math.abs((ob.since or -1) - 45 * 24) < 0.1 and O.env.KnoxVisitor.Beacon.server.state().on,
+            "sauvegarde de 45 jours : la balise arrive vivante")
+        O.hours = 75 * 24 - 0.1
+        run(Wo, { O }, 1)
+        check(not ob.dead, "sauvegarde de 45 jours : encore en vie juste avant 30 jours")
+        O.hours = 75 * 24
+        run(Wo, { O }, 1)
+        check(ob.dead and O.logged("battery dead after 30 days"), "sauvegarde de 45 jours : morte 30 jours après sa mise en route")
+        -- une balise de la 0.5.0 (pas de since) : l'heure est posée à son premier contrôle, pas de mort tout de suite
+        local V, Wv = proc({}, 40 * 24, nil)
+        run(Wv, { V }, 1)
+        local vb = V.moddata[SITE_MODDATA].beacon
+        check(vb.tx ~= nil and vb.dead, "balise mise en route au début d'une partie de 40 jours : morte (30 jours)")
+        local V2, Wv2 = proc({}, 40 * 24, 0)
+        run(Wv2, { V2 }, 1)
+        local vb2 = V2.moddata[SITE_MODDATA].beacon
+        vb2.dead, vb2.since = nil, nil            -- comme une balise de la 0.5.0 : point choisi, pas d'heure
+        run(Wv2, { V2 }, 1)
+        check(not vb2.dead and math.abs((vb2.since or -1) - 40 * 24) < 0.1, "balise de la 0.5.0 sans heure : heure posée au premier contrôle, encore en vie")
+        -- 0.5.1 : balise glissée du sol directement dans un coffre (jamais dans un inventaire) : trouvée, muette pour tous
+        local G, Wg = proc({}, 200, 200)
+        local wantG = SPOTS.B[expectedIndex(4242, "B", #SPOTS.B)]
+        Wg.fill(wantG.x, wantG.y, 7)
+        run(Wg, { G }, 1)
+        local gb = G.moddata[SITE_MODDATA].beacon
+        local bsq
+        for _, it in ipairs(Wg.items()) do if it.t == "KnoxVisitor.DistressBeacon" then bsq = it.sq end end
+        check(gb.placed and bsq ~= nil and G.env.KnoxVisitor.Beacon.server.state().on, "balise posée, elle bipe")
+        run(Wg, { G }, 2)
+        check(not gb.found, "balise toujours sur sa case : pas trouvée")
+        bsq:testTakeAway("KnoxVisitor.DistressBeacon")
+        run(Wg, { G }, 1)
+        check(gb.found and not G.env.KnoxVisitor.Beacon.server.state().on and G.logged("no longer on its square"),
+            "balise glissée dans un coffre : trouvée, le signal s'arrête")
     end
 
     -------------------------------------------------------------------------------- 8. multijoueur
@@ -1438,7 +1496,11 @@ if not RUN_MUT then os.exit(fails == 0 and 0 or 1) end
 -- Mutations : chaque version cassée doit faire échouer le banc. { fichier, { { trouver, remplacer }, ... }, nom }
 local MUTATIONS = {
     { "server", { { "if isClient() then return end", "" } }, "server/ tourne chez le joueur" },
-    { "server", { { "    if not Site.enabled() then\n        log(\"crash site option off", "    if false then\n        log(\"crash site option off" } }, "chaîne sans site" },
+    { "server", { { "function S.registerChannel(scriptManager)\n    local ch", "function S.registerChannel(scriptManager)\n    if not Site.enabled() then return nil end\n    local ch" } }, "0.5.1 : pas de chaîne quand l'option est coupée au chargement" },
+    { "server", { { "if nowHours() - (tonumber(b.since) or 0) >= days * 24 then", "if nowHours() >= days * 24 then" } }, "0.5.1 : pile comptée depuis le début de la partie" },
+    { "server", { { "    if b.since == nil then b.since = nowHours() end\n", "" } }, "0.5.1 : balise de la 0.5.0 sans heure" },
+    { "server", { { "            if not b.found then S.checkGone(d) end\n", "" } }, "0.5.1 : balise glissée dans un coffre jamais trouvée" },
+    { "server", { { "        if item and item:getFullType() == B.ITEM then return end", "        if item then return end" } }, "0.5.1 : n'importe quel objet au sol compte comme la balise" },
     { "server", { { "scriptManager:AddChannel(ch, false)", "scriptManager:AddChannel(ch, true)" } }, "chaîne forcée sur la fréquence d'un autre" },
     { "server", { { "local got = scriptManager:getRadioChannel(B.UUID)", "local got = ch" } }, "chaîne pas relue" },
     { "server", { { "B.FREQ, ChannelCategory.Military, B.UUID", "B.FREQ, ChannelCategory.Radio, B.UUID" } }, "catégorie Radio" },
@@ -1479,7 +1541,7 @@ local MUTATIONS = {
     { "server", { { "    if sq then sq:getModData().KV_beacon = 2 end\n", "" } }, "case pas marquée trouvée" },
     { "server", { { "        if sq and sq:getModData().KV_beacon == 2 and not b.found then", "        if false then" } }, "marque 2 pas relue" },
     { "server", { { "inv:containsTypeRecurse(B.ITEM)", "inv:contains(B.ITEM)" } }, "sac porté pas fouillé" },
-    { "server", { { "if nowHours() >= days * 24 then", "if nowHours() >= days then" } }, "pile en heures" },
+    { "server", { { "(tonumber(b.since) or 0) >= days * 24 then", "(tonumber(b.since) or 0) >= days then" } }, "pile en heures" },
     { "server", { { "    if days <= 0 then return end\n", "" } }, "0 = morte tout de suite" },
     { "server", { { "        d.beacon.seq = (d.beacon.seq or 0) + 1\n", "" } }, "pas de numéro d'état" },
     { "server", { { "    if isServer() then sendServerCommand(Site.MODULE, B.CMD_STATE, st) end", "" } }, "état jamais envoyé" },

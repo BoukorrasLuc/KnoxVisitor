@@ -36,6 +36,7 @@ local ROOT = MEDIA .. "/lua"
 -- sur la copie (sans --mutations) et attend un échec.
 local LORE_MUTATIONS = {
     { "OnCreate ne pose plus le texte", "lua/shared/KnoxVisitor/KV_Lore.lua", "    md.printMedia = Lore.mediaKeys(id)\n", "" },
+    { "0.5.1 : masque à gaz revenu dans l'infobulle des zombies", "lua/shared/Translate/EN/Sandbox.json", "soldiers in the game's Army uniform (helmet or boonie hat;", "soldiers in gas masks (helmet or boonie hat;" },
     { "le rapport ne marque plus la carte", "lua/client/KnoxVisitor/KV_LoreClient.lua", "            Lore.revealSite(self.character)\n", "" },
     { "getText pas remis", "lua/client/KnoxVisitor/KV_LoreClient.lua", "        getText = realGetText\n", "" },
     { "l'option du butin ignorée", "lua/server/KnoxVisitor/KV_LoreLoot.lua", "table.insert(list.items, e[1] * multiplier)", "table.insert(list.items, e[1])" },
@@ -298,6 +299,34 @@ for _, lang in ipairs({ "FR", "EN" }) do
     check(report:find(lang == "FR" and "5 juillet 1993" or "July 5, 1993", 1, true)
           and report:find(lang == "FR" and "cassé en deux" or "broke in two", 1, true), lang .. " : le rapport (5 juillet) : soucoupe cassée en deux")
 end
+-- 0.5.1 (relecture de stabilisation, I1 et I2) : les textes montrés au joueur suivent le code. Depuis la 0.4.1, les
+-- soldats portent la tenue du jeu ArmyCamoGreen : plus de masque à gaz, de gilet pare-balles ni d'opérateurs radio ;
+-- le dortoir brûlé du poste a disparu en 0.4.0. Et la page Workshop annonce la version de mod.info.
+do
+    local FORBIDDEN = { "gas mask", "bulletproof", "radio operators", "dormitor", "masque à gaz", "gilet pare-balles",
+                        "opérateurs radio", "dortoir" }
+    local function scan(name, text)
+        local low = text:lower()
+        for _, w in ipairs(FORBIDDEN) do
+            check(not low:find(w, 1, true), name .. " : « " .. w .. " » ne correspond plus au site (0.4.1)")
+        end
+    end
+    for _, lang in ipairs({ "FR", "EN" }) do
+        for _, f in ipairs({ "Sandbox.json", "Tooltip.json", "IG_UI.json" }) do
+            local s = readFile(MEDIA .. "/lua/shared/Translate/" .. lang .. "/" .. f)
+            if s then scan(lang .. "/" .. f, s) end
+        end
+    end
+    local ws = readFile(MEDIA .. "/../../../../../workshop.txt")
+    local info = readFile(MEDIA .. "/../mod.info")
+    if ws and info then
+        scan("workshop.txt", ws)
+        local mv = info:match("\nmodversion=([%d%.]+)")
+        local wv = ws:match("Version ([%d%.]+%d)")
+        check(mv ~= nil and wv == mv, "workshop.txt annonce la version " .. tostring(wv) .. ", mod.info dit " .. tostring(mv))
+    end -- sinon : banc lancé sur une copie du seul dossier media (mutations) : rien à comparer
+end
+
 -- conseils de l'écran de chargement : le jeu prend les clés qui commencent par UI_quick_tip (et UI_quick_tip_joke)
 -- (GameLoadingState : loadQuickTipList, chaînes « UI_quick_tip » et « UI_quick_tip_joke » de la classe)
 for _, lang in ipairs({ "FR", "EN" }) do

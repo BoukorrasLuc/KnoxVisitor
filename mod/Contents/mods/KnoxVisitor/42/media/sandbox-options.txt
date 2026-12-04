@@ -15,14 +15,14 @@ option KnoxVisitor.SiteSize {
     page = KnoxVisitor, translation = KnoxVisitor_SiteSize, valueTranslation = KnoxVisitor_SiteSize,
     type = enum, numValues = 3, default = 3,
 }
-/* Nombre de zombies du site (surtout des soldats en casque et gilet pare-balles) : -1 = selon la taille (S 40, M 80,
+/* Nombre de zombies du site (surtout des soldats dans la tenue ArmyCamoGreen du jeu, depuis la 0.4.1) : -1 = selon la taille (S 40, M 80,
    L 120) ; sinon 0 à 300. Lu tant que rien n'est construit. */
 option KnoxVisitor.SiteZombies {
     page = KnoxVisitor, translation = KnoxVisitor_SiteZombies,
     type = integer, min = -1, max = 300, default = -1,
 }
-/* Zombies du poste d'écoute de l'armée, à côté du site L (presque tous des soldats en casque et gilet pare-balles,
-   quelques opérateurs radio et officiers) : 0 à 100, 60 par défaut. Lu tant que rien n'est construit. */
+/* Zombies du poste d'écoute de l'armée, à côté du site L (presque tous des soldats en ArmyCamoGreen,
+   quelques officiers et tireurs en Ghillie) : 0 à 100, 60 par défaut. Lu tant que rien n'est construit. */
 option KnoxVisitor.PostZombies {
     page = KnoxVisitor, translation = KnoxVisitor_PostZombies,
     type = integer, min = 0, max = 100, default = 60,
@@ -43,7 +43,7 @@ option KnoxVisitor.VisitorRayOneHitKill {
     type = boolean, default = true,
 }
 /* Multiplie la fréquence des papiers de l'histoire dans le butin (programme télé de 1954, reçu du prêteur, note et
-   rapport de l'armée, journal du visiteur ; lua/server/KnoxVisitor/KV_LoreLoot.lua) (0 = jamais). Ne change pas la
+   rapport de l'armée ; lua/server/KnoxVisitor/KV_LoreLoot.lua) (0 = jamais). Ne change pas la
    caisse du site. */
 option KnoxVisitor.LoreLoot {
     page = KnoxVisitor, translation = KnoxVisitor_LoreLoot,

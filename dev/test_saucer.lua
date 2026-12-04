@@ -518,7 +518,7 @@ function Process:makeEnv()
         env.ISContextMenu = { getNew = function(_, parent) return newMenu() end }
     end
     -- classes vanilla enveloppées par le mod (protection contre la masse)
-    env.ISDestroyStuffAction = { isValid = function(self) return true end }
+    env.ISDestroyStuffAction = { isValid = function(self) return true end, complete = function(self) return true end }
     if p.kind ~= "server" then env.ISDestroyCursor = { canDestroy = function(self, object) return true end } end
     env.require = function(name)
         for _, f in ipairs(FILE_ORDER) do
@@ -1086,6 +1086,8 @@ case("la masse ne casse pas un morceau (curseur du joueur et action du serveur)"
     check(p.env.ISDestroyStuffAction.isValid({ item = other }) == true, "action de la masse : objet ordinaire refusé")
     local server = mp()
     check(server.env.ISDestroyStuffAction.isValid({ item = piece }) == false, "serveur : action de la masse sur un morceau")
+    -- 0.5.1 (audit multijoueur M-3) : le serveur n'appelle que complete()
+    check(server.env.ISDestroyStuffAction.complete({ item = piece }) == false, "serveur : complete() de la masse sur un morceau")
     ok()
 end)
 
@@ -1526,9 +1528,10 @@ local MUTATIONS = {
     { "debug : le nettoyage oublie le camion", SRV, "local n = E.clear(x, y, pz, Saucer.DEBUG_CLEAR_RADIUS, nil)",
         'local n = E.clear(x, y, pz, Saucer.DEBUG_CLEAR_RADIUS, "KV_saucer")' },
     { "action de la masse non protégée", SRV, "Saucer.protectFromSledgehammer()\nEvents", "Events" },
+    { "0.5.1 : complete() de la masse non protégé", SRV, "            if E.isPiece(self.item) then return false end\n            return originalComplete", "            return originalComplete" },
     { "chaîne non ASCII", SRV, '"KV debug: %d saucer and prop pieces removed"', '"KV debug : morceaux enlev\195\169s %d"' },
     -- joueur (KV_SaucerClient.lua)
-    { "menu de debug pour tout le monde", "lua/client/KnoxVisitor/KV_DebugMenu.lua", "return getDebug() or isAdmin()", "return true" },
+    { "menu de debug pour tout le monde", "lua/client/KnoxVisitor/KV_DebugMenu.lua", "    if isClient() then return isAdmin() end\n    return getDebug()", "    return true" },
     { "menu : le joueur pose lui-même", CLI, "sendClientCommand(player, MODULE, COMMAND, args)",
         "KnoxVisitor.Saucer.placePair(args.x, args.y, 0, args.rot or 0)" },
     { "menu : mauvais nom de prop", CLI, 'action = "prop", name = "truckV1"', 'action = "prop", name = "truckV2"' },

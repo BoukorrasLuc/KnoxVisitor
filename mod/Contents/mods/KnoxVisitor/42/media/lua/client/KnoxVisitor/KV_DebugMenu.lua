@@ -17,8 +17,11 @@ KV.DebugMenu = DM
 DM.TITLE = "[KV debug]"
 DM.entries = DM.entries or {}
 
+-- Solo : jeu lancé avec -debug. Serveur (dédié ou « Héberger ») : administrateurs seulement, hôte compris ; un joueur
+-- lancé avec -debug sans être admin ne voit pas le menu (0.5.1 : « TEST: sit at the wheel » agissait chez lui).
 function DM.canDebug()
-    return getDebug() or isAdmin()
+    if isClient() then return isAdmin() end
+    return getDebug()
 end
 
 -- Inscrit (ou remplace) un sous-menu. order : place dans le menu (petit = en haut).

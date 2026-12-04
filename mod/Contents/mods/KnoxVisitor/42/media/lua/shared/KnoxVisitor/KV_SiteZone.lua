@@ -43,7 +43,7 @@ ZombiesZoneDefinition = ZombiesZoneDefinition or {}   -- comme le jeu (ZombiesZo
 -- 0.4.0, « tous les types de militaires » (choix du joueur du 02/12/2026) : les mêmes parts que nos zombies du site
 -- (KV_SitePlan.lua, P.SHARES et P.MIX), sur 200 : soldats en casque 45 %, en masque à gaz 18 %, combinaisons kaki de
 -- l'armée 22 %, combinaisons jaunes du jeu 15 %. Le tirage de la zone ne connaît pas la distance à la soucoupe : ici
--- les jaunes et les kaki sont mêlés partout.
+-- les jaunes et les kaki sont mêlés partout. 0.4.1 : les soldats sont en ArmyCamoGreen du jeu (plus de masque à gaz).
 ZombiesZoneDefinition.KV_Site = {                       -- la clé = Site.ZONE_NAME (contrôlé par le banc)
     maleChance = 70,
     -- 0.4.1 (essai du joueur du 03/12/2026 : des soldats en culotte au site) : la tenue militaire de base du jeu remplace KV_ArmyCombat et KV_ArmyNBC

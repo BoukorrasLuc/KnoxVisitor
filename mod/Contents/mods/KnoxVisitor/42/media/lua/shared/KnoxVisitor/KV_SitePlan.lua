@@ -95,6 +95,8 @@
 --    0.4.0 : plus de civils (armée 63 %, combinaisons 37 %), puis « tous les types de militaires » (P.MIX) : soldats
 --    en casque 45 % (officiers compris), en masque à gaz 18 % (KV_ArmyNBC), combinaisons kaki de l'armée 22 %
 --    (KV_HazmatArmy), combinaisons jaunes du jeu 15 % (HazardSuit, au plus près de la soucoupe).
+--    0.4.1 : les soldats portent la tenue du jeu ArmyCamoGreen (casque ou chapeau de brousse, sans gilet pare-balles ni
+--    masque à gaz) ; KV_ArmyCombat et KV_ArmyNBC ne servent plus qu'aux anciennes sauvegardes.
 --
 -- Forme du plan rendu :
 --   plan.squares[« x,y »] = { x, y, clear = vrai, floor = { base, overlays = {...}, grass = { décalages }, kind },
@@ -124,8 +126,8 @@
 --    poser). Sans accessoire ni véhicules, la moitié B est posée au sol à sa place
 --    (lot « soucoupe »), ou des débris. Seulement en taille L
 --    (options.post). Mêmes règles que le site : construit case par case, ses zombies (options.postZombies, 60 par
---    défaut) naissent avec leurs cases, presque tous des soldats en tenue de combat, quelques opérateurs radio et
---    officiers. Posé en miroir (u -> -u) là où la route existante gêne (P.POST_MIRROR : A, d'après l'étude). Les
+--    défaut) naissent avec leurs cases, presque tous des soldats (ArmyCamoGreen depuis la 0.4.1), quelques
+--    officiers et tireurs en Ghillie. Posé en miroir (u -> -u) là où la route existante gêne (P.POST_MIRROR : A, d'après l'étude). Les
 --    objets du plan L posés devant l'entrée (v > demi-côté : le contrôle de la piste et la camionnette brûlée) sont dans
 --    la zone du poste : ils passent en miroir avec lui, pour que le camion du poste, garé du côté opposé au poste, ne
 --    tombe jamais sur eux (revue M-6). La piste (3 cases) reste libre pour les véhicules, en miroir ou non.
@@ -1540,7 +1542,7 @@ local function stepPostZombies(B)
     local plan, options, layout, route, post, squares = B.plan, B.options, B.layout, B.route, B.post, B.squares
     local side, cx, cy, half = B.side, B.cx, B.cy, B.half
     local key, at, world, reserve, put, free, occupied = B.key, B.at, B.world, B.reserve, B.put, B.free, B.occupied
-    -- 9b. les zombies du poste : presque tous des soldats en tenue de combat ; la salle radio : opérateurs et officiers
+    -- 9b. les zombies du poste : presque tous des soldats (ArmyCamoGreen depuis la 0.4.1) ; la salle radio : officiers
     plan.postZombieTotal, plan.postZombiePlaced = 0, 0
     if post then
         local total = options.postZombies or Site.POST.zombies or 60
