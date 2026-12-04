@@ -7,6 +7,24 @@ Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore tes
 ⏳ En jeu : la balise emportée dans un coffre se tait ; un joueur `-debug` sans droit ne voit pas [KV debug] ; à deux,
 un seul crépitement par zombie tué au Rayon ; l'option du Rayon coupée.
 
+**Essai du joueur du 04/12/2026 (soir)**, solo, `-debug`, endroit G, taille L, avec les 5 autres mods (monde créé à
+17 h 42, rechargé à 18 h 43) : « la balise bipe bien » ✅ (talkie-walkie sur 243,0 MHz ; point du copilote tiré en
+2668,11545, à 360 cases du site, pas encore visité). Vu dans le journal, sans erreur du mod :
+- le site construit, 180 zombies habillés à la naissance ; le Rayon, la Lame et le Cœur du Visiteur trouvés ;
+- **sauvegarde rechargée** : 165 zombies du site sans tenue au chargement, rhabillés à la première image dans leur
+  propre tenue (même compte qu'avant la sauvegarde : ArmyCamoGreen 122, ArmyServiceUniform 9, Ghillie 2,
+  HazardSuit 19, KV_HazmatArmy 28), puis 0 nu à chaque balayage ;
+- le convoi : tracteur démarré aux fils, conduit jusqu'à 14 km/h environ, en avant et en arrière, remorque dételée
+  puis réattelée, jamais basculé (`up 1.00`) ; ce que le joueur a vu dans les virages n'est pas noté.
+
+Même partie rechargée à 19 h 09 : « affaires du copilote ok » ✅. Le journal : `copilot's things at 2668,11545` avec
+la voile de Knox Parachute (`KnoxParachute.ParachuteUsed`), les 6 objets de la trousse et la balise (8 objets), posés
+à l'arrivée du joueur. Rechargée encore à 19 h 17 : la balise ramassée, `beacon picked up by …: the signal stops for
+everyone` ✅ ; aucune erreur du mod.
+
+⏳ Pas encore vu : la balise dans un coffre, le cahier de la caisse J-07,
+l'option du Rayon coupée, les langues, le multijoueur.
+
 Pas de nouveau contenu sur le site : cette version corrige et règle. Elle reprend une relecture complète de la 0.5.0
 (aucune erreur Lua possible trouvée, 5 problèmes importants et 11 mineurs) et un audit du multijoueur des 5 mods de la
 série (rien de bloquant ; pour Knox Visitor, 2 points mineurs).
