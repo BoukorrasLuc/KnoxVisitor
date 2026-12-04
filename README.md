@@ -208,19 +208,19 @@ l'option « Site du crash » est coupée, il dit « Les coordonnées de ce rappo
 <img src="docs/images/plan_site_l.png" width="760" alt="Plan vu de dessus du site L et du poste d'écoute">
 
 *Plan L « le camp de campagne » (51 × 51 cases), avec la guérite et le mirador, et le poste d'écoute avec la place
-du convoi (dessiné ici avec le camion statique de la 0.1.0, à la même place) : 120 + 60 zombies. Vu de dessus, entrée
-au sud ; en jeu, le plan tourne avec la piste. Places calculées par le code du mod de la 0.1.3, zombies compris :
-depuis, plus d'épaves ni de civils (0.4.0) et une seule clôture au sud du poste (0.5.0) ; plans à redessiner.*
+du convoi : 120 + 60 zombies (soldats en tenue de l'armée, officiers, combinaisons kaki et jaunes, pas de civils).
+Vu de dessus, entrée au sud ; en jeu, le plan tourne avec la piste. Places calculées par le code du mod de la 0.5.0
+(`KV_SitePlan.lua`, `docs/outils/readme/plan_site_dump.lua`), zombies compris.*
 
 <details><summary>Plans S et M</summary>
 
 <img src="docs/images/plan_site_s.png" width="640" alt="Plan vu de dessus du site S">
 
-*Plan S « le cordon » (27 × 27 cases), 40 zombies.*
+*Plan S « le cordon » (27 × 27 cases), 40 zombies (code de la 0.5.0).*
 
 <img src="docs/images/plan_site_m.png" width="700" alt="Plan vu de dessus du site M">
 
-*Plan M « le camp de crise » (37 × 37 cases), 80 zombies.*
+*Plan M « le camp de crise » (37 × 37 cases), 80 zombies (code de la 0.5.0).*
 </details>
 
 **Le camp, version B « Grillage de Louisville »** (0.1.2, choisie par le joueur le 01/12/2026 après les vidéos du

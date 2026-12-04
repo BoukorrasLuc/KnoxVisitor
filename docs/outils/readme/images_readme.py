@@ -359,7 +359,7 @@ OBJ = {  # kind -> (couleur, contour, libellé de légende)
     "tent_crushed": ((96, 104, 74), (60, 66, 44), "TENTE ECRASEE"),
     "crate": ((116, 112, 70), (72, 70, 40), "CAISSES MILITAIRES"),
     "k7": ((70, 150, 96), (24, 70, 40), "CAISSE K-7 (RAYON, LAME, COEUR)"),
-    "loot": ((70, 150, 96), (24, 70, 40), "CAISSE J-07 (NOTE DE L'ARMEE)"),
+    "loot": ((70, 150, 96), (24, 70, 40), "CAISSE J-07 (NOTE ET CAHIER RADIO)"),
     "hesco": ((176, 164, 132), (104, 96, 74), "GABIONS"),
     "drum": ((214, 110, 48), (110, 50, 20), "FUTS DE BALISAGE"),
     "cone_line": ((230, 130, 56), (140, 70, 30), "CONES LE LONG DE LA PISTE"),
@@ -397,9 +397,11 @@ EDGE = {"heras": ((150, 154, 160), "GRILLAGE DE CHANTIER (CORDON)"), "sandbag": 
         "wall_canvas": ((86, 104, 72), "MURS EN PANNEAUX OLIVE"), "window_canvas": ((160, 190, 200), None),
         "door_canvas": ((200, 196, 186), None), "wall_burnt": ((40, 36, 32), "MURS BRULES"),
         "door_burnt": ((200, 196, 186), None)}
-ZCOL = {"KV_ArmyCombat": ((70, 96, 44), "SOLDATS (TENUE DE COMBAT)"), "ArmyCamoGreen": ((70, 96, 44), None),
+# 0.5.0 : les soldats portent la tenue de l'armée du jeu (ArmyCamoGreen, 0.4.1) ; combinaisons kaki (KV_HazmatArmy)
+ZCOL = {"KV_ArmyCombat": ((70, 96, 44), "SOLDATS (TENUE DE L'ARMEE)"), "ArmyCamoGreen": ((70, 96, 44), None),
+        "KV_HazmatArmy": ((176, 150, 80), "COMBINAISONS KAKI"),
         "Ghillie": ((70, 96, 44), None),
-        "ArmyServiceUniform": ((40, 60, 120), "OFFICIERS"), "HazardSuit": ((232, 200, 48), "COMBINAISONS"),
+        "ArmyServiceUniform": ((40, 60, 120), "OFFICIERS"), "HazardSuit": ((232, 200, 48), "COMBINAISONS JAUNES"),
         "MadScientist": ((246, 246, 240), "SCIENTIFIQUES"), "Doctor": ((110, 170, 220), "MEDECINS"),
         "Nurse": ((232, 150, 180), "INFIRMIERES"), "Cook_Generic": ((228, 130, 50), "CUISINIERS"),
         "Mechanic": ((150, 150, 150), "MECANICIENS")}
@@ -583,7 +585,7 @@ def draw_plan(size, K=13):
         label("COULOIR DU CONVOI", cor[2] + 1, cor[3] - 1)   # à droite du couloir (u0, v0, u1, v1), côté porte
     if size == "L":
         label("POSTE D'ECOUTE DE L'ARMEE", 9, 27)
-        label("CAMION + MOITIE B", -16, 33)
+        label("CONVOI + MOITIE B", -16, 33)
     if d.get("guard"):
         label("GUERITE", d["guard"][0] + d["guard"][2] + 1, d["guard"][1])
     if d.get("tower"):
@@ -608,7 +610,7 @@ def draw_plan(size, K=13):
     if any(q.get("floor") == "helipad" for q in d["squares"]):
         rows.append(("sw", FLOOR["helipad"], "AIRE : GRILLE D'ATTERRISSAGE ROUILLEE"))
     if any(q.get("floor") == "skid" for q in d["squares"]):
-        rows.append(("sw", FLOOR["skid"], "SOL BRULE (GLISSADE, DORTOIR)"))
+        rows.append(("sw", FLOOR["skid"], "SOL BRULE (GLISSADE DE LA MOITIE B)"))
     if d.get("guard"):
         rows.append(("sw", BLD_GUARD[0], "GUERITE (TOIT PLAT VERT)"))
     if d.get("tower"):
@@ -616,7 +618,7 @@ def draw_plan(size, K=13):
     rows.append(("sw", SAUCER_COL["A"], "SOUCOUPE 3D, MOITIE A" + ("" if size == "L" else " ET B")))
     rows.append(("sw", SAUCER_COL["D"], "SOUCOUPE 3D, DEBRIS"))
     if size == "L":
-        rows.append(("sw", (96, 106, 72), "CAMION REMORQUE 3D + MOITIE B"))
+        rows.append(("sw", (96, 106, 72), "PLACE DU CONVOI (TRACTEUR, REMORQUE, MOITIE B)"))
     seen = set()
     for k, (col, edge, lab) in OBJ.items():
         if k in used and lab and lab not in seen:
