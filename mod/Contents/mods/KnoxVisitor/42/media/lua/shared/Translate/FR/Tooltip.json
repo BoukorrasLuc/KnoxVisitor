@@ -1,5 +1,5 @@
 {
-    "Tooltip_KV_VisitorRay": "L'arme des visiteurs, saisie par l'armée : étiquette « pièces à conviction K-7 ».<br>Un tir qui porte tue un zombie ; il en reste un squelette.<br>Pas de cellules : 6 charges qui reviennent seules. Ne s'use pas.",
+    "Tooltip_KV_VisitorRay": "L'arme des visiteurs, saisie par l'armée : étiquette « pièces à conviction K-7 ».<br>Un tir qui porte tue un zombie (option de partie) ; il en reste un squelette.<br>Pas de cellules : 6 charges qui reviennent seules. Ne s'use pas.",
     "Tooltip_KV_VisitorRayCharge": "Une charge du Rayon du Visiteur. Elle retourne d'elle-même dans le rayon.",
     "Tooltip_KV_RayCharges": "Charges",
     "Tooltip_KV_RayNextCharge": "Prochaine charge dans",

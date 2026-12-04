@@ -33,6 +33,9 @@ local MUTATIONS = {
     { "le mod tue lui-même", "KV_Effect.lua", "    local before = target:getHealth()\n", "    target:Kill(weapon, attacker)\n    local before = target:getHealth()\n" },
     { "chez un joueur, l'effet effacé avant la mort du serveur", "KV_Effect.lua", "if not isClient() and zombie:hasModData() then", "if zombie:hasModData() then" },
     { "next() dans le code", "KV_Effect.lua", "    if doomedCount == 0 then return end", "    if next(doomed) == nil then return end" },
+    { "option « un tir tue » ignorée", "KV_Effect.lua", 'return KV.sandbox("VisitorRayOneHitKill", true) == true', "return true" },
+    { "option « un tir tue » coupée par défaut", "KV_Effect.lua", 'KV.sandbox("VisitorRayOneHitKill", true)', 'KV.sandbox("VisitorRayOneHitKill", false)' },
+    { "option coupée : plus de squelette", "KV_Effect.lua", "    md.KV_rayHit = true\n", "" },
 }
 local RUN_MUTATIONS = false
 for _, a in ipairs(arg) do if a == "--mutations" then RUN_MUTATIONS = true end end
@@ -254,5 +257,23 @@ tick()
 assert(h.dead and h.skel and h.killed == nil, "serveur : tué par le jeu")
 SERVER = false
 ok("serveur : tué par le jeu, squelette")
+
+-- I. Option « un tir tue » coupée (0.5.1) : dégâts normaux du jeu, le mod ne touche pas la santé ; un zombie tué
+-- par le Rayon devient quand même un squelette.
+assert(KnoxVisitor.rayOneHitKill(), "option absente = activée")
+SandboxVars.KnoxVisitor.VisitorRayOneHitKill = false
+assert(not KnoxVisitor.rayOneHitKill(), "option lue")
+local i1 = Zombie(3.8)
+hit(i1, 1.0, true, "body")
+tick()
+assert(not i1.dead and i1.sets == nil, "option coupée : santé jamais changée par le mod")
+assert(math.abs(i1:getHealth() - float(float(3.8) - 0.2)) < 1e-6, "option coupée : dégâts normaux")
+assert(i1.md.KV_rayHit == true, "option coupée : toujours marqué par le rayon")
+local k2 = player.k
+hit(i1, 100, true, "head")
+tick()
+assert(i1.dead and i1.skel == true and i1.killed == nil and player.k == k2 + 1, "option coupée : tué par le jeu, squelette")
+SandboxVars.KnoxVisitor.VisitorRayOneHitKill = nil
+ok("option « un tir tue » coupée : dégâts normaux, santé jamais touchée par le mod ; tué par le jeu = squelette")
 
 realPrint("test_effect : " .. n .. " cas OK")

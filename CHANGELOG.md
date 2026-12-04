@@ -2,6 +2,24 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.5.1 — en préparation (stabilisation)
+
+Pas de nouveau contenu sur le site : cette version corrige et règle.
+
+### Équilibre : option « Rayon du Visiteur : un tir tue un zombie »
+- Nouvelle option de partie, **activée par défaut** (rien ne change pour les parties en cours), comme celle de la Lame
+  et celle du pistolet de Knox Retro Ray Gun. Coupée, le Rayon fait les dégâts normaux d'un pistolet (0,9 à 1,4) ; un
+  zombie qu'il tue devient quand même un squelette, avec la même chance de désintégration.
+- Infobulles du Rayon et de la chance de désintégration ajustées (EN, FR).
+- Banc : `test_effect` 10 cas (+1), 12 mutations tuées sur 12 (+3).
+- ⏳ En jeu : option coupée, il faut plusieurs tirs ; le dernier laisse un squelette.
+
+### Bancs
+- `test_pilote` échouait depuis la 0.4.1 (10 échecs, pas vus à la sortie) : il prenait chaque ligne de
+  `fileGuidTable.xml` pour un vêtement du mod, alors que la 0.4.1 y redéclare les vêtements du jeu de nos tenues. Il
+  sépare maintenant les deux, et vérifie en plus que chaque vêtement du pilote y est redéclaré. Le mod ne change pas.
+  432 contrôles, 0 échec ; 44 mutations tuées sur 44 ; sans la ligne de la combinaison de vol, il échoue.
+
 ## 0.5.0 — 04/12/2026
 
 **En bref** : le cahier de l'opérateur radio (7e papier, caisse J-07 du poste, taille L), la balise de détresse du

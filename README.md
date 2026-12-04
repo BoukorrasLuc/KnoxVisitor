@@ -25,7 +25,7 @@ L'état des tests en jeu de chaque version est dans [CHANGELOG.md](CHANGELOG.md)
 
 | | Objet | Ce que c'est |
 |---|---|---|
-| <img src="docs/images/icone_rayon.png" width="64" alt="Rayon du Visiteur"> | **Rayon du Visiteur** (`KnoxVisitor.VisitorRay`) | Le pistolet des visiteurs. Un tir qui porte tue un zombie et laisse un squelette. 6 charges qui reviennent seules. |
+| <img src="docs/images/icone_rayon.png" width="64" alt="Rayon du Visiteur"> | **Rayon du Visiteur** (`KnoxVisitor.VisitorRay`) | Le pistolet des visiteurs. Un tir qui porte tue un zombie (option) et laisse un squelette. 6 charges qui reviennent seules. |
 | <img src="docs/images/icone_lame.png" width="64" alt="Lame du Visiteur"> | **Lame du Visiteur** (`KnoxVisitor.VisitorBlade`) | Une poignée qui s'allume en lame. Allumée, un coup tue un zombie. La charge revient seule. |
 | <img src="docs/images/icone_coeur.png" width="64" alt="Cœur du Visiteur"> | **Cœur du Visiteur** (`KnoxVisitor.VisitorCore`) | Une source d'énergie à brancher comme un générateur : sans fin, sans essence, sans fumée. Un seul par monde. |
 | <img src="docs/images/icone_rapport_juliette.png" width="64" alt="Rapport de l'armée : Zone Juliette"> | **Sept papiers de l'histoire** | À lire. Le rapport de l'armée marque le site du crash sur votre carte. Liste dans [Les papiers](#les-papiers). |
@@ -477,9 +477,10 @@ autres mods de la [série](#la-série-knox-visitor).
 
 - Arme à feu à une main (1,2 kg, portée 16 cases) : viser et tirer comme un pistolet. Chaque tir fait un bref éclair
   vert autour du tireur.
-- **Un tir qui porte tue le zombie**, où qu'il touche, et son cadavre devient un **squelette**, avec un crépitement et
-  un éclair vert. Parfois (10 % par défaut), une **désintégration** : même crépitement, éclair plus long (simple effet :
-  il serait mort de toute façon).
+- **Un tir qui porte tue le zombie**, où qu'il touche (option, activée par défaut), et son cadavre devient un
+  **squelette**, avec un crépitement et un éclair vert. Parfois (10 % par défaut), une **désintégration** : même
+  crépitement, éclair plus long (simple effet : il serait mort de toute façon). Option coupée : le Rayon fait les
+  dégâts normaux d'un pistolet, et un zombie qu'il tue devient quand même un squelette.
 - **6 charges qui reviennent seules** : une toutes les 20 minutes de jeu par défaut (environ 1 min 15 s réelle avec
   la journée de 1 h 30 des préréglages), même dans un sac. Rien à recharger : les options du jeu pour décharger
   l'arme ne font rien. **Il ne s'use pas.**
@@ -642,6 +643,7 @@ Aucune autre touche.
 | Zombies du poste d'écoute | 60 | 0 à 100 | taille L seulement ; figée dès la première case construite |
 | Recharge du Rayon du Visiteur (minutes) | 20 | 5 à 240 | minutes de jeu pour qu'une charge revienne, même dans un sac |
 | Chance de désintégration du rayon (%) | 10 | 0 à 100 | éclair plus long, même crépitement ; effet visuel seulement : le tir tue de toute façon |
+| Rayon du Visiteur : un tir tue un zombie (0.5.1) | oui | oui / non | non : le Rayon fait les dégâts normaux d'un pistolet ; un zombie qu'il tue devient quand même un squelette |
 | Papiers de l'histoire dans le butin | 1 | 0 à 5 | multiplie la fréquence des papiers dans le butin ; meubles pas encore fouillés seulement ; ne change pas les caisses du site |
 | Lame du Visiteur : un coup allumée tue un zombie | oui | oui / non | non : la lame allumée fait ses dégâts normaux |
 | Lame du Visiteur : durée allumée (minutes de jeu) | 60 | 5 à 1440 | de pleine à vide |

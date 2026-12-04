@@ -1,6 +1,8 @@
 -- Knox Visitor : l'effet du Rayon du Visiteur (repris de la partie « rayon » de Retro Ray Gun, RRG_Effect.lua).
 --
--- 1. Un tir du rayon qui porte tue le zombie, quelle que soit sa santé et l'endroit touché.
+-- 1. Un tir du rayon qui porte tue le zombie, quelle que soit sa santé et l'endroit touché (option « Rayon du
+--    Visiteur : un tir tue un zombie », activée par défaut ; coupée, le Rayon fait les dégâts normaux d'une arme à
+--    feu, d'après son script : MinDamage 0,9, MaxDamage 1,4).
 -- 2. Un zombie tué par le rayon devient un squelette (son cadavre reste squelette).
 -- 3. Option « Chance de désintégration » (10 % par défaut) : le zombie tombe avec le même crépitement et un éclair
 --    plus long (380 ms au lieu de 220, KV_ClientFX.lua) : seulement un effet visuel, il serait mort de toute façon.
@@ -64,6 +66,12 @@ local function rollPercent(zombie, damage)
     return h % 100
 end
 
+-- Option « Rayon du Visiteur : un tir tue un zombie » (activée par défaut), comme celle de la Lame et celle du
+-- pistolet de Retro Ray Gun. Lue de chaque côté : les options de partie sont les mêmes chez le serveur et les joueurs.
+function KV.rayOneHitKill()
+    return KV.sandbox("VisitorRayOneHitKill", true) == true
+end
+
 function KV.disintegrateChance()
     local c = tonumber(KV.sandbox("RayDisintegrateChance", 10)) or 10
     if c < 0 then c = 0 end
@@ -112,6 +120,13 @@ local function onWeaponHitCharacter(attacker, target, weapon, damage)
     local roll = rollPercent(target, damage)
     -- Chaque tir refait le tirage (le même de tous les côtés en multijoueur) ; onZombieDead le lit à la mort.
     md.KV_disintegrated = (chance > 0 and roll < chance) or nil
+    if not KV.rayOneHitKill() then
+        -- Option coupée : le jeu applique les dégâts normaux du tir. Si ce tir tue, le cadavre devient quand même un
+        -- squelette (la marque KV_rayHit), avec la désintégration tirée ci-dessus.
+        debugLog(string.format("hit zombie %d (one-hit kill off): health %.2f, damage %.2f, roll %d/%d",
+            target:getOnlineID() or -1, target:getHealth(), damage or 0, roll, chance))
+        return
+    end
     local before = target:getHealth()
     doom(target)
     debugLog(string.format("hit zombie %d: health %.2f -> %.4f, roll %d/%d",

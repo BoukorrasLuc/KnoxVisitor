@@ -1,5 +1,5 @@
 {
-    "Tooltip_KV_VisitorRay": "The visitors' sidearm, seized by the Army: tagged 'Evidence K-7'.<br>A shot that lands kills a zombie; only the skeleton is left.<br>No cells: 6 charges that come back on their own. Never wears out.",
+    "Tooltip_KV_VisitorRay": "The visitors' sidearm, seized by the Army: tagged 'Evidence K-7'.<br>A shot that lands kills a zombie (sandbox option); only the skeleton is left.<br>No cells: 6 charges that come back on their own. Never wears out.",
     "Tooltip_KV_VisitorRayCharge": "A Visitor's Ray charge. It finds its own way back into the ray.",
     "Tooltip_KV_RayCharges": "Charges",
     "Tooltip_KV_RayNextCharge": "Next charge in",

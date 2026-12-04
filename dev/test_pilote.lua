@@ -1064,15 +1064,32 @@ local function run()
         end
         -- 0.4.0 : le mod a un vêtement à lui, la combinaison NBC de l'armée (clothingItems/KV_HazmatSuitArmy.xml, tenue
         -- KV_HazmatArmy des zombies du site) ; le pilote n'en porte aucun (objets du jeu seulement, contrôlé plus haut)
+        -- 0.4.1 : le fichier redéclare aussi, avec le GUID du jeu, chaque vêtement du jeu de nos tenues (sinon la tenue
+        -- le saute : voir l'en-tête de fileGuidTable.xml). Ceux-là ne sont pas « à nous ».
         local mg = (readFile(MEDIA .. "/fileGuidTable.xml") or ""):gsub("<!%-%-.-%-%->", "")
-        local modClothes = {}
+        local modClothes, redeclared = {}, {}
         for path, g in mg:gmatch("<path>([^<]+)</path>%s*<guid>([^<]+)</guid>") do
-            table.insert(modClothes, path:match("([%w_]+)%.xml$"))
-            check(not (o and o.Male and (o.Male:find(g, 1, true) or o.Female:find(g, 1, true))),
-                "le pilote ne porte pas le vêtement du mod " .. path)
+            local name = path:match("([%w_]+)%.xml$")
+            local vanilla
+            if GAME_GUIDS then vanilla = GAME_GUIDS[g] == name else vanilla = name:sub(1, 3) ~= "KV_" end
+            if vanilla then
+                redeclared[g] = name
+            else
+                table.insert(modClothes, name)
+                check(not (o and o.Male and (o.Male:find(g, 1, true) or o.Female:find(g, 1, true))),
+                    "le pilote ne porte pas le vêtement du mod " .. path)
+            end
         end
         check(#modClothes == 1 and modClothes[1] == "KV_HazmatSuitArmy",
             "un seul vêtement à nous, la combinaison NBC de l'armée (0.4.0) : " .. table.concat(modClothes, ", "))
+        if o and o.Male and o.Female then
+            for _, sex in ipairs({ "Male", "Female" }) do
+                for g in o[sex]:gmatch("<itemGUID>([^<]+)</itemGUID>") do
+                    check(redeclared[g] ~= nil,
+                        sex .. " : le vêtement du jeu " .. g .. " du pilote est redéclaré dans notre fileGuidTable.xml (0.4.1)")
+                end
+            end
+        end
         check(MOD_OUTFITS.KV_ArmyCombat and MOD_OUTFITS.KV_ArmyCombat.Male and MOD_OUTFITS.KV_ArmyCombat.Female,
             "KV_ArmyCombat toujours là (homme et femme)")
     end

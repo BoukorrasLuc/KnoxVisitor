@@ -38,6 +38,10 @@ option KnoxVisitor.RayDisintegrateChance {
     page = KnoxVisitor, translation = KnoxVisitor_RayDisintegrateChance,
     type = integer, min = 0, max = 100, default = 10,
 }
+option KnoxVisitor.VisitorRayOneHitKill {
+    page = KnoxVisitor, translation = KnoxVisitor_VisitorRayOneHitKill,
+    type = boolean, default = true,
+}
 /* Multiplie la fréquence des papiers de l'histoire dans le butin (programme télé de 1954, reçu du prêteur, note et
    rapport de l'armée, journal du visiteur ; lua/server/KnoxVisitor/KV_LoreLoot.lua) (0 = jamais). Ne change pas la
    caisse du site. */
