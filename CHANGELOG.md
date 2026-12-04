@@ -65,7 +65,8 @@ série (rien de bloquant ; pour Knox Visitor, 2 points mineurs).
   balise glissée dans un coffre, chaîne créée quand l'option est coupée. 1 382 contrôles, 79 mutations tuées sur 79.
 - `test_core` et `test_saucer` : menu de debug caché pour un joueur `-debug` sans droit, `complete()` de la masse
   refusé. 16 cas / 70 mutations, 18 cas / 73 mutations.
-- `test_site` : décharger le Rayon refusé aussi par `serverStart`, `animEvent` et `complete`. 51 cas.
+- `test_site` : décharger le Rayon refusé aussi par `serverStart`, `animEvent` et `complete`. 51 cas, **380 mutations
+  tuées sur 380** (passe complète, 7 en parallèle).
 - `test_pilote` échouait depuis la 0.4.1 (10 échecs, pas vus à la sortie) : il prenait chaque ligne de
   `fileGuidTable.xml` pour un vêtement du mod, alors que la 0.4.1 y redéclare les vêtements du jeu de nos tenues. Il
   sépare maintenant les deux, et vérifie en plus que chaque vêtement du pilote y est redéclaré. Le mod ne change pas.
