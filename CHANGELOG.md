@@ -45,6 +45,10 @@ série (rien de bloquant ; pour Knox Visitor, 2 points mineurs).
   et `complete`). Le refus de décharger le Rayon et celui de la masse sur le Cœur ou sur la soucoupe y sont maintenant
   aussi. Rien ne change pour un joueur normal.
 
+### Documents
+- `docs/multijoueur/` : le plan d'essai à deux joueurs des 5 mods (`test_multijoueur.md`), la recherche sur
+  l'hébergement (`hebergement.md`) et l'audit du code (`audit_04-12-2026.md`).
+
 ### Textes (EN, FR)
 - Infobulles « Zombies du site » et « Zombies du poste d'écoute » : plus de masques à gaz, de gilets pare-balles ni
   d'opérateurs radio (faux depuis la 0.4.1 : les soldats portent la tenue de l'armée du jeu).

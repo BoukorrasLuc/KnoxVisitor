@@ -1246,6 +1246,10 @@ arrivant à la caisse), et il n'y a qu'**un Cœur par monde**, dans la caisse. C
 sa propre carte. La guérite et le mirador, étages, escaliers et toits compris, sont posés par le
 serveur : un joueur qui arrive plus tard les voit en entier.
 
+**Essayer à deux** : le plan pas à pas des 5 mods de la série (mise en place, réglages, étapes, journaux) est dans
+[docs/multijoueur/test_multijoueur.md](docs/multijoueur/test_multijoueur.md) ; l'audit du code du 04/12/2026 dans
+[docs/multijoueur/audit_04-12-2026.md](docs/multijoueur/audit_04-12-2026.md). ⏳ Pas encore fait.
+
 | Quoi | Qui l'exécute |
 |---|---|
 | Endroit, construction du site, sols, clôtures et panneaux, toits de la baraque et de la guérite, mirador (étages et escaliers), zombies, soucoupe, camion, véhicules, barrage de police (0.4.0) | le **serveur**, qui envoie tout aux joueurs |
