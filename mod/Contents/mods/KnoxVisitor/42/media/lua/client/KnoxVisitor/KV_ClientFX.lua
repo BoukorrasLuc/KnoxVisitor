@@ -66,4 +66,14 @@ function KV.onSkeletonized(zombie, disintegrated)
 end
 
 Events.OnTick.Add(onTick)
+-- Le tir d'un AUTRE joueur (0.5.2). Chez les autres, le jeu ne déclenche pas OnWeaponSwingHitPoint, seulement
+-- OnWeaponSwing (essai local du 05/12/2026) : jusqu'à la 0.5.1, seul le tireur voyait l'éclair. Un joueur qui ne vise
+-- pas pousse au lieu de tirer : pas d'éclair. Le tireur lui-même garde l'éclair de onWeaponSwingHitPoint.
+local function onWeaponSwing(character, weapon)
+    if not instanceof(character, "IsoPlayer") or character:isLocalPlayer() then return end
+    if not character:isAiming() or not KV.isRayWeapon(weapon) then return end
+    addFlash(character:getX(), character:getY(), character:getZ(), 0.25, 1.0, 0.35, 5, 140)
+end
+
 Events.OnWeaponSwingHitPoint.Add(onWeaponSwingHitPoint)
+Events.OnWeaponSwing.Add(onWeaponSwing)

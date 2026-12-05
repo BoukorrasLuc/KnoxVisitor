@@ -14,7 +14,13 @@
 --         chez un joueur, l'objet est cherché dans son inventaire (sacs compris) ou, pour un autre joueur, dans ses
 --         mains ; s'il change, setActivated + son d'allumage (processClient, getItem) ;
 --       syncItemModData : serveur seulement, vers les joueurs proches, la modData du joueur est REMPLACÉE
---         (SyncItemModDataPacket.parse : KahluaTable.load) ; rien chez un joueur ni en solo ;
+--         (SyncItemModDataPacket.parse : KahluaTable.load) ; rien chez un joueur ni en solo ; le mod ne s'en sert plus
+--         pour la charge depuis la 0.5.2 (envoyée à tous les joueurs proches, erreur Java chez un joueur qui ne
+--         connaît pas le porteur) ;
+--       sendServerCommand(joueur, module, commande, table) : serveur seulement, vers CE joueur
+--         (GameServer.sendServerCommand, paquet ClientCommand), qui reçoit OnServerCommand(module, commande, table) ;
+--         la charge de la lame part ainsi au seul porteur (0.5.2) ; ItemContainer.getItemById cherche aussi dans les
+--         sacs (jar 42.22.2) ;
 --       syncItemFields : serveur seulement, vers ce joueur ;
 --       sendAddItemToContainer : serveur seulement ; l'objet part avec sa modData ;
 --   - InventoryItem.hasModData : table non nulle et non vide ; getModData crée la table ;
@@ -211,6 +217,11 @@ local function findInContainer(c, id, recurse)
         end
     end
 end
+-- ItemContainer.getItemById(long) : cherche aussi dans les sacs (jar 42.22.2)
+function Container.methods:getItemById(id)
+    check(type(id) == "number", "getItemById doit recevoir un nombre")
+    return findInContainer(self, id, true)
+end
 
 -- Objets
 local function makeItem(proc, fullType, id)
@@ -360,7 +371,8 @@ function LayoutItem.methods:setValue(s, r, g, b, a) check(type(s) == "string" an
 local Process = {}
 Process.__index = Process
 local KNOWN_EVENTS = { OnWeaponHitCharacter = true, OnTick = true, EveryOneMinute = true, EveryTenMinutes = true,
-    OnKeyPressed = true, OnPlayerUpdate = true, OnEquipPrimary = true, OnEquipSecondary = true }
+    OnKeyPressed = true, OnPlayerUpdate = true, OnEquipPrimary = true, OnEquipSecondary = true,
+    OnServerCommand = true }   -- 0.5.2 : la charge envoyée au porteur (LuaEventManager.AddEvents, Umbrella events.lua)
 local TRANSLATIONS_USED = {}
 
 -- Sources du mod : seulement les fichiers de ce lot (KV_Blade*), une copie modifiée pour les mutations.
@@ -491,6 +503,17 @@ function Process:makeEnv()
             table.insert(cl.inbox, { kind = "moddata", id = item._id, md = deepcopy(item._md or {}) })
         end
     end
+    env.sendServerCommand = function(player, module, command, args)
+        check(p.kind == "server", "sendServerCommand hors du serveur (ne fait rien dans le jeu)")
+        check(type(module) == "string" and type(command) == "string" and type(args) == "table",
+            "sendServerCommand(joueur, module, commande, table)")
+        p.serverCmds = (p.serverCmds or 0) + 1
+        for _, cl in ipairs(CLIENTS) do
+            if cl.user == player._user then
+                table.insert(cl.inbox, { kind = "servercmd", module = module, command = command, args = deepcopy(args) })
+            end
+        end
+    end
     env.syncItemFields = function(player, item)
         if p.kind ~= "server" then return end
         for _, cl in ipairs(CLIENTS) do
@@ -596,6 +619,14 @@ local function applyToClient(cl, m)
         if item then item._md = deepcopy(m.md); cl.modDataIn = (cl.modDataIn or 0) + 1 end
         cl.lastMd = cl.lastMd or {}
         cl.lastMd[m.id] = deepcopy(m.md)
+    elseif m.kind == "servercmd" then
+        cl.cmdIn = (cl.cmdIn or 0) + 1
+        if m.module == "KnoxVisitor" and m.command == "bladeCharge" then
+            cl.chargeIn = (cl.chargeIn or 0) + 1
+            cl.lastMd = cl.lastMd or {}
+            cl.lastMd[m.args.id] = { KV_bladeCharge = m.args.c, KV_bladeT = m.args.t }
+        end
+        cl:fire("OnServerCommand", m.module, m.command, m.args)
     elseif m.kind == "fields" then
         local item = cl:findItem(m.id)
         if item then item._cond = m.cond end
@@ -1170,7 +1201,10 @@ scenario("multijoueur : le serveur tient la charge, le joueur allume, l'autre jo
     advance(30)
     check(near(charge(sb), 0.5, 1e-9) and near(charge(ab), 0.5, 1e-9), "30 minutes : 50 % sur le serveur et chez le joueur")
     mirror(ca, ab)
-    check(near(charge(cb:player("alice")._prim), 0.5, 1e-9), "la charge arrive aussi chez l'autre joueur")
+    -- 0.5.2 : la charge part au seul porteur, plus par syncItemModData (à tous les joueurs proches)
+    check((ca.chargeIn or 0) > 0, "la charge arrive chez le porteur")
+    check((cb.chargeIn or 0) == 0 and (cb.modDataIn or 0) == 0, "la charge n'est plus envoyée à l'autre joueur")
+    check((SERVER.modDataSyncs or 0) == 0, "plus de syncItemModData pour la charge")
     -- le joueur n'écrit jamais la charge : la sienne est toujours une copie de celle du serveur
     advance(30)
     check(charge(sb) == 0 and not sb._act, "vide sur le serveur : éteinte par le serveur")
@@ -1290,7 +1324,10 @@ local MUTATIONS = {
     { "durée allumée fixe (option ignorée)", S, "local after = before - 1 / B.litMinutes()", "local after = before - 1 / 60" },
     { "recharge fixe (option ignorée)", S, "local gain = (nowHours - last) * 60 / B.rechargeMinutes()", "local gain = (nowHours - last) * 60 / 120" },
     { "recharge au-delà de 100 %", S, "    c = c + gain\n    if c >= B.FULL then c = 1 end", "    c = c + gain" },
-    { "charge non envoyée aux joueurs", V, "if isServer() then syncItemModData(player, blade) end", "" },
+    { "charge non envoyée au porteur", V, "    sendServerCommand(player, \"KnoxVisitor\", B.CMD_CHARGE, {", "    if false then sendServerCommand(player, \"KnoxVisitor\", B.CMD_CHARGE, {" },
+    { "charge envoyée à tous les joueurs proches (comme avant la 0.5.2)", V, "    local md = blade:getModData()\n    sendServerCommand", "    syncItemModData(player, blade)\n    local md = blade:getModData()\n    sendServerCommand" },
+    { "le porteur n'écrit pas la charge reçue", C, "    md[B.KEY_CHARGE] = tonumber(args.c)", "" },
+    { "charge reçue cherchée hors des sacs", C, "player:getInventory():getItemById(id)", "player:getPrimaryHandItem()" },
     { "lame vide qui reste allumée (serveur)", V, 'B.setLit(player, blade, false, not isServer(), "empty")', "" },
     { "lame vide qui reste allumée (joueur)", C, 'B.setLit(player, blade, false, true, "empty")', "" },
     { "un coup tue lame éteinte", S, "if not B.isBlade(weapon) or not weapon:isActivated() then return end", "if not B.isBlade(weapon) then return end" },

@@ -12,7 +12,7 @@ Find the report that leads to the crash site, fight through an Army camp held by
 that was hauling the other half of the saucer, and bring home the visitors' three things: the **Ray**, the **Blade**
 and the **Visitor's Core**. Seven papers tell what happened that night.
 
-Version **0.5.1** · Build 42.22 and later · solo and multiplayer · 6 languages · Mod ID `KnoxVisitor` · Workshop: coming soon
+Version **0.5.2** · Build 42.22 and later · solo and multiplayer · 6 languages · Mod ID `KnoxVisitor` · Workshop: coming soon
 
 <!-- in-game animation: coming -->
 
@@ -114,8 +114,8 @@ A zombie Army pilot wanders near the crash site: his body carries a packed **Par
 
 To try a given version (a tag) without the Workshop:
 
-1. On GitHub, open **Tags**, pick the version (for example `v0.5.1`) and download **Source code (zip)**.
-2. Unzip it: you get a folder `KnoxVisitor-0.5.1/`. The game only needs its `mod/` folder (`Contents/`, `preview.png`,
+1. On GitHub, open **Tags**, pick the version (for example `v0.5.2`) and download **Source code (zip)**.
+2. Unzip it: you get a folder `KnoxVisitor-0.5.2/`. The game only needs its `mod/` folder (`Contents/`, `preview.png`,
    `workshop.txt`); the rest is documentation.
 3. Copy `mod/` into your `Zomboid/Workshop/` folder and rename it `KnoxVisitor`:
    - Windows: `C:\Users\<name>\Zomboid\Workshop\KnoxVisitor`
@@ -376,8 +376,9 @@ their map. The server builds everything and places the convoy already hitched: a
   the SandboxVars, "Knox Visitor" page. Anti-cheat: nothing to set.
 - **Recommended**: `SaveWorldEveryMinutes` above 0 (0 by default), or the Core's return after a fire may be lost if the
   server crashes.
-- **Testing**: tried in game in solo (version 0.5.1); not yet with several players. The test benches simulate a server
-  and several players.
+- **Testing**: tried in game in solo (version 0.5.1), then in a real local multiplayer test on 2026-12-05 (two games
+  and a dedicated server on one machine); the bugs it found are fixed in 0.5.2, checked again the same day. The test
+  benches simulate a server and several players.
 
 Who runs what, how to test with two players (in French): [docs/multijoueur.md](docs/multijoueur.md).
 

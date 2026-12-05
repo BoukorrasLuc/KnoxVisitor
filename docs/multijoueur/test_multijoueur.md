@@ -1,8 +1,10 @@
 # Essai multijoueur des 5 mods Knox (plan pas à pas)
 
-Pour : Knox Visitor 0.5.1, Knox Retro Ray Gun 0.5.1, Knox Ray Saber 0.2.5, Knox Ray Generator 0.2.2,
-Knox Parachute 0.1.9, jeu 42.22.2. Écrit le 04/12/2026, revu le 05/12/2026 : essai seul avec deux jeux sur le même
+Pour : Knox Visitor 0.5.2, Knox Retro Ray Gun 0.5.2, Knox Ray Saber 0.2.6, Knox Ray Generator 0.2.2,
+Knox Parachute 0.1.10, jeu 42.22.2. Écrit le 04/12/2026, revu le 05/12/2026 : essai seul avec deux jeux sur le même
 Mac (script `deux_jeux.sh`), libellés des écrans vérifiés, contrôles de Ray Generator 0.2.2 et de Parachute 0.1.9.
+Revu encore après l'essai local du 05/12/2026 (serveur dédié et deux jeux sur ce Mac) : les défauts constatés sont
+notés à leur étape, avec la version qui les corrige ; ✅ : correction revue en jeu l'après-midi même, ⏳ : pas encore.
 
 Durée : 15 minutes de préparation, puis environ 55 minutes de jeu. Les étapes vont de la plus importante à la moins
 importante : si le temps manque, garde la fin pour une autre fois.
@@ -347,9 +349,16 @@ Si J2 ne voit plus J1 pendant l'essai, J1 retape `/invisible -false` (§ 2.2).
 - Puis **J2** tire avec le **pistolet à rayons rétro** (charger : touche « Recharger », avec les cellules d'énergie
   dans l'inventaire) ; **J1** regarde.
 - **On doit voir, chez les deux** : le zombie tombe d'un coup et devient un **squelette** ; le cadavre reste squelette.
-- **À noter** : l'éclair vert du tir, l'autre le voit-il (point S-4) ? Le crépitement de la mort, entendu une ou
-  **deux** fois (point M-1 de l'audit, corrigé : attendu **une seule fois**) ? Façon A : les deux jeux jouent le son,
-  baisse le volume de l'un pour écouter l'autre.
+- **Constaté à l'essai local du 05/12/2026** : chez celui qui regarde, un cadavre normal au lieu du squelette (Rayon
+  du Visiteur et pistolet à rayons rétro) ; corrigé en Knox Visitor 0.5.2 ✅ (3 zombies en squelette chez celui qui
+  regarde) et Knox Retro Ray Gun 0.5.2 ⏳. Journal de celui qui regarde, en `-debug` :
+  `killed by … holding the ray (another player): skeleton here too`.
+- Pour compter les tirs, regarder les charges juste après ; avec la visée tenue par un script, le jeu tire tout
+  seul.
+- **À noter** : l'éclair vert du tir, l'autre le voit-il (point S-4) ? **Constaté le 05/12/2026** : vu du seul tireur ;
+  corrigé en Knox Visitor 0.5.2 ✅ (l'éclair vu à chaque tir) et Knox Retro Ray Gun 0.5.2 ⏳. Le
+  crépitement de la mort, entendu une ou **deux** fois (point M-1 de l'audit, corrigé : attendu **une seule fois**) ?
+  Façon A : les deux jeux jouent le son, baisse le volume de l'un pour écouter l'autre.
 - Le Rayon garde ses charges (infobulle : charges et prochaine charge), et une charge revient au bout de 5 minutes de
   jeu.
 - [ ] ✅ / ❌ : ……
@@ -366,6 +375,14 @@ Si J2 ne voit plus J1 pendant l'essai, J1 retape `/invisible -false` (§ 2.2).
   la **lame allumée** (au plus une demi-seconde après). J2 éteint : la lame disparaît chez J1. Note ce que tu vois
   (capture d'écran).
 - Un coup de lame allumée sur un zombie le tue d'un coup, vu par les deux.
+- **Constaté à l'essai local du 05/12/2026** : la charge de la Lame et du sabre restait fausse chez l'autre joueur, et
+  le jeu de J2 a écrit une erreur Java (`SyncItemModDataPacket`, `NullPointerException`), une fois, dans la première
+  partie ; corrigé en Knox Visitor 0.5.2 et Knox Ray Saber 0.2.6 (la charge part au seul porteur). Knox Visitor :
+  ✅ plus aucune erreur en 30 minutes de jeu environ ; ⏳ la charge reçue par le porteur (son infobulle doit compter
+  juste). Knox Ray Saber : ✅ la charge arrive au porteur (J2 retire la cellule vide, met une pleine : le serveur
+  écrit « cell out 0% » puis « cell in 100% », et le sabre de J2 a chez lui charge = 1) ; ✅ plus aucune erreur
+  `SyncItemModDataPacket` en 30 minutes de jeu environ. ⚠️ Mineur : « Retirer » puis « Insérer » mis en file d'un
+  coup, la seconde action est annulée ; une action à la fois marche.
 - [ ] ✅ / ❌ : ……
 
 ### Étape 5 — Le joueur 2 conduit le convoi attelé (6 min)
@@ -399,6 +416,10 @@ Si J2 ne voit plus J1 pendant l'essai, J1 retape `/invisible -false` (§ 2.2).
   rangée en rang et la **Balise de détresse**. **J2** reste loin.
 - **J1** ramasse la balise. **On doit voir** : dans la minute de jeu, le bip s'arrête **chez les deux**, même chez J2 qui
   est loin. Journal : `beacon picked up by J1: the signal stops for everyone`.
+- **Constaté sur le serveur dédié (05/12/2026)** : la clé `IGUI_KV_BeaconChannel` s'affichait au lieu du nom de la
+  chaîne ; corrigé en Knox Visitor 0.5.2 : sur un serveur qui n'a pas les textes du mod, nom et texte en anglais
+  (« Distress beacon », « beep... ... beep... ... beep... »). ✅ le nom ; ⏳ le texte de la radio (la balise avait été
+  ramassée dans la partie de l'essai).
 - [ ] ✅ / ❌ : ……
 
 ### Étape 8 — Le générateur à rayons et le Cœur dans la même maison (5 min)
@@ -428,6 +449,11 @@ Si J2 ne voit plus J1 pendant l'essai, J1 retape `/invisible -false` (§ 2.2).
   « Parachute à replier ».
 - **Nouveau en Knox Parachute 0.1.9** : chez les deux, **aucune tache noire sur le sol** pendant la descente, surtout
   au-dessus du 2e étage.
+- **Constaté à l'essai local du 05/12/2026** : chez celui qui regarde, la voile avec des suspentes vides (le corps du
+  parachutiste n'était pas dessiné), puis le parachutiste qui glissait de 4,5 cases au sol après l'atterrissage ;
+  corrigé en Knox Parachute 0.1.10. ✅ Chez celui qui regarde, la copie du sauteur glisse pendant la descente (environ
+  0,8 case par seconde), sa case suit l'étage en l'air, et elle se pose au même point que chez le sauteur, sans
+  glissade après. Le corps est déduit de la case courante (✅ par le journal) ; ⏳ aucune image vue de jour.
 - **J1** remet l'invincibilité : `/godmod -true`.
 - [ ] ✅ / ❌ : ……
 
@@ -497,7 +523,7 @@ grep -n -i -E "error|exception|stack trace|attempted index" ~/ZomboidA/coop-cons
 | `[KnoxVisitor] pilot: pilot at x,y` puis `pilot down: parachute in his inventory` | serveur | le pilote né, puis tué |
 | `[KnoxVisitor] beacon: channel 243.0 MHz registered`, `copilot's point …`, `copilot's things at …`, `beacon picked up by …` | serveur | la balise |
 | `[KnoxVisitor] dress: …`, `site sweep: … naked …` | serveur | zombies rhabillés ; à chaque minute avec les mêmes nombres = point S-2 de l'audit |
-| `[KnoxVisitor] ray: …`, `[KnoxVisitor] blade: …` (avec `isClient=` / `isServer=`) | les deux | tirs et lames, en `-debug` seulement |
+| `[KnoxVisitor] ray: …`, `[KnoxVisitor] blade: …` (avec `isClient=` / `isServer=`) | les deux | tirs et lames, en `-debug` seulement ; chez celui qui regarde (0.5.2) : `ray: zombie … killed by … holding the ray (another player): skeleton here too` |
 | `[KnoxVisitor] convoy drive: …`, `convoy enter: …` | joueur qui conduit | seulement en `-debug` (J2 : seulement s'il est admin, § 1.2 étape 7) |
 | `[RetroRayGun] …`, `[PlasmaSaber] …`, `[RayGenerator] cells in: …` | les deux | en `-debug` seulement |
 | `[KnoxParachute] open #… by …, N player(s) told`, `land #…` | serveur | le saut, et combien de joueurs ont été prévenus |

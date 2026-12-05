@@ -10,10 +10,14 @@
 --    - la charge revient ; une lame allumée hors des mains s'éteint ; l'état est remis au maximum.
 --    Une lame posée ailleurs (sol, caisse) n'est pas suivie : son horloge la fait rattraper son retard quand un
 --    joueur la reprend.
--- 3. Chaque changement est envoyé aux joueurs proches : syncItemModData (la charge), syncItemFields (l'état),
---    syncItemActivated (éteinte par le serveur). Ces trois appels ne font rien en solo
---    (LuaManager.GlobalObject, jar 42.22.2 : syncItemModData et syncItemFields seulement si GameServer.server ;
---    syncItemActivated seulement si GameClient.client ou GameServer.server).
+-- 3. Chaque changement est envoyé : la charge au seul porteur (commande KnoxVisitor / bladeCharge, 0.5.2),
+--    syncItemFields (l'état) et syncItemActivated (éteinte par le serveur) aux joueurs proches. Rien en solo
+--    (LuaManager.GlobalObject, jar 42.22.2 : syncItemFields seulement si GameServer.server ; syncItemActivated
+--    seulement si GameClient.client ou GameServer.server).
+--    Jusqu'à la 0.5.1, la charge partait par syncItemModData, que le jeu envoie à tous les joueurs proches
+--    (sendToRelative) : inutile chez eux, et un joueur qui ne connaissait pas le porteur (administrateur invisible)
+--    faisait une erreur Java en le lisant (SyncItemModDataPacket.parse, NullPointerException), essai local du
+--    05/12/2026.
 --
 -- Événements : EveryOneMinute, EveryTenMinutes (stubs Umbrella events.lua, utilisés aussi par le site 0.3.0 du
 -- Retro Ray Gun : RRG_SiteServer.lua). getOnlinePlayers sur le serveur = GameServer.getPlayers() (jar).
@@ -50,9 +54,13 @@ local function players()
 end
 BS.players = players
 
--- La charge de cette lame part chez les joueurs proches (serveur seulement ; rien en solo).
+-- La charge de cette lame part chez son porteur, et chez lui seul (serveur seulement ; rien en solo).
 local function sendCharge(player, blade)
-    if isServer() then syncItemModData(player, blade) end
+    if not isServer() then return end
+    local md = blade:getModData()
+    sendServerCommand(player, "KnoxVisitor", B.CMD_CHARGE, {
+        id = blade:getID(), c = tonumber(md[B.KEY_CHARGE]), t = tonumber(md[B.KEY_CLOCK]),
+    })
 end
 
 -- 1. Chaque minute : les lames en main.

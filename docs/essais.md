@@ -4,16 +4,38 @@
 
 L'historique des essais, version par version et avec les journaux, est dans le [CHANGELOG](../CHANGELOG.md). Cette
 page reprend la liste « Essais en jeu » de l'ancien README et le tableau des bancs d'essai hors jeu, mis à jour pour la
-0.5.1. Le README n'en garde qu'une ligne (section « Multijoueur »).
+0.5.2. Le README n'en garde qu'une ligne (section « Multijoueur »).
 
-## Dernier essai en jeu (0.5.1, 2026-12-04, solo)
+## Dernier essai en jeu (0.5.2, 2026-12-05 après-midi, multijoueur local)
+
+Les corrections de la 0.5.2, sur le même banc que le matin (serveur dédié et deux jeux sur le Mac), de 15 h 34 à
+16 h 30 environ ; aucune erreur Lua des mods dans les journaux des deux jeux ni du serveur. ✅ Squelette chez celui qui
+regarde (3 zombies), ✅ même tirage de désintégration des deux côtés (53, 2 et 4), ✅ éclair du tir chez celui qui
+regarde, ✅ nom « Distress beacon » de la chaîne sur le serveur dédié, ✅ plus aucune erreur `SyncItemModDataPacket`.
+⏳ Restent : le texte de l'émission de la balise (déjà ramassée dans cette partie) et la charge de la Lame reçue par
+son porteur (restée pleine). Les 3 zombies ont été tués par de vrais tirs : avec la visée tenue par le script
+d'essai, le jeu tire tout seul, et la partie d'essai recharge vite (on avait d'abord cru à des coups de crosse). 2e
+essai vers 17 h, avec la sécurité « un coup de crosse n'est jamais un tir » (`isDoShove`) : ✅ 3 tirs sur 3 tuent avec
+squelette, les charges baissent (6, 5, 4, 3). Détail : [CHANGELOG](../CHANGELOG.md) (0.5.2).
+
+## Essai multijoueur local (0.5.1, 2026-12-05 au matin)
+
+Premier essai multijoueur réel : un serveur dédié et deux jeux lancés sur le même Mac, sans Steam, pilotés par un mod
+d'essai ([plan](multijoueur/test_multijoueur.md)). Vus ✅ chez les deux joueurs : la connexion, le même site, la caisse
+K-7 (un Rayon et une Lame par compte, un seul Cœur), la Lame allumée de l'autre, le convoi conduit par le joueur 2, le
+Cœur et le générateur à rayons dans la même maison, le retour d'un joueur déconnecté. Cinq défauts trouvés, corrigés en
+0.5.2 (revus l'après-midi, ci-dessus) : squelette et éclair du tir absents chez l'autre joueur, tirage de la désintégration différent entre
+le tireur et le serveur, clé `IGUI_KV_BeaconChannel` affichée sur un serveur dédié, charge de la Lame envoyée à tous
+les joueurs proches. Détail : [multijoueur.md](multijoueur.md#état-des-tests) et [CHANGELOG](../CHANGELOG.md) (0.5.2).
+
+## Essai en solo (0.5.1, 2026-12-04)
 
 Solo, `-debug`, endroit G, taille L, avec les cinq mods de la série : le site construit (180 zombies habillés), le
 Rayon, la Lame et le Cœur trouvés ; après rechargement, les zombies rhabillés dans leur tenue ; le convoi démarré aux
 fils, conduit en avant et en arrière, dételé et réattelé, jamais basculé ; la balise bipe sur 243,0 MHz, les affaires
 du copilote sont au point (voile de Knox Parachute, trousse, balise), la ramasser arrête le signal pour tout le monde.
 Aucune erreur du mod dans le journal. Pas encore vus : la balise glissée dans un coffre, le cahier de la caisse J-07,
-l'option du Rayon coupée, les langues, le multijoueur. Détail : [CHANGELOG](../CHANGELOG.md) (0.5.1).
+l'option du Rayon coupée, les langues. Détail : [CHANGELOG](../CHANGELOG.md) (0.5.1).
 
 ## Liste des essais (ancien README, état de la 0.5.0)
 
@@ -82,17 +104,18 @@ chaque banc doit attraper) :
 |---|---|---|
 | `lua dev/test_site.lua` (site, cratère, aire, baraque et toit, finition du camp, porte et couloir, guérite et mirador, poste, **convoi** et sa place dans le camp avec la guérite et le mirador, soucoupe, camion, K-7, Rayon, infobulles, menu, intégration ; 0.4.0 : tenues des deux sexes, habillage de nos zombies, zone `KV_Site`, tous les types de militaires, fichiers de la combinaison NBC de l'armée ; les mutations cassent aussi les fichiers de données) | 51 cas | 380 tuées sur 380 (passe complète, 0.5.1) |
 | `lua dev/test_lore.lua mod/Contents/mods/KnoxVisitor/42/media` (papiers, histoire ; langues : les 8 dossiers, mêmes clés, `Mod.json`, copies `ES_MX` / `ES_CL`, phrases protégées et mots interdits de chaque langue, hauteur des papiers à l'écran calculée avec les polices du jeu, caractères et tampons, largeur des conseils de chargement, pas de papiers en chinois, affichage dans chaque langue) | 12 365 vérifications | 23 tuées sur 23 |
-| `lua dev/test_effect.lua` (effet du rayon ; 0.5.1 : option « un tir tue » coupée) | 10 cas | 12 tuées sur 12 |
-| `lua dev/test_blade.lua` (Lame du Visiteur) | 11 cas | 40 tuées sur 40 |
+| `lua dev/test_effect.lua` (effet du rayon ; 0.5.1 : option « un tir tue » coupée ; 0.5.2 : squelette chez un autre joueur, même tirage chez le tireur et au serveur, coup de crosse jamais compté comme un tir) | 13 cas | 22 tuées sur 22 |
+| `lua dev/test_blade.lua` (Lame du Visiteur ; 0.5.2 : la charge au seul porteur) | 11 cas | 43 tuées sur 43 |
 | `lua dev/test_saucer.lua` (soucoupe et camion) | 18 cas | 73 tuées sur 73 |
 | `lua dev/test_core.lua` (Cœur du Visiteur) | 16 cas | 70 tuées sur 70 |
 | `lua dev/test_pilote.lua` (le pilote, 0.3.0 : sa place aux 9 endroits contre 45 vrais plans, choix de la case et refus, Knox Parachute absent puis ajouté, une seule fois, mort et feu, multijoueur, tenue ; 0.4.0 : par `KV_Dress.lua`, né nu puis rhabillé, retour par sa fiche) | 432 contrôles | 44 tuées sur 44 |
-| `lua dev/test_balise.lua` (la balise, 0.5.0 : les 69 points contre les centres et 45 vrais plans, la chaîne, le point du monde, les objets une fois, l'émission, les 6 niveaux et la cadence, radios posées et télés, trouvée, la pile, multijoueur à 2 et joueur en retard, messages dans le désordre, sans site, radios du jeu) | 1 382 contrôles | 79 tuées sur 79 |
+| `lua dev/test_balise.lua` (la balise, 0.5.0 : les 69 points contre les centres et 45 vrais plans, la chaîne, le point du monde, les objets une fois, l'émission, les 6 niveaux et la cadence, radios posées et télés, trouvée, la pile, multijoueur à 2 et joueur en retard, messages dans le désordre, sans site, radios du jeu ; 0.5.2 : texte anglais quand le serveur n'a pas les traductions) | 1 385 contrôles | 80 tuées sur 80 |
 | `python3 -I dev/kahlua_limits.py mod` (limite de 200 variables locales par fonction de Kahlua) | 39 fichiers, 128 locales au plus | — |
 | `python3 -I dev/check_vehicles.py` (scripts des véhicules ; 0.5.0 : centre de masse à l'origine, seuils de roulis du tracteur attelé, hauteur de l'attelage, boîtes attelées de −90° à +90° de lacet) | 6 véhicules, 0 erreur, 0 attention | — |
 
-Cas et contrôles revérifiés le 2026-12-04 sur la 0.5.1 (bancs lancés sans `--mutations`) : `test_site` 51 cas,
-`test_lore` 12 365 vérifications, `test_effect` 10 cas, `test_blade` 11 cas, `test_saucer` 18 cas, `test_core`
-16 cas, `test_pilote` 432 contrôles, `test_balise` 1 382 contrôles, tous sans échec ; `kahlua_limits.py` : 39 fichiers,
-128 locales au plus ; `check_vehicles.py` : 0 erreur. Les mutations sont celles notées au CHANGELOG de la 0.5.1.
+Cas et contrôles revérifiés le 2026-12-05 sur la 0.5.2 (bancs lancés sans `--mutations`) : `test_site` 51 cas,
+`test_lore` 12 365 vérifications, `test_effect` 13 cas, `test_blade` 11 cas, `test_saucer` 18 cas, `test_core`
+16 cas, `test_pilote` 432 contrôles, `test_balise` 1 385 contrôles, tous sans échec ; `kahlua_limits.py` : 39 fichiers, 128 locales au plus ;
+`check_vehicles.py` : 0 erreur. Les mutations de `test_effect`, `test_blade` et `test_balise` sont celles de la
+0.5.2 ; les autres, celles notées au CHANGELOG de la 0.5.1.
 Commandes : [developper.md](developper.md).

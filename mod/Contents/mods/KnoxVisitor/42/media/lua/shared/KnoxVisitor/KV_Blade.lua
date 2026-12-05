@@ -31,6 +31,7 @@ B.SPRITE_OFF = "KnoxVisitor.KV_Blade"          -- modèles de KV_Blade.txt
 B.SPRITE_ON = "KnoxVisitor.KV_BladeLit"
 B.KEY_CHARGE = "KV_bladeCharge"                -- modData : charge de 0 à 1
 B.KEY_CLOCK = "KV_bladeT"                      -- modData : heure de jeu où la charge a été comptée
+B.CMD_CHARGE = "bladeCharge"                   -- commande du serveur au porteur : la charge (0.5.2)
 B.LOW = 0.10                                   -- « lame faible » sous 10 %
 B.FULL = 0.999999                              -- pleine (l'heure du monde est une somme de petits pas : 0,99999999)
 B.KILL_HEALTH = 0.0001

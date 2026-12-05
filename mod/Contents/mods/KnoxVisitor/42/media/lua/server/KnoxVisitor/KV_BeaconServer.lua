@@ -21,7 +21,8 @@
 --      appareils réglés sur 243000 : WaveSignalPacket.processClient -> DistributeTransmission). Après la dernière ligne,
 --      la chaîne n'a plus d'émission (@42-67) : le serveur en pose une nouvelle chaque minute de jeu s'il n'y en a pas.
 --    - Une ligne dure longueur / 10 secondes, entre 1,5 et 5 (RadioChannel.update @201-277, minmod 1,5, maxmod 5).
---    - Le nom vient de getText sur le serveur (langue du serveur ; en solo, celle du joueur). La chaîne n'est créée que
+--    - Le nom vient de getText sur le serveur (langue du serveur ; en solo, celle du joueur) ; texte anglais de repli
+--      quand le serveur n'a pas la traduction (0.5.2, S.text). La chaîne n'est créée que
 --      si l'option « Site du crash » est active au chargement (les options sont lues avant : IsoWorld.init @2154,
 --      ZomboidRadio.Init @2839 ; le ModData global, lui, vient après, @2863).
 -- 2. La place du copilote, une par monde : à 250 à 500 cases du centre du site, choisie parmi les points vérifiés sur la
@@ -95,6 +96,16 @@ local function nowHours()
     return getGameTime():getWorldAgeHours()
 end
 
+-- 0.5.2 : un serveur dédié n'a pas les textes des mods quand la chaîne est créée (« Missing translation
+-- "IGUI_KV_BeaconChannel" » et « "IGUI_KV_BeaconRadio" » dans son journal, essai local du 05/12/2026) : getText rend
+-- alors la clé, que les joueurs voyaient telle quelle dans la liste des chaînes et sur la radio. Repli : le texte
+-- anglais de Translate/EN/IG_UI.json.
+function S.text(key, fallback)
+    local t = getText(key)
+    if t == nil or t == "" or t == key then return fallback end
+    return t
+end
+
 -- Le ModData global du site (KV_SiteServer.lua, S.data) ; la balise y vit dans d.beacon. KV_SiteServer.lua est chargé
 -- après ce fichier (ordre alphabétique) : on ne le lit qu'au moment où il sert.
 function S.siteData()
@@ -116,7 +127,7 @@ S.broadcasts = 0
 -- 0.5.1 : la chaîne est créée même si l'option « Site du crash » est coupée : un site déjà commencé garde sa balise
 -- (S.allowed) et doit pouvoir émettre ; sans site, la chaîne reste muette (S.updateRadio(S.active(d))).
 function S.registerChannel(scriptManager)
-    local ch = DynamicRadioChannel.new(getText("IGUI_KV_BeaconChannel"), B.FREQ, ChannelCategory.Military, B.UUID)
+    local ch = DynamicRadioChannel.new(S.text("IGUI_KV_BeaconChannel", "Distress beacon"), B.FREQ, ChannelCategory.Military, B.UUID)
     scriptManager:AddChannel(ch, false)
     local got = scriptManager:getRadioChannel(B.UUID)
     if got then
@@ -137,7 +148,7 @@ end
 function S.makeBroadcast()
     S.broadcasts = S.broadcasts + 1
     local bc = RadioBroadCast.new("KV-BCN-" .. tostring(S.broadcasts), -1, -1)
-    local text = getText("IGUI_KV_BeaconRadio")
+    local text = S.text("IGUI_KV_BeaconRadio", "beep... ... beep... ... beep...")
     local c = S.RADIO_COLOR
     for _ = 1, S.RADIO_LINES do
         bc:AddRadioLine(RadioLine.new(text, c[1], c[2], c[3]))

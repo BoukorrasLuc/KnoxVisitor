@@ -843,6 +843,18 @@ local function run_all()
         check(ch and instanceOf(ch, "DynamicRadioChannel") and ch._cat == "Military" and ch._guid == "KV-BCN-243" and
               ch._name == "T:IGUI_KV_BeaconChannel", "chaîne : 243000, Military, KV-BCN-243, nom traduit")
         check(P.env.KnoxVisitor.Beacon.server.channel == ch, "le serveur garde la chaîne")
+        -- 0.5.2 : serveur dédié sans les textes des mods (« Missing translation », getText rend la clé) : repli anglais
+        do
+            local S = P.env.KnoxVisitor.Beacon.server
+            local saved = P.env.getText
+            P.env.getText = function(k) return k end
+            check(S.text("IGUI_KV_BeaconChannel", "Distress beacon") == "Distress beacon", "sans traduction : nom de repli")
+            local bc = S.makeBroadcast()
+            check(bc and bc._lines and bc._lines[1] and bc._lines[1]._text == "beep... ... beep... ... beep...",
+                "sans traduction : texte de repli sur la radio")
+            P.env.getText = saved
+            check(S.text("IGUI_KV_BeaconChannel", "Distress beacon") == "T:IGUI_KV_BeaconChannel", "avec traduction : le texte traduit")
+        end
         check(P.logged("channel 243.0 MHz registered"), "journal : chaîne enregistrée")
         -- partie existante : la chaîne revient au chargement suivant (rien dans la sauvegarde)
         local again = boot(newProcess("solo", W, { moddata = P.moddata, worldNumber = 77 }), { newGame = false })
@@ -1504,7 +1516,8 @@ local MUTATIONS = {
     { "server", { { "scriptManager:AddChannel(ch, false)", "scriptManager:AddChannel(ch, true)" } }, "chaîne forcée sur la fréquence d'un autre" },
     { "server", { { "local got = scriptManager:getRadioChannel(B.UUID)", "local got = ch" } }, "chaîne pas relue" },
     { "server", { { "B.FREQ, ChannelCategory.Military, B.UUID", "B.FREQ, ChannelCategory.Radio, B.UUID" } }, "catégorie Radio" },
-    { "server", { { "getText(\"IGUI_KV_BeaconChannel\")", "\"Distress beacon\"" } }, "nom pas traduit" },
+    { "server", { { "S.text(\"IGUI_KV_BeaconChannel\", \"Distress beacon\")", "\"Distress beacon\"" } }, "nom pas traduit" },
+    { "server", { { "if t == nil or t == \"\" or t == key then return fallback end", "if t == nil then return fallback end" } }, "0.5.2 : clé brute sur un serveur sans traductions" },
     { "server", { { "if ch:getAiringBroadcast() == nil then ch:setAiringBroadcast(S.makeBroadcast()) end", "ch:setAiringBroadcast(S.makeBroadcast())" } }, "une émission par minute" },
     { "server", { { "    elseif ch:getAiringBroadcast() ~= nil then\n        ch:setAiringBroadcast(nil)\n", "" } }, "émission pas coupée" },
     { "server", { { "b.tx ~= nil and not b.found and not b.dead", "b.tx ~= nil and not b.dead" } }, "trouvée : bipe encore" },

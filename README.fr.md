@@ -12,7 +12,7 @@ Trouvez le rapport qui mène au site du crash, traversez un camp de l'armée ten
 volant du convoi qui emportait l'autre moitié de la soucoupe, et rapportez chez vous les trois objets des visiteurs :
 le **Rayon**, la **Lame** et le **Cœur du Visiteur**. Sept papiers racontent ce qui s'est passé cette nuit-là.
 
-Version **0.5.1** · Build 42.22 et plus · solo et multijoueur · 6 langues · Mod ID `KnoxVisitor` · Workshop : bientôt
+Version **0.5.2** · Build 42.22 et plus · solo et multijoueur · 6 langues · Mod ID `KnoxVisitor` · Workshop : bientôt
 
 <!-- in-game animation: coming -->
 
@@ -115,8 +115,8 @@ replier**.
 
 Pour essayer une version précise (un tag) sans le Workshop :
 
-1. Sur GitHub, ouvrez **Tags**, choisissez la version (par exemple `v0.5.1`) et téléchargez **Source code (zip)**.
-2. Dézippez-le : vous obtenez un dossier `KnoxVisitor-0.5.1/`. Le jeu n'a besoin que de son dossier `mod/` (`Contents/`,
+1. Sur GitHub, ouvrez **Tags**, choisissez la version (par exemple `v0.5.2`) et téléchargez **Source code (zip)**.
+2. Dézippez-le : vous obtenez un dossier `KnoxVisitor-0.5.2/`. Le jeu n'a besoin que de son dossier `mod/` (`Contents/`,
    `preview.png`, `workshop.txt`) ; le reste est la documentation.
 3. Copiez `mod/` dans votre dossier `Zomboid/Workshop/` et renommez-le `KnoxVisitor` :
    - Windows : `C:\Users\<nom>\Zomboid\Workshop\KnoxVisitor`
@@ -383,8 +383,9 @@ tout.
   dans les SandboxVars, page « Knox Visitor ». Anti-triche : rien à régler.
 - **Conseillé** : `SaveWorldEveryMinutes` au-dessus de 0 (0 par défaut), sinon le retour du Cœur après un incendie
   peut se perdre si le serveur plante.
-- **Tests** : essayé en jeu en solo (version 0.5.1) ; pas encore à plusieurs. Les bancs d'essai simulent un serveur et
-  plusieurs joueurs.
+- **Tests** : essayé en jeu en solo (version 0.5.1), puis lors d'un vrai essai multijoueur local le 05/12/2026 (deux
+  jeux et un serveur dédié sur une même machine) ; les bugs trouvés sont corrigés en 0.5.2, revus en jeu le même jour.
+  Les bancs d'essai simulent un serveur et plusieurs joueurs.
 
 Qui exécute quoi, comment tester à deux : [docs/multijoueur.md](docs/multijoueur.md).
 

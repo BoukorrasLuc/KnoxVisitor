@@ -2,7 +2,7 @@
 
 [← Index de docs](README.md) · [README du mod](../README.fr.md) · [English README](../README.md)
 
-Version du mod : 0.5.1 ; code du jeu vérifié : 42.22.2. Ce fichier reprend en entier la section « Comment ça marche »
+Version du mod : 0.5.2 ; code du jeu vérifié : 42.22.2. Ce fichier reprend en entier la section « Comment ça marche »
 de l'ancien README (avant la refonte publique du 2026-12-04), avec chaque preuve : `Classe.méthode`, lignes `@n` du
 bytecode lu avec `dev/jdis.py`, fichiers Lua du jeu. S'y ajoutent les parties techniques des anciennes sections
 « Compatibilité », « Limites connues », « Langues » et « Menu de debug ». Le README garde la version courte pour les
@@ -285,7 +285,37 @@ moitié B sanglée sur le plateau) reste dans les mondes commencés en 0.1.0 et 
   dégâts ; le jeu tue ensuite le zombie par son chemin normal (tué compté, mort décidée par le serveur). Le mod
   n'appelle jamais `Kill`. Si le jeu ignore le coup, la santé est rendue au tick suivant. (vérifié :
   `IsoGameCharacter.Hit` lance l'événement @115-125, avant `processHitDamage` @261 et `hitConsequences` @275)
-- À la mort : `setSkeleton(true)` ; le cadavre reste squelette.
+- À la mort : `setSkeleton(true)` dans `OnZombieDead`, avant que le jeu crée le cadavre, qui reste squelette. En
+  multijoueur, le serveur et le tireur le posent d'après la marque de leur coup (`KV_rayHit`).
+- **Chez les autres joueurs (0.5.2)** : la mort envoyée par le serveur (`DeadZombiePacket`, priorité « immédiate »)
+  arrive avant le coup relayé, qui sort alors sur `isDead()` : la marque n'est jamais posée. Le mod lit le tueur du
+  paquet de mort (`IsoGameCharacter.Kill` appelle `setAttackedBy` avant `OnZombieDead`) : s'il s'agit d'un autre
+  joueur qui tient le Rayon (`getAttackedBy`, `getPrimaryHandItem`), le zombie devient squelette chez eux aussi
+  (`KV_Effect.lua`, `killedByRemoteRay`). Jusqu'à la 0.5.1, ils voyaient un cadavre normal (essai local du
+  2026-12-05). ✅ en jeu (2026-12-05 après-midi : 3 zombies tués par J1, en squelette chez J2, chez J1 et au
+  serveur). Le cadavre ne peut pas changer après coup : `IsoDeadBody` n'a pas de `setSkeleton`, et le
+  `BECOME_SKELETON` du jeu viderait son inventaire chez les joueurs seulement (`IsoDeadBody.loadChange`). Cas rare
+  laissé : un zombie achevé d'un coup de pied par un joueur qui a le Rayon en main sera squelette chez les autres,
+  normal chez lui et au serveur.
+- **Seulement un tir (0.5.2, par prudence)** : un coup de crosse donné le Rayon en main arrive aussi dans
+  `OnWeaponHitCharacter`, avec le Rayon comme arme. Le mod ne le compte jamais comme un tir quand l'attaquant
+  `isDoShove()`, le test que fait le jeu juste avant l'événement (`IsoGameCharacter.Hit` : `ignoreDamage`, pas de
+  dégâts sur une poussée) : pas de santé descendue, pas de marque, et la marque d'un tir précédent est effacée. Sur le
+  serveur, l'état vient du paquet de coup (`fields.hit.Player`, bit 2 de `playerFlags`, remis par `Player.process`
+  avant les coups). `isAiming()` ne convenait pas : on pousse aussi en visant, quand le zombie est trop près. ✅ en
+  jeu : les tirs tuent toujours avec squelette (3 sur 3, charges 6, 5, 4, 3) ; ⏳ un coup de crosse qui touche avec le
+  Rayon comme arme n'a pas pu être provoqué (la poussée simple passe les mains nues, `BareHands`).
+- **Le tirage de la désintégration** (sur 100) : au hasard en solo (`ZombRand`). En multijoueur, chaque côté le
+  calcule à partir du seul identifiant réseau du zombie (`getOnlineID`), le même partout (`rollPercent`, 0.5.2).
+  Jusqu'à la 0.5.1, les dégâts du coup entraient dans le calcul ; ils diffèrent entre le tireur et le serveur (1,29
+  contre 3,47 pour un même tir, essai local du 2026-12-05). Un même zombie retire le même résultat à chaque tir : sans
+  conséquence, la désintégration n'est qu'un effet visuel. ✅ en jeu (tirages 53, 2 et 4, les mêmes chez le tireur,
+  au serveur et chez celui qui regarde).
+- **L'éclair vert du tir** (`KV_ClientFX.lua`) : chez le tireur, à `OnWeaponSwingHitPoint`. Chez les autres joueurs, le
+  jeu ne déclenche que `OnWeaponSwing` (essai local du 2026-12-05) : depuis la 0.5.2, l'éclair part à `OnWeaponSwing`
+  d'un autre joueur (`isLocalPlayer` faux) qui vise (`isAiming`) avec le Rayon. Un joueur qui ne vise pas pousse : pas
+  d'éclair. Jusqu'à la 0.5.1, seul le tireur le voyait. ✅ en jeu (une lumière verte à la place du tireur, à chaque
+  tir ; sur 9 vrais tirs, `OnWeaponSwing` arrive chez celui qui regarde avec la visée et le Rayon).
 - Les charges sont une munition interne, `KnoxVisitor.VisitorRayCharge` (« Charge du Rayon du Visiteur »), qui
   n'existe jamais comme objet en jeu normal. Le serveur les rend chaque minute à partir de l'heure notée sur l'arme,
   et les envoie au joueur avec `syncHandWeaponFields` (vérifié : `SyncHandWeaponFieldsPacket` retrouve l'arme aussi
@@ -293,8 +323,15 @@ moitié B sanglée sur le plateau) reste dans les mondes commencés en 0.1.0 et 
 
 ## La Lame du Visiteur
 
-- La charge est dans le ModData de la lame, écrite par le serveur seul (`KV_BladeServer.lua`) et envoyée par
-  `syncItemModData`. Allumer ou éteindre passe par le menu du jeu (`ISInventoryPaneContextMenu.lua:866-872`) et
+- La charge est dans le ModData de la lame, écrite par le serveur seul (`KV_BladeServer.lua`) et envoyée à son seul
+  porteur (0.5.2) : `sendServerCommand(joueur, "KnoxVisitor", "bladeCharge", { id, c, t })`, reçue par
+  `KV_BladeClient.lua` (`OnServerCommand`), qui l'écrit dans la lame, cherchée aussi dans les sacs
+  (`ItemContainer.getItemById`). Jusqu'à la 0.5.1, `syncItemModData`, que le jeu envoie à tous les joueurs proches
+  (`sendToRelative`) : la charge était fausse chez eux, et un joueur qui ne connaissait pas le porteur (administrateur
+  invisible) pouvait faire une erreur Java (`SyncItemModDataPacket.parse`, `NullPointerException` : une fois chez le
+  joueur 2, dans la première partie de l'essai local du 2026-12-05). ✅ en jeu : plus aucune erreur en 30 minutes de
+  jeu environ ; ⏳ l'arrivée de la charge chez le porteur (restée pleine pendant l'essai).
+- Allumer ou éteindre passe par le menu du jeu (`ISInventoryPaneContextMenu.lua:866-872`) et
   `SyncItemActivatedPacket`, qui relaie l'état aux voisins. L'état change le modèle, les dégâts et les sons
   (`KV_Blade.lua`, `applyState`). Le coup tue comme le Rayon, si la lame est allumée **et** chargée ; jusqu'à 3
   zombies par coup (`MaxHitcount = 3`). Touche et volume : `PZAPI.ModOptions`.
@@ -456,7 +493,12 @@ Détails et preuves dans [convoi.md](convoi.md) (et, pour le joueur, [le convoi 
   (`ZomboidRadio.Init` @327-347) ; rien n'est dans la sauvegarde (`DynamicRadioChannel.LoadAiringBroadcast` ne fait
   rien) : une partie existante a la chaîne dès son prochain chargement. Si un autre mod occupe déjà 243,0, `AddChannel`
   ne le remplace pas (@4-24) : pas de chaîne, une ligne au journal, et le « chaud et froid » marche quand même. Le nom
-  vient de `getText` sur le serveur (langue du serveur ; en solo, la vôtre).
+  et le texte de l'émission viennent de `getText` sur le serveur (langue du serveur ; en solo, la vôtre). Si le serveur
+  n'a pas les textes du mod, `getText` rend la clé : depuis la 0.5.2, le texte anglais la remplace (`S.text` : « Distress
+  beacon », « beep... ... beep... ... beep... »). Vu sur le serveur dédié de l'essai local du 2026-12-05 (« Missing
+  translation "IGUI_KV_BeaconChannel" » dans son journal) : les joueurs voyaient la clé dans la liste des chaînes et
+  sur la radio. ✅ en jeu pour le nom (« Distress beacon » chez le joueur et au serveur) ; ⏳ pour le texte de
+  l'émission (balise déjà ramassée dans la partie de l'essai).
 - **L'émission** : un `RadioBroadCast` de 6 `RadioLine` ; `RadioChannel.update` (@0-293) en lit une ligne à la fois
   (1,5 à 5 secondes chacune) et l'envoie par `ZomboidRadio.SendTransmission` ; après la dernière, la chaîne n'a plus
   d'émission (@42-67) : le serveur en pose une nouvelle à la minute de jeu suivante, et plus aucune quand la balise se
@@ -621,7 +663,9 @@ Sur un serveur, il faut toujours être administrateur, même si le serveur tourn
 
 Reprise de l'ancienne section « Compatibilité » (la version courte est dans le README).
 
-- **Multijoueur** : écrit pour (le serveur décide de tout), jamais essayé en jeu ⏳ : voir [Multijoueur](multijoueur.md).
+- **Multijoueur** : écrit pour (le serveur décide de tout) ; essayé en jeu le 2026-12-05 (essai local : un serveur
+  dédié et deux jeux sur une même machine), ses défauts sont corrigés en 0.5.2 et revus en jeu le même jour : voir
+  [Multijoueur](multijoueur.md).
   Serveur : `Mods=KnoxVisitor` dans le .ini (et `WorkshopItems=` une fois publié).
 - **Partie existante** : le mod peut être ajouté en cours de partie. L'endroit vient de la graine, le site se
   construit quand on s'en approche, les options absentes prennent leur valeur par défaut, et les papiers n'arrivent
@@ -719,7 +763,8 @@ Liste complète de l'ancien README (la version courte est dans le README).
 - **La balise (0.5.0)** : pas de direction, seulement la force (voulu). Une radio dans un **sac** ne compte pas (dans
   l'inventaire, en main ou posée à 3 cases seulement) ; la radio d'un véhicule non plus. Une partie commencée bien
   après le début de l'épidémie (option du jeu « Temps depuis l'apocalypse ») a quand même une balise qui bipe : la pile
-  compte depuis la mise en route de la balise. Le nom de la chaîne est dans la langue du serveur en multijoueur. Si la balise
+  compte depuis la mise en route de la balise. Le nom de la chaîne est dans la langue du serveur en multijoueur (en
+  anglais si le serveur n'a pas les textes du mod, comme le serveur dédié de l'essai du 2026-12-05). Si la balise
   est ramassée puis que le serveur plante avant la sauvegarde suivante, elle peut biper de nouveau jusqu'à ce que celui
   qui l'a soit connecté, ou qu'un joueur repasse au point (la case marquée la remet « trouvée »). ⏳ Une radio haut de gamme née après le chargement
   (talkie-walkie et radio à dos de l'armée, radioamateur de l'armée) a 1 chance sur 100 d'avoir déjà la chaîne en
@@ -752,6 +797,12 @@ Liste complète de l'ancien README (la version courte est dans le README).
   crépitement d'un zombie tué au Rayon par `getEmitter():playSound`, que le jeu relaie aux autres joueurs proches : à
   deux, on l'entendait deux fois. Depuis la 0.5.1, un émetteur libre et `playSoundImpl`, qui ne passe pas par le
   réseau, comme le bip de la balise (`KV_ClientFX.lua:59-63`). ⏳ à confirmer à deux en jeu.
+- ✅ **Multijoueur : défauts de l'essai local du 2026-12-05, corrigés en 0.5.2** (squelette et éclair chez les autres
+  joueurs, même tirage de désintégration partout, textes de la balise sur un serveur dédié, charge de la Lame envoyée
+  au seul porteur), revus en jeu le même jour ; restent ⏳ le texte de l'émission de la balise et la charge reçue par
+  le porteur de la Lame. Voir [Le Rayon du Visiteur](#le-rayon-du-visiteur), [La Lame du Visiteur](#la-lame-du-visiteur)
+  et [La balise](#la-balise-de-détresse-050). Cas rare laissé : un zombie achevé d'un coup de pied par un joueur qui a
+  le Rayon en main devient squelette chez les autres joueurs, et reste un cadavre normal chez lui et au serveur.
 - ⏳ **Lame sans l'option « un coup tue »** : en multijoueur, juste après l'allumage, la copie de la lame sur le serveur
   peut garder ses dégâts « éteinte » jusqu'à la minute de jeu suivante (quelques secondes réelles). Avec l'option
   (par défaut), le coup tue quand même.
@@ -794,7 +845,8 @@ Vérifié aussi dans le code du jeu 42.22.2 (détails dans « Sources et outils 
   pour rester sur la feuille ; en russe, « ДЛЯ СЛУЖЕБНОГО ПОЛЬЗОВАНИЯ » tient sur deux lignes ;
 - un conseil de chargement s'écrit sur une seule ligne, sans retour à la ligne : 1 280 pixels de large au plus (le plus
   large, en russe, en fait 1 008) ;
-- le nom de la chaîne de la balise est dans la langue du serveur en multijoueur (en solo, la vôtre) ;
+- le nom de la chaîne de la balise est dans la langue du serveur en multijoueur (en solo, la vôtre) ; en anglais si le
+  serveur n'a pas les textes du mod (vu sur un serveur dédié, 0.5.2) ;
 - contrôle : `check_translations.py . --game "<dossier Java du jeu>"` (outil du skill pz-mod-docs de l'auteur,
   hors dépôt).
 

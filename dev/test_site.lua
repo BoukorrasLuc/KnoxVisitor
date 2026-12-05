@@ -1025,6 +1025,8 @@ function Player.methods:getPrimaryHandItem() return self._primary end
 function Player.methods:getSecondaryHandItem() return self._secondary end
 function Player.methods:isHandItem(it) return it ~= nil and (it == self._primary or it == self._secondary) end
 function Player.methods:isLocalPlayer() return self._proc.kind ~= "server" end
+-- Coup de crosse ou coup de pied en cours (IsoLivingCharacter.isDoShove ; KV_Effect.lua : seul un tir du Rayon tue)
+function Player.methods:isDoShove() return self._doShove == true end
 function Player.methods:resetEquippedHandsModels() end
 -- Rôles du joueur (B42 : IsoPlayer.getRole, Role.hasCapability, Capability.AddItem / UseBrushToolManager ; Umbrella)
 local Role = Class("Role")
@@ -1243,6 +1245,8 @@ local KNOWN_EVENTS = {
     -- 0.4.0 : un zombie devient réel (VirtualZombieManager.createRealZombieAlways @39-44 ; LuaEventManager.AddEvents @119)
     OnZombieCreate = true,
     OnEquipPrimary = true, OnWeaponSwingHitPoint = true, OnPreDistributionMerge = true, EveryOneMinute = true,
+    -- 0.5.2 : l'éclair du tir d'un autre joueur (KV_ClientFX.lua ; LuaEventManager.AddEvents, Umbrella events.lua)
+    OnWeaponSwing = true,
     EveryTenMinutes = true, OnClientCommand = true, OnServerCommand = true, LoadGridsquare = true,
     -- autres lots (noms vérifiés par leurs bancs : test_blade.lua, test_core.lua, test_saucer.lua ; LuaEventManager)
     OnInitWorld = true, OnLoadedTileDefinitions = true, OnKeyPressed = true, OnPlayerUpdate = true,

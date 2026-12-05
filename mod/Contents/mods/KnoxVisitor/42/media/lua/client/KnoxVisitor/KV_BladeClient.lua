@@ -10,7 +10,8 @@
 -- 3. Infobulle : charge en % et temps avant d'être pleine (ou temps qui reste, allumée).
 -- 4. Multijoueur : la lame des autres joueurs prend le modèle allumé / éteint qu'ils ont choisi.
 --
--- La charge n'est jamais écrite ici : elle vient du serveur (ou, en solo, de server/KV_BladeServer.lua).
+-- La charge n'est jamais calculée ici : elle vient du serveur (commande bladeCharge, à ce joueur seul, 0.5.2), ou, en
+-- solo, de server/KV_BladeServer.lua.
 --
 -- Appels du jeu vérifiés (42.22.2) :
 --   ISInventoryPaneContextMenu.onActivateItem(objet, numéro du joueur) : menu « Allumer / Éteindre » de tout objet
@@ -368,3 +369,20 @@ Events.OnPlayerUpdate.Add(BC.onPlayerUpdate)
 Events.OnEquipPrimary.Add(BC.onEquip)
 Events.OnEquipSecondary.Add(BC.onEquip)
 Events.OnTick.Add(BC.watchRemote)
+
+-- Multijoueur (0.5.2) : la charge de sa lame, envoyée par le serveur à lui seul (KV_BladeServer.lua, sendCharge).
+-- getItemById cherche aussi dans les sacs (ItemContainer.getItemById, jar 42.22.2).
+function BC.onServerCommand(module, command, args)
+    if module ~= "KnoxVisitor" or command ~= B.CMD_CHARGE or type(args) ~= "table" then return end
+    local player = getSpecificPlayer(0)
+    local id = tonumber(args.id)
+    local blade = player and id and player:getInventory():getItemById(id)
+    if not blade or not B.isBlade(blade) then
+        B.log("charge for blade " .. tostring(args.id) .. ": not in this inventory")
+        return
+    end
+    local md = blade:getModData()
+    md[B.KEY_CHARGE] = tonumber(args.c)
+    md[B.KEY_CLOCK] = tonumber(args.t)
+end
+Events.OnServerCommand.Add(BC.onServerCommand)

@@ -2,6 +2,115 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.5.2 — 05/12/2026 (multijoueur : corrections de l'essai local)
+
+**Essai des corrections, le 05/12/2026 après-midi** (de 15 h 34 à 16 h 30 environ) : même banc que le matin (serveur
+dédié local et deux jeux sur le Mac, J1 administrateur, J2 invité), avec les versions corrigées. Aucune erreur Lua des
+mods dans les journaux des deux jeux ni dans celui du serveur.
+- ✅ **Squelette chez les autres** : J1 tue 3 zombies le Rayon en main ; J2, qui regarde, voit les 3 cadavres en
+  squelette (journal : `killed by admin holding the ray (another player): skeleton here too`), comme le tireur et le
+  serveur.
+- ✅ **Même tirage** : 53, 2 et 4, les mêmes chez le tireur et au serveur ; J2 arrive au même résultat (désintégré :
+  non, oui, oui).
+- ✅ **Éclair chez celui qui regarde** : J2 tire 2 fois avec le Rayon ; chez J1, une lumière verte (0,25 ; 1,00 ;
+  0,35), de rayon 5, apparaît à la place de J2 à chaque tir. Sur 9 vrais tirs, le jeu de celui qui regarde reçoit
+  `OnWeaponSwing`, avec la visée et le Rayon.
+- ✅ **Balise, en partie** : la chaîne 243 MHz s'appelle « Distress beacon » chez le joueur et au serveur (le matin :
+  la clé `IGUI_KV_BeaconChannel`). ⏳ Le texte diffusé (« beep... ») : la balise avait été ramassée le matin dans
+  cette partie.
+- ✅ **Lame** : plus aucune erreur `SyncItemModDataPacket` en 30 minutes de jeu environ. ⏳ L'arrivée de la charge chez
+  le porteur : la charge est restée pleine.
+- **Correction du constat de l'après-midi** : on avait cru les 3 zombies tués par des coups de crosse (charges
+  « restées à 6 »). C'étaient de vrais tirs : tant que la visée reste tenue (ici par le script d'essai), le jeu tire
+  tout seul, et la partie d'essai recharge vite (journées de 2 h, recharge du Rayon à 5 minutes : une charge toutes
+  les 25 secondes réelles environ). 2e essai, vers 17 h : 3 tirs tuent avec squelette et les charges baissent (6, 5,
+  4, 3) ; chez le tireur comme au serveur, `isDoShove()` est faux au moment du coup. Le jeu ne fait d'ailleurs pas de
+  dégâts sur une poussée (`IsoGameCharacter.Hit` : `ignoreDamage` quand l'attaquant `isDoShove()`).
+
+**Premier essai multijoueur réel, le 05/12/2026 au matin** : un serveur dédié et deux jeux lancés sur le même Mac, sans Steam,
+pilotés par un mod d'essai (plan : [docs/multijoueur/test_multijoueur.md](docs/multijoueur/test_multijoueur.md)).
+Vus ✅ chez les deux joueurs : la connexion, le même site, la caisse K-7 (un Rayon et une Lame par compte, un seul
+Cœur), la Lame allumée de l'autre, le convoi conduit par le joueur 2, le Cœur et le générateur à rayons dans la même
+maison, le retour d'un joueur qui s'était déconnecté. L'essai a aussi trouvé cinq défauts de Knox Visitor, tous chez
+le joueur qui regarde ou sur un serveur dédié. Cette version les corrige. Rien ne change en solo, et une partie en
+cours la prend telle quelle.
+
+### Ce qui change pour les joueurs (multijoueur)
+
+- **Le zombie tué au Rayon devient un squelette chez tout le monde.** Avant, chez les autres joueurs, il restait un
+  cadavre normal ; seul le tireur voyait le squelette. ✅ en jeu.
+- **La désintégration est la même pour tous** : le tireur et ceux qui regardent voient le même effet (éclair plus
+  long ou non). Avant, le tireur et le serveur ne tiraient pas le même résultat. ✅ en jeu.
+- **L'éclair vert du tir se voit aussi chez les autres joueurs**, quand le tireur vise avec le Rayon. Avant, seul le
+  tireur le voyait. ✅ en jeu.
+- **La balise sur un serveur dédié** : si le serveur n'a pas les textes du mod, la chaîne s'appelle « Distress
+  beacon » et la radio affiche « beep... ... beep... ... beep... » (en anglais). Avant, les joueurs voyaient la clé
+  `IGUI_KV_BeaconChannel` dans la liste des chaînes, et la clé du texte sur la radio. ✅ en jeu pour le nom ; ⏳ pour
+  le texte de la radio.
+- **La charge de la Lame n'est plus envoyée qu'à son porteur.** Avant, le serveur l'envoyait à tous les joueurs
+  proches : chez eux elle était fausse, et le jeu d'un joueur qui ne connaissait pas le porteur (un administrateur
+  invisible) pouvait écrire une erreur Java (à l'essai du matin : une fois chez J2, dans la première partie
+  seulement). ✅ en jeu : plus d'erreur ; ⏳ la charge reçue par le porteur.
+
+### Détail technique
+
+- **Squelette chez les autres** (`KV_Effect.lua`, `killedByRemoteRay`) : chez un joueur, la mort envoyée par le
+  serveur (`DeadZombiePacket`, priorité « immédiate ») arrive avant le coup relayé, qui sort alors sur `isDead()` : la
+  marque `KV_rayHit` n'était jamais posée. Le paquet de mort donne le tueur (`IsoGameCharacter.Kill` appelle
+  `setAttackedBy` avant `OnZombieDead`) : un zombie tué par un autre joueur qui tient le Rayon (`getAttackedBy`,
+  `getPrimaryHandItem`) devient squelette chez lui aussi. Le cadavre ne peut pas être changé après coup (`IsoDeadBody`
+  n'a pas de `setSkeleton` ; le `BECOME_SKELETON` du jeu viderait son inventaire chez les joueurs). Cas rare laissé :
+  un zombie achevé d'un coup de pied par un joueur qui a le Rayon en main sera squelette chez les autres, normal chez
+  lui et au serveur. `onZombieDead` ne crée plus de ModData pour chaque zombie mort (`hasModData` d'abord).
+- **Le tirage** (`rollPercent`) ne dépend plus que de l'identifiant réseau du zombie (`getOnlineID`). Les dégâts du
+  coup y entraient, et ils diffèrent : 1,29 chez le tireur contre 3,47 au serveur pour un même tir, à l'essai. Un même
+  zombie retire le même résultat à chaque tir : sans conséquence, la désintégration n'est qu'un effet visuel.
+- **L'éclair** (`KV_ClientFX.lua`) : chez les autres, le jeu ne déclenche pas `OnWeaponSwingHitPoint`, seulement
+  `OnWeaponSwing` (vu à l'essai). À `OnWeaponSwing` d'un autre joueur (`isLocalPlayer` faux) qui vise (`isAiming`)
+  avec le Rayon, l'éclair part chez celui qui regarde. Un joueur qui ne vise pas pousse : pas d'éclair. Le tireur
+  garde l'éclair de `OnWeaponSwingHitPoint`.
+- **Les textes de la balise** (`KV_BeaconServer.lua`) : `S.text(clé, texte anglais de secours)` pour le nom de la
+  chaîne et le texte de l'émission, quand `getText` rend la clé, une chaîne vide ou `nil`. Journal du serveur dédié :
+  « Missing translation "IGUI_KV_BeaconChannel" » et « "IGUI_KV_BeaconRadio" ».
+- **La charge de la Lame** (`KV_BladeServer.lua`, `KV_BladeClient.lua`, `KV_Blade.lua`) :
+  `sendServerCommand(porteur, "KnoxVisitor", "bladeCharge", { id, c, t })` ; le porteur la reçoit
+  (`OnServerCommand`) et l'écrit dans sa lame, cherchée aussi dans les sacs (`ItemContainer.getItemById`). Jusqu'à la
+  0.5.1 : `syncItemModData`, que le jeu envoie à tous les joueurs proches (`sendToRelative`) ; chez un joueur qui ne
+  connaissait pas le porteur, `SyncItemModDataPacket.parse` levait une `NullPointerException`. L'état allumé / éteint
+  part toujours à tous (`syncItemFields`, `syncItemActivated`).
+- **Par prudence, un coup de crosse donné le Rayon en main n'est jamais compté comme un tir** (`isDoShove`, le même
+  test que le jeu) : pas de santé descendue, pas de marque, et la marque d'un tir précédent est effacée. Sur le
+  serveur, l'état vient du paquet de coup. ✅ en jeu : les tirs tuent toujours avec squelette (3 sur 3). ⏳ Un coup
+  de crosse qui touche avec le Rayon comme arme n'a pas pu être provoqué (la poussée simple passe les mains nues).
+- Dans les autres mods de la série, le même essai a donné : Knox Retro Ray Gun 0.5.2 (squelette, tirage et éclair,
+  comme ici), Knox Ray Saber 0.2.6 (charge du sabre, comme la Lame), Knox Parachute 0.1.10 (le corps du parachutiste
+  vu par l'autre joueur).
+
+### Documents
+- README (EN, FR) : section Multijoueur (l'essai local et ses corrections).
+- Page Workshop : version 0.5.2 ; « Multiplayer: not yet tested » remplacé par l'essai local réel et ses corrections.
+- `docs/technique.md`, `docs/multijoueur.md`, `docs/essais.md`, `docs/sources.md` ; `docs/multijoueur/test_multijoueur.md`
+  (nouvelles versions des 5 mods, défauts constatés et « corrigé en … » à leur étape) ; en-tête de
+  `docs/multijoueur/audit_04-12-2026.md`.
+
+### Bancs
+- `test_effect` : 13 cas (+3), **22 mutations tuées sur 22** (+10). Scénario J : chez un autre joueur, squelette si le
+  tueur tient le Rayon ; pas pour une autre arme, le joueur local, un tueur inconnu, ni sur le serveur. Scénario K :
+  même tirage chez le tireur et au serveur, quels que soient les dégâts. Scénario L : coup de crosse en solo, au
+  serveur et chez le tireur, en visant ou non, option coupée ; un tir juste après tue toujours.
+- `test_blade` : 11 cas, **43 mutations tuées sur 43** (+3) : la charge arrive chez le porteur, plus chez l'autre
+  joueur, plus de `syncItemModData` ; le jeu simulé connaît `sendServerCommand`, `OnServerCommand` et `getItemById`.
+- `test_balise` : 1 385 contrôles (+3), **80 mutations tuées sur 80** (+1) : nom et texte de secours quand `getText`
+  rend la clé.
+- `test_site` : 51 cas (`OnWeaponSwing` ajouté aux événements connus ; le joueur simulé connaît `isDoShove`).
+- `kahlua_limits.py` : 39 fichiers, 128 locales au plus.
+
+#### ⏳ Reste à essayer en jeu
+
+1. Serveur dédié, dans une partie où la balise n'a pas encore été ramassée : la radio réglée sur 243,0 MHz affiche
+   « beep... ... beep... ... beep... » (ou sa traduction), jamais la clé `IGUI_KV_BeaconRadio`.
+2. J1 allume sa Lame et la laisse se vider un peu : son infobulle suit la charge du serveur (la charge reçue).
+
 ## 0.5.1 — 04/12/2026 (stabilisation et langues)
 
 ⏳ En jeu : la balise emportée dans un coffre se tait ; un joueur `-debug` sans droit ne voit pas [KV debug] ; à deux,
