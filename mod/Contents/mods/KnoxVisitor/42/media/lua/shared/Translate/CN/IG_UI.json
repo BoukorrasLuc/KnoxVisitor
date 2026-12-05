@@ -38,5 +38,7 @@
     "IGUI_KV_BeaconBeep3": "嘀... 嘀...",
     "IGUI_KV_BeaconBeep4": "嘀. 嘀. 嘀.",
     "IGUI_KV_BeaconBeep5": "嘀! 嘀! 嘀!",
-    "IGUI_KV_BeaconBeep6": "嘀-嘀-嘀!!"
+    "IGUI_KV_BeaconBeep6": "嘀-嘀-嘀!!",
+    "IGUI_KV_ConvoyTooTight": "拖车快要脱钩了：回正方向！",
+    "IGUI_KV_ConvoyReverse": "慢点倒车：拖车正在折叠！"
 }

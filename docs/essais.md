@@ -4,9 +4,24 @@
 
 L'historique des essais, version par version et avec les journaux, est dans le [CHANGELOG](../CHANGELOG.md). Cette
 page reprend la liste « Essais en jeu » de l'ancien README et le tableau des bancs d'essai hors jeu, mis à jour pour la
-0.5.2. Le README n'en garde qu'une ligne (section « Multijoueur »).
+0.5.3. Le README n'en garde qu'une ligne (section « Multijoueur »).
 
-## Dernier essai en jeu (0.5.2, 2026-12-05 après-midi, multijoueur local)
+## Dernier essai en jeu (0.5.3, 2026-12-05 au soir, multijoueur local)
+
+Même banc (serveur dédié, puis partie hébergée par le jeu 1, deux jeux sur le Mac) ; aucune erreur Lua du mod dans les
+journaux.
+- ✅ **Le message du convoi (0.5.3)** : serveur dédié, message à 65° en avançant (1,7 s avant le décrochage) et à 15°
+  à −11 km/h en marche arrière (1,2 s avant), texte vu au-dessus du tracteur, ligne du journal du serveur au
+  décrochage, rien chez J2 ; partie hébergée, message à 65° (7,8 km/h) chez l'hôte qui conduit, rien chez l'invité.
+- ✅ **Les virages du convoi** : le tracteur reste à plat (8 et 45-50 km/h) ; la remorque se décroche vers 85-90°
+  d'angle, règle du jeu ([convoi.md](convoi.md#la-remorque-qui-se-décroche-toute-seule-053)).
+- ✅ **Coup de crosse** : le jeu passe toujours les mains nues (`Base.BareHands`), jamais le Rayon, sur serveur dédié
+  et en partie hébergée.
+- ✅ **Partie hébergée** : mod chargé, site et balise ; le Rayon de l'hôte tue côté serveur (2 zombies, squelette,
+  tirages 20 et 71) et l'invité voit le squelette.
+Détail : [CHANGELOG](../CHANGELOG.md) (0.5.3).
+
+## Essai de la 0.5.2 (2026-12-05 après-midi, multijoueur local)
 
 Les corrections de la 0.5.2, sur le même banc que le matin (serveur dédié et deux jeux sur le Mac), de 15 h 34 à
 16 h 30 environ ; aucune erreur Lua des mods dans les journaux des deux jeux ni du serveur. ✅ Squelette chez celui qui
@@ -43,7 +58,9 @@ l'option du Rayon coupée, les langues. Détail : [CHANGELOG](../CHANGELOG.md) (
   copilote sont au point, la ramasser arrête le signal) ; restent la balise glissée dans un coffre et le multijoueur
   (étapes 1 à 8 dans le [CHANGELOG](../CHANGELOG.md), « La balise (243,0 MHz) »).
 - ⏳ **Le cahier de l'opérateur radio (0.5.0)** : dans la caisse J-07 du poste (taille L), sa lecture et son icône.
-- ⏳ **Les virages du convoi (0.5.0)** : attelage abaissé, remorque à 200 : le tracteur reste droit en virage serré.
+- ✅ **Les virages du convoi (0.5.0)** : attelage abaissé, remorque à 200 : le tracteur reste à plat en virage serré
+  (essai multijoueur local du 2026-12-05 au soir, 8 et 45-50 km/h). La remorque se décroche vers 85-90° d'angle : règle
+  du jeu, message en 0.5.3.
 - ⏳ **Le tracteur refait (0.5.0, version B)** : couleurs sous la lumière du jeu, pochoirs, et le col de cygne qui ne
   traverse plus l'arrière de la cabine.
 - ⏳ **Une seule clôture entre le camp et le poste (0.5.0)** : sur un site neuf, taille L.
@@ -103,9 +120,10 @@ chaque banc doit attraper) :
 | Banc | Cas | Mutations |
 |---|---|---|
 | `lua dev/test_site.lua` (site, cratère, aire, baraque et toit, finition du camp, porte et couloir, guérite et mirador, poste, **convoi** et sa place dans le camp avec la guérite et le mirador, soucoupe, camion, K-7, Rayon, infobulles, menu, intégration ; 0.4.0 : tenues des deux sexes, habillage de nos zombies, zone `KV_Site`, tous les types de militaires, fichiers de la combinaison NBC de l'armée ; les mutations cassent aussi les fichiers de données) | 51 cas | 380 tuées sur 380 (passe complète, 0.5.1) |
-| `lua dev/test_lore.lua mod/Contents/mods/KnoxVisitor/42/media` (papiers, histoire ; langues : les 8 dossiers, mêmes clés, `Mod.json`, copies `ES_MX` / `ES_CL`, phrases protégées et mots interdits de chaque langue, hauteur des papiers à l'écran calculée avec les polices du jeu, caractères et tampons, largeur des conseils de chargement, pas de papiers en chinois, affichage dans chaque langue) | 12 365 vérifications | 23 tuées sur 23 |
+| `lua dev/test_lore.lua mod/Contents/mods/KnoxVisitor/42/media` (papiers, histoire ; langues : les 8 dossiers, mêmes clés, `Mod.json`, copies `ES_MX` / `ES_CL`, phrases protégées et mots interdits de chaque langue, hauteur des papiers à l'écran calculée avec les polices du jeu, caractères et tampons, largeur des conseils de chargement, pas de papiers en chinois, affichage dans chaque langue) | 12 473 vérifications | 23 tuées sur 23 |
 | `lua dev/test_effect.lua` (effet du rayon ; 0.5.1 : option « un tir tue » coupée ; 0.5.2 : squelette chez un autre joueur, même tirage chez le tireur et au serveur, coup de crosse jamais compté comme un tir) | 13 cas | 22 tuées sur 22 |
 | `lua dev/test_blade.lua` (Lame du Visiteur ; 0.5.2 : la charge au seul porteur) | 11 cas | 43 tuées sur 43 |
+| `lua dev/test_convoi.lua mod/Contents/mods/KnoxVisitor/42/media --mutations` (0.5.3 : message du convoi ; angle, seuils sur la courbe mesurée en jeu, une fois par manœuvre, 4 s, marche arrière, conducteur et convoi seulement, un seul accrochage) | 8 cas | 10 tuées sur 10 |
 | `lua dev/test_saucer.lua` (soucoupe et camion) | 18 cas | 73 tuées sur 73 |
 | `lua dev/test_core.lua` (Cœur du Visiteur) | 16 cas | 70 tuées sur 70 |
 | `lua dev/test_pilote.lua` (le pilote, 0.3.0 : sa place aux 9 endroits contre 45 vrais plans, choix de la case et refus, Knox Parachute absent puis ajouté, une seule fois, mort et feu, multijoueur, tenue ; 0.4.0 : par `KV_Dress.lua`, né nu puis rhabillé, retour par sa fiche) | 432 contrôles | 44 tuées sur 44 |

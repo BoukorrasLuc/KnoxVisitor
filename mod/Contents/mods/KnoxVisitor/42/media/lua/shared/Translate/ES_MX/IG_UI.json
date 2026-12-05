@@ -38,5 +38,7 @@
     "IGUI_KV_BeaconBeep3": "bip... bip...",
     "IGUI_KV_BeaconBeep4": "bip. bip. bip.",
     "IGUI_KV_BeaconBeep5": "BIP BIP BIP",
-    "IGUI_KV_BeaconBeep6": "BIP-BIP-BIP"
+    "IGUI_KV_BeaconBeep6": "BIP-BIP-BIP",
+    "IGUI_KV_ConvoyTooTight": "¡El remolque se va a soltar: enderece!",
+    "IGUI_KV_ConvoyReverse": "¡Retroceda despacio: el remolque se está cruzando!"
 }

@@ -12,7 +12,7 @@ Find the report that leads to the crash site, fight through an Army camp held by
 that was hauling the other half of the saucer, and bring home the visitors' three things: the **Ray**, the **Blade**
 and the **Visitor's Core**. Seven papers tell what happened that night.
 
-Version **0.5.2** · Build 42.22 and later · solo and multiplayer · 6 languages · Mod ID `KnoxVisitor` · Workshop: coming soon
+Version **0.5.3** · Build 42.22 and later · solo and multiplayer · 6 languages · Mod ID `KnoxVisitor` · Workshop: coming soon
 
 <!-- in-game animation: coming -->
 
@@ -114,8 +114,8 @@ A zombie Army pilot wanders near the crash site: his body carries a packed **Par
 
 To try a given version (a tag) without the Workshop:
 
-1. On GitHub, open **Tags**, pick the version (for example `v0.5.2`) and download **Source code (zip)**.
-2. Unzip it: you get a folder `KnoxVisitor-0.5.2/`. The game only needs its `mod/` folder (`Contents/`, `preview.png`,
+1. On GitHub, open **Tags**, pick the version (for example `v0.5.3`) and download **Source code (zip)**.
+2. Unzip it: you get a folder `KnoxVisitor-0.5.3/`. The game only needs its `mod/` folder (`Contents/`, `preview.png`,
    `workshop.txt`); the rest is documentation.
 3. Copy `mod/` into your `Zomboid/Workshop/` folder and rename it `KnoxVisitor`:
    - Windows: `C:\Users\<name>\Zomboid\Workshop\KnoxVisitor`
@@ -286,8 +286,13 @@ to the **M-377 Lowboy Trailer**, which carries the other half of the saucer (it 
 - **On arrival**: no key (hotwire it), 10 to 25 % fuel (bring a gas can), battery and parts at 55 to 80 %.
 - **Driving**: a heavy truck, slower than a pickup, with a wide turning circle. The convoy is 15 squares long and 3.5
   wide: mind the trees and narrow streets.
+- **Tight turns, reversing**: like any trailer in the game, the M-377 comes off after a shock in the hitch: a turn
+  that is too tight (the game won't let the angle go past 90°) or fast reversing that jackknifes it. A message warns
+  you above the tractor (0.5.3): "The trailer is about to come off: straighten up!" near 65° (at low speed, about
+  1.5 s before), or "Back up slowly: the trailer is jackknifing!". Once it's off, hitch it again from the radial menu.
 - **Unhitch and hitch**: from the vehicle's radial menu, like any trailer in the game; back the fifth wheel under the
-  gooseneck. Unhitched, the trailer rests on two stands.
+  gooseneck. Unhitched, the trailer rests on two stands. Park the convoy on flat, clear ground: a trailer resting
+  crooked on cluttered ground can come off as soon as the driver starts.
 
 <details><summary>The tractor up close</summary>
 
@@ -376,9 +381,12 @@ their map. The server builds everything and places the convoy already hitched: a
   the SandboxVars, "Knox Visitor" page. Anti-cheat: nothing to set.
 - **Recommended**: `SaveWorldEveryMinutes` above 0 (0 by default), or the Core's return after a fire may be lost if the
   server crashes.
+- **Trailer coming off**: the driver's game decides, as for any trailer, and only the driver sees the warning; the
+  server writes each one in its log (`convoy: the game unhitched the trailer by itself`).
 - **Testing**: tried in game in solo (version 0.5.1), then in a real local multiplayer test on 2026-12-05 (two games
-  and a dedicated server on one machine); the bugs it found are fixed in 0.5.2, checked again the same day. The test
-  benches simulate a server and several players.
+  and a dedicated server on one machine); the bugs it found are fixed in 0.5.2, checked again the same day. The
+  trailer warning (0.5.3) was seen on a dedicated server and in a hosted game. The test benches simulate a server and
+  several players.
 
 Who runs what, how to test with two players (in French): [docs/multijoueur.md](docs/multijoueur.md).
 
@@ -413,6 +421,8 @@ The details, with the game code checked for every point (in French): [docs/techn
 - A site already built doesn't get the new features of later versions: a new world has everything.
 - The camp fence can't be climbed: use the gate.
 - A player with several accounts gets one Ray and one Blade per account.
+- In a turn that is too tight or when reversing fast, the convoy's trailer comes off, like any trailer in the game: a
+  message warns you first (0.5.3).
 
 Full list (in French): [docs/technique.md](docs/technique.md#limites-connues); tests: [docs/essais.md](docs/essais.md).
 

@@ -2,6 +2,87 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.5.3 — 05/12/2026 (convoi : un message avant que la remorque se décroche)
+
+**L'essai du soir, le 05/12/2026**, sur le banc multijoueur local (serveur dédié, puis partie hébergée, deux jeux sur
+le Mac), a regardé pourquoi la remorque du convoi se décrochait toute seule dans les virages serrés. Ce n'est pas un
+défaut du mod : c'est la règle de **toutes** les remorques du jeu, que le convoi atteint vite parce que sa remorque est
+très longue. Le jeu casse l'attelage après un choc dans le lien ; or le lien ne laisse pas l'angle entre le tracteur
+et la remorque dépasser 90°. Garder l'attelage de force a été essayé, puis écarté (plus bas). Cette version **prévient
+le conducteur** et le documente. Rien ne change dans le monde : une partie en cours la prend telle quelle.
+
+### Ce qui change pour les joueurs
+
+- **Un message au-dessus du tracteur, avant que la remorque se décroche**, comme les autres messages du mod :
+  - en avançant, quand l'angle entre le tracteur et la remorque passe **65°** : « La remorque va se décrocher :
+    redressez ! » (à 8 km/h, plein braquage : environ 1,5 s avant la butée) ;
+  - en marche arrière **au-dessus de 10 km/h**, dès **15°** : « Reculez doucement : la remorque se met en
+    travers ! » ;
+  - une seule fois par manœuvre (de nouveau après être redescendu sous 50°, ou en marche arrière sous 8° ou presque
+    arrêté), au plus un message toutes les 4 s ; seulement pour le conducteur du convoi (le tracteur M-994 ou la
+    remorque M-377 attelée à un autre véhicule).
+- **Décrochée, la remorque s'attelle de nouveau par le menu radial**, comme toute remorque du jeu (pas de réattelage
+  automatique : le jeu refuse d'atteler deux véhicules qui ne sont pas alignés, et une remorque qui se remet en place
+  toute seule surprendrait).
+- **Garez le convoi sur un sol plat et dégagé.** En partie hébergée, une remorque posée de travers sur un sol encombré
+  (penchée de 3 à 4°) s'est décrochée à l'arrêt, 2 s après le démarrage du conducteur ; sur le même endroit dégagé,
+  elle est restée attelée (penchée de 0,2°).
+- Les 8 langues ont les deux messages.
+
+### Multijoueur
+
+- **Le message ne s'affiche que chez le conducteur** : chaque jeu regarde le véhicule que son joueur conduit ; aucun
+  message réseau. C'est aussi le jeu du conducteur qui décide du décrochage (la règle du jeu ne fait rien sur le
+  serveur) ; il prévient le serveur, qui dételle chez tout le monde.
+- **Le serveur note chaque décrochage du convoi dans son journal**, pour les rapports de bug : `[KnoxVisitor] site:
+  convoy: the game unhitched the trailer by itself (shock in the hitch, the rule of every game trailer), driver …, …
+  at x,y; hitch it again with the vehicle menu`. Rien d'autre (en solo, le jeu n'envoie pas cette commande).
+
+### Essais (05/12/2026, soir)
+
+- **Sans le message, mesures du jeu** (serveur dédié, J1 conduit) : à 8 km/h, plein braquage à gauche, l'angle monte
+  sans se stabiliser : 60° à 4,3 s, 87° à 6,1 s, remorque décrochée à 6,3-6,4 s (penchée de 23° au moment du choc).
+  En marche arrière en braquant : la remorque se met en travers et se décroche à 2,4 s. Le tracteur, lui, reste à plat
+  dans les virages serrés (8 km/h et 45-50 km/h) : la correction de la 0.5.0 tient ✅.
+- **Garder l'attelage de force, écarté** : relancer sans cesse les 2 s de grâce du jeu après l'attelage
+  (`BaseVehicle.constraintChanged`, chez le conducteur, toutes les 30 images). Plus de décrochage, mais en butée vers
+  85° la remorque claquait d'un coup (retour à 10° en 0,6 s, pointe à 16 km/h, les deux caisses penchées de 11°).
+- ✅ **Serveur dédié, avec le message** : en avançant, message à 65°, 1,7 s avant le décrochage ; en marche arrière,
+  message à 15° et −11 km/h, 1,2 s avant ; texte vu au-dessus du tracteur sur une capture ; ligne du journal du serveur
+  écrite au décrochage ; J2 ne reçoit aucun message.
+- ✅ **Partie hébergée** (l'hôte conduit) : message à 65° et 7,8 km/h ; l'invité n'en reçoit aucun ; la ligne du
+  journal est écrite par le serveur hébergé quand le jeu de l'hôte décroche la remorque.
+- **Aussi vus ce soir** : ✅ partie hébergée : le mod se charge, le site et la balise sont là, le Rayon de l'hôte tue
+  côté serveur (2 zombies, squelette, tirages 20 et 71) et l'invité voit le squelette ; ✅ coup de crosse : le jeu
+  passe toujours les mains nues (`Base.BareHands`), jamais le Rayon, sur serveur dédié et en partie hébergée (la
+  sécurité de la 0.5.2 n'est qu'une prudence).
+- Aucune erreur Lua du mod dans les journaux (jeux et serveurs).
+- Hors jeu : nouveau banc `dev/test_convoi.lua` (8 cas : calcul de l'angle ; sur la courbe mesurée en jeu, un message
+  entre 65 et 67° et au moins 1,2 s avant le décrochage ; aucun sous 65° ni à l'arrêt ; un par manœuvre ; 4 s entre
+  deux ; marche arrière ; seulement le conducteur, seulement le convoi ; un seul accrochage au rechargement) ;
+  10 mutations sur 10 attrapées. `dev/test_site.lua` (51 cas), `dev/test_lore.lua` (12 473 vérifications, avec les
+  deux nouvelles clés) et `dev/kahlua_limits.py` passent.
+
+### Technique
+
+- **La règle du jeu** (jar 42.22.2, lu au désassembleur) : `Bullet.onVehicleConstraintImpulse` ne fait rien sur un
+  serveur (@0-6) ; chez le joueur qui simule les deux véhicules, il casse l'attelage au-dessus d'une impulsion de
+  1 500, ou de 500 si un des deux véhicules penche de plus de 36,87° (`getUpVectorDot` ≤ 0,8), sauf dans les 2 000 ms
+  qui suivent `constraintChanged` ; puis `BaseVehicle.breakConstraintOnServer` → commande `vehicle` /
+  `detachTrailerSpontaneous` → `VehicleCommands.lua` du jeu (lignes 353-360) : `breakConstraint` chez tout le monde.
+  Aussi `BaseVehicle.checkTrailerVerticalAlignment` (remorque penchée de plus de 36,87°). Le lien
+  (`add6DofConstraint`) limite le lacet à ±90°, le roulis relatif à ±3° et le tangage à ±45°.
+- Nouveau fichier `lua/client/KnoxVisitor/KV_ConvoyWarn.lua` : l'angle vu de dessus (vecteurs avant, composantes x et
+  z, comme `BaseVehicle.canAttachTrailer`), un contrôle toutes les 6 mises à jour du joueur (`OnPlayerUpdate`), le
+  message par `HaloTextHelper.addBadText` et une ligne `[KnoxVisitor] convoy: warning …` dans `console.txt`.
+- `KV_SiteServer.lua` : `S.onVehicleCommand` (journal du serveur, ci-dessus). Commentaire de `S.hitchConvoy` corrigé :
+  `addPointConstraint(nil, …)` sans joueur ne fait que sauter un avertissement de distance (@5-77, qui n'aurait écrit
+  qu'une ligne au journal) et surtout ne donne pas la main sur les deux véhicules à un joueur (@401-467).
+- `KV_Convoy.txt` : le commentaire de `updateconstraint` dit maintenant qu'il n'est lu que par l'éditeur de véhicules
+  du jeu (`EditVehicleState`), sans effet sur l'attelage.
+- Traductions : `IGUI_KV_ConvoyTooTight` et `IGUI_KV_ConvoyReverse` dans `IG_UI.json` (EN, FR, ES, ES_CL, ES_MX, PTBR,
+  RU, CN).
+
 ## 0.5.2 — 05/12/2026 (multijoueur : corrections de l'essai local)
 
 **Essai des corrections, le 05/12/2026 après-midi** (de 15 h 34 à 16 h 30 environ) : même banc que le matin (serveur

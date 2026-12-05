@@ -1306,8 +1306,11 @@ function S.prepareConvoyVehicle(v, isTractor)
 end
 
 -- Attelage par le serveur, sans joueur : seulement si le jeu dit que c'est possible (BaseVehicle.canAttachTrailer :
--- attaches à moins d'1 case, véhicules alignés, aucun déjà attelé). addPointConstraint(nil, ...) saute le contrôle de
--- distance au joueur ; sur un serveur, VehicleManager.attachTowing note l'attelage et l'envoie à tous les joueurs
+-- attaches à moins d'1 case, véhicules alignés, aucun déjà attelé). addPointConstraint(nil, ...) : sans joueur, le jeu
+-- ne compare pas sa distance aux véhicules (@5-77, qui n'aurait de toute façon écrit qu'un avertissement « attached
+-- vehicles at a long distance », l'attelage se faisant quand même) et surtout ne lui donne pas la main sur les deux
+-- véhicules (@401-467 : sur un serveur, autorisation LocalCollide au joueur nommé, corrigé en 0.5.3 d'après le jar
+-- 42.22.2) ; sur un serveur, VehicleManager.attachTowing note l'attelage et l'envoie à tous les joueurs
 -- (VehicleTowingAttach) ; un joueur qui arrive plus tard le reçoit à sa connexion (GameServer.sendInitialWorldState
 -- -> VehicleTowingState) et son jeu refait la liaison (BaseVehicle.update -> tryReconnectToTowedVehicle).
 -- Vrai si attelés. Sinon les deux véhicules restent dételés, alignés, attaches l'une sur l'autre : un clic dans le
@@ -1727,6 +1730,24 @@ function S.onTick()
     if S.queueSize() > 0 then S.drain(S.PER_TICK) end
 end
 
+-- 0.5.3 : le jeu du conducteur a dételé tout seul la remorque du convoi (choc dans l'attelage, règle de toutes les
+-- remorques du jeu : Bullet.onVehicleConstraintImpulse -> BaseVehicle.breakConstraintOnServer -> commande « vehicle » /
+-- « detachTrailerSpontaneous », que VehicleCommands.lua du jeu traite : dételage chez tout le monde). Une ligne dans le
+-- journal du serveur, pour les rapports de bug ; rien d'autre (le conducteur est prévenu avant un virage trop serré ou
+-- une marche arrière rapide, KV_ConvoyWarn.lua). Le choc n'est pas toujours un virage : en partie hébergée, le
+-- 05/12/2026, une remorque posée de travers sur un sol inégal (penchée de 3 à 4°) s'est dételée à l'arrêt 2 s après le
+-- démarrage du conducteur ; posée sur un sol dégagé, elle est restée attelée. En solo, le jeu n'envoie pas cette commande.
+function S.onVehicleCommand(module, command, player, args)
+    if module ~= "vehicle" or command ~= "detachTrailerSpontaneous" then return end
+    local v = type(args) == "table" and args.vehicle ~= nil and getVehicleById(args.vehicle) or nil
+    if v == nil then return end
+    local name = v:getScriptName()
+    if name ~= S.CONVOY.tractor and name ~= S.CONVOY.trailer then return end
+    log(string.format("convoy: the game unhitched the trailer by itself (shock in the hitch, the rule of every game "
+        .. "trailer), driver %s, %s at %d,%d; hitch it again with the vehicle menu", tostring(player and player:getUsername()),
+        tostring(name), math.floor(v:getX()), math.floor(v:getY())))
+end
+
 -- Commandes des joueurs (multijoueur).
 -- « siteReveal » : le joueur vient de lire le rapport de la Zone Juliette (KV_LoreClient.lua) ; il le tient encore
 -- dans son inventaire. Sans le rapport, pas de réponse (un client modifié ne peut pas demander l'endroit).
@@ -1752,3 +1773,4 @@ Events.OnTick.Add(S.onTick)
 Events.EveryOneMinute.Add(S.everyMinute)
 Events.EveryTenMinutes.Add(S.everyTenMinutes)
 Events.OnClientCommand.Add(S.onClientCommand)
+Events.OnClientCommand.Add(S.onVehicleCommand)

@@ -38,5 +38,7 @@
     "IGUI_KV_BeaconBeep3": "beep... beep...",
     "IGUI_KV_BeaconBeep4": "beep. beep. beep.",
     "IGUI_KV_BeaconBeep5": "BEEP BEEP BEEP",
-    "IGUI_KV_BeaconBeep6": "BEEP-BEEP-BEEP"
+    "IGUI_KV_BeaconBeep6": "BEEP-BEEP-BEEP",
+    "IGUI_KV_ConvoyTooTight": "The trailer is about to come off: straighten up!",
+    "IGUI_KV_ConvoyReverse": "Back up slowly: the trailer is jackknifing!"
 }

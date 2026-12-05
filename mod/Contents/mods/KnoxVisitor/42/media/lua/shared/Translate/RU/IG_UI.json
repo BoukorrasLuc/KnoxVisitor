@@ -38,5 +38,7 @@
     "IGUI_KV_BeaconBeep3": "пик... пик...",
     "IGUI_KV_BeaconBeep4": "пик. пик. пик.",
     "IGUI_KV_BeaconBeep5": "ПИК ПИК ПИК",
-    "IGUI_KV_BeaconBeep6": "ПИК-ПИК-ПИК"
+    "IGUI_KV_BeaconBeep6": "ПИК-ПИК-ПИК",
+    "IGUI_KV_ConvoyTooTight": "Прицеп сейчас отцепится: выровняйте!",
+    "IGUI_KV_ConvoyReverse": "Сдавайте назад медленнее: прицеп складывается!"
 }

@@ -605,7 +605,7 @@ module Base
             offset = 0.0 0.40 3.30,
             rotate = 0.0 0.0 0.0,
             canAttach = trailer,
-            updateconstraint = false,   /* 0.4.0 : comme la remorque du jeu (vehicle_trailer.txt) */
+            updateconstraint = false,   /* 0.4.0 : comme la remorque du jeu (vehicle_trailer.txt) ; lu seulement par l'éditeur de véhicules du jeu (EditVehicleState), aucun effet sur l'attelage (0.5.3) */
         }
     
         /* 0.4.0 : les boîtes de collision viennent APRÈS toutes les lignes « template = X » : un modèle entier (sans « / »)

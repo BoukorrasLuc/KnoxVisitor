@@ -32,7 +32,7 @@ un serveur dédié et deux jeux sur le même Mac (voir [État des tests](#état-
 |---|---|
 | Endroit, construction du site, sols, clôtures et panneaux, toits de la baraque et de la guérite, mirador (étages et escaliers), zombies, soucoupe, camion, véhicules, barrage de police (0.4.0) | le **serveur**, qui envoie tout aux joueurs |
 | Convoi : pose, état de départ, **attelage** | le **serveur** ; l'attelage part chez tous les joueurs connectés, et un joueur qui arrive plus tard le reçoit à sa connexion (`VehicleTowingState`, prouvé dans le jar : [docs/convoi.md](convoi.md#multijoueur)) |
-| Conduite du convoi | le jeu de celui qui conduit (comme tout véhicule du jeu) |
+| Conduite du convoi | le jeu de celui qui conduit (comme tout véhicule du jeu) ; le décrochage de la remorque aussi (règle du jeu), puis le serveur dételle chez tout le monde ; le message de la 0.5.3 ne s'affiche que chez le conducteur, et le serveur note chaque décrochage dans son journal ✅ |
 | Dons de la caisse K-7 | le **serveur** (message chez ce joueur seul) |
 | Mort d'un zombie (Rayon, Lame), squelette (Rayon) | le **serveur** décide de la mort ; le serveur et le tireur posent le squelette d'après leur coup ; les autres joueurs, d'après le tueur du paquet de mort, s'il tient le Rayon (0.5.2 ; avant, cadavre normal chez eux) ✅ |
 | Désintégration (tirage sur 100) | chaque côté, même résultat : calculé sur l'identifiant réseau du zombie seul (0.5.2 ; avant, les dégâts du coup, différents chez le tireur et au serveur) ✅ |
@@ -97,6 +97,10 @@ Les 3 zombies du point 1 ont été tués par de vrais tirs (on avait d'abord cru
 tenue par le script d'essai, le jeu tire tout seul, et la partie d'essai recharge vite. Par prudence, la 0.5.2 ne compte
 jamais un coup de crosse donné le Rayon en main comme un tir (`isDoShove`, le même test que le jeu) ; 2e essai vers
 17 h : ✅ 3 tirs sur 3 tuent avec squelette, les charges baissent (6, 5, 4, 3).
+
+Le soir du 2026-12-05 (0.5.3), sur le même banc : ✅ partie hébergée (le Rayon de l'hôte tue côté serveur, l'invité
+voit le squelette), ✅ coup de crosse toujours donné à mains nues (`Base.BareHands`), ✅ message du convoi chez le seul
+conducteur, sur serveur dédié et en partie hébergée ([CHANGELOG](../CHANGELOG.md), 0.5.3).
 
 Détail : [CHANGELOG](../CHANGELOG.md) (0.5.2) et [technique.md](technique.md#le-rayon-du-visiteur). Restent ⏳ aussi :
 les sons (crépitement entendu une seule fois, bourdonnement de la Lame), pas vérifiés à l'essai.

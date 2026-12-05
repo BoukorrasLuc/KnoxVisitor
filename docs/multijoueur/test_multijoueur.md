@@ -393,6 +393,9 @@ Si J2 ne voit plus J1 pendant l'essai, J1 retape `/invisible -false` (§ 2.2).
 - **J1** regarde de côté, puis monte comme passager si c'est possible.
 - **On doit voir** chez les deux : le tracteur **et** la remorque (avec la moitié de la soucoupe) avancent ensemble,
   sans saut ni tremblement, et s'arrêtent au même endroit chez les deux.
+- (0.5.3) **J2** braque à fond à petite vitesse : vers 65°, « La remorque va se décrocher : redressez ! » s'affiche
+  au-dessus du tracteur **chez J2 seulement**. S'il continue, la remorque se décroche chez les deux (règle du jeu) et
+  le serveur écrit `convoy: the game unhitched the trailer by itself` ; J2 la réattelle par le menu radial.
 - Si le convoi n'est pas là : **J1**, sur un terrain plat et dégagé, clic droit sur le sol > [KV debug] > Convoy >
   « Place army convoy (hitched) here, heading north ».
 - [ ] ✅ / ❌ : ……
@@ -519,6 +522,8 @@ grep -n -i -E "error|exception|stack trace|attempted index" ~/ZomboidA/coop-cons
 | `[KnoxVisitor] site: plan X size L: … squares, … zombies` | serveur | le site prévu (à chaque lancement) |
 | `[KnoxVisitor] site: visitor ray for user:…`, `visitor blade for user:…`, `visitor core for world` | serveur | objets donnés à la caisse K-7 |
 | `[KnoxVisitor] site: convoy: tractor at x,y and trailer at x,y heading …, hitched` | serveur | le convoi posé et attelé |
+| `[KnoxVisitor] site: convoy: the game unhitched the trailer by itself (…), driver …` | serveur | la remorque du convoi s'est décrochée (0.5.3) |
+| `[KnoxVisitor] convoy: warning IGUI_KV_ConvoyTooTight at … degrees` (ou `IGUI_KV_ConvoyReverse`) | joueur qui conduit | le message du convoi (0.5.3) |
 | `[KnoxVisitor] site: debug command refused for …` | serveur | commande [KV debug] refusée (rôle admin manquant) |
 | `[KnoxVisitor] pilot: pilot at x,y` puis `pilot down: parachute in his inventory` | serveur | le pilote né, puis tué |
 | `[KnoxVisitor] beacon: channel 243.0 MHz registered`, `copilot's point …`, `copilot's things at …`, `beacon picked up by …` | serveur | la balise |

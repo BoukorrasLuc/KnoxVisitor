@@ -138,6 +138,11 @@ Fichiers :
   (recherche par `getSqlId`) devrait refaire l'attelage et remplir sa table ; à confirmer en jeu.
 - Le banc (`dev/test_site.lua`) simule ces paquets : serveur + 2 joueurs, puis un 3e joueur qui se connecte après
   l'attelage.
+- **Le décrochage de la remorque** se décide chez le conducteur, pas sur le serveur (règle du jeu, voir
+  [La remorque qui se décroche toute seule](#la-remorque-qui-se-décroche-toute-seule-053)) ; son jeu envoie la
+  commande `vehicle` / `detachTrailerSpontaneous`, et le serveur dételle chez tout le monde. Depuis la 0.5.3, le
+  message d'avertissement ne s'affiche que chez le conducteur (aucun message réseau) et le serveur note chaque
+  décrochage du convoi dans son journal (`convoy: the game unhitched the trailer by itself`).
 
 ## Preuves : le véhicule dans le jeu (42.22.2)
 
@@ -445,6 +450,9 @@ porte, du plus grand au plus petit**.
 
 - ⏳ **Rien n'a encore été essayé en jeu.** Les valeurs de conduite (masse 1 800 + 1 400, force du moteur 9 000,
   freins 160, suspensions) sont des premières valeurs.
+- ✅ 0.5.3 : dans les virages serrés, le tracteur reste à plat (8 et 45-50 km/h) ; la remorque se décroche vers 85-90°
+  d'angle, ou en marche arrière rapide : règle du jeu, un message prévient avant
+  ([détail](#la-remorque-qui-se-décroche-toute-seule-053)).
 - ⏳ Sens gauche/droite du modèle FBX (échappement et pochoirs à gauche) et échelle (à côté d'un pick-up) ; hauteur des roues ; collisions entre le col de cygne et le tracteur dans les
   virages serrés (le lacet de l'attelage est limité à ±90°) ; la moitié B, large de 3,3 cases, contre les arbres et
   les poteaux.
@@ -524,6 +532,50 @@ d'attache).
 
 **Si le serveur n'a pas pu les atteler** (le jeu a refusé, voir le journal), les deux véhicules sont posés dételés,
 alignés, la sellette sous le pivot : un clic dans le menu du véhicule suffit.
+
+### La remorque qui se décroche toute seule (0.5.3)
+
+**Pour le joueur** : comme toute remorque du jeu, la M-377 se décroche après un choc dans l'attelage. Le convoi y
+arrive vite : sa remorque est très longue (8,8 cases du pivot à ses roues), et en plein braquage à petite vitesse
+l'angle entre le tracteur et la remorque monte sans se stabiliser jusqu'à la butée du lien (90°). En marche arrière
+rapide, la remorque se met en travers de plus en plus vite. Depuis la 0.5.3, un message s'affiche au-dessus du
+tracteur, chez le seul conducteur :
+
+| Quand | Message |
+|---|---|
+| en avançant, l'angle passe 65° (à 8 km/h, plein braquage : environ 1,5 s avant la butée) | « La remorque va se décrocher : redressez ! » |
+| en marche arrière au-dessus de 10 km/h, dès 15° d'angle | « Reculez doucement : la remorque se met en travers ! » |
+
+Une fois par manœuvre (de nouveau sous 50°, ou en marche arrière sous 8° ou presque arrêté), au plus toutes les 4 s.
+Décrochée, la remorque s'attelle de nouveau par le menu radial. **Garez le convoi sur un sol plat et dégagé** : en
+partie hébergée, une remorque posée de travers sur un sol encombré (penchée de 3 à 4°) s'est décrochée à l'arrêt, 2 s
+après le démarrage du conducteur ; au même endroit, une fois dégagé, elle est restée attelée (0,2°).
+
+**La règle du jeu** (jar 42.22.2, désassembleur) :
+- `Bullet.onVehicleConstraintImpulse` ne fait rien sur un serveur (@0-6) : c'est le jeu du joueur qui simule les deux
+  véhicules (le conducteur) qui décide ;
+- seuil d'impulsion 1 500, ou 500 si un des deux véhicules penche de plus de 36,87° (`getUpVectorDot` ≤ 0,8) ;
+- 2 000 ms de grâce après `BaseVehicle.constraintChanged` (l'attelage) ;
+- puis `BaseVehicle.breakConstraintOnServer` → commande `vehicle` / `detachTrailerSpontaneous` → `VehicleCommands.lua`
+  du jeu (lignes 353-360) : `breakConstraint` chez tout le monde, son `BreakMetalItem` ;
+- aussi `BaseVehicle.checkTrailerVerticalAlignment` : remorque penchée de plus de 36,87° ;
+- le lien (`add6DofConstraint`) limite le lacet à ±90°, le roulis relatif à ±3° et le tangage à ±45° : en butée, le
+  choc casse l'attelage.
+
+**Mesures du 05/12/2026** (banc multijoueur local, serveur dédié) : à 8 km/h, plein braquage à gauche, 60° à 4,3 s,
+87° à 6,1 s, remorque décrochée à 6,3-6,4 s (penchée de 23° au choc) ; en marche arrière en braquant, décrochée à
+2,4 s. Avec le message : 65° atteint 1,7 s avant le décrochage en avançant ; en marche arrière, message à 15° et
+−11 km/h, 1,2 s avant.
+
+**Écarté** : garder l'attelage en relançant sans cesse la grâce du jeu (`constraintChanged` chez le conducteur, toutes
+les 30 images). Plus de décrochage, mais en butée vers 85° la remorque claquait d'un coup (retour à 10° en 0,6 s,
+pointe à 16 km/h, caisses penchées de 11°). Pas de réattelage automatique non plus : le jeu refuse d'atteler deux
+véhicules qui ne sont pas alignés, et une remorque qui se remet en place toute seule surprendrait.
+
+**Le code** : `lua/client/KnoxVisitor/KV_ConvoyWarn.lua` (l'angle vu de dessus, avec les vecteurs avant comme
+`BaseVehicle.canAttachTrailer` ; un contrôle toutes les 6 mises à jour du joueur ; `HaloTextHelper.addBadText` ; une
+ligne `[KnoxVisitor] convoy: warning …` dans `console.txt`) ; `S.onVehicleCommand` dans `KV_SiteServer.lua` (journal
+du serveur) ; banc hors jeu `dev/test_convoi.lua` (8 cas, 10 mutations).
 
 Essai du 2026-12-04 (0.5.1, solo) : tracteur démarré aux fils, conduit jusqu'à 14 km/h environ, en avant et en
 arrière, remorque dételée puis réattelée, jamais basculé ; ce que le joueur a vu dans les virages n'est pas noté

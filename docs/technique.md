@@ -304,7 +304,9 @@ moitié B sanglée sur le plateau) reste dans les mondes commencés en 0.1.0 et 
   serveur, l'état vient du paquet de coup (`fields.hit.Player`, bit 2 de `playerFlags`, remis par `Player.process`
   avant les coups). `isAiming()` ne convenait pas : on pousse aussi en visant, quand le zombie est trop près. ✅ en
   jeu : les tirs tuent toujours avec squelette (3 sur 3, charges 6, 5, 4, 3) ; ⏳ un coup de crosse qui touche avec le
-  Rayon comme arme n'a pas pu être provoqué (la poussée simple passe les mains nues, `BareHands`).
+  Rayon comme arme n'a pas pu être provoqué (la poussée simple passe les mains nues, `BareHands`). Revu le 05/12/2026
+  au soir, sur serveur dédié et en partie hébergée : ✅ le jeu passe toujours les mains nues (`Base.BareHands`) pour un
+  coup de crosse, jamais le Rayon ; la sécurité n'est qu'une prudence.
 - **Le tirage de la désintégration** (sur 100) : au hasard en solo (`ZombRand`). En multijoueur, chaque côté le
   calcule à partir du seul identifiant réseau du zombie (`getOnlineID`), le même partout (`rollPercent`, 0.5.2).
   Jusqu'à la 0.5.1, les dégâts du coup entraient dans le calcul ; ils diffèrent entre le tireur et le serveur (1,29
@@ -426,6 +428,11 @@ Détails et preuves dans [convoi.md](convoi.md) (et, pour le joueur, [le convoi 
      multipliée par tan(lacet) ; les boîtes des deux véhicules restent séparées d'au moins 0,23 case jusqu'à ±90° de
      lacet ; depuis le tracteur B (0.5.0), les dessins ne se croisent plus non plus. Calculs : `dev/check_vehicles.py` (règles 5, 9, 10)
      et `dev/convoi/virages.py` ; détails dans le [CHANGELOG](../CHANGELOG.md) (0.5.0).
+- **La remorque qui se décroche (0.5.3)** : règle de toutes les remorques du jeu (`Bullet.onVehicleConstraintImpulse`,
+  décidée chez le conducteur), que le convoi atteint vers 85-90° d'angle ou en marche arrière rapide.
+  `KV_ConvoyWarn.lua` prévient le conducteur à 65° (en marche arrière : 15° au-dessus de 10 km/h) ;
+  `S.onVehicleCommand` (`KV_SiteServer.lua`) note chaque décrochage dans le journal du serveur
+  ([détail et mesures](convoi.md#la-remorque-qui-se-décroche-toute-seule-053)).
 - **Les pneus (0.4.0)** : en jeu, les pneus arrière du tracteur étaient rayés de camouflage (essai du 2026-12-03),
   noirs dans Blender. Un FBX statique est chargé sans tangente (uv à l'attribut 2), mais le shader des roues
   `vehiclewheel` lit ses uv à l'attribut 3, comme pour les roues vanilla en `.txt` : avec une seule couche d'uv, il
@@ -779,6 +786,9 @@ Liste complète de l'ancien README (la version courte est dans le README).
 - **Convoi dans un monde commencé en 0.1.0** : le camion statique reste (voulu). Pour voir le convoi qui roule : une
   nouvelle partie, ou le menu de debug.
 - **La moitié B ne se décharge pas** : elle fait partie de la remorque.
+- **La remorque se décroche dans un virage trop serré ou en marche arrière rapide** (0.5.3 : un message prévient
+  avant), comme toute remorque du jeu ; garée de travers sur un sol encombré, elle peut aussi se décrocher quand le
+  conducteur démarre. Réatteler : menu radial ([détail](convoi.md#la-remorque-qui-se-décroche-toute-seule-053)).
 - ✅ **Convoi attelé conduit en jeu** (essai du 2026-12-03, soir) : on y monte, il roule (marche avant, arrière,
   virages), on le dételle et on le réattelle. ❌ puis ⏳ Dans un virage serré, le tracteur penchait d'environ 10° sur
   le côté puis se redressait (vidéo du joueur du 2026-12-03). Cause trouvée (attelage 0,61 au-dessus du centre de
