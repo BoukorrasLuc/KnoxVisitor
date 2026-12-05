@@ -26,6 +26,14 @@ du 04/12/2026), même dossier. Les libellés des boutons viennent de `media/lua/
 - **« HÉBERGER » lance un 2e programme, le serveur**, sur l'ordinateur de l'hôte. Le jeu de l'hôte n'est qu'un
   joueur comme l'autre. Les lignes du site, du pilote, de la balise et des objets donnés sont donc écrites dans le
   journal **du serveur**, `coop-console.txt`, pas dans `console.txt`. ✅
+- **Aucun lien symbolique vers un mod sur l'ordinateur qui héberge.** Le serveur (dédié ou « HÉBERGER ») compare le
+  chemin réel du dossier d'un mod et le chemin par lequel il le parcourt ; avec un lien, ils diffèrent, il ne retrouve
+  plus les animations du mod (« couldn't find … kp_canopyfall.xml ») et s'arrête au démarrage. Knox Parachute et
+  Dragon Bloodline ont des animations. Or tes dossiers `~/Zomboid/Workshop/<Mod>` sont des liens vers les dépôts :
+  l'hôte doit jouer sur des **copies** (`deux_jeux.sh preparer`, façons A et B). Le jeu solo ne fait pas ce calcul,
+  d'où l'absence de problème jusqu'ici. ✅ (`AdvancedAnimator.loadModMedia` prend `getCanonicalFile`,
+  `AdvancedAnimator$1.visitFile` le chemin parcouru, `buildChecksum` lève l'erreur ; vu le 05/12/2026 sur un serveur
+  local : arrêté avec des liens, démarré avec des copies.)
 - **Si l'hôte quitte, la partie s'arrête pour tout le monde.** Le joueur qui quitte et revient (étape 10), c'est
   donc toujours J2. ✅
 - Un jeu lancé avec Steam et un jeu lancé avec `-nosteam` ne peuvent pas jouer ensemble, dans aucun sens. ✅
@@ -51,8 +59,9 @@ les commandes se lancent depuis la racine du dépôt Knox Visitor.
    sh docs/multijoueur/deux_jeux.sh preparer
    ```
 
-   Il crée dans chaque dossier des liens vers les 5 mods de `~/Zomboid/Workshop`, donc les deux jeux lisent les
-   mêmes fichiers : le contrôle à la connexion passe forcément, même après un changement d'un mod. Sans Steam, le jeu
+   Il copie les 5 mods de `~/Zomboid/Workshop` dans chaque dossier : les deux jeux ont les mêmes fichiers, le
+   contrôle à la connexion passe. **À refaire après chaque changement d'un mod.** Des copies et pas des liens : voir
+   § 1.1. Sans Steam, le jeu
    ne lit pas le dossier `Workshop`, seulement `mods` ✅ (`ZomboidFileSystem.getAllModFolders`). Il recopie aussi ta
    langue, tes touches et les options des mods (`options.ini`, `Lua/keysB42.ini`, `Lua/ModOptions.ini`), avec une
    fenêtre de 1280 × 800 au lieu du plein écran.
@@ -92,7 +101,9 @@ les commandes se lancent depuis la racine du dépôt Knox Visitor.
    fenêtre du pare-feu de macOS si elle s'ouvre ⏳.
 7. (Facultatif) Pour avoir aussi les lignes de test de J2 : dans le jeu A, `/setaccesslevel "invite" admin` ; quitte
    le jeu B, puis `sh docs/multijoueur/deux_jeux.sh lancer-b-debug` et reconnecte-toi. Un joueur qui rejoint en
-   `-debug` sans être admin est refusé ✅.
+   `-debug` sans être admin est refusé ✅. Devenu admin, J2 est aussitôt invisible : dans le jeu B, `/invisible -false`
+   ✅. Un personnage qui existe déjà s'arrête sur « Cliquez pour commencer », même en `-debug` : clique une fois dans la
+   fenêtre du jeu B ✅.
 
 Pendant l'essai : la fenêtre sur laquelle tu cliques reçoit le clavier, l'autre continue de tourner. « Mettre en
 pause hors de l'écran actif » ne joue pas en multijoueur ✅ (`IngameState`). Le personnage que tu ne diriges pas reste
@@ -102,7 +113,8 @@ planté là : l'invincibilité (§ 2.2) le protège. Quand une étape dit « J2 
 
 **Sur ce Mac (toi = J1)**
 
-1. Prépare les mods pour ton ami, dans le Terminal (**à refaire après chaque changement d'un mod**) :
+1. Prépare des copies des mods pour toi (`sh docs/multijoueur/deux_jeux.sh preparer`, § 1.2) et pour ton ami, dans
+   le Terminal (**à refaire après chaque changement d'un mod**) :
 
    ```sh
    mkdir -p ~/Desktop/mods_knox
@@ -115,9 +127,12 @@ planté là : l'invincibilité (§ 2.2) le protège. Quand une étape dit « J2 
 
    Un autre mod testé dans la même partie s'ajoute à la liste. Envoie `mods_knox.zip` à ton ami (il est privé : ne le
    mets pas en ligne).
-2. Dans Steam : Bibliothèque > clic droit sur Project Zomboid > Propriétés > Options de lancement : écris `-debug`.
+2. Dans Steam : Bibliothèque > clic droit sur Project Zomboid > Propriétés > Options de lancement : écris
+   `-debug -cachedir=/Users/<ton nom>/ZomboidA` (chemin complet : Steam ne remplace pas `~` ni `$HOME`). Le jeu
+   prend alors les copies de `~/ZomboidA/mods`, pas les liens de `~/Zomboid/Workshop` (§ 1.1) ⏳ (Steam avec
+   `-cachedir` pas encore essayé).
    Le serveur lancé par « HÉBERGER » passe alors aussi en mode debug, et les mods écrivent leurs lignes de test. ✅
-   (Enlève `-debug` après l'essai.)
+   (Enlève ces options après l'essai.)
 3. Lance le jeu **avec Steam** (pas de `-nosteam`). Menu principal > **HÉBERGER**, puis les étapes 3 et 4 de la
    façon A, avec **3072** Mo de mémoire du serveur.
 4. En jeu, tape dans le chat (touche T) : `/players` pour voir ton nom exact, puis `/setaccesslevel "TonNom" admin`.
@@ -153,7 +168,11 @@ planté là : l'invincibilité (§ 2.2) le protège. Quand une étape dit « J2 
 | Sans Steam, le compte de l'hôte est admin du serveur hébergé | ✅ | `CoopMaster.launchServer` (`-adminusername`, `-adminpassword`) |
 | La pause quand la fenêtre perd la main ne joue pas en multijoueur | ✅ | `IngameState` (`getOptionPauseOnFocusloss`, sauté si client ou serveur) |
 | Libellés : HÉBERGER, « Modifier les réglages ... », « Modifier les réglages sélectionnés », « Ajouter à la liste un mod installé : », MULTIJOUEUR, FAVORIS, « Ajouter un serveur », SE CONNECTER | ✅ | `Translate/FR/UI.json` (`UI_coopscreen_*`, `UI_ServerSettings_*`, `UI_servers_*`) |
+| Un mod atteint par un lien symbolique arrête le serveur au démarrage s'il a des animations (Knox Parachute, Dragon Bloodline) | ✅ | `AdvancedAnimator.loadModMedia`, `AdvancedAnimator$1.visitFile`, `buildChecksum` ; serveur local du 05/12/2026 |
 | Partie hébergée avec Steam : seuls l'hôte et les amis invités entrent | ✅ | `SteamUtils.clientInitiateConnectionCallback` |
+| Jeu 42.22 : `/godmod` ne prend plus de nom (`/godmod -true` pour soi) ; pour un autre, `/godmodplayer "nom" -true` | ✅ | serveur local du 05/12/2026 |
+| Devenir admin rend aussitôt invisible et fantôme ; l'admin le redevient parfois tout seul ; `/invisible -false` | ✅ | `GameServer.changeRole` ; serveur local du 05/12/2026 |
+| Un personnage qui existe déjà s'arrête sur « Cliquez pour commencer », même en `-debug` (un clic) | ✅ | `GameLoadingState.update` ; serveur local du 05/12/2026 |
 | Deux jeux sur un Mac : aucun verrou du jeu | ✅ | `MainScreenState.main` |
 | Lancer 2 jeux avec `open -n … --args` | ⏳ | — |
 | Assez de mémoire (16 Go) pour 2 jeux (3 Go chacun, `-Xmx3072m` dans `Info.plist`) + 1 serveur (2 Go) | ⏳ | — |
@@ -211,8 +230,12 @@ et dans `Server/servertest.ini` : `PVP=false` et `Mods=KnoxVisitor;RetroRayGun;P
 - Commandes utiles dans le chat (admin) ✅ :
   - `/teleportto x,y,z` : aller à des coordonnées (exemple : `/teleportto 11426,8413,0`) ;
   - `/teleport "NomJ2" "NomJ1"` : amener J2 près de J1 ;
-  - `/godmod "Nom" -true` (ou `-false`) : invincible pendant l'essai. **Pas de « Invisible »** : le jeu coupe alors
-    les sons du personnage (le bourdonnement des lames) ;
+  - `/godmod -true` (ou `-false`) : **toi** invincible pendant l'essai ; pour J2, `/godmodplayer "NomJ2" -true`. Le
+    jeu 42.22 refuse un nom après `/godmod` (il affiche l'aide) ✅ (essai du 05/12/2026) ;
+  - `/invisible -false` : **à taper au début, puis à revérifier pendant l'essai**. Un admin est invisible et fantôme
+    dès qu'il le devient (`/setaccesslevel` rend aussitôt invisible, `GameServer.changeRole`), et l'admin de l'essai
+    l'est redevenu tout seul au bout de quelques minutes ✅ (cause non trouvée). Invisible, il n'est plus dans la liste
+    des joueurs des autres : J2 ne le voit pas, ni sa lame ou son sabre allumés, et le jeu coupe ses sons ;
   - `/additem "Nom" Module.Objet nombre` : donner un objet ;
   - `/save` : enregistrer le monde avant de quitter.
 
@@ -279,7 +302,8 @@ générateur (sinon il faut Électricité 3), pour le générateur à rayons com
 
 Pour chaque étape : ce que fait J1 (l'hôte, admin), ce que fait J2, et ce qu'on doit voir. Note ✅ ou ❌ et ce que
 tu as vu ; une capture d'écran aide beaucoup (Fn + F10, rangée dans `Screenshots/` du dossier du jeu).
-Avant de commencer : `/godmod "J1" -true` et `/godmod "J2" -true`.
+Avant de commencer (J1 tape les trois) : `/godmod -true`, `/godmodplayer "J2" -true` et `/invisible -false`.
+Si J2 ne voit plus J1 pendant l'essai, J1 retape `/invisible -false` (§ 2.2).
 
 ### Étape 0 — La connexion (5 min)
 
@@ -392,7 +416,7 @@ Avant de commencer : `/godmod "J1" -true` et `/godmod "J2" -true`.
 
 ### Étape 9 — Le saut en parachute vu par l'autre (6 min)
 
-- **J1** porte le parachute (clic droit > Porter) et enlève l'invincibilité : `/godmod "J1" -false`.
+- **J1** porte le parachute (clic droit > Porter) et enlève l'invincibilité : `/godmod -false`.
 - **J1** : `/teleportto 12633,1976,0` (au pied du parking à étages de Louisville), `/teleport "J2" "J1"`, puis
   `/teleportto 12633,1976,9` (le toit). J2 n'est pas admin : c'est J1 qui l'amène (jusqu'au 05/12/2026, ce plan lui
   faisait taper `/teleportto`, refusé à un joueur sans rôle).
@@ -404,7 +428,7 @@ Avant de commencer : `/godmod "J1" -true` et `/godmod "J2" -true`.
   « Parachute à replier ».
 - **Nouveau en Knox Parachute 0.1.9** : chez les deux, **aucune tache noire sur le sol** pendant la descente, surtout
   au-dessus du 2e étage.
-- **J1** remet l'invincibilité : `/godmod "J1" -true`.
+- **J1** remet l'invincibilité : `/godmod -true`.
 - [ ] ✅ / ❌ : ……
 
 ### Étape 10 — Le joueur qui revient (3 min)
@@ -446,7 +470,7 @@ Copie-les **juste après l'essai**, avant de relancer le jeu :
   et ton ami t'envoie son `console.txt`.
 
 Ajoute tes notes (✅ / ❌ de chaque étape) et les captures d'écran. Le fichier `servertest.ini` peut contenir des mots
-de passe : regarde-le avant de le partager ailleurs qu'ici. Façon B : enlève `-debug` des options de lancement de
+de passe : regarde-le avant de le partager ailleurs qu'ici. Façon B : enlève `-debug -cachedir=…` des options de lancement de
 Steam après l'essai (la façon A ne touche pas à Steam).
 
 ### 4.2 Les lignes qui m'intéressent

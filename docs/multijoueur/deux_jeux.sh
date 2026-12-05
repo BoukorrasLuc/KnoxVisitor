@@ -1,15 +1,18 @@
 #!/bin/sh
 # Essai multijoueur seul : deux jeux Project Zomboid sur ce Mac, sans Steam (test_multijoueur.md, façon A).
 #
-#   sh deux_jeux.sh preparer [mod…]  crée ~/ZomboidA et ~/ZomboidB : liens vers les mods, réglages recopiés
+#   sh deux_jeux.sh preparer [mod…]  crée ~/ZomboidA et ~/ZomboidB : copie des mods, réglages recopiés
 #   sh deux_jeux.sh lancer           lance le jeu A (J1, hôte, -debug), puis le jeu B (J2) 30 secondes après
 #   sh deux_jeux.sh lancer-b-debug   lance seulement le jeu B, en -debug (son compte doit être admin)
 #   sh deux_jeux.sh debut            garde une copie du journal du serveur au premier lancement, montre le site
 #   sh deux_jeux.sh journaux         copie tous les journaux dans ~/Desktop/journaux_essai
 #
 # Sans mod nommé, preparer prend les 5 mods Knox. Un mod est pris dans ~/Zomboid/Workshop/<mod>/Contents/mods/<mod>,
-# sinon dans ~/Zomboid/mods/<mod>. Les deux jeux lisent les mêmes fichiers (des liens) : le contrôle des fichiers à
-# la connexion passe forcément. Votre dossier ~/Zomboid habituel n'est pas modifié.
+# sinon dans ~/Zomboid/mods/<mod>, et COPIÉ (pas de lien) dans les deux dossiers : relancez preparer après chaque
+# changement d'un mod. Pas de lien symbolique : le serveur (dédié ou HÉBERGER) compare le chemin réel d'un mod et le
+# chemin par lequel il le parcourt ; un lien les rend différents, il ne retrouve plus les animations du mod
+# (AdvancedAnimator.buildChecksum : « couldn't find … ») et s'arrête au démarrage (vu le 05/12/2026 avec Knox Parachute
+# et Dragon Bloodline). Votre dossier ~/Zomboid habituel n'est pas modifié.
 set -eu
 
 APP="${PZ_APP:-$HOME/Library/Application Support/Steam/steamapps/common/ProjectZomboid/Project Zomboid.app}"
@@ -43,7 +46,8 @@ preparer() {
         for m in "$@"; do
             src="$HOME/Zomboid/Workshop/$m/Contents/mods/$m"
             [ -f "$src/42/mod.info" ] || src="$HOME/Zomboid/mods/$m"
-            ln -sfn "$src" "$d/mods/$m"
+            [ -L "$d/mods/$m" ] && rm "$d/mods/$m"   # ancien lien d'une version précédente du script
+            rsync -aL --delete --exclude .DS_Store "$src/" "$d/mods/$m/"
             echo "   mods/$m → $(grep -m1 '^modversion=' "$d/mods/$m/42/mod.info" | cut -d= -f2)"
         done
         # Langue, touches et options des mods comme dans votre jeu ; fenêtre de 1280 × 800 au lieu du plein écran.
