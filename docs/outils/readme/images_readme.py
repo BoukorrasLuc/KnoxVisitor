@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Knox Visitor 0.1 : images du README (docs/images/), affiche, icône et aperçu du mod. Python standard seulement.
 
-    python3 -I -B images_readme.py <dépôt> <dossier de sortie> [cible ...] [--ss=2]
+    python3 -I -B images_readme.py <dépôt> <dossier de sortie> [cible ...] [--ss=2] [--lang=en]
 
 Cibles (sans cible : toutes, sauf cratere et soucoupe) :
   cratere  -> rendu_cratere.png : moitié A sous la bâche + débris dans le cratère (sources dev/soucoupe/sources/) ;
@@ -11,7 +11,8 @@ Cibles (sans cible : toutes, sauf cratere et soucoupe) :
   camion   -> rendu_camion.png  : le camion remorque du poste, la moitié B sanglée sur le plateau
   coeur    -> rendu_coeur.png   : le Coeur du Visiteur « l'Orbe » (fond transparent)
   plans    -> plan_site_s.png, plan_site_m.png, plan_site_l.png : plans calculés par le VRAI KV_SitePlan.lua
-              (lua plan_site_dump.lua, à côté de ce script), entrée au sud
+              (lua plan_site_dump.lua, à côté de ce script), entrée au sud ; --lang=en : plan_site_s.en.png ...,
+              libellés en anglais pour README.md (sans option : français)
   affiche  -> affiche.png (512 x 512), copiée en mod/.../42/poster.png ; mod/preview.png (256 x 256) et
               mod/.../42/icon.png (64 x 64) écrits directement. 0.2.0 : fond = rendu Blender
               dev/blender/rendus/affiche_fond.png (blender ... dev/blender/soucoupe.py -- affiche)
@@ -341,6 +342,69 @@ def do_affiche():
 
 
 # ------------------------------------------------------------------ plans du site (S, M, L)
+# --lang=en : libellés des plans en anglais (README.md), mêmes plans ; sans option, le français ne change pas
+LANG = OPTS.get("lang", "fr")
+EN = {
+    "PLAN S - LE CORDON (27 X 27 CASES)": "SITE S - THE CORDON (27 X 27 SQUARES)",
+    "PLAN M - LE CAMP DE CRISE (37 X 37 CASES)": "SITE M - THE CRISIS CAMP (37 X 37 SQUARES)",
+    "PLAN L - LE CAMP DE CAMPAGNE (51 X 51 CASES) ET LE POSTE D'ECOUTE":
+        "SITE L - THE FIELD CAMP (51 X 51 SQUARES) AND THE LISTENING POST",
+    "VU DE DESSUS - NORD EN HAUT - 1 CARRE = 1 CASE - ENTREE AU SUD (LE PLAN TOURNE AVEC LA PISTE)":
+        "TOP-DOWN VIEW - NORTH UP - 1 CELL = 1 SQUARE - ENTRANCE TO THE SOUTH (THE LAYOUT TURNS WITH THE TRACK)",
+    # sols, bâtiments, soucoupe
+    "COEUR BRULE (CRATERE, SILLON)": "BURNT CORE (CRATER, FURROW)", "TERRE RETOURNEE": "CHURNED EARTH",
+    "ARGILE PROJETEE (BOURRELET)": "THROWN-UP CLAY (RIM)", "PISTE EN TERRE": "DIRT TRACK",
+    "ORNIERES (COULOIR LIBRE DU CONVOI)": "RUTS (CONVOY'S CLEAR LANE)",
+    "AIRE : GRILLE D'ATTERRISSAGE ROUILLEE": "HELIPAD: RUSTY LANDING MAT",
+    "SOL BRULE (GLISSADE DE LA MOITIE B)": "SCORCHED GROUND (HALF B'S SLIDE)",
+    "GUERITE (TOIT PLAT VERT)": "GUARD BOOTH (FLAT GREEN ROOF)",
+    "MIRADOR (2 VOLEES, CABINE A Z = 2)": "WATCHTOWER (2 FLIGHTS, CABIN AT Z = 2)",
+    "SOUCOUPE 3D, MOITIE A": "3D SAUCER, HALF A", "SOUCOUPE 3D, MOITIE A ET B": "3D SAUCER, HALVES A AND B",
+    "SOUCOUPE 3D, DEBRIS": "3D SAUCER, DEBRIS",
+    "PLACE DU CONVOI (TRACTEUR, REMORQUE, MOITIE B)": "CONVOY SPOT (TRACTOR, TRAILER, HALF B)",
+    # objets (OBJ)
+    "TENTE VERTE": "GREEN TENT", "TENTE JAUNE (DECONTAMINATION)": "YELLOW TENT (DECONTAMINATION)",
+    "TENTE ECRASEE": "CRUSHED TENT", "CAISSES MILITAIRES": "MILITARY CRATES",
+    "CAISSE K-7 (RAYON, LAME, COEUR)": "K-7 CRATE (RAY, BLADE, CORE)",
+    "CAISSE J-07 (NOTE ET CAHIER RADIO)": "J-07 CRATE (MEMO AND RADIO LOG)", "GABIONS": "GABIONS",
+    "FUTS DE BALISAGE": "TRAFFIC DRUMS", "CONES LE LONG DE LA PISTE": "CONES ALONG THE TRACK",
+    "PROJECTEURS ETEINTS": "FLOODLIGHTS (OFF)", "FUTS": "BARRELS", "CARBURANT": "FUEL",
+    "GROUPE ELECTROGENE": "GENERATOR", "RADIO DE L'ARMEE": "ARMY RADIO", "TABLE": "TABLE",
+    "TABLES ET CHAISES PLIANTES": "FOLDING TABLES AND CHAIRS", "BRANCARDS": "STRETCHERS",
+    "WC CHIMIQUES EN CABINE": "PORTABLE TOILETS", "TAS DE CENDRES": "ASH PILES",
+    "DESORDRE (DECHETS, CARTONS, PALETTES, PNEUS)": "CLUTTER (TRASH, BOXES, PALLETS, TIRES)",
+    "SALLE RADIO (PANNEAUX OLIVE, TOIT PLAT)": "RADIO ROOM (OLIVE PANELS, FLAT ROOF)",
+    "DORTOIR BRULE": "BURNT DORMITORY", "PARABOLES": "SATELLITE DISHES", "CASIERS": "LOCKERS",
+    "VEHICULES DE L'ARMEE": "ARMY VEHICLES", "VEHICULES BRULES": "BURNT VEHICLES",
+    # bords (EDGE)
+    "GRILLAGE DE CHANTIER (CORDON)": "CONSTRUCTION FENCE (CORDON)", "MURETS DE SACS DE SABLE": "SANDBAG WALLS",
+    "BARBELE SUR PIQUETS (ANNEAU)": "BARBED WIRE ON STAKES (RING)", "GRILLAGE HAUT": "TALL CHAIN-LINK FENCE",
+    "PORTAIL OUVERT": "OPEN GATE", "MURS EN PANNEAUX OLIVE": "OLIVE PANEL WALLS", "MURS BRULES": "BURNT WALLS",
+    "PANNEAUX SUR LE GRILLAGE": "SIGNS ON THE FENCE", "BUCHES (ARBRES COUCHES)": "LOGS (FELLED TREES)",
+    "DEBRIS DE METAL": "METAL DEBRIS",
+    # zombies (ZCOL)
+    "SOLDATS (TENUE DE L'ARMEE)": "SOLDIERS (ARMY UNIFORM)", "COMBINAISONS KAKI": "KHAKI NBC SUITS",
+    "OFFICIERS": "OFFICERS", "COMBINAISONS JAUNES": "YELLOW HAZMAT SUITS", "SCIENTIFIQUES": "SCIENTISTS",
+    "MEDECINS": "DOCTORS", "INFIRMIERES": "NURSES", "CUISINIERS": "COOKS", "MECANICIENS": "MECHANICS",
+    # étiquettes du plan
+    "SOUCOUPE (MOITIE A SOUS LA BACHE)": "SAUCER (HALF A UNDER THE TARP)",
+    "SOUCOUPE (MOITIES A ET B)": "SAUCER (HALVES A AND B)", "DEBRIS (D)": "DEBRIS (D)",
+    "ENTREE OUVERTE": "OPEN ENTRANCE", "COULOIR DU CONVOI": "CONVOY LANE",
+    "POSTE D'ECOUTE DE L'ARMEE": "ARMY LISTENING POST", "CONVOI + MOITIE B": "CONVOY + HALF B",
+    "GUERITE": "GUARD BOOTH", "MIRADOR": "WATCHTOWER", "PISTE VERS LA ROUTE": "TRACK TO THE ROAD",
+    "(%d A %d CASES SELON L'ENDROIT)": "(%d TO %d SQUARES, BY SPOT)",
+    # légende des zombies et notes
+    "ZOMBIES : %d": "ZOMBIES: %d", "OPTIONS PAR DEFAUT : SITE %s, %d ZOMBIES": "DEFAULT OPTIONS: SITE %s, %d ZOMBIES",
+    " + 60 AU POSTE": " + 60 AT THE POST",
+    "PLACES CALCULEES PAR LE CODE DU MOD": "POSITIONS WORKED OUT BY THE MOD'S CODE",
+    "(KV_SITEPLAN.LUA), ZOMBIES COMPRIS": "(KV_SITEPLAN.LUA), ZOMBIES INCLUDED",
+}
+
+
+def tr(s):
+    return s if LANG == "fr" else EN.get(s, s)
+
+
 SIZE_TITLE = {"S": "PLAN S - LE CORDON (27 X 27 CASES)", "M": "PLAN M - LE CAMP DE CRISE (37 X 37 CASES)",
               "L": "PLAN L - LE CAMP DE CAMPAGNE (51 X 51 CASES) ET LE POSTE D'ECOUTE"}
 P_BG = (236, 232, 220)
@@ -427,8 +491,8 @@ def draw_plan(size, K=13):
     M, LEG = 20, 330
     W, H = M + gw + 20 + LEG, 52 + gh + 700
     t = Toile(W, H, P_BG)
-    t.text(SIZE_TITLE[size], M, 12, (30, 30, 30), 2)
-    t.text("VU DE DESSUS - NORD EN HAUT - 1 CARRE = 1 CASE - ENTREE AU SUD (LE PLAN TOURNE AVEC LA PISTE)",
+    t.text(tr(SIZE_TITLE[size]), M, 12, (30, 30, 30), 2)
+    t.text(tr("VU DE DESSUS - NORD EN HAUT - 1 CARRE = 1 CASE - ENTREE AU SUD (LE PLAN TOURNE AVEC LA PISTE)"),
            M, 34, (90, 90, 90), 1)
     ox, oy = M, 52
 
@@ -573,6 +637,7 @@ def draw_plan(size, K=13):
                         t.rect(cx + xx, cy + yy, 1, 1, (24, 24, 24) if dd > r * r else col)
     # étiquettes
     def label(s, u, v, col=(24, 24, 24), bg=(236, 232, 220)):
+        s = tr(s)
         x, y = px(u, v)
         w = t.text_w(s, 1)
         t.rect(x - 2, y - 2, w + 4, 11, bg, 0.85)
@@ -591,7 +656,7 @@ def draw_plan(size, K=13):
     if d.get("tower"):
         label("MIRADOR", d["tower"][0] + 5, d["tower"][1] - 1)
     label("PISTE VERS LA ROUTE", 2, v1 - 2)
-    label("(%d A %d CASES SELON L'ENDROIT)" % (d["roadMin"], d["roadMax"]), 2, v1 - 1)  # KV_SiteRoutes.lua
+    label(tr("(%d A %d CASES SELON L'ENDROIT)") % (d["roadMin"], d["roadMax"]), 2, v1 - 1)  # KV_SiteRoutes.lua
     # nord
     nx, ny = ox + gw - 26, oy + 8
     t.rect(nx - 2, ny - 2, 22, 30, (236, 232, 220), 0.85)
@@ -636,11 +701,11 @@ def draw_plan(size, K=13):
             t.rect(lx, ly, 12, 12, col); t.border(lx, ly, 12, 12, (60, 60, 60))
         else:
             t.rect(lx, ly + 5, 12, 3, col)
-        t.text(lab, lx + 18, ly + 3, (30, 30, 30), 1)
+        t.text(tr(lab), lx + 18, ly + 3, (30, 30, 30), 1)
         ly += 17
     ly += 8
     total = sum(zc.values())
-    t.text("ZOMBIES : %d" % total, lx, ly, (30, 30, 30), 2); ly += 22
+    t.text(tr("ZOMBIES : %d") % total, lx, ly, (30, 30, 30), 2); ly += 22
     seen = {}
     for z, n in zc.items():
         col, lab = ZCOL.get(z, ((200, 0, 200), z))
@@ -653,17 +718,17 @@ def draw_plan(size, K=13):
                 dd = xx * xx + yy * yy
                 if dd <= (r + 1) ** 2:
                     t.rect(lx + 6 + xx, ly + 6 + yy, 1, 1, (24, 24, 24) if dd > r * r else col)
-        t.text("%3d  %s" % (n, lab), lx + 18, ly + 3, (30, 30, 30), 1)
+        t.text("%3d  %s" % (n, tr(lab)), lx + 18, ly + 3, (30, 30, 30), 1)
         ly += 16
     ly += 8
-    notes = ["OPTIONS PAR DEFAUT : SITE %s, %d ZOMBIES" % (size, {"S": 40, "M": 80, "L": 120}[size])
-             + (" + 60 AU POSTE" if size == "L" else ""),
-             "PLACES CALCULEES PAR LE CODE DU MOD", "(KV_SITEPLAN.LUA), ZOMBIES COMPRIS"]
+    notes = [tr("OPTIONS PAR DEFAUT : SITE %s, %d ZOMBIES") % (size, {"S": 40, "M": 80, "L": 120}[size])
+             + (tr(" + 60 AU POSTE") if size == "L" else ""),
+             tr("PLACES CALCULEES PAR LE CODE DU MOD"), tr("(KV_SITEPLAN.LUA), ZOMBIES COMPRIS")]
     for line in notes:
         t.text(line, lx, ly, (90, 90, 90), 1); ly += 13
     hh = max(oy + gh + M, ly + 16)
     rows_ = t.p[:hh] if len(t.p) >= hh else t.p + [[P_BG] * t.w for _ in range(hh - len(t.p))]
-    save_png(os.path.join(OUT, "plan_site_%s.png" % size.lower()), rows_)
+    save_png(os.path.join(OUT, "plan_site_%s%s.png" % (size.lower(), "" if LANG == "fr" else "." + LANG)), rows_)
 
 
 def do_plans():

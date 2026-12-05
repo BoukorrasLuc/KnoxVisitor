@@ -50,7 +50,9 @@ python3 -I -B docs/outils/lame/assets_lame.py --visuels   # la Lame
 
 ## Régénérer les images du README
 
-`K` = dossier `scripts` du skill pz-mod-docs de l'auteur (outils hors dépôt), `M` = dossier `media` du mod :
+`K` = dossier `scripts` du skill pz-mod-docs de l'auteur (outils hors dépôt), `M` = dossier `media` du mod. Les cartes
+et les plans ont leurs libellés en français (`x.png`, pour README.fr.md et docs/) et en anglais (`x.en.png`, pour
+README.md) :
 
 ```sh
 K="<dossier scripts du skill pz-mod-docs>"; M=mod/Contents/mods/KnoxVisitor/42/media
@@ -59,6 +61,7 @@ X=$M/models_X/KnoxVisitor; T=$M/textures/KnoxVisitor
 # fonds Blender de l'affiche et de l'icône (dev/blender/rendus/affiche_fond.png, icone_fond.png, ~10 s) :
 blender -b --factory-startup -P dev/blender/soucoupe.py -- affiche
 python3 -I -B docs/outils/readme/images_readme.py . docs/images camion coeur plans affiche
+python3 -I -B docs/outils/readme/images_readme.py . docs/images plans --lang=en   # plan_site_s/m/l.en.png (README.md)
 python3 -I -B $K/render_x.py $X/VisitorRay.x $T/VisitorRay.png docs/images/rendu_rayon.png --views trois --size 640x420 --ss 3 --crop
 python3 -I -B $K/render_x.py $X/VisitorRay.x $T/VisitorRay.png docs/images/tourne_rayon.png --turntable 36 --size 320 --ss 2 --ms 70 --colors 256
 python3 -I -B $K/render_x.py $X/KV_Blade.x $T/KV_Blade.png docs/images/rendu_lame.png --views trois --size 640x420 --ss 3 --crop
@@ -73,9 +76,28 @@ python3 -I -B docs/outils/zone/zone_apercus.py $M docs/images
 python3 -I -B docs/outils/zone/zone_camp.py $M docs/images
 # carte des 9 endroits (site_endroits.png) et plan de chaque endroit (site_endroits_A.png … _I.png)
 python3 -I -B docs/outils/readme/site_map.py $M $K docs/images/site_endroits
-# carte et plans du butin : pz_where.py --loot $M/lua/server/KnoxVisitor/KV_LoreLoot.lua --json, puis
-# pz_map.py --point x,y,z,"Libellé" … --by-label --out docs/images/ou_trouver.png (adresses du tableau ci-dessus)
+python3 -I -B docs/outils/readme/site_map.py $M $K docs/images/site_endroits --lang=en --sans-plans   # site_endroits.en.png
+# carte et plans du butin (ou_trouver*.png) : sous ce bloc
 ```
+
+Carte des papiers dans le butin, avec `pz_where.py` et `pz_map.py` du même skill :
+`pz_where.py --loot $M/lua/server/KnoxVisitor/KV_LoreLoot.lua --json --examples 60 > where.json`, puis un point par
+exemple de pièce, par type de lieu et dans cet ordre (les couleurs suivent l'ordre) : pièces `armystorage` et
+`controlroom`, « Armée (rapport,note) » ; `policeoffice` et `detectiveoffice`, « Police (rapport) » ; `pawnshop` et
+`pawnshopoffice`, « Prêteur sur gages (reçu) » ; `comicstore` et `comicstorage`, « Magasin de BD (programme télé) » ;
+`theatre` et `theatrekitchen`, « Cinéma (programme télé) ». En anglais : « Army (report,memo) », « Police (report) »,
+« Pawnshop (pawn ticket) », « Comic book store (TV listings) », « Movie theater (TV listings) ». Un point est gardé
+s'il est à plus de 20 cases de ceux de son type déjà gardés. Chaque point devient un `--point "x,y,z,<type>"` :
+
+```sh
+python3 -I -B $K/pz_map.py --overview --by-label --width 1000 --lang fr --point … --out docs/images/ou_trouver.png
+python3 -I -B $K/pz_map.py --overview --by-label --width 1000 --lang en --point … --out docs/images/ou_trouver.en.png
+```
+
+La carte du dépôt a 53 points, dont 10 cinémas : aujourd'hui, `pz_where.py` donne en plus le cinéma 12469,1261 (à
+25 cases de 12464,1286) ; sans ce point, la commande française refait `ou_trouver.png` à l'octet près. Plans des
+adresses (`ou_trouver_<lieu>.png`, docs/ seulement, en français) : `pz_map.py --by-label` sans `--overview`, mêmes
+types.
 
 Bandeau de la série Knox des README et vignettes `docs/images/serie/` : `serie_sync.py KnoxVisitor` (même skill) ;
 contrôle des README : `check_readme.py . --budget 3500`.

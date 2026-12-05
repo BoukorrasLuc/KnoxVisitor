@@ -6,11 +6,27 @@ Lit les données du mod (sans les exécuter) :
   KV_SitePlan.lua    P.rot (rotation du plan), P.POST_MIRROR (poste en miroir)
 Fond de carte : fonctions de pz_map.py (skill pz-mod-docs), fichiers de carte du jeu.
 
-python3 -I -B site_map.py <dossier media du mod> <dossier skill scripts> <sortie sans extension>
+python3 -I -B site_map.py <dossier media du mod> <dossier skill scripts> <sortie sans extension> [options]
+  --lang=en     libellés en anglais, pour README.md : <sortie>.en.png (et <sortie>_A.en.png ...) ; sans : français
+  --sans-plans  seulement la carte du comté, pas les 9 plans locaux
 """
 import math, os, re, sys
 
-MEDIA, KDIR, OUTBASE = sys.argv[1], sys.argv[2], sys.argv[3]
+ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
+OPTS = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1:] if a.startswith("--"))
+MEDIA, KDIR, OUTBASE = ARGS[0], ARGS[1], ARGS[2]
+LANG = OPTS.get("lang", "fr")
+SUFFIX = "" if LANG == "fr" else "." + LANG
+T = {"fr": {"track": "PISTE DEPUIS %s (X %d Y %d)", "unnamed": "UN CHEMIN DE TERRE SANS NOM",
+            "note_local": "CARRE ROUGE : SITE L 51X51 ; BRUN : M ET S ; VERT : POSTE (L) ; "
+                          "DONNEES : KNOX VISITOR + CARTE DU JEU",
+            "note_county": "UN SEUL DE CES 9 ENDROITS PAR MONDE (GRAINE DU MONDE) - "
+                           "DONNEES : KNOX VISITOR (KV_SITE.LUA) + CARTE DU JEU B42"},
+     "en": {"track": "TRACK FROM %s (X %d Y %d)", "unnamed": "AN UNNAMED DIRT TRACK",
+            "note_local": "RED SQUARE: SITE L 51X51; BROWN: M AND S; GREEN: LISTENING POST (L); "
+                          "DATA: KNOX VISITOR, GAME MAP",
+            "note_county": "ONLY ONE OF THESE 9 SPOTS PER WORLD (WORLD SEED) - "
+                           "DATA: KNOX VISITOR (KV_SITE.LUA), B42 GAME MAP"}}[LANG]
 sys.path.insert(0, KDIR)
 import pz_map as M  # noqa: E402
 
@@ -124,15 +140,14 @@ def local(sid, mapdir, cells, labels, k=3.0):
     streets = M.load_streets(mapdir, box)
     M.draw_streets(cv, view, streets, boxes, [(sp["L"]["x"], sp["L"]["y"])])
     M.draw_marker(cv, mx - 26 * k - 16, my - 26 * k - 16, sid, ring=False, color=GREEN)
-    M.draw_scale(cv, k, "fr", cv.h - 34)
+    M.draw_scale(cv, k, LANG, cv.h - 34)
     cv.frame(0, 0, cv.w, cv.h, 1, M.INK)
     j = sp["L"]["road"][0]
     st = M.nearest_street(j[0], j[1], streets, 12) or SPOTS[sid]["street"]
-    town = M.nearest_town(sp["L"]["x"], sp["L"]["y"], labels)
+    town = M.nearest_town(sp["L"]["x"], sp["L"]["y"], labels, LANG)
     lines = ["%s  X %d  Y %d  -  %s" % (sid, sp["L"]["x"], sp["L"]["y"], town),
-             "PISTE DEPUIS %s (X %d Y %d)" % (st or "UN CHEMIN DE TERRE SANS NOM", j[0], j[1])]
-    note = "CARRE ROUGE : SITE L 51X51 ; BRUN : M ET S ; VERT : POSTE (L) ; DONNEES : KNOX VISITOR + CARTE DU JEU"
-    return M.add_legend(cv, lines, k, "fr", note), st
+             T["track"] % (st or T["unnamed"], j[0], j[1])]
+    return M.add_legend(cv, lines, k, LANG, T["note_local"]), st
 
 
 def overview(mapdir, cells, labels, width=1000):
@@ -154,26 +169,25 @@ def overview(mapdir, cells, labels, width=1000):
     for px, py, sid in marks:
         cv.disc(px, py, 5, M.WHITE); cv.disc(px, py, 3.5, GREEN)
         M.draw_marker(cv, px + 13, py - 13, sid, ring=False, color=GREEN)
-    M.draw_scale(cv, k, "fr", H - 34)
+    M.draw_scale(cv, k, LANG, H - 34)
     cv.frame(0, 0, W, H, 1, M.INK)
     lines = []
     for sid in sorted(SPOTS):
         c = SPOTS[sid]["sizes"]["L"]
-        lines.append("%s  X %d  Y %d  -  %s" % (sid, c["x"], c["y"], M.nearest_town(c["x"], c["y"], labels)))
-    return M.add_legend(cv, lines, k, "fr", "UN SEUL DE CES 9 ENDROITS PAR MONDE (GRAINE DU MONDE) - "
-                        "DONNEES : KNOX VISITOR (KV_SITE.LUA) + CARTE DU JEU B42")
+        lines.append("%s  X %d  Y %d  -  %s" % (sid, c["x"], c["y"], M.nearest_town(c["x"], c["y"], labels, LANG)))
+    return M.add_legend(cv, lines, k, LANG, T["note_county"])
 
 
 def main():
     media = M.DEFAULT_MEDIA
     mapdir = os.path.join(media, M.MAP_DIR)
     cells = M.existing_cells(mapdir)
-    labels = M.load_labels(media, mapdir, "fr")
+    labels = M.load_labels(media, mapdir, LANG)
     cv = overview(mapdir, cells, labels)
-    cv.save(OUTBASE + ".png"); print(OUTBASE + ".png", cv.w, cv.h)
-    for sid in sorted(SPOTS):
+    cv.save(OUTBASE + SUFFIX + ".png"); print(OUTBASE + SUFFIX + ".png", cv.w, cv.h)
+    for sid in sorted(SPOTS) if "sans-plans" not in OPTS else ():
         cv, st = local(sid, mapdir, cells, labels)
-        out = "%s_%s.png" % (OUTBASE, sid)
+        out = "%s_%s%s.png" % (OUTBASE, sid, SUFFIX)
         cv.save(out); print(out, cv.w, cv.h, "| rue du raccord (streets.xml):", st, "| mod:", SPOTS[sid]["street"],
                             "| poste:", [tuple(int(v) for v in r) for r in post_world(sid)])
 

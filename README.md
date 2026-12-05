@@ -141,25 +141,23 @@ get near it, only once, and never breaks a base. Three sizes (sandbox option, **
 
 <details><summary>Spoiler: camp maps (S, M, L)</summary>
 
-<img src="docs/images/plan_site_l.png" width="760" alt="Top-down map of the L site and the listening post">
+<img src="docs/images/plan_site_l.en.png" width="760" alt="Top-down map of the L site and the listening post">
 
 *L "the field camp" (51 × 51 squares), the guard booth, the watchtower, and the listening post with the convoy's
-spot: 120 + 60 zombies. Entrance to the south; in game, the layout turns with the track. (Map labels in French.)*
+spot: 120 + 60 zombies. Entrance to the south; in game, the layout turns with the track.*
 
-<img src="docs/images/plan_site_m.png" width="700" alt="Top-down map of the M site">
+<img src="docs/images/plan_site_m.en.png" width="700" alt="Top-down map of the M site">
 
 *M "the crisis camp" (37 × 37 squares), 80 zombies.*
 
-<img src="docs/images/plan_site_s.png" width="640" alt="Top-down map of the S site">
+<img src="docs/images/plan_site_s.en.png" width="640" alt="Top-down map of the S site">
 
 *S "the cordon" (27 × 27 squares), 40 zombies.*
 </details>
 
 <details><summary>Spoiler: the 9 possible crash site spots</summary>
 
-<img src="docs/images/site_endroits.png" width="640" alt="County map: the 9 possible crash site spots, A to I">
-
-*(Map labels in French.)*
+<img src="docs/images/site_endroits.en.png" width="640" alt="County map: the 9 possible crash site spots, A to I">
 
 Only one of these spots exists in a world, worked out from the world seed: the same world always keeps the same spot.
 A spot where a map mod has placed buildings is skipped.
@@ -196,9 +194,9 @@ holds the **Army Memo, July 6, 1993** and the **Radio Operator's Log**.
 
 ### Story papers in loot
 
-<img src="docs/images/ou_trouver.png" width="640" alt="County map: where to find the story papers, by type of place">
+<img src="docs/images/ou_trouver.en.png" width="640" alt="County map: where to find the story papers, by type of place">
 
-*Where to find the story papers, by type of place. (Map labels in French.)*
+*Where to find the story papers, by type of place.*
 
 | Paper | Where to look | Chance |
 |---|---|---|
