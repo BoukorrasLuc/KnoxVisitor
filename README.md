@@ -12,7 +12,7 @@ Find the report that leads to the crash site, fight through an Army camp held by
 that was hauling the other half of the saucer, and bring home the visitors' three things: the **Ray**, the **Blade**
 and the **Visitor's Core**. Seven papers tell what happened that night.
 
-Version **0.5.3** · Build 42.22 and later · solo and multiplayer · 6 languages · Mod ID `KnoxVisitor` · Workshop: coming soon
+Version **0.5.3** · Build 42.22 and later · single player · multiplayer in testing · 6 languages · Mod ID `KnoxVisitor` · Workshop: coming soon
 
 <!-- in-game animation: coming -->
 
@@ -372,6 +372,9 @@ With `-debug` in solo, or as an admin on a server: right-click the ground > **[K
 convoy or a Core ([details](docs/technique.md#le-menu-de-debug-administrateur)).
 
 ## Multiplayer
+
+> **Multiplayer: in testing.** Tried on one computer (a local server and two games), not yet by players on separate
+> computers. Back up your world first, and please [report any bug](#report-a-bug).
 
 **One crash for the whole server**: same spot, same saucer, same zombies, same K-7 crate. Each account gets **its own**
 Ray and Blade in its inventory; there is only **one Core per world**. Everyone who reads the report gets the mark on

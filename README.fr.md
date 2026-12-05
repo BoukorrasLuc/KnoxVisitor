@@ -12,7 +12,7 @@ Trouvez le rapport qui mène au site du crash, traversez un camp de l'armée ten
 volant du convoi qui emportait l'autre moitié de la soucoupe, et rapportez chez vous les trois objets des visiteurs :
 le **Rayon**, la **Lame** et le **Cœur du Visiteur**. Sept papiers racontent ce qui s'est passé cette nuit-là.
 
-Version **0.5.3** · Build 42.22 et plus · solo et multijoueur · 6 langues · Mod ID `KnoxVisitor` · Workshop : bientôt
+Version **0.5.3** · Build 42.22 et plus · solo · multijoueur en test · 6 langues · Mod ID `KnoxVisitor` · Workshop : bientôt
 
 <!-- in-game animation: coming -->
 
@@ -379,6 +379,9 @@ Avec `-debug` en solo, ou administrateur sur un serveur : clic droit au sol > **
 le convoi ou un Cœur ([détail](docs/technique.md#le-menu-de-debug-administrateur)).
 
 ## Multijoueur
+
+> **Multijoueur : en test.** Essayé sur un seul ordinateur (un serveur local et deux jeux), pas encore par des joueurs
+> sur des ordinateurs différents. Sauvegardez votre monde avant, et [signalez les bugs](#signaler-un-bug).
 
 **Un seul crash pour tout le serveur** : même endroit, même soucoupe, mêmes zombies, même caisse K-7. Chaque compte
 reçoit **son** Rayon et **sa** Lame dans son inventaire ; il n'y a qu'**un Cœur par monde**. Chaque lecteur du rapport
