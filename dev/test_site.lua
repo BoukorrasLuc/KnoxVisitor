@@ -1987,7 +1987,7 @@ local function logged(proc, text)
     for _, l in ipairs(proc.logs) do if l:find(text, 1, true) then return true end end
     return false
 end
--- Un faux lot « soucoupe » qui suit l'interface de server/KnoxVisitor/KV_Saucer.lua (v0.1/soucoupe, 244cde2) :
+-- Un faux lot « soucoupe » qui suit l'interface de server/KnoxVisitor/KV_Saucer.lua (v0.1/soucoupe, 508f67e) :
 -- footprint(groupe, rot), pairOffset(groupe, rot), placeOne(groupe, x, y, z, rot, sx, sy) (objets KV_site, KV_saucer).
 local function fakeSaucer(proc)
     local G = { A = { { 0, 0 }, { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }, B = { { 0, 0 }, { 1, 0 }, { 0, 1 } }, D = { { 0, 0 }, { 1, 1 } } }

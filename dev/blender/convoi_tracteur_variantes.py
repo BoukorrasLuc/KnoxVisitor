@@ -91,7 +91,7 @@ def stencil_light():
 # ------------------------------------------------------------------ col de cygne de la remorque en virage
 # Plateau haut du col de cygne (convoi_remorque.build_body) : x +-1,00, y 1,02 à 1,26, de 1,55 derrière le pivot à 0,55
 # devant (coin avant à 1,14 du pivot). Attelé, il tourne autour de la sellette (x 0, z -1,70 du tracteur). Étude des
-# virages (branche v0.5/virages, 7410fed, dev/convoi/virages.py, 3e partie) : le joueur a vu le col entrer dans
+# virages (branche v0.5/virages, 0b6ab3e, dev/convoi/virages.py, 3e partie) : le joueur a vu le col entrer dans
 # l'arrière de la cabine ; dans le tracteur 0.4.0, coffres, roue de secours et ailes arrière sont dans son passage.
 NECK = dict(half=1.00, back=1.55, front=0.55, y=1.00, y_haut=1.32, lacet=90)     # y : bande du plateau (1,02-1,26)
 

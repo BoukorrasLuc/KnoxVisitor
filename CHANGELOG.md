@@ -1426,7 +1426,7 @@ a pu charger la moitié de l'OVNI ». Le convoi qui roule va avec ce camp :
 
 ### Le convoi avec la guérite et le mirador de la 0.1.3
 
-Fusion de la 0.1.3 (`main`, commit `983ad2c`) le 02/12/2026. La guérite est dans le cordon, à côté du couloir ; le
+Fusion de la 0.1.3 (`main`, commit `10e8424`) le 02/12/2026. La guérite est dans le cordon, à côté du couloir ; le
 mirador près de l'anneau du cratère ; le convoi est garé dehors, au bord de la piste. Ils vont ensemble sans rien
 changer au code :
 - **contrôlé sur les 72 plans L en véhicules** du cas « convoi et camp » (9 endroits × 4 rotations, poste en miroir
@@ -1729,7 +1729,7 @@ appelée avant `stepUnits` ; prototype de l'étude « bâtiments militaires » d
 place du mirador étaient déjà construites, rien n'est posé par-dessus ; sinon, la guérite et le mirador viennent avec
 leurs cases.
 
-**La zone « LA CHARGE »** (`KV_SitePost.lua`, règle C10, même valeur que `v0.2/convoi`, commit `5bef3b6`) : u = -7 à 0
+**La zone « LA CHARGE »** (`KV_SitePost.lua`, règle C10, même valeur que `v0.2/convoi`, commit `d2a1ea9`) : u = -7 à 0
 au lieu de -6 à -1. Toutes ses cases touchaient la place du convoi : ses 4 zombies naissaient contre le camion et la
 moitié B en dernier recours (les 32 « zombies contre un véhicule » des 27 plans de la 0.1.2). Il n'y en a plus aucun.
 
