@@ -110,6 +110,27 @@ A zombie Army pilot wanders near the crash site: his body carries a packed **Par
 2. Main menu > Mods: tick **Knox Visitor**. Existing save: Load > the save > "Choose Mods...".
 3. No dependency, no load order.
 
+<details><summary>Install a version downloaded from GitHub</summary>
+
+To try a given version (a tag) without the Workshop:
+
+1. On GitHub, open **Tags**, pick the version (for example `v0.5.1`) and download **Source code (zip)**.
+2. Unzip it: you get a folder `KnoxVisitor-0.5.1/`. The game only needs its `mod/` folder (`Contents/`, `preview.png`,
+   `workshop.txt`); the rest is documentation.
+3. Copy `mod/` into your `Zomboid/Workshop/` folder and rename it `KnoxVisitor`:
+   - Windows: `C:\Users\<name>\Zomboid\Workshop\KnoxVisitor`
+   - macOS and Linux: `~/Zomboid/Workshop/KnoxVisitor` (on macOS: Finder > Go > Go to Folder…)
+
+   Check the path: `Zomboid/Workshop/KnoxVisitor/Contents/mods/KnoxVisitor/42/mod.info`.
+4. Main menu > Mods: tick **Knox Visitor**, as above.
+
+One copy at a time: if you are subscribed on the Workshop, or an older copy is already in `Zomboid/Workshop/`,
+unsubscribe or remove it first, or the game sees the mod twice. Going back to an older version can break a save
+played with a newer one: back up your save first. In multiplayer, the server and every player need exactly this
+version: a copy taken from GitHub is not downloaded automatically.
+
+</details>
+
 ## How to get it
 
 No recipe and no random loot for the three items: they are **at the crash site**, in the K-7 crate.
