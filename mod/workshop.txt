@@ -1,6 +1,6 @@
 version=1
 title=[B42] Knox Visitor
-description=[h1]Knox Visitor[/h1]
+description=[img]https://raw.githubusercontent.com/fb1cc8d3/KnoxVisitor/main/docs/images/banniere.png[/img]
 description=[i]On the evening of 4 July 1993, the day the outbreak began, a saucer fell on an Army post somewhere in Knox County and broke in two. That same night, the dead got up. The Army sealed off "Zone Juliet", talked about a meteor shower and tried to haul the wreck away. The wreck never left.[/i]
 description=
 description=Find the report that leads to the crash site, fight through an Army camp held by zombie soldiers, drive away the convoy that was hauling the other half of the saucer, and bring home the visitors' three things: the [b]Ray[/b], the [b]Blade[/b] and the [b]Visitor's Core[/b].
@@ -19,7 +19,7 @@ description=
 description=[h2]The Knox series[/h2]
 description=Each mod works on its own. Together, they tell one story: the night of 4 July 1993 in Knox County.
 description=[list]
-description=[*][b]Knox Visitor[/b] (this mod): 4 July 1993: a saucer crashes on an army post. The army seals off the zone. The wreck never left.
+description=[*][b]Knox Visitor[/b] (this mod)
 description=[*][b]Knox Retro Ray Gun[/b]: A 1950s ray gun, found or built. A hit kills the zombie and drops it as a skeleton.
 description=[*][b]Knox Ray Saber[/b]: A ray saber off a pulp cover. Lit, one blow kills a zombie. Unlit, it is just a metal hilt.
 description=[*][b]Knox Ray Generator[/b]: A home-made 1950s generator that runs on cells: no toxic fumes, and zombies barely hear it.
@@ -90,7 +90,7 @@ description=[h2]Credits[/h2]
 description=No third-party assets: models, textures, icons and sounds are made for this mod. The Army NBC Suit reuses the game's hazmat suit texture and icon, repainted khaki (The Indie Stone's terms, § 2.1).
 description=
 description=[h2]Bugs and feedback[/h2]
-description=Open an issue on [url=https://github.com/fb1cc8d3/KnoxVisitor/issues]GitHub[/url] or post in the Discussions tab, with your game version, the mod version, your mod list and the lines around the error in [i]Zomboid/console.txt[/i]. Try with this mod alone first.
+description=Open an issue on [url=https://github.com/fb1cc8d3/KnoxVisitor/issues]GitHub[/url] or post in Discussions: game version, mod version, mod list and the lines around the error in [i]Zomboid/console.txt[/i]. Try this mod alone first.
 description=
 description=[h2]Permissions[/h2]
 description=© 2026 fb1cc8d3. All rights reserved: please don't reupload this mod or include it in a modpack without permission. Project Zomboid is a game by The Indie Stone; this mod is not official.

@@ -13,8 +13,8 @@ Cibles (sans cible : toutes, sauf cratere et soucoupe) :
   plans    -> plan_site_s.png, plan_site_m.png, plan_site_l.png : plans calculés par le VRAI KV_SitePlan.lua
               (lua plan_site_dump.lua, à côté de ce script), entrée au sud ; --lang=en : plan_site_s.en.png ...,
               libellés en anglais pour README.md (sans option : français)
-  affiche  -> affiche.png (512 x 512), copiée en mod/.../42/poster.png ; mod/preview.png (256 x 256) et
-              mod/.../42/icon.png (64 x 64) écrits directement. 0.2.0 : fond = rendu Blender
+  affiche  -> affiche.png (512 x 512), copiée en mod/.../42/poster.png ; mod/.../42/icon.png (64 x 64) écrit
+              directement (mod/preview.png : bannieres du skill, voir docs/developper.md). 0.2.0 : fond = rendu Blender
               dev/blender/rendus/affiche_fond.png (blender ... dev/blender/soucoupe.py -- affiche)
 Rendus vus par la caméra des rendus choisis (élévation 30°, du sud-ouest), qui est ce que montre le jeu après le
 quart de tour de la découpe (docs/soucoupe.md). Moteur : dev/soucoupe/rendu3d.py, scene.py, toile.py du dépôt.
@@ -249,8 +249,8 @@ MOD42 = os.path.join(REPO, "mod", "Contents", "mods", "KnoxVisitor", "42")
 
 def do_affiche():
     """0.2.0 : le fond est le rendu Blender de la soucoupe refaite (dev/blender/soucoupe.py -- affiche) ; sans lui, le
-    moteur maison comme en 0.1. Écrit affiche.png dans <sortie> et, dans le mod, poster.png (= affiche.png),
-    preview.png (256 x 256) et icon.png (64 x 64)."""
+    moteur maison comme en 0.1. Écrit affiche.png dans <sortie> et, dans le mod, poster.png (= affiche.png)
+    et icon.png (64 x 64)."""
     S = 512
     if os.path.exists(AFFICHE_FOND):
         # rendu clair (lumière douce des rendus) : tons moyens assombris pour une affiche, comme la 0.1
@@ -288,7 +288,8 @@ def do_affiche():
     outlined_text(t, sub, (S - w) // 2, S - 30, 2, (200, 194, 176), INK, 1)
     save_png(os.path.join(OUT, "affiche.png"), t.p)
     save_png(os.path.join(MOD42, "poster.png"), t.p)
-    save_png(os.path.join(REPO, "mod", "preview.png"), downscale(t.p, 2))
+    # mod/preview.png (image Workshop) : carré 512 x 512 au style de la série Knox (gabarit B), fait par
+    # make_bannieres.swift du skill pz-mod-docs de l'auteur (CARRES=1) ; ce script ne l'écrit plus (05/12/2026).
 
     # icône : la grande moitié A (dôme fendu) vue d'un peu plus haut (45°), 64 x 64, alpha tout ou rien, éclaircie de
     # 15 % (lisible en petit), contour sombre d'1 px comme les icônes du jeu (style-pz.md § 6)

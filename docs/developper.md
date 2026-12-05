@@ -18,7 +18,7 @@ commandes qui régénèrent les modèles, les sons et les images.
 | `dev/coeur/` | le Cœur : modèle, texture, icône, image 2D, sons (`fabrique_coeur.py`) |
 | `docs/outils/visuels/` | Rayon, charge, papiers (mode d'emploi dans son [README](outils/visuels/README.md)) |
 | `docs/outils/lame/` | la Lame : modèles, texture, icône, sons (`assets_lame.py`) |
-| `docs/outils/readme/` | images du README, affiche, icône et aperçu du mod, carte des 9 endroits |
+| `docs/outils/readme/` | images du README, affiche et icône du mod, carte des 9 endroits |
 | `docs/outils/zone/` | aperçus de la zone du crash vue comme dans le jeu (cratère, aire, baraque, porte et couloir, camp entier, guérite et mirador), tirés du vrai plan du mod |
 | `dev/jdis.py`, `dev/pz_tiles.py` | lecture du code du jeu (jar) et des tuiles, sans décompilateur |
 | `dev/kahlua_limits.py` | compte les variables locales de chaque fonction comme Kahlua (plus de 200 : fichier refusé en mode debug) |
@@ -57,7 +57,7 @@ README.md) :
 ```sh
 K="<dossier scripts du skill pz-mod-docs>"; M=mod/Contents/mods/KnoxVisitor/42/media
 X=$M/models_X/KnoxVisitor; T=$M/textures/KnoxVisitor
-# camion, Cœur, plans S/M/L, affiche + aperçu + icône du mod (~2 min) ; cratère et soucoupe : soucoupe.py (Blender)
+# camion, Cœur, plans S/M/L, affiche + icône du mod (~2 min) ; cratère et soucoupe : soucoupe.py (Blender)
 # fonds Blender de l'affiche et de l'icône (dev/blender/rendus/affiche_fond.png, icone_fond.png, ~10 s) :
 blender -b --factory-startup -P dev/blender/soucoupe.py -- affiche
 python3 -I -B docs/outils/readme/images_readme.py . docs/images camion coeur plans affiche
@@ -154,3 +154,10 @@ cuivre oxydé.*
 
 Tous les visuels suivent l'esprit graphique du jeu : couleurs sourdes, métal usé, rien qui brille sauf une vraie
 lumière.
+
+## Image Workshop (`mod/preview.png`)
+
+Carré 512 × 512 au style de la série Knox (gabarit B, réclame pulp de 1954), comme les bannières des README. Il est
+fait par `make_bannieres.swift`, l'outil de bannières du skill `pz-mod-docs` de l'auteur (hors dépôt), à partir de
+l'image du mod : `CARRES=1 <binaire> <sortie>`, lancé depuis le dossier du script (il charge ses polices), puis
+`B/<clé>_512.png` copié en `mod/preview.png`. Les scripts d'images du dépôt ne l'écrivent pas.
