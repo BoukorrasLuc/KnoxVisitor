@@ -12,7 +12,7 @@ jeu (42.22.2), les adresses, les essais, les sources et les outils. Rien n'a ét
 | [ou-trouver.md](ou-trouver.md) | le chemin du joueur, le site du crash en détail (tailles, camp, zombies, véhicules, plans et aperçus), les caisses, les papiers (chance par meuble, villes, adresses, plans), la balise du copilote |
 | [histoire.md](histoire.md) | **spoilers** : l'histoire, les 9 endroits possibles du site (coordonnées, plans), les textes des papiers, le pilote, le bout de la balise |
 | [multijoueur.md](multijoueur.md) | qui exécute quoi, ce que règle l'administrateur, tester à plusieurs, état des tests |
-| [multijoueur/](multijoueur/) | plan de l'essai à deux des 5 mods (`test_multijoueur.md`), hébergement (`hebergement.md`), audit du code (`audit_04-12-2026.md`) |
+| [multijoueur/](multijoueur/) | plan de l'essai à deux des 5 mods (`test_multijoueur.md`, seul avec `deux_jeux.sh` ou avec un ami), hébergement (`hebergement.md`), audit du code (`audit_04-12-2026.md`) |
 | [essais.md](essais.md) | dernier essai en jeu, liste des essais, bancs d'essai hors jeu et leurs mutations |
 | [sources.md](sources.md) | ressources de tiers, code du jeu vérifié (tableau complet), documentation de la communauté, mods étudiés, outils, recherches, droits |
 | [developper.md](developper.md) | organisation du dépôt, installation par lien symbolique, bancs, commandes qui régénèrent modèles, sons et images ; légendes complètes des rendus |

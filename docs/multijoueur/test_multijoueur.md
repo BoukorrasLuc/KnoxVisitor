@@ -1,14 +1,15 @@
-# Premier essai à 2 joueurs des 5 mods Knox (plan pas à pas)
+# Essai multijoueur des 5 mods Knox (plan pas à pas)
 
-Pour : Knox Visitor 0.5.1, Knox Retro Ray Gun 0.5.1, Knox Ray Saber 0.2.5, Knox Ray Generator 0.2.1,
-Knox Parachute 0.1.8, jeu 42.22.2. Écrit le 04/12/2026.
+Pour : Knox Visitor 0.5.1, Knox Retro Ray Gun 0.5.1, Knox Ray Saber 0.2.5, Knox Ray Generator 0.2.2,
+Knox Parachute 0.1.9, jeu 42.22.2. Écrit le 04/12/2026, revu le 05/12/2026 : essai seul avec deux jeux sur le même
+Mac (script `deux_jeux.sh`), libellés des écrans vérifiés, contrôles de Ray Generator 0.2.2 et de Parachute 0.1.9.
 
-Durée : 10 minutes de préparation, puis 40 à 50 minutes de jeu. Les étapes vont de la plus importante à la moins
+Durée : 15 minutes de préparation, puis environ 55 minutes de jeu. Les étapes vont de la plus importante à la moins
 importante : si le temps manque, garde la fin pour une autre fois.
 
-Légende : ✅ vérifié dans le code du jeu · 🌐 lu sur le web · ⏳ pas vérifié, à voir pendant l'essai.
+Légende : ✅ vérifié dans le code ou les textes du jeu · 🌐 lu sur le web · ⏳ pas vérifié, à voir pendant l'essai.
 Les preuves sont dans `hebergement.md` (connexion, serveur) et `audit_04-12-2026.md` (les mods, avant les corrections
-du 04/12/2026), même dossier.
+du 04/12/2026), même dossier. Les libellés des boutons viennent de `media/lua/shared/Translate/FR/UI.json`.
 
 ---
 
@@ -16,31 +17,92 @@ du 04/12/2026), même dossier.
 
 ### 1.1 Ce qu'il faut savoir avant
 
-- **Les mods ne sont pas sur le Workshop : le jeu ne les envoie jamais à l'autre joueur.** Chaque joueur doit avoir
-  les 5 mods chez lui, avec **exactement les mêmes fichiers**. À la connexion, le serveur compare les fichiers Lua et
-  les scripts ; s'ils sont différents, le joueur est expulsé avec « Vous avez été expulsé car vos fichiers du jeu ne
+- **Les mods ne sont pas sur le Workshop : le jeu ne les envoie jamais à l'autre joueur.** Chaque jeu doit avoir
+  les 5 mods, avec **exactement les mêmes fichiers**. À la connexion, le serveur compare les fichiers Lua et les
+  scripts ; s'ils sont différents, le joueur est expulsé avec « Vous avez été expulsé car vos fichiers du jeu ne
   correspondent pas à ceux du serveur ». S'il manque un mod : « Le Mod "…" n'est pas installé ». ✅
-- **Même version du jeu** pour les deux (42.22.2), sinon la connexion est refusée. ✅
+- **Même version du jeu** des deux côtés (42.22.2), sinon la connexion est refusée. ✅
 - Le joueur qui rejoint n'a pas besoin d'activer les mods dans son menu : son jeu charge la liste du serveur. ✅
-- **« Héberger » lance un 2e programme, le serveur**, sur l'ordinateur de l'hôte. Le jeu de l'hôte n'est qu'un
-  joueur comme l'autre. Conséquence importante : les lignes du site, du pilote, de la balise et des objets donnés
-  sont écrites dans le journal **du serveur**, `~/Zomboid/coop-console.txt`, pas dans `console.txt`. ✅
+- **« HÉBERGER » lance un 2e programme, le serveur**, sur l'ordinateur de l'hôte. Le jeu de l'hôte n'est qu'un
+  joueur comme l'autre. Les lignes du site, du pilote, de la balise et des objets donnés sont donc écrites dans le
+  journal **du serveur**, `coop-console.txt`, pas dans `console.txt`. ✅
+- **Si l'hôte quitte, la partie s'arrête pour tout le monde.** Le joueur qui quitte et revient (étape 10), c'est
+  donc toujours J2. ✅
 - Un jeu lancé avec Steam et un jeu lancé avec `-nosteam` ne peuvent pas jouer ensemble, dans aucun sens. ✅
 - Deux jeux Steam du **même compte Steam** ne peuvent pas être sur le même serveur (« already connected »). ✅
 
-Trois façons de jouer à deux. **Choisis la A si un ami a le jeu** ; la B si tu es seul.
+Trois façons de jouer à deux. **Seul, prends la A** ; la B si un ami a le jeu.
 
 | Façon | Il faut | État |
 |---|---|---|
-| **A. « Héberger » sur ce Mac + un ami chez lui** | un ami avec Project Zomboid 42.22.2 sur Steam, ami Steam avec toi | ✅ dans le code ; ⏳ jamais essayé ici (connexion Steam entre deux box) |
-| **B. Seul : deux jeux sur ce Mac, sans Steam** | ce Mac (16 Go de mémoire, c'est juste) | ✅ dans le code (`-nosteam`, `-cachedir`) ; ⏳ le lancement de 2 jeux sur Mac n'a pas été essayé |
+| **A. Seul : deux jeux sur ce Mac, sans Steam** | ce Mac (16 Go de mémoire, c'est juste), le script `deux_jeux.sh` | ✅ dans le code (`-nosteam`, `-cachedir`, le serveur hébergé garde le dossier du jeu A) ; ⏳ jamais lancé ici |
+| **B. « HÉBERGER » sur ce Mac + un ami chez lui** | un ami avec Project Zomboid 42.22.2 sur Steam, ami Steam avec toi | ✅ dans le code ; ⏳ jamais essayé ici (connexion Steam entre deux box) |
 | C. Serveur dédié sur ce Mac | plus de réglages à la main | ✅ dans le code ; ⏳ jamais démarré ici. À garder si A et B ne marchent pas : voir `hebergement.md` § 3 et (b) |
 
-### 1.2 Façon A : tu héberges, ton ami rejoint
+### 1.2 Façon A : seul, deux jeux sur ce Mac
 
-**Sur ce Mac (toi = joueur 1, J1)**
+Les deux jeux tournent sans Steam, chacun avec son dossier (`~/ZomboidA` pour J1, l'hôte ; `~/ZomboidB` pour J2).
+Ton `~/Zomboid` habituel n'est pas touché. Le script `deux_jeux.sh` (même dossier que ce plan) fait le travail ;
+les commandes se lancent depuis la racine du dépôt Knox Visitor.
 
-1. Prépare les mods pour ton ami. Dans le Terminal (une seule fois, et **à refaire après chaque changement d'un mod**) :
+1. **Préparer les deux dossiers** (une fois ; à refaire seulement pour ajouter un mod) :
+
+   ```sh
+   sh docs/multijoueur/deux_jeux.sh preparer
+   ```
+
+   Il crée dans chaque dossier des liens vers les 5 mods de `~/Zomboid/Workshop`, donc les deux jeux lisent les
+   mêmes fichiers : le contrôle à la connexion passe forcément, même après un changement d'un mod. Sans Steam, le jeu
+   ne lit pas le dossier `Workshop`, seulement `mods` ✅ (`ZomboidFileSystem.getAllModFolders`). Il recopie aussi ta
+   langue, tes touches et les options des mods (`options.ini`, `Lua/keysB42.ini`, `Lua/ModOptions.ini`), avec une
+   fenêtre de 1280 × 800 au lieu du plein écran.
+   Pour tester un autre mod dans la même partie, nomme-les tous :
+   `sh docs/multijoueur/deux_jeux.sh preparer KnoxVisitor RetroRayGun PlasmaSaber RayGenerator KnoxParachute <AutreMod>`.
+2. **Lancer les deux jeux** (ferme les autres programmes : deux jeux de 3 Go chacun plus le serveur) :
+
+   ```sh
+   sh docs/multijoueur/deux_jeux.sh lancer
+   ```
+
+   Le jeu A s'ouvre en `-debug`, le jeu B 30 secondes après. Place les deux fenêtres côte à côte. Si elles ne
+   tiennent pas : Options > AFFICHAGE ET PERFORMANCES > « Résolution d'écran » plus petite.
+   ⏳ Si un jeu montre ton profil habituel (les options ne sont pas passées), lance-le à la main :
+   `"$HOME/Library/Application Support/Steam/steamapps/common/ProjectZomboid/Project Zomboid.app/Contents/MacOS/JavaAppLauncher" -nosteam -cachedir="$HOME/ZomboidA" -debug &`
+   (pareil pour B, avec `ZomboidB` et sans `-debug`).
+3. **Jeu A (J1, l'hôte)** : menu principal > **HÉBERGER**. « Nom du compte : » `hote`.
+   **Avant de cliquer sur DÉMARRER**, clique sur **« Modifier les réglages ... »**, choisis `servertest` puis
+   **« Modifier les réglages sélectionnés »** (ou **« Créer de nouveaux réglages »** avec ce nom). Dans **« Mods
+   utilisés par ce serveur : »**, ajoute les 5 mods avec **« Ajouter à la liste un mod installé : »** : `KnoxVisitor`,
+   `RetroRayGun`, `PlasmaSaber`, `RayGenerator`, `KnoxParachute`. Laisse vide la liste des objets du Workshop. Le jeu
+   se recharge, puis montre les options : règle-les comme au § 2.1, puis enregistre. ✅
+   Piège : si tu cliques DÉMARRER avant, le jeu crée un réglage avec **aucun mod**, et le serveur tourne sans eux. ✅
+4. « Mémoire du serveur : » **2048** Mo. DÉMARRER. Crée ton personnage. Sans Steam, le compte de l'hôte est déjà
+   admin : le jeu passe `-adminusername` au serveur ✅ (`CoopMaster.launchServer`). Vérifie qu'une icône **Admin** est
+   dans la barre de gauche ; sinon, `/setaccesslevel "hote" admin` dans le chat.
+5. **Tout de suite après**, garde une copie du journal du serveur et lis l'endroit du site (§ 2.3) :
+
+   ```sh
+   sh docs/multijoueur/deux_jeux.sh debut
+   ```
+
+6. **Jeu B (J2)** : menu principal > **MULTIJOUEUR** > **FAVORIS** > **« Ajouter un serveur »** : « Nom du
+   serveur : » `essai`, « IP/Domaine : » `127.0.0.1`, « Port : » `16261`, **ENREGISTRER**. Choisis ce serveur, puis
+   **« Ajouter un nouveau compte »** : « Nom d'utilisateur : » `invite` et un mot de passe au choix, puis
+   **SE CONNECTER**. Le compte est créé à la première connexion ✅. Libellés ✅ ; ordre exact des écrans ⏳. Accepte la
+   fenêtre du pare-feu de macOS si elle s'ouvre ⏳.
+7. (Facultatif) Pour avoir aussi les lignes de test de J2 : dans le jeu A, `/setaccesslevel "invite" admin` ; quitte
+   le jeu B, puis `sh docs/multijoueur/deux_jeux.sh lancer-b-debug` et reconnecte-toi. Un joueur qui rejoint en
+   `-debug` sans être admin est refusé ✅.
+
+Pendant l'essai : la fenêtre sur laquelle tu cliques reçoit le clavier, l'autre continue de tourner. « Mettre en
+pause hors de l'écran actif » ne joue pas en multijoueur ✅ (`IngameState`). Le personnage que tu ne diriges pas reste
+planté là : l'invincibilité (§ 2.2) le protège. Quand une étape dit « J2 regarde », regarde la fenêtre du jeu B.
+
+### 1.3 Façon B : tu héberges, un ami rejoint de chez lui
+
+**Sur ce Mac (toi = J1)**
+
+1. Prépare les mods pour ton ami, dans le Terminal (**à refaire après chaque changement d'un mod**) :
 
    ```sh
    mkdir -p ~/Desktop/mods_knox
@@ -48,88 +110,53 @@ Trois façons de jouer à deux. **Choisis la A si un ami a le jeu** ; la B si tu
    for m in KnoxVisitor RetroRayGun PlasmaSaber RayGenerator KnoxParachute; do
      cp -RL "$m/Contents/mods/$m" ~/Desktop/mods_knox/
    done
-   cd ~/Desktop && zip -r -X mods_knox.zip mods_knox
+   cd ~/Desktop && zip -r -X mods_knox.zip mods_knox -x '*.DS_Store'
    ```
 
-   Envoie `mods_knox.zip` à ton ami (il est privé : ne le mets pas en ligne).
+   Un autre mod testé dans la même partie s'ajoute à la liste. Envoie `mods_knox.zip` à ton ami (il est privé : ne le
+   mets pas en ligne).
 2. Dans Steam : Bibliothèque > clic droit sur Project Zomboid > Propriétés > Options de lancement : écris `-debug`.
-   Le serveur lancé par « Héberger » passe alors aussi en mode debug, et les mods écrivent leurs lignes de test. ✅
+   Le serveur lancé par « HÉBERGER » passe alors aussi en mode debug, et les mods écrivent leurs lignes de test. ✅
    (Enlève `-debug` après l'essai.)
-3. Lance le jeu **avec Steam** (pas de `-nosteam`). Menu principal > **HÉBERGER**.
-4. **Avant de cliquer sur DÉMARRER**, clique sur **« Modifier les réglages ... »**. Choisis les réglages `servertest`
-   (ou « Créer de nouveaux réglages » avec ce nom). Ajoute les 5 mods à la liste « Mods utilisés par ce serveur » :
-   `KnoxVisitor`, `RetroRayGun`, `PlasmaSaber`, `RayGenerator`, `KnoxParachute` (pas Dragon Bloodline). Laisse la
-   liste du Workshop vide. Le jeu se recharge, puis montre les options. Règle-les comme au § 2, puis **Enregistrer**.
-   ✅ Piège : si tu cliques DÉMARRER avant, le jeu crée un réglage avec **aucun mod**, et le serveur tourne sans eux.
-   (⏳ le nom exact de chaque bouton de cet écran n'a pas été vu en jeu.)
-5. « Mémoire du serveur » : **3072** Mo. DÉMARRER. Crée ton personnage.
-6. En jeu, tape dans le chat (touche T, ou Entrée) : `/players` pour voir ton nom exact, puis
-   `/setaccesslevel "TonNom" admin`. Vérifie qu'une icône **Admin** est apparue dans la barre de gauche.
-   Pourquoi : en mode Steam, tu te connectes sous ton nom Steam, et le serveur ne te donne peut-être pas le rôle admin
-   tout seul ; sans ce rôle, le menu **[KV debug]** ne s'affiche pas (Knox Visitor 0.5.1), et le serveur refuserait ses
-   commandes.
-   ✅ (code) / ⏳ (ce que montre le jeu).
-7. Échap > **INVITER DES AMIS** > choisis ton ami > **INVITER**. ✅
+3. Lance le jeu **avec Steam** (pas de `-nosteam`). Menu principal > **HÉBERGER**, puis les étapes 3 et 4 de la
+   façon A, avec **3072** Mo de mémoire du serveur.
+4. En jeu, tape dans le chat (touche T) : `/players` pour voir ton nom exact, puis `/setaccesslevel "TonNom" admin`.
+   Vérifie qu'une icône **Admin** est apparue dans la barre de gauche. Pourquoi : en mode Steam, tu te connectes sous
+   ton nom Steam, et le serveur ne te donne peut-être pas le rôle admin tout seul ; sans ce rôle, le menu **[KV
+   debug]** ne s'affiche pas (Knox Visitor 0.5.1), et le serveur refuserait ses commandes. ✅ (code) / ⏳ (ce que
+   montre le jeu).
+5. Copie le journal du serveur (§ 2.3) : `cp ~/Zomboid/coop-console.txt ~/Desktop/coop-console_debut.txt`.
+6. Échap > **INVITER DES AMIS** > choisis ton ami > **INVITER**. ✅
 
-**Chez ton ami (joueur 2, J2)**
+**Chez ton ami (J2)**
 
 1. Même version du jeu, 42.22.2.
 2. Il dézippe `mods_knox.zip` et met les **5 dossiers** dans son dossier `Zomboid/mods/` :
    - sur Mac : `~/Zomboid/mods/KnoxVisitor/42/mod.info` doit exister (pareil pour les 4 autres) ✅ ;
    - sur Windows : `C:\Users\<son nom>\Zomboid\mods\KnoxVisitor\42\mod.info` ⏳ (pas essayé).
    Il ne doit pas avoir une autre copie de ces mods ailleurs.
-3. Il lance le jeu **avec Steam, sans `-debug`** (un joueur qui rejoint en `-debug` est refusé s'il n'est pas admin ✅),
-   et accepte ton invitation Steam.
-
-### 1.3 Façon B : seul, deux jeux sur ce Mac (sans Steam) ⏳
-
-Tout se fait sans Steam, avec deux dossiers à part, pour ne pas toucher à ton `~/Zomboid` habituel.
-
-1. Une seule fois, dans le Terminal (des liens vers tes mods, comme dans `Workshop`) :
-
-   ```sh
-   for d in ZomboidA ZomboidB; do
-     mkdir -p "$HOME/$d/mods"
-     for m in KnoxVisitor RetroRayGun PlasmaSaber RayGenerator KnoxParachute; do
-       ln -s "$HOME/Zomboid/Workshop/$m/Contents/mods/$m" "$HOME/$d/mods/$m"
-     done
-   done
-   ```
-
-   Sans Steam, le jeu ne lit pas le dossier `Workshop`, seulement `mods` ✅.
-2. Lance les deux jeux (chacun dans sa fenêtre ; ferme les autres programmes) :
-
-   ```sh
-   APP="$HOME/Library/Application Support/Steam/steamapps/common/ProjectZomboid/Project Zomboid.app"
-   open -n "$APP" --args -nosteam -cachedir="$HOME/ZomboidA" -debug
-   open -n "$APP" --args -nosteam -cachedir="$HOME/ZomboidB"
-   ```
-
-   ⏳ Si les options ne passent pas (le jeu montre ton profil habituel), lance à la place
-   `"$APP/Contents/MacOS/JavaAppLauncher" -nosteam -cachedir="$HOME/ZomboidA" -debug &` (puis pareil pour B, sans
-   `-debug`). Les deux dossiers partent de zéro : langue, touches et options du jeu à régler dans chaque fenêtre.
-   Mets les deux jeux **en fenêtre** (Options > Affichage) et les graphismes au plus bas.
-3. Jeu A (J1) : HÉBERGER, « Nom du compte » au choix (par exemple `hote`), puis les étapes 4 à 6 de la façon A, avec
-   **2048 Mo** de mémoire du serveur. Sans Steam, ton compte est déjà admin ✅ (l'étape 6 ne coûte rien).
-4. Jeu B (J2) : REJOINDRE > adresse `127.0.0.1`, port `16261`, un nom (par exemple `invite`) et un mot de passe au
-   choix : le compte est créé à la première connexion ✅. Accepte la fenêtre du pare-feu de macOS si elle s'ouvre ⏳.
-5. Pour avoir aussi les lignes de test du jeu B : dans le jeu A, `/setaccesslevel "invite" admin`, puis relance le
-   jeu B avec `-debug` ✅.
+3. Il lance le jeu **avec Steam, sans `-debug`** (un joueur qui rejoint en `-debug` est refusé s'il n'est pas
+   admin ✅), et accepte ton invitation Steam.
 
 ### 1.4 Ce qui est vérifié, ce qui ne l'est pas
 
 | Point | État | Source |
 |---|---|---|
-| L'ami doit avoir les mêmes mods en local ; aucun envoi de mod hors Workshop | ✅ | `ConnectToServerState.CheckMods`, `ConnectionDetails.writeMods` |
+| Les deux jeux doivent avoir les mêmes mods en local ; aucun envoi de mod hors Workshop | ✅ | `ConnectToServerState.CheckMods`, `ConnectionDetails.writeMods` |
 | Contrôle des fichiers à la connexion (somme de contrôle, activé par défaut) | ✅ | `ServerOptions` (`DoLuaChecksum`), `LoginPacket.processServer` |
-| Dossiers lus : `~/Zomboid/mods/<id>/` toujours ; `~/Zomboid/Workshop/…` seulement avec Steam | ✅ | `ZomboidFileSystem.getAllModFolders` |
-| « Héberger » : mods pris dans `~/Zomboid/Server/servertest.ini` (`Mods=`), options dans `servertest_SandboxVars.lua` | ✅ | `ServerOptions.init`, `GameServer.main`, `CoopOptionsScreen.lua` |
+| Dossiers lus : `<dossier du jeu>/mods/<id>/` toujours ; `Workshop/…` seulement avec Steam | ✅ | `ZomboidFileSystem.getAllModFolders` |
+| « HÉBERGER » : mods pris dans `Server/servertest.ini` (`Mods=`), options dans `servertest_SandboxVars.lua` | ✅ | `ServerOptions.init`, `GameServer.main`, `CoopOptionsScreen.lua` |
 | Format `Mods=KnoxVisitor;RetroRayGun;PlasmaSaber;RayGenerator;KnoxParachute` (le `\` devant n'est plus utile) | ✅ 🌐 | `GameServer.main` ; [Pine Hosting, B42](https://pinehosting.com/blog/modded-project-zomboid-server-hosting-build-42-install-steam-workshop-mods-fixes) (lu par l'agent de recherche) |
+| `-nosteam` coupe Steam même si l'application le demande (`-Dzomboid.steam=1` dans `Info.plist`) | ✅ | `MainScreenState.main` (`zomboid.steam` = 0), `SteamUtils.init` |
+| `-cachedir=` change le dossier du jeu ; le serveur hébergé reçoit le même dossier et le même mode Steam | ✅ | `MainScreenState.main`, `ZomboidFileSystem.setCacheDir`, `CoopMaster.launchServer` |
+| Journal du serveur hébergé : `<dossier du jeu>/coop-console.txt` ; serveur dédié : `server-console.txt` | ✅ | `CoopSlave.initStreams`, `GameServer.main` |
+| Sans Steam, le compte de l'hôte est admin du serveur hébergé | ✅ | `CoopMaster.launchServer` (`-adminusername`, `-adminpassword`) |
+| La pause quand la fenêtre perd la main ne joue pas en multijoueur | ✅ | `IngameState` (`getOptionPauseOnFocusloss`, sauté si client ou serveur) |
+| Libellés : HÉBERGER, « Modifier les réglages ... », « Modifier les réglages sélectionnés », « Ajouter à la liste un mod installé : », MULTIJOUEUR, FAVORIS, « Ajouter un serveur », SE CONNECTER | ✅ | `Translate/FR/UI.json` (`UI_coopscreen_*`, `UI_ServerSettings_*`, `UI_servers_*`) |
 | Partie hébergée avec Steam : seuls l'hôte et les amis invités entrent | ✅ | `SteamUtils.clientInitiateConnectionCallback` |
-| Journal du serveur hébergé : `~/Zomboid/coop-console.txt` ; serveur dédié : `server-console.txt` | ✅ | `GameServer.main`, `CoopSlave.initStreams` |
-| Deux jeux sur un Mac : aucun verrou du jeu ; `-nosteam` et `-cachedir` existent | ✅ | `MainScreenState.main`, `ZomboidFileSystem.setCacheDir` |
+| Deux jeux sur un Mac : aucun verrou du jeu | ✅ | `MainScreenState.main` |
 | Lancer 2 jeux avec `open -n … --args` | ⏳ | — |
-| Assez de mémoire (16 Go) pour 2 jeux + 1 serveur | ⏳ | — |
+| Assez de mémoire (16 Go) pour 2 jeux (3 Go chacun, `-Xmx3072m` dans `Info.plist`) + 1 serveur (2 Go) | ⏳ | — |
 | Connexion Steam entre deux box, chemin Windows de l'ami | ⏳ | — |
 | Serveur dédié sur Mac (`StartServer.command`, Java du jeu) | ✅ code, ⏳ démarrage | `hebergement.md` § 3 ; [Pindrop](https://pindrop.gg/project-zomboid/dedicated-server) (lu par l'agent) |
 | PZwiki (serveur dédié, mods en multijoueur) | ⏳ | page refusée aux robots (403) : non lue |
@@ -150,11 +177,13 @@ Tout se fait sans Steam, avec deux dossiers à part, pour ne pas toucher à ton 
 | Knox Visitor | Zombies du site du crash | **10** | au lieu de 120 |
 | Knox Visitor | Zombies du poste d'écoute | **5** | au lieu de 60 |
 | Knox Visitor | Recharge du Rayon du Visiteur (minutes) | **5** | une charge revient vite (le minimum) |
+| Knox Visitor | Cœur du Visiteur : énergie sans fin | oui (par défaut) | c'est ce réglage que vérifie l'étape 8 |
 | Knox Parachute | Ouverture automatique | oui (par défaut) | |
 | Le reste | — | par défaut | |
 
 Si la page « Knox Visitor » n'apparaît pas dans l'écran, ferme le jeu et ajoute ceci dans
-`~/Zomboid/Server/servertest_SandboxVars.lua`, à l'intérieur de `SandboxVars = { … }` ⏳ :
+`Server/servertest_SandboxVars.lua` (façon A : `~/ZomboidA/Server/` ; façon B : `~/Zomboid/Server/`), à l'intérieur
+de `SandboxVars = { … }` ⏳ :
 
 ```lua
     VehicleEasyUse = true,
@@ -168,17 +197,17 @@ Si la page « Knox Visitor » n'apparaît pas dans l'écran, ferme le jeu et ajo
     },
 ```
 
-et dans `~/Zomboid/Server/servertest.ini` : `PVP=false` et
-`Mods=KnoxVisitor;RetroRayGun;PlasmaSaber;RayGenerator;KnoxParachute`.
+et dans `Server/servertest.ini` : `PVP=false` et `Mods=KnoxVisitor;RetroRayGun;PlasmaSaber;RayGenerator;KnoxParachute`.
 
 ### 2.2 Devenir admin, le menu [KV debug]
 
-- Hôte : jeu lancé avec `-debug`, puis `/setaccesslevel "TonNom" admin` (§ 1.2, étape 6).
+- Hôte : façon A, admin d'office (§ 1.2, étape 4) ; façon B, `/setaccesslevel "TonNom" admin` (§ 1.3, étape 4).
+  Dans les deux cas, le jeu de l'hôte est lancé en `-debug`.
 - Le menu : clic droit sur le sol > **[KV debug]** > Saucer, Convoy, Visitor's Core. En solo, il n'apparaît qu'en
-  `-debug` ; sur un serveur (« Héberger » compris), seulement pour un admin (Knox Visitor 0.5.1), et le serveur
+  `-debug` ; sur un serveur (« HÉBERGER » compris), seulement pour un admin (Knox Visitor 0.5.1), et le serveur
   revérifie le rôle à chaque commande ✅.
-- Si une commande ne fait rien : cherche `debug command refused for` dans `~/Zomboid/coop-console.txt` (rôle
-  manquant : refais `/setaccesslevel`).
+- Si une commande ne fait rien : cherche `debug command refused for` dans `coop-console.txt` (rôle manquant : refais
+  `/setaccesslevel`).
 - Commandes utiles dans le chat (admin) ✅ :
   - `/teleportto x,y,z` : aller à des coordonnées (exemple : `/teleportto 11426,8413,0`) ;
   - `/teleport "NomJ2" "NomJ1"` : amener J2 près de J1 ;
@@ -189,15 +218,15 @@ et dans `~/Zomboid/Server/servertest.ini` : `PVP=false` et
 
 ### 2.3 Trouver le site
 
-Le serveur choisit l'endroit une seule fois, au premier lancement du monde. Sur ce Mac, après le premier lancement :
+Le serveur choisit l'endroit une seule fois, au premier lancement du monde. Juste après ce premier lancement :
 
-```sh
-grep "chosen spot" ~/Zomboid/coop-console.txt
-```
+- façon A : `sh docs/multijoueur/deux_jeux.sh debut` (copie dans `~/Desktop/journaux_essai/coop-console_debut.txt`
+  et affiche la ligne) ;
+- façon B : `grep "chosen spot" ~/Zomboid/coop-console.txt`, après la copie du § 1.3, étape 5.
 
-Tu lis par exemple `[KnoxVisitor] site: chosen spot B at 11440,8416 (from seed)`. **Garde une copie de ce fichier dès
-le premier lancement** : la ligne n'est plus jamais réécrite. Plus tard, `grep "site: plan" ~/Zomboid/coop-console.txt`
-donne au moins la lettre (`plan B size L: …`). Façon B : `~/ZomboidA/coop-console.txt`.
+Tu lis par exemple `[KnoxVisitor] site: chosen spot B at 11440,8416 (from seed)`. **La copie compte** : cette ligne
+n'est plus jamais réécrite. Plus tard, `grep "site: plan" coop-console.txt` donne au moins la lettre
+(`plan B size L: …`).
 
 | Lettre | Centre du site L | Caisse K-7 (à une case près) |
 |---|---|---|
@@ -213,15 +242,15 @@ donne au moins la lettre (`plan B size L: …`). Façon B : `~/ZomboidA/coop-con
 
 (table du README de Knox Visitor). Le site se construit quand un joueur arrive : attendre quelques secondes.
 
-Les autres lignes qui donnent un endroit (dans `coop-console.txt`, après le passage d'un joueur) :
+Les autres lignes qui donnent un endroit (après le passage d'un joueur ; façon A : `~/ZomboidA/coop-console.txt`) :
 
 ```sh
-grep -E "convoy: tractor|pilot at|copilot's point|copilot's things" ~/Zomboid/coop-console.txt
+grep -E "convoy: tractor|pilot at|copilot's point|copilot's things" ~/ZomboidA/coop-console.txt
 ```
 
 ### 2.4 Les objets à se donner (J1, admin, dans le chat)
 
-Remplace `J1` et `J2` par vos vrais noms (`/players`).
+Façon A : J1 = `hote`, J2 = `invite`. Façon B : vos vrais noms (`/players`).
 
 ```
 /additem "J1" Base.WalkieTalkie5 1
@@ -249,7 +278,7 @@ générateur (sinon il faut Électricité 3), pour le générateur à rayons com
 ## 3. Les étapes
 
 Pour chaque étape : ce que fait J1 (l'hôte, admin), ce que fait J2, et ce qu'on doit voir. Note ✅ ou ❌ et ce que
-vous avez vu ; une capture d'écran aide beaucoup (Fn + F10, rangée dans `~/Zomboid/Screenshots/`).
+tu as vu ; une capture d'écran aide beaucoup (Fn + F10, rangée dans `Screenshots/` du dossier du jeu).
 Avant de commencer : `/godmod "J1" -true` et `/godmod "J2" -true`.
 
 ### Étape 0 — La connexion (5 min)
@@ -258,7 +287,8 @@ Avant de commencer : `/godmod "J1" -true` et `/godmod "J2" -true`.
 - **On doit voir** : aucun message « Le Mod … n'est pas installé » ni « fichiers ne correspondent pas ». J2 apparaît
   dans le monde.
 - **J2** fait un clic droit sur le sol : **pas** de menu [KV debug] (il n'est pas admin). **J1**, lui, l'a.
-- **J1**, dans le Terminal : `grep "\[KnoxVisitor\]" ~/Zomboid/coop-console.txt | head -20` montre des lignes
+- Dans le Terminal (façon A ; façon B : `~/Zomboid/coop-console.txt`) :
+  `grep "\[KnoxVisitor\]" ~/ZomboidA/coop-console.txt | head -20` montre des lignes
   `core: tile knoxvisitor_core_01_0 …`, `beacon: channel 243.0 MHz registered …`, `site: chosen spot …`.
 - [ ] ✅ / ❌ : ……
 
@@ -266,9 +296,9 @@ Avant de commencer : `/godmod "J1" -true` et `/godmod "J2" -true`.
 
 - **J1** : `/teleportto <centre du site>,0` (§ 2.3), puis `/teleport "J2" "J1"`.
 - **Les deux** marchent dans le camp : la soucoupe (moitié A dans le cratère), les tentes, le mirador, le poste
-  d'écoute et le convoi un peu plus loin. Choisissez un objet précis (une caisse, une tente) et dites ce que chacun voit.
+  d'écoute et le convoi un peu plus loin. Choisis un objet précis (une caisse, une tente) et compare les deux vues.
 - **On doit voir** : le **même** site, au même endroit, avec les mêmes objets, chez les deux.
-- **À noter (point S-1 de l'audit)** : si l'un voit un trou (une tente, une clôture qui manque) et pas l'autre, il se
+- **À noter (point S-1 de l'audit)** : si l'un voit un trou (une tente, une clôture qui manque) et pas l'autre, J2 se
   déconnecte et revient. Le trou reste-t-il ?
 - **J2** : clic droit sur le « Rapport de l'armée : Zone Juliette » > Lire. **On doit voir** chez J2 : « Zone Juliette
   marquée sur la carte » et la marque sur sa carte (touche M). J1 n'a rien de nouveau sur sa carte.
@@ -294,7 +324,8 @@ Avant de commencer : `/godmod "J1" -true` et `/godmod "J2" -true`.
   dans l'inventaire) ; **J1** regarde.
 - **On doit voir, chez les deux** : le zombie tombe d'un coup et devient un **squelette** ; le cadavre reste squelette.
 - **À noter** : l'éclair vert du tir, l'autre le voit-il (point S-4) ? Le crépitement de la mort, entendu une ou
-  **deux** fois (point M-1 de l'audit, corrigé : attendu **une seule fois**) ?
+  **deux** fois (point M-1 de l'audit, corrigé : attendu **une seule fois**) ? Façon A : les deux jeux jouent le son,
+  baisse le volume de l'un pour écouter l'autre.
 - Le Rayon garde ses charges (infobulle : charges et prochaine charge), et une charge revient au bout de 5 minutes de
   jeu.
 - [ ] ✅ / ❌ : ……
@@ -315,7 +346,7 @@ Avant de commencer : `/godmod "J1" -true` et `/godmod "J2" -true`.
 
 ### Étape 5 — Le joueur 2 conduit le convoi attelé (6 min)
 
-- Trouver le convoi : `grep "convoy: tractor" ~/Zomboid/coop-console.txt` (ligne `tractor at x,y … hitched`).
+- Trouver le convoi : `grep "convoy: tractor" coop-console.txt` (ligne `tractor at x,y … hitched`).
   `/teleportto x,y,0` pour J1, puis `/teleport "J2" "J1"`.
 - **J2** ouvre la portière du tracteur, s'assied, « Démarrer le moteur », roule doucement 30 mètres, tourne, s'arrête.
 - **J1** regarde de côté, puis monte comme passager si c'est possible.
@@ -327,7 +358,7 @@ Avant de commencer : `/godmod "J1" -true` et `/godmod "J2" -true`.
 
 ### Étape 6 — Le pilote et son parachute (4 min)
 
-- Trouver le pilote : `grep "pilot at" ~/Zomboid/coop-console.txt` (il naît derrière le camp, à 40-60 cases du centre).
+- Trouver le pilote : `grep "pilot at" coop-console.txt` (il naît derrière le camp, à 40-60 cases du centre).
   Il porte une combinaison de vol et un casque de vol.
 - **J2** le tue. **J1** ouvre son cadavre.
 - **On doit voir** chez les deux : **un** « Parachute » dans le cadavre. Dans le journal : `pilot down: parachute in his
@@ -339,42 +370,50 @@ Avant de commencer : `/godmod "J1" -true` et `/godmod "J2" -true`.
 - **Les deux** : clic droit sur le talkie-walkie > ouvrir la radio, mettre une pile, allumer, régler **243,0 MHz**.
 - **On doit voir chez chacun, pour lui seul** : « …bip… » au-dessus de sa tête toutes les 3 à 6 secondes, avec un petit
   bip, et la radio qui affiche « bip... ... bip... ... bip... ».
-- `grep "copilot" ~/Zomboid/coop-console.txt` donne la place du copilote. **J1** s'y téléporte à 100 cases environ,
-  puis marche : le bip devient plus fort et plus serré, jusqu'à « BIP-BIP-BIP ». Au bout : une voile pliée, une
-  trousse rangée en rang et la **Balise de détresse**. **J2** reste loin.
+- `grep "copilot" coop-console.txt` donne la place du copilote. **J1** s'y téléporte à 100 cases environ, puis
+  marche : le bip devient plus fort et plus serré, jusqu'à « BIP-BIP-BIP ». Au bout : une voile pliée, une trousse
+  rangée en rang et la **Balise de détresse**. **J2** reste loin.
 - **J1** ramasse la balise. **On doit voir** : dans la minute de jeu, le bip s'arrête **chez les deux**, même chez J2 qui
   est loin. Journal : `beacon picked up by J1: the signal stops for everyone`.
 - [ ] ✅ / ❌ : ……
 
-### Étape 8 — Le générateur à rayons, et le Cœur posé (4 min)
+### Étape 8 — Le générateur à rayons et le Cœur dans la même maison (5 min)
 
 - Les deux lisent d'abord le magazine des groupes électrogènes (clic droit > Lire).
-- Près d'une maison : **J2** pose le générateur à rayons par terre, puis clic droit > Générateur > **Brancher**, puis
+- Dans une maison : **J2** pose le générateur à rayons par terre, puis clic droit > Générateur > **Brancher**, puis
   Générateur > **Insérer des cellules** > Remplir, puis Générateur > **Allumer**.
-- **On doit voir** chez les deux : le même modèle (le bocal), la même charge dans Générateur > Infos, la lumière
-  dans la maison.
-- **J1** pose le **Cœur du Visiteur** près d'une autre maison, le branche et l'allume : J2 voit l'orbe, la maison
-  s'allume, le Cœur reste plein (Infos).
+- **J1** pose le **Cœur du Visiteur** **dans la même maison**, le branche et l'allume.
+- **On doit voir** chez les deux : les mêmes modèles (le bocal, l'orbe), la même charge dans Générateur > Infos, la
+  lumière dans la maison, le Cœur qui reste plein (Infos).
+- **Nouveau en Ray Generator 0.2.2** : restez 2 minutes dans la maison. **Aucune fatigue ne monte**, et la fenêtre
+  d'infos du générateur à rayons n'a **pas d'avertissement de fumées**. (Jusqu'à la 0.2.1, chaque mod comptait la
+  machine de l'autre comme un générateur qui fume : la maison restait toxique.)
 - [ ] ✅ / ❌ : ……
 
 ### Étape 9 — Le saut en parachute vu par l'autre (6 min)
 
 - **J1** porte le parachute (clic droit > Porter) et enlève l'invincibilité : `/godmod "J1" -false`.
-- **J1** : `/teleportto 12633,1976,9` (toit du parking à étages de Louisville). **J2** : `/teleportto 12633,1976,0`,
-  puis il sort dans la rue et lève les yeux vers le toit.
+- **J1** : `/teleportto 12633,1976,0` (au pied du parking à étages de Louisville), `/teleport "J2" "J1"`, puis
+  `/teleportto 12633,1976,9` (le toit). J2 n'est pas admin : c'est J1 qui l'amène (jusqu'au 05/12/2026, ce plan lui
+  faisait taper `/teleportto`, refusé à un joueur sans rôle).
+- **J2** sort dans la rue et lève les yeux vers le toit.
 - **J1** s'approche de la rambarde et **maintient E** une demi-seconde : il enjambe et tombe, la voile s'ouvre
   (« Voile ouverte ! »), il se dirige avec les touches de déplacement, se pose.
 - **On doit voir** chez J2 : J1 en l'air sous sa voile, bras tendus vers elle, qui descend doucement (pas de saut, pas de
   disparition), le son de l'ouverture et du vent, l'atterrissage. Chez J1 : **aucune blessure** ; dans l'inventaire,
   « Parachute à replier ».
+- **Nouveau en Knox Parachute 0.1.9** : chez les deux, **aucune tache noire sur le sol** pendant la descente, surtout
+  au-dessus du 2e étage.
+- **J1** remet l'invincibilité : `/godmod "J1" -true`.
 - [ ] ✅ / ❌ : ……
 
-### Étape 10 — Le joueur qui revient (2 min, si le temps)
+### Étape 10 — Le joueur qui revient (3 min)
 
-- **J2** quitte la partie (Échap > Quitter) et revient.
+- **J2** quitte la partie (Échap > Quitter) et revient (façon A : MULTIJOUEUR > FAVORIS > `essai` > SE CONNECTER).
+  Jamais J1 : si l'hôte quitte, la partie s'arrête.
 - **On doit voir** : il a toujours son Rayon et sa Lame ; à la caisse K-7, rien de plus ; la balise ramassée reste
   muette ; le Cœur et le générateur sont toujours là.
-- Avant d'arrêter : `/save`, puis l'hôte quitte.
+- Avant d'arrêter : `/save`, puis J2 quitte, puis l'hôte.
 - [ ] ✅ / ❌ : ……
 
 ---
@@ -383,38 +422,45 @@ Avant de commencer : `/godmod "J1" -true` et `/godmod "J2" -true`.
 
 ### 4.1 Où ils sont
 
-| Qui | Façon A (Héberger) | Façon B (2 jeux sur ce Mac) | Serveur dédié |
+| Qui | Façon A (2 jeux sur ce Mac) | Façon B (HÉBERGER + un ami) | Serveur dédié |
 |---|---|---|---|
-| Serveur | `~/Zomboid/coop-console.txt` | `~/ZomboidA/coop-console.txt` | `~/Zomboid/server-console.txt` |
-| Joueur 1 (toi) | `~/Zomboid/console.txt` | `~/ZomboidA/console.txt` | `~/Zomboid/console.txt` |
-| Joueur 2 | chez l'ami : `~/Zomboid/console.txt` (Mac) ou `C:\Users\<son nom>\Zomboid\console.txt` (Windows ⏳) | `~/ZomboidB/console.txt` | chez lui, pareil |
-| Réglages utilisés | `~/Zomboid/Server/servertest.ini` et `servertest_SandboxVars.lua` | dans `~/ZomboidA/Server/` | `~/Zomboid/Server/` |
+| Serveur | `~/ZomboidA/coop-console.txt` | `~/Zomboid/coop-console.txt` | `~/Zomboid/server-console.txt` |
+| Joueur 1 (toi) | `~/ZomboidA/console.txt` | `~/Zomboid/console.txt` | `~/Zomboid/console.txt` |
+| Joueur 2 | `~/ZomboidB/console.txt` | chez l'ami : `~/Zomboid/console.txt` (Mac) ou `C:\Users\<son nom>\Zomboid\console.txt` (Windows ⏳) | chez lui, pareil |
+| Réglages utilisés | dans `~/ZomboidA/Server/` | `~/Zomboid/Server/servertest.ini` et `servertest_SandboxVars.lua` | `~/Zomboid/Server/` |
 
-Ces fichiers sont **réécrits à chaque lancement** ; les anciens partent dans `~/Zomboid/Logs/logs_<date>/` ⏳.
-Copie-les **juste après l'essai**, avant de relancer le jeu (façon A) :
+Ces fichiers sont **réécrits à chaque lancement** ; les anciens partent dans `Logs/logs_<date>/` ⏳.
+Copie-les **juste après l'essai**, avant de relancer le jeu :
 
-```sh
-mkdir -p ~/Desktop/journaux_mp
-cp ~/Zomboid/console.txt ~/Desktop/journaux_mp/joueur1_console.txt
-cp ~/Zomboid/coop-console.txt ~/Desktop/journaux_mp/serveur_coop-console.txt
-cp ~/Zomboid/Server/servertest.ini ~/Zomboid/Server/servertest_SandboxVars.lua ~/Desktop/journaux_mp/
-```
+- façon A : `sh docs/multijoueur/deux_jeux.sh journaux` (tout va dans `~/Desktop/journaux_essai`) ;
+- façon B :
 
-Ton ami t'envoie son `console.txt`. Ajoute tes notes (✅ / ❌ de chaque étape) et les captures d'écran. Le fichier
-`servertest.ini` peut contenir des mots de passe : regarde-le avant de le partager ailleurs qu'ici.
+  ```sh
+  mkdir -p ~/Desktop/journaux_essai
+  cp ~/Zomboid/console.txt ~/Desktop/journaux_essai/joueur1_console.txt
+  cp ~/Zomboid/coop-console.txt ~/Desktop/journaux_essai/serveur_coop-console.txt
+  cp ~/Desktop/coop-console_debut.txt ~/Desktop/journaux_essai/
+  cp ~/Zomboid/Server/servertest.ini ~/Zomboid/Server/servertest_SandboxVars.lua ~/Desktop/journaux_essai/
+  ```
+
+  et ton ami t'envoie son `console.txt`.
+
+Ajoute tes notes (✅ / ❌ de chaque étape) et les captures d'écran. Le fichier `servertest.ini` peut contenir des mots
+de passe : regarde-le avant de le partager ailleurs qu'ici. Façon B : enlève `-debug` des options de lancement de
+Steam après l'essai (la façon A ne touche pas à Steam).
 
 ### 4.2 Les lignes qui m'intéressent
 
-Toutes les lignes des mods :
+Toutes les lignes des mods (façon A ; façon B : `~/Zomboid/coop-console.txt`) :
 
 ```sh
-grep -n -E "\[(KnoxVisitor|RetroRayGun|PlasmaSaber|RayGenerator|KnoxParachute)\]" ~/Zomboid/coop-console.txt
+grep -n -E "\[(KnoxVisitor|RetroRayGun|PlasmaSaber|RayGenerator|KnoxParachute)\]" ~/ZomboidA/coop-console.txt
 ```
 
 Les erreurs (dans les 3 fichiers) :
 
 ```sh
-grep -n -i -E "error|exception|stack trace|attempted index" ~/Zomboid/coop-console.txt | head -50
+grep -n -i -E "error|exception|stack trace|attempted index" ~/ZomboidA/coop-console.txt | head -50
 ```
 
 | Ligne | Fichier | Ce qu'elle dit |
@@ -428,7 +474,7 @@ grep -n -i -E "error|exception|stack trace|attempted index" ~/Zomboid/coop-conso
 | `[KnoxVisitor] beacon: channel 243.0 MHz registered`, `copilot's point …`, `copilot's things at …`, `beacon picked up by …` | serveur | la balise |
 | `[KnoxVisitor] dress: …`, `site sweep: … naked …` | serveur | zombies rhabillés ; à chaque minute avec les mêmes nombres = point S-2 de l'audit |
 | `[KnoxVisitor] ray: …`, `[KnoxVisitor] blade: …` (avec `isClient=` / `isServer=`) | les deux | tirs et lames, en `-debug` seulement |
-| `[KnoxVisitor] convoy drive: …`, `convoy enter: …` | joueur qui conduit | seulement en `-debug` (J2 : seulement s'il est admin, § 1.3 étape 5) |
+| `[KnoxVisitor] convoy drive: …`, `convoy enter: …` | joueur qui conduit | seulement en `-debug` (J2 : seulement s'il est admin, § 1.2 étape 7) |
 | `[RetroRayGun] …`, `[PlasmaSaber] …`, `[RayGenerator] cells in: …` | les deux | en `-debug` seulement |
 | `[KnoxParachute] open #… by …, N player(s) told`, `land #…` | serveur | le saut, et combien de joueurs ont été prévenus |
 | `ERROR`, `STACK TRACE`, `attempted index` | les trois | une erreur Lua : le plus important à m'envoyer |

@@ -8,7 +8,8 @@ contient les documents de l'essai à deux :
 
 | Fichier | Contenu |
 |---|---|
-| [multijoueur/test_multijoueur.md](multijoueur/test_multijoueur.md) | le plan pas à pas du premier essai à deux joueurs des 5 mods de la série (mise en place, réglages, étapes, journaux) |
+| [multijoueur/test_multijoueur.md](multijoueur/test_multijoueur.md) | le plan pas à pas de l'essai à deux joueurs des 5 mods de la série, seul (deux jeux sur ce Mac) ou avec un ami : mise en place, réglages, étapes, journaux |
+| [multijoueur/deux_jeux.sh](multijoueur/deux_jeux.sh) | le script de l'essai seul : prépare `~/ZomboidA` et `~/ZomboidB`, lance les deux jeux sans Steam, copie les journaux |
 | [multijoueur/hebergement.md](multijoueur/hebergement.md) | héberger, rejoindre, serveur dédié, deux instances sur un Mac (jeu 42.22.2) |
 | [multijoueur/audit_04-12-2026.md](multijoueur/audit_04-12-2026.md) | l'audit du code multijoueur des 5 mods (2026-12-04) ; ses points M-1 et M-3 sont corrigés en 0.5.1 |
 
@@ -62,7 +63,8 @@ Crépitement d'un zombie tué au Rayon : chaque joueur, pour lui seul, depuis la
 
 **Tester à plusieurs** : « Héberger » depuis le menu (vrai serveur ; l'hôte est administrateur et l'anti-triche est
 coupé), puis un **deuxième ordinateur** qui rejoint la partie (copier `mod/Contents/mods/KnoxVisitor` dans son
-`Zomboid/mods/`). Suivre les
+`Zomboid/mods/`). Seul : deux jeux sur ce Mac, sans Steam, avec
+[multijoueur/deux_jeux.sh](multijoueur/deux_jeux.sh) (plan, § 1.2). Suivre les
 étapes 28 à 33 de « À essayer en jeu » dans le [CHANGELOG](../CHANGELOG.md) et lire le `console.txt` de chaque
 ordinateur.
 
