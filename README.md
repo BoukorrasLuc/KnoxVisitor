@@ -12,7 +12,7 @@ Find the report that leads to the crash site, fight through an Army camp held by
 that was hauling the other half of the saucer, and bring home the visitors' three things: the **Ray**, the **Blade**
 and the **Visitor's Core**. Seven papers tell what happened that night.
 
-Version **0.5.3** · Build 42.22 and later · single player · multiplayer in testing · 6 languages · Mod ID `KnoxVisitor` · Workshop: coming soon
+Version **0.5.3** · Build 42.22 and later · single player · multiplayer in testing · 6 languages · Mod ID `KnoxVisitor` · Workshop: [3851398407](https://steamcommunity.com/sharedfiles/filedetails/?id=3851398407)
 
 <!-- in-game animation: coming -->
 
@@ -23,10 +23,12 @@ Version **0.5.3** · Build 42.22 and later · single player · multiplayer in te
 | | Mod | |
 |---|---|---|
 | <img src="docs/images/serie/knox_visitor.png" width="48" alt=""> | **Knox Visitor** (this mod) | 4 July 1993: a saucer crashes on an army post. The army seals off the zone. The wreck never left. |
-| <img src="docs/images/serie/retro_ray_gun.png" width="48" alt=""> | **[Knox Retro Ray Gun](https://github.com/fb1cc8d3/KnoxVisitor-RayGun)** | A 1950s ray gun, found or built. A hit kills the zombie and drops it as a skeleton. |
-| <img src="docs/images/serie/ray_saber.png" width="48" alt=""> | **[Knox Ray Saber](https://github.com/fb1cc8d3/KnoxVisitor-RaySaber)** | A ray saber off a pulp cover. Lit, one blow kills a zombie. Unlit, it is just a metal hilt. |
-| <img src="docs/images/serie/ray_generator.png" width="48" alt=""> | **[Knox Ray Generator](https://github.com/fb1cc8d3/KnoxVisitor-RayGenerator)** | A home-made 1950s generator that runs on cells: no toxic fumes, and zombies barely hear it. |
-| <img src="docs/images/serie/knox_parachute.png" width="48" alt=""> | **[Knox Parachute](https://github.com/fb1cc8d3/KnoxParachute)** | Jump off a rooftop, steer under the canopy, land without a scratch. Army surplus, or sew your own. |
+| <img src="docs/images/serie/retro_ray_gun.png" width="48" alt=""> | **[Knox Retro Ray Gun](https://steamcommunity.com/sharedfiles/filedetails/?id=3851402377)** | A 1950s ray gun, found or built. A hit kills the zombie and drops it as a skeleton. |
+| <img src="docs/images/serie/ray_saber.png" width="48" alt=""> | **[Knox Ray Saber](https://steamcommunity.com/sharedfiles/filedetails/?id=3851404615)** | A ray saber off a pulp cover. Lit, one blow kills a zombie. Unlit, it is just a metal hilt. |
+| <img src="docs/images/serie/ray_generator.png" width="48" alt=""> | **[Knox Ray Generator](https://steamcommunity.com/sharedfiles/filedetails/?id=3851406433)** | A home-made 1950s generator that runs on cells: no toxic fumes, and zombies barely hear it. |
+| <img src="docs/images/serie/knox_parachute.png" width="48" alt=""> | **[Knox Parachute](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334)** | Jump off a rooftop, steer under the canopy, land without a scratch. Army surplus, or sew your own. |
+
+All five in one click: [the Knox series collection](https://steamcommunity.com/sharedfiles/filedetails/?id=3851413692) on the Steam Workshop.
 <!-- KNOX-SERIES:END -->
 
 ## In 30 seconds
@@ -106,7 +108,7 @@ A zombie Army pilot wanders near the crash site: his body carries a packed **Par
 
 ## Install
 
-1. Subscribe on the Workshop (coming soon), or copy the contents of `mod/` into `~/Zomboid/Workshop/KnoxVisitor/`.
+1. Subscribe on the [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3851398407), or copy the contents of `mod/` into `~/Zomboid/Workshop/KnoxVisitor/`.
 2. Main menu > Mods: tick **Knox Visitor**. Existing save: Load > the save > "Choose Mods...".
 3. No dependency, no load order.
 
@@ -380,7 +382,7 @@ convoy or a Core ([details](docs/technique.md#le-menu-de-debug-administrateur)).
 Ray and Blade in its inventory; there is only **one Core per world**. Everyone who reads the report gets the mark on
 their map. The server builds everything and places the convoy already hitched: a player who joins later sees it all.
 
-- **Server**: `Mods=KnoxVisitor` in `Zomboid/Server/<server>.ini` (and `WorkshopItems=` once published); options in
+- **Server**: `Mods=KnoxVisitor` in `Zomboid/Server/<server>.ini` (and `WorkshopItems=3851398407`); options in
   the SandboxVars, "Knox Visitor" page. Anti-cheat: nothing to set.
 - **Recommended**: `SaveWorldEveryMinutes` above 0 (0 by default), or the Core's return after a fire may be lost if the
   server crashes.
