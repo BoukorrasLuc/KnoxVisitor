@@ -2,7 +2,7 @@
 
 La soucoupe et le camion remorque du poste V1 sont des objets du monde, un par case : chaque objet porte une tuile
 vanilla (pour la collision) et un modèle 3D donné par `IsoObject:setSpriteModelName("KnoxVisitor.<morceau>_r<rotation>")`.
-Essai en jeu du 30/11 (commit 508f67e, solo, -debug) : la soucoupe s'affiche comme `rendu_v2.png`, sans raccord
+Essai en jeu du 30/11 (commit d649371, solo, -debug) : la soucoupe s'affiche comme `rendu_v2.png`, sans raccord
 visible ; la coque bloque le passage ; les rotations 90, 180 et 270 marchent. Le camion n'est pas encore essayé (⏳).
 
 ## 0.2.0 : la soucoupe refaite dans Blender

@@ -70,7 +70,7 @@ l'affiche « ? ». Les textes accentués passent par les JSON.
 C'est le seul lot qui possède les fichiers communs : `mod.info`, `sandbox-options.txt`, `registries.lua`, les JSON
 de traduction et `mod/workshop.txt`.
 
-1. Reprendre de KnoxVisitor-RayGun (commit `98f3a21`, lire avec `git -C ../KnoxVisitor-RayGun show 98f3a21:<chemin>`) :
+1. Reprendre de KnoxVisitor-RayGun (commit `4b92c23`, lire avec `git -C ../KnoxVisitor-RayGun show 4b92c23:<chemin>`) :
    - le site du crash (`RRG_Site*.lua`) ;
    - les papiers (`RRG_Lore*.lua`, `RRG_LoreLoot.lua`, `RRG_Lore.txt`, icônes `Item_RRG_*.png`) ;
    - le pistolet de politesse (`RRG_Courtesy.lua`, `CourtesyRayGun` dans `RRG_Items.txt`, son modèle, sa texture,
