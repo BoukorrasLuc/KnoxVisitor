@@ -401,6 +401,39 @@ local function newProcess(kind, W, opts)
         if select("#", ...) > 0 then P.fault("getText avec arguments : " .. tostring(k)) end
         return "T:" .. tostring(k)
     end
+    -- 0.5.4 : getTextOrNull (traduction chargée par le jeu, nil sans message sinon) ; P.noModText = serveur qui n'a
+    -- pas les traductions des mods (dédié ou hébergé) : nil, ou la clé si P.noModText == "key".
+    env.getTextOrNull = function(k, ...)
+        if select("#", ...) > 0 then P.fault("getTextOrNull avec arguments : " .. tostring(k)) end
+        if P.noModText == "key" then return k end
+        if P.noModText then return nil end
+        return "T:" .. tostring(k)
+    end
+    -- Translator.getLanguage():name() : la langue de la machine (P.lang, « EN » par défaut).
+    env.Translator = { getLanguage = function()
+        return { name = function() return P.lang or "EN" end }
+    end }
+    -- getModFileReader(modId, chemin depuis le dossier 42 du mod, createIfNull) : un BufferedReader, nil si le fichier
+    -- manque. P.modReads compte les ouvertures ; P.readerError fait planter readLine.
+    P.modReads = {}
+    env.getModFileReader = function(modId, path, create, ...)
+        if modId ~= "KnoxVisitor" then P.fault("getModFileReader : id du mod " .. tostring(modId)) end
+        if create ~= false then P.fault("getModFileReader : createIfNull doit être false") end
+        if type(path) ~= "string" or path:sub(1, 6) ~= "media/" then P.fault("getModFileReader : chemin " .. tostring(path)) end
+        P.modReads[path] = (P.modReads[path] or 0) + 1
+        local txt = (path == "media/lua/shared/Translate/FR/IG_UI.json") and SRC.igui_fr
+                    or readFile(MEDIA:gsub("/media$", "") .. "/" .. tostring(path))
+        if txt == nil or P.noModFiles then return nil end
+        local lines, n = {}, 0
+        for l in (txt .. "\n"):gmatch("([^\n]*)\n") do lines[#lines + 1] = l end
+        if lines[#lines] == "" then lines[#lines] = nil end
+        return { readLine = function()
+                     if P.readerError then error("lecture impossible") end
+                     n = n + 1
+                     return lines[n]
+                 end,
+                 close = function() end }
+    end
     env.getScriptManager = function()
         return { FindItem = function(_, t) return P.knownItem(t) and {} or nil end }
     end
@@ -843,17 +876,93 @@ local function run_all()
         check(ch and instanceOf(ch, "DynamicRadioChannel") and ch._cat == "Military" and ch._guid == "KV-BCN-243" and
               ch._name == "T:IGUI_KV_BeaconChannel", "chaîne : 243000, Military, KV-BCN-243, nom traduit")
         check(P.env.KnoxVisitor.Beacon.server.channel == ch, "le serveur garde la chaîne")
-        -- 0.5.2 : serveur dédié sans les textes des mods (« Missing translation », getText rend la clé) : repli anglais
+        -- 0.5.2 : serveur sans les textes des mods (getTextOrNull rend nil, ou la clé) et langue inconnue : repli anglais
         do
             local S = P.env.KnoxVisitor.Beacon.server
-            local saved = P.env.getText
-            P.env.getText = function(k) return k end
-            check(S.text("IGUI_KV_BeaconChannel", "Distress beacon") == "Distress beacon", "sans traduction : nom de repli")
-            local bc = S.makeBroadcast()
-            check(bc and bc._lines and bc._lines[1] and bc._lines[1]._text == "beep... ... beep... ... beep...",
-                "sans traduction : texte de repli sur la radio")
-            P.env.getText = saved
+            for _, mode in ipairs({ true, "key" }) do
+                P.noModText = mode
+                check(S.text("IGUI_KV_BeaconChannel", "Distress beacon") == "Distress beacon", "sans traduction (" .. tostring(mode) .. ") : nom de repli")
+                local bc = S.makeBroadcast()
+                check(bc and bc._lines and bc._lines[1] and bc._lines[1]._text == "beep... ... beep... ... beep...",
+                    "sans traduction : texte de repli sur la radio")
+            end
+            P.noModText = nil
             check(S.text("IGUI_KV_BeaconChannel", "Distress beacon") == "T:IGUI_KV_BeaconChannel", "avec traduction : le texte traduit")
+        end
+        -- 0.5.4 : serveur (dédié ou hébergé) sans les traductions des mods : il lit nos fichiers Translate dans sa langue
+        do
+            local function server(lang, mode)
+                local Q = boot(newProcess("server", newWorld(), { moddata = siteData("B", false), worldNumber = 77 }), { newGame = true })
+                Q.lang, Q.noModText = lang, (mode == nil) and true or mode
+                return Q, Q.env.KnoxVisitor.Beacon.server
+            end
+            local FR_FILE = "media/lua/shared/Translate/FR/IG_UI.json"
+            local Q, S = server("FR")
+            check(S.text("IGUI_KV_BeaconChannel", "Distress beacon") == "Balise de d\195\169tresse", "serveur FR : nom de la chaîne en français")
+            local bc = S.makeBroadcast()
+            check(bc and bc._lines[1] and bc._lines[1]._text == "bip... ... bip... ... bip...", "serveur FR : radio en français")
+            check(#bc._lines == S.RADIO_LINES, "serveur FR : toutes les lignes")
+            S.text("IGUI_KV_BeaconRadio", "x"); S.makeBroadcast()
+            check(Q.modReads[FR_FILE] == 1, "serveur FR : fichier lu une seule fois (" .. tostring(Q.modReads[FR_FILE]) .. ")")
+            check(#Q.faults == 0, "serveur FR : appels conformes (" .. table.concat(Q.faults, " ; ") .. ")")
+            -- le nom de la chaîne enregistrée au chargement : déjà traduit
+            local Q2 = boot((function()
+                local R = newProcess("server", newWorld(), { moddata = siteData("B", false), worldNumber = 77 })
+                R.lang, R.noModText = "FR", true
+                return R
+            end)(), { newGame = true })
+            check(Q2.channels[243000] and Q2.channels[243000]._name == "Balise de d\195\169tresse", "serveur FR : chaîne enregistrée en français")
+            -- getTextOrNull qui rend la clé : nos fichiers quand même
+            Q, S = server("ES_MX", "key")
+            check(S.text("IGUI_KV_BeaconChannel", "Distress beacon") == "Baliza de socorro", "serveur ES_MX (clé rendue) : nos fichiers")
+            Q, S = server("RU")
+            check(S.text("IGUI_KV_BeaconRadio", "beep") ~= "beep" and S.text("IGUI_KV_BeaconRadio", "beep"):find("\208\191", 1, true) ~= nil,
+                "serveur RU : radio en russe (UTF-8)")
+            -- anglais, langue inconnue : pas de lecture, texte de repli
+            for _, lang in ipairs({ "EN", "DE", "KO" }) do
+                Q, S = server(lang)
+                check(S.text("IGUI_KV_BeaconChannel", "Distress beacon") == "Distress beacon", "serveur " .. lang .. " : anglais")
+                local reads = 0
+                for _, c in pairs(Q.modReads) do reads = reads + c end
+                check(reads == 0, "serveur " .. lang .. " : aucun fichier ouvert (" .. reads .. ")")
+            end
+            -- fichier absent ou illisible : anglais, pas d'erreur
+            Q, S = server("FR"); Q.noModFiles = true
+            check(S.text("IGUI_KV_BeaconChannel", "Distress beacon") == "Distress beacon", "fichier absent : anglais")
+            Q, S = server("PTBR"); Q.readerError = true
+            check(S.text("IGUI_KV_BeaconChannel", "Distress beacon") == "Distress beacon", "fichier illisible : anglais")
+            check(S.text("IGUI_KV_BeaconRadio", "beep") == "beep" and Q.modReads["media/lua/shared/Translate/PTBR/IG_UI.json"] == 1,
+                "fichier illisible : pas relu à chaque texte")
+            -- Translator absent ou en panne : anglais
+            Q, S = server("FR"); Q.env.Translator = nil
+            check(S.lang() == "EN" and S.text("IGUI_KV_BeaconChannel", "Distress beacon") == "Distress beacon", "sans Translator : anglais")
+            -- solo (le jeu a nos traductions) : la sienne, sans lire nos fichiers
+            Q, S = server("FR", false)
+            check(S.text("IGUI_KV_BeaconChannel", "Distress beacon") == "T:IGUI_KV_BeaconChannel" and Q.modReads[FR_FILE] == nil,
+                "traduction du jeu présente : elle d'abord")
+            -- S.LANGS = nos dossiers Translate ; chaque fichier se lit et donne les deux textes ; EN = les textes de repli
+            local dirs, n = {}, 0
+            local pipe = io.popen('ls "' .. MEDIA .. '/lua/shared/Translate"')
+            for d in pipe:lines() do dirs[d] = true; n = n + 1 end
+            pipe:close()
+            local same = n > 0
+            for d in pairs(dirs) do if not S.LANGS[d] then same = false end end
+            for d in pairs(S.LANGS) do if not dirs[d] then same = false end end
+            check(same, "S.LANGS = les dossiers Translate du mod (" .. n .. ")")
+            for d in pairs(dirs) do
+                local t = S.parseJson(readFile(MEDIA .. "/lua/shared/Translate/" .. d .. "/IG_UI.json") or "")
+                for _, k in ipairs({ "IGUI_KV_BeaconChannel", "IGUI_KV_BeaconRadio" }) do
+                    check(type(t[k]) == "string" and #t[k] > 0, d .. " : " .. k .. " lu par S.parseJson")
+                end
+                if d == "EN" then
+                    check(t.IGUI_KV_BeaconChannel == "Distress beacon" and t.IGUI_KV_BeaconRadio == "beep... ... beep... ... beep...",
+                        "EN = textes de repli du code")
+                end
+            end
+            check(SRC.server:find('S.text("IGUI_KV_BeaconChannel", "Distress beacon")', 1, true) and
+                  SRC.server:find('S.text("IGUI_KV_BeaconRadio", "beep... ... beep... ... beep...")', 1, true), "code : textes de repli")
+            local t = S.parseJson('{\n  "a": "x \\"y\\" z",\n  "b": "1\\n2\\t3\\\\",\n  "c":"",\n  "d" : "ok"\n}')
+            check(t.a == 'x "y" z' and t.b == "1\n2\t3\\" and t.c == "" and t.d == "ok", "S.parseJson : guillemets, \\n, \\t, \\\\, vide")
         end
         check(P.logged("channel 243.0 MHz registered"), "journal : chaîne enregistrée")
         -- partie existante : la chaîne revient au chargement suivant (rien dans la sauvegarde)
@@ -1517,7 +1626,20 @@ local MUTATIONS = {
     { "server", { { "local got = scriptManager:getRadioChannel(B.UUID)", "local got = ch" } }, "chaîne pas relue" },
     { "server", { { "B.FREQ, ChannelCategory.Military, B.UUID", "B.FREQ, ChannelCategory.Radio, B.UUID" } }, "catégorie Radio" },
     { "server", { { "S.text(\"IGUI_KV_BeaconChannel\", \"Distress beacon\")", "\"Distress beacon\"" } }, "nom pas traduit" },
-    { "server", { { "if t == nil or t == \"\" or t == key then return fallback end", "if t == nil then return fallback end" } }, "0.5.2 : clé brute sur un serveur sans traductions" },
+    { "server", { { "t ~= \"\" and t ~= key then return t end", "t ~= \"\" then return t end" } }, "0.5.2 : clé brute sur un serveur sans traductions" },
+    { "server", { { "    local lang = S.lang()\n    if lang ~= \"EN\" and S.LANGS[lang] then\n        local own = S.own(lang)\n        if own and type(own[key]) == \"string\" and own[key] ~= \"\" then return own[key] end\n    end\n", "" } }, "0.5.4 : serveur en anglais (nos fichiers jamais lus)" },
+    { "server", { { "FR = true, ", "" } }, "0.5.4 : FR absent de S.LANGS" },
+    { "server", { { "lang ~= \"EN\" and S.LANGS[lang]", "lang ~= \"EN\"" } }, "0.5.4 : langue inconnue : fichier cherché" },
+    { "server", { { "lang ~= \"EN\" and S.LANGS[lang]", "S.LANGS[lang]" } }, "0.5.4 : anglais lu dans le fichier" },
+    { "server", { { "S.TRANSLATE .. lang .. \"/IG_UI.json\"", "S.TRANSLATE .. \"EN/IG_UI.json\"" } }, "0.5.4 : toujours le fichier anglais" },
+    { "server", { { "S.MOD_ID = \"KnoxVisitor\"", "S.MOD_ID = \"Knox Visitor\"" } }, "0.5.4 : mauvais id de mod" },
+    { "server", { { "if S.OWN[lang] == nil then", "if true then" } }, "0.5.4 : fichier relu à chaque texte" },
+    { "server", { { "S.OWN[lang] = (ok and type(t) == \"table\") and t or false", "S.OWN[lang] = (ok and type(t) == \"table\") and t or nil" } }, "0.5.4 : fichier illisible relu à chaque texte" },
+    { "server", { { "local ok, t = pcall(function()\n            local r = getModFileReader", "local ok, t = true, (function()\n            local r = getModFileReader" },
+                  { "            return S.parseJson(table.concat(lines, \"\\n\"))\n        end)", "            return S.parseJson(table.concat(lines, \"\\n\"))\n        end)()" } }, "0.5.4 : lecture sans pcall" },
+    { "server", { { "(e == \"n\" and \"\\n\")", "(e == \"n\" and \"n\")" } }, "0.5.4 : \\n mal lu" },
+    { "server", { { "if s:sub(q, q) == '\"' then j = q + 1; break end", "j = q + 1; break" } }, "0.5.4 : \\\" coupe le texte" },
+    { "server", { { "local ok, t = pcall(function() return getTextOrNull(key) end)\n    if ok and", "local ok, t = pcall(function() return getTextOrNull(key) end)\n    if false and" } }, "0.5.4 : traduction du jeu ignorée en solo" },
     { "server", { { "if ch:getAiringBroadcast() == nil then ch:setAiringBroadcast(S.makeBroadcast()) end", "ch:setAiringBroadcast(S.makeBroadcast())" } }, "une émission par minute" },
     { "server", { { "    elseif ch:getAiringBroadcast() ~= nil then\n        ch:setAiringBroadcast(nil)\n", "" } }, "émission pas coupée" },
     { "server", { { "b.tx ~= nil and not b.found and not b.dead", "b.tx ~= nil and not b.dead" } }, "trouvée : bipe encore" },

@@ -423,6 +423,10 @@ Si J2 ne voit plus J1 pendant l'essai, J1 retape `/invisible -false` (§ 2.2).
   chaîne ; corrigé en Knox Visitor 0.5.2 : sur un serveur qui n'a pas les textes du mod, nom et texte en anglais
   (« Distress beacon », « beep... ... beep... ... beep... »). ✅ le nom ; ⏳ le texte de la radio (la balise avait été
   ramassée dans la partie de l'essai).
+- **Depuis la 0.5.4** : la chaîne et le texte sont dans la **langue du serveur**, chez les deux joueurs (« Balise de
+  détresse » sur un serveur français). Serveur dédié : sa langue est celle de Java ; lancez-le avec
+  `-Duser.language=fr -Duser.country=FR` (journal : « translator: language is FR »). Une langue que le mod n'a pas
+  donne l'anglais. ✅ vu le 06/12/2026 : serveur dédié en français, espagnol et allemand, partie hébergée en français.
 - [ ] ✅ / ❌ : ……
 
 ### Étape 8 — Le générateur à rayons et le Cœur dans la même maison (5 min)

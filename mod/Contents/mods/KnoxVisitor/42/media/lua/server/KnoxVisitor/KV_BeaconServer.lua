@@ -21,8 +21,8 @@
 --      appareils réglés sur 243000 : WaveSignalPacket.processClient -> DistributeTransmission). Après la dernière ligne,
 --      la chaîne n'a plus d'émission (@42-67) : le serveur en pose une nouvelle chaque minute de jeu s'il n'y en a pas.
 --    - Une ligne dure longueur / 10 secondes, entre 1,5 et 5 (RadioChannel.update @201-277, minmod 1,5, maxmod 5).
---    - Le nom vient de getText sur le serveur (langue du serveur ; en solo, celle du joueur) ; texte anglais de repli
---      quand le serveur n'a pas la traduction (0.5.2, S.text). La chaîne n'est créée que
+--    - Le nom vient du serveur, dans sa langue (en solo, celle du joueur) : traduction du jeu, sinon nos fichiers
+--      Translate lus par le serveur (0.5.4), sinon texte anglais de repli (0.5.2, S.text). La chaîne n'est créée que
 --      si l'option « Site du crash » est active au chargement (les options sont lues avant : IsoWorld.init @2154,
 --      ZomboidRadio.Init @2839 ; le ModData global, lui, vient après, @2863).
 -- 2. La place du copilote, une par monde : à 250 à 500 cases du centre du site, choisie parmi les points vérifiés sur la
@@ -100,10 +100,79 @@ end
 -- "IGUI_KV_BeaconChannel" » et « "IGUI_KV_BeaconRadio" » dans son journal, essai local du 05/12/2026) : getText rend
 -- alors la clé, que les joueurs voyaient telle quelle dans la liste des chaînes et sur la radio. Repli : le texte
 -- anglais de Translate/EN/IG_UI.json.
-function S.text(key, fallback)
-    local t = getText(key)
-    if t == nil or t == "" or t == key then return fallback end
+-- 0.5.4 : un serveur (dédié ou hébergé) ne charge JAMAIS les traductions des mods ; le nom de la chaîne et le texte
+-- de la radio étaient donc en anglais pour tout le monde. Comme Dragon Bloodline 0.10.0 (DBL_Radio.lua, Radio.text,
+-- vérifié sur serveur dédié et en partie hébergée le 06/12/2026) : le serveur lit lui-même nos fichiers
+-- Translate/<langue>/IG_UI.json (getModFileReader, chemin depuis le dossier 42 du mod). La langue d'un serveur dédié
+-- est celle de Java (-Duser.language=fr -Duser.country=FR), pas options.ini ; en partie hébergée, celle de l'hôte.
+-- Tous les joueurs voient la chaîne dans la langue du serveur (le nom part du serveur : ZomboidRadio.Init @57-93).
+-- Une langue que nous n'avons pas : anglais. dev/test_balise.lua vérifie que S.LANGS est la liste de nos dossiers
+-- Translate.
+S.MOD_ID = "KnoxVisitor"
+S.TRANSLATE = "media/lua/shared/Translate/"
+S.LANGS = { EN = true, FR = true, ES = true, ES_CL = true, ES_MX = true, PTBR = true, RU = true, CN = true }
+
+-- La langue de cette machine (Translator.getLanguage : « FR », « ES_MX »…), « EN » si on ne la connaît pas.
+function S.lang()
+    local ok, l = pcall(function() return tostring(Translator.getLanguage():name()) end)
+    if ok and type(l) == "string" and l ~= "" and l ~= "nil" then return l end
+    return "EN"
+end
+
+-- Un objet JSON plat « { "clé": "texte", … } » (nos fichiers de traduction) en table. Comprend \" \\ \n \t.
+function S.parseJson(s)
+    local t, i = {}, 1
+    while true do
+        local _, b, k = s:find('"([^"\\]+)"%s*:%s*"', i)
+        if not b then break end
+        local parts, j = {}, b + 1
+        while true do
+            local q = s:find('[\\"]', j)
+            if not q then return t end
+            parts[#parts + 1] = s:sub(j, q - 1)
+            if s:sub(q, q) == '"' then j = q + 1; break end
+            local e = s:sub(q + 1, q + 1)
+            parts[#parts + 1] = (e == "n" and "\n") or (e == "t" and "\t") or e
+            j = q + 2
+        end
+        t[k] = table.concat(parts)
+        i = j
+    end
     return t
+end
+
+-- Nos textes d'une langue, lus une fois dans le fichier du mod, ou nil si le fichier manque.
+function S.own(lang)
+    S.OWN = S.OWN or {}
+    if S.OWN[lang] == nil then
+        local ok, t = pcall(function()
+            local r = getModFileReader(S.MOD_ID, S.TRANSLATE .. lang .. "/IG_UI.json", false)
+            if not r then return nil end
+            local lines = {}
+            while true do
+                local l = r:readLine()
+                if l == nil then break end
+                lines[#lines + 1] = l
+            end
+            r:close()
+            return S.parseJson(table.concat(lines, "\n"))
+        end)
+        S.OWN[lang] = (ok and type(t) == "table") and t or false
+    end
+    return S.OWN[lang] or nil
+end
+
+-- Le texte d'une clé : la traduction chargée par le jeu (solo ; getTextOrNull n'écrit pas « Missing translation »),
+-- sinon nos fichiers dans la langue de cette machine (serveur), sinon le texte anglais de repli.
+function S.text(key, fallback)
+    local ok, t = pcall(function() return getTextOrNull(key) end)
+    if ok and type(t) == "string" and t ~= "" and t ~= key then return t end
+    local lang = S.lang()
+    if lang ~= "EN" and S.LANGS[lang] then
+        local own = S.own(lang)
+        if own and type(own[key]) == "string" and own[key] ~= "" then return own[key] end
+    end
+    return fallback
 end
 
 -- Le ModData global du site (KV_SiteServer.lua, S.data) ; la balise y vit dans d.beacon. KV_SiteServer.lua est chargé

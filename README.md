@@ -12,7 +12,7 @@ Find the report that leads to the crash site, fight through an Army camp held by
 that was hauling the other half of the saucer, and bring home the visitors' three things: the **Ray**, the **Blade**
 and the **Visitor's Core**. Seven papers tell what happened that night.
 
-Version **0.5.3** · Build 42.22 and later · single player · multiplayer in testing · 6 languages · Mod ID `KnoxVisitor` · Workshop: [3851398407](https://steamcommunity.com/sharedfiles/filedetails/?id=3851398407)
+Version **0.5.4** · Build 42.22 and later · single player · multiplayer in testing · 6 languages · Mod ID `KnoxVisitor` · Workshop: [3851398407](https://steamcommunity.com/sharedfiles/filedetails/?id=3851398407)
 
 <!-- in-game animation: coming -->
 
@@ -116,8 +116,8 @@ A zombie Army pilot wanders near the crash site: his body carries a packed **Par
 
 To try a given version (a tag) without the Workshop:
 
-1. On GitHub, open **Tags**, pick the version (for example `v0.5.3`) and download **Source code (zip)**.
-2. Unzip it: you get a folder `KnoxVisitor-0.5.3/`. The game only needs its `mod/` folder (`Contents/`, `preview.png`,
+1. On GitHub, open **Tags**, pick the version (for example `v0.5.4`) and download **Source code (zip)**.
+2. Unzip it: you get a folder `KnoxVisitor-0.5.4/`. The game only needs its `mod/` folder (`Contents/`, `preview.png`,
    `workshop.txt`); the rest is documentation.
 3. Copy `mod/` into your `Zomboid/Workshop/` folder and rename it `KnoxVisitor`:
    - Windows: `C:\Users\<name>\Zomboid\Workshop\KnoxVisitor`
@@ -388,10 +388,11 @@ their map. The server builds everything and places the convoy already hitched: a
   server crashes.
 - **Trailer coming off**: the driver's game decides, as for any trailer, and only the driver sees the warning; the
   server writes each one in its log (`convoy: the game unhitched the trailer by itself`).
-- **Testing**: tried in game in solo (version 0.5.1), then in a real local multiplayer test on 2026-12-05 (two games
-  and a dedicated server on one machine); the bugs it found are fixed in 0.5.2, checked again the same day. The
-  trailer warning (0.5.3) was seen on a dedicated server and in a hosted game. The test benches simulate a server and
-  several players.
+- **Beacon language**: the server's (0.5.4). Dedicated server: Java's language (`-Duser.language=fr
+  -Duser.country=FR`); a language the mod doesn't have gives English.
+- **Testing**: solo, then local multiplayer tests since 2026-12-05 (two games, dedicated server or hosted game, on
+  one machine): the 0.5.2 fixes checked in game, the trailer warning (0.5.3), the translated beacon (0.5.4: server in
+  French, Spanish, German). The test benches simulate a server and several players.
 
 Who runs what, how to test with two players (in French): [docs/multijoueur.md](docs/multijoueur.md).
 

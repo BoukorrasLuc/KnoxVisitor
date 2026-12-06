@@ -499,13 +499,25 @@ Détails et preuves dans [convoi.md](convoi.md) (et, pour le joueur, [le convoi 
   sont en kHz (FM : 88000 à 108000). L'événement part à chaque chargement d'un monde, sur le serveur et en solo
   (`ZomboidRadio.Init` @327-347) ; rien n'est dans la sauvegarde (`DynamicRadioChannel.LoadAiringBroadcast` ne fait
   rien) : une partie existante a la chaîne dès son prochain chargement. Si un autre mod occupe déjà 243,0, `AddChannel`
-  ne le remplace pas (@4-24) : pas de chaîne, une ligne au journal, et le « chaud et froid » marche quand même. Le nom
-  et le texte de l'émission viennent de `getText` sur le serveur (langue du serveur ; en solo, la vôtre). Si le serveur
-  n'a pas les textes du mod, `getText` rend la clé : depuis la 0.5.2, le texte anglais la remplace (`S.text` : « Distress
-  beacon », « beep... ... beep... ... beep... »). Vu sur le serveur dédié de l'essai local du 2026-12-05 (« Missing
-  translation "IGUI_KV_BeaconChannel" » dans son journal) : les joueurs voyaient la clé dans la liste des chaînes et
-  sur la radio. ✅ en jeu pour le nom (« Distress beacon » chez le joueur et au serveur) ; ⏳ pour le texte de
-  l'émission (balise déjà ramassée dans la partie de l'essai).
+  ne le remplace pas (@4-24) : pas de chaîne, une ligne au journal, et le « chaud et froid » marche quand même.
+- **La langue de la chaîne** (`S.text`) : le nom et le texte de l'émission sont faits sur le serveur, dans **sa**
+  langue, et partent de là chez tous les joueurs (un joueur demande les noms des chaînes au serveur :
+  `ZomboidRadio.Init` @57-93). Or un serveur, dédié ou hébergé, ne charge pas les traductions des mods : `getText` y
+  rend la clé (« Missing translation "IGUI_KV_BeaconChannel" » au journal, essai du 2026-12-05) et `getTextOrNull`
+  rend nil (essai du 2026-12-06). Ordre suivi depuis la 0.5.4, comme Dragon Bloodline 0.10.0 (`DBL_Radio.lua`) :
+  1. `getTextOrNull(clé)` : la traduction chargée par le jeu (solo), sans ligne d'erreur au journal ;
+  2. sinon nos fichiers, lus par le serveur : `getModFileReader("KnoxVisitor", "media/lua/shared/Translate/<langue>/IG_UI.json", false)`
+     (chemin depuis le dossier `42` du mod), lus une seule fois par langue et analysés par `S.parseJson` ; la langue
+     est `Translator.getLanguage():name()`, et seulement l'une de nos 8 (`S.LANGS`) ;
+  3. sinon l'anglais (0.5.2 : « Distress beacon », « beep... ... beep... ... beep... »).
+
+  La langue d'un serveur dédié est celle de **Java** (`-Duser.language=es -Duser.country=ES` : « translator: language
+  is ES » au journal), pas `language=` d'`options.ini` ; en partie hébergée, celle du jeu de l'hôte. Un fichier absent
+  ou illisible donne l'anglais, sans erreur. ✅ en jeu le 2026-12-06 : serveur dédié en français (le joueur voit
+  « Balise de détresse » dans `getZomboidRadio():getChannelName(243000)` et reçoit 6 lignes « bip... ... bip... ...
+  bip... »), en espagnol (« Baliza de socorro »), en allemand (anglais) ; partie hébergée en français (l'invité reçoit
+  la vraie émission en français) ; solo (traduction du jeu, aucun fichier relu). Plus aucune ligne « Missing
+  translation » de la balise au démarrage d'un serveur.
 - **L'émission** : un `RadioBroadCast` de 6 `RadioLine` ; `RadioChannel.update` (@0-293) en lit une ligne à la fois
   (1,5 à 5 secondes chacune) et l'envoie par `ZomboidRadio.SendTransmission` ; après la dernière, la chaîne n'a plus
   d'émission (@42-67) : le serveur en pose une nouvelle à la minute de jeu suivante, et plus aucune quand la balise se

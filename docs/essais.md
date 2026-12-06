@@ -4,9 +4,23 @@
 
 L'historique des essais, version par version et avec les journaux, est dans le [CHANGELOG](../CHANGELOG.md). Cette
 page reprend la liste « Essais en jeu » de l'ancien README et le tableau des bancs d'essai hors jeu, mis à jour pour la
-0.5.3. Le README n'en garde qu'une ligne (section « Multijoueur »).
+0.5.4. Le README n'en garde qu'une ligne (section « Multijoueur »).
 
-## Dernier essai en jeu (0.5.3, 2026-12-05 au soir, multijoueur local)
+## Dernier essai en jeu (0.5.4, 2026-12-06, multijoueur local et solo)
+
+Même banc ; aucune erreur Lua du mod dans les journaux.
+- ✅ **Serveur dédié en français** (`-Duser.language=fr -Duser.country=FR`) : chaîne « Balise de détresse » au serveur
+  et chez le joueur (nom reçu du serveur) ; émission posée pour l'essai (la balise de cette partie était ramassée) :
+  6 lignes « bip... ... bip... ... bip... » reçues par le talkie-walkie du joueur.
+- ✅ **Serveur dédié en espagnol** : « Baliza de socorro » ; **en allemand** (langue que le mod n'a pas) : « Distress
+  beacon » et « beep... ... beep... ... beep... ».
+- ✅ **Partie hébergée** (hôte en français) : l'hôte et l'invité voient « Balise de détresse » ; l'invité reçoit la vraie
+  émission de la balise en français (11 lignes).
+- ✅ **Solo** : traduction du jeu (`getTextOrNull`), aucun fichier relu ; la balise émet.
+- ✅ Plus aucune ligne « Missing translation "IGUI_KV_Beacon…" » au démarrage d'un serveur (2 avant).
+Détail : [CHANGELOG](../CHANGELOG.md) (0.5.4) et [technique.md](technique.md#la-balise-de-détresse-050).
+
+## Essai de la 0.5.3 (2026-12-05 au soir, multijoueur local)
 
 Même banc (serveur dédié, puis partie hébergée par le jeu 1, deux jeux sur le Mac) ; aucune erreur Lua du mod dans les
 journaux.
@@ -127,13 +141,14 @@ chaque banc doit attraper) :
 | `lua dev/test_saucer.lua` (soucoupe et camion) | 18 cas | 73 tuées sur 73 |
 | `lua dev/test_core.lua` (Cœur du Visiteur) | 16 cas | 70 tuées sur 70 |
 | `lua dev/test_pilote.lua` (le pilote, 0.3.0 : sa place aux 9 endroits contre 45 vrais plans, choix de la case et refus, Knox Parachute absent puis ajouté, une seule fois, mort et feu, multijoueur, tenue ; 0.4.0 : par `KV_Dress.lua`, né nu puis rhabillé, retour par sa fiche) | 432 contrôles | 44 tuées sur 44 |
-| `lua dev/test_balise.lua` (la balise, 0.5.0 : les 69 points contre les centres et 45 vrais plans, la chaîne, le point du monde, les objets une fois, l'émission, les 6 niveaux et la cadence, radios posées et télés, trouvée, la pile, multijoueur à 2 et joueur en retard, messages dans le désordre, sans site, radios du jeu ; 0.5.2 : texte anglais quand le serveur n'a pas les traductions) | 1 385 contrôles | 80 tuées sur 80 |
-| `python3 -I dev/kahlua_limits.py mod` (limite de 200 variables locales par fonction de Kahlua) | 39 fichiers, 128 locales au plus | — |
+| `lua dev/test_balise.lua` (la balise, 0.5.0 : les 69 points contre les centres et 45 vrais plans, la chaîne, le point du monde, les objets une fois, l'émission, les 6 niveaux et la cadence, radios posées et télés, trouvée, la pile, multijoueur à 2 et joueur en retard, messages dans le désordre, sans site, radios du jeu ; 0.5.2 : texte anglais quand le serveur n'a pas les traductions ; 0.5.4 : serveur qui lit nos fichiers Translate dans sa langue, une seule lecture, langue inconnue ou fichier absent ou illisible → anglais, `S.LANGS` = nos dossiers, les 8 fichiers lus par `S.parseJson`) | 1 426 contrôles | 92 tuées sur 92 |
+| `python3 -I dev/kahlua_limits.py mod` (limite de 200 variables locales par fonction de Kahlua) | 40 fichiers, 128 locales au plus | — |
 | `python3 -I dev/check_vehicles.py` (scripts des véhicules ; 0.5.0 : centre de masse à l'origine, seuils de roulis du tracteur attelé, hauteur de l'attelage, boîtes attelées de −90° à +90° de lacet) | 6 véhicules, 0 erreur, 0 attention | — |
 
-Cas et contrôles revérifiés le 2026-12-05 sur la 0.5.2 (bancs lancés sans `--mutations`) : `test_site` 51 cas,
-`test_lore` 12 365 vérifications, `test_effect` 13 cas, `test_blade` 11 cas, `test_saucer` 18 cas, `test_core`
-16 cas, `test_pilote` 432 contrôles, `test_balise` 1 385 contrôles, tous sans échec ; `kahlua_limits.py` : 39 fichiers, 128 locales au plus ;
-`check_vehicles.py` : 0 erreur. Les mutations de `test_effect`, `test_blade` et `test_balise` sont celles de la
-0.5.2 ; les autres, celles notées au CHANGELOG de la 0.5.1.
+Cas et contrôles revérifiés le 2026-12-06 sur la 0.5.4 (bancs lancés sans `--mutations`) : `test_site` 51 cas,
+`test_lore` 12 473 vérifications, `test_effect` 13 cas, `test_blade` 11 cas, `test_saucer` 18 cas, `test_core`
+16 cas, `test_pilote` 432 contrôles, `test_convoi` 8 cas, `test_balise` 1 426 contrôles (92 mutations tuées sur 92),
+tous sans échec ; `kahlua_limits.py` : 40 fichiers, 128 locales au plus ; `check_vehicles.py` : 0 erreur. Les mutations de `test_effect` et
+`test_blade` sont celles de la 0.5.2, celles de `test_convoi` de la 0.5.3 ; les autres, celles notées au CHANGELOG de
+la 0.5.1.
 Commandes : [developper.md](developper.md).

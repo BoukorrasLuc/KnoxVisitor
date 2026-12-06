@@ -102,6 +102,11 @@ Le soir du 2026-12-05 (0.5.3), sur le même banc : ✅ partie hébergée (le Ray
 voit le squelette), ✅ coup de crosse toujours donné à mains nues (`Base.BareHands`), ✅ message du convoi chez le seul
 conducteur, sur serveur dédié et en partie hébergée ([CHANGELOG](../CHANGELOG.md), 0.5.3).
 
+Le 2026-12-06 (0.5.4) : ✅ la balise parle la langue du serveur, chez tous les joueurs : serveur dédié en français,
+en espagnol, en allemand (anglais : le mod n'a pas l'allemand), partie hébergée en français. Un serveur ne charge pas
+les traductions des mods ; il lit nos fichiers `Translate` lui-même. La langue d'un serveur dédié est celle de Java :
+ajoutez `-Duser.language=fr -Duser.country=FR` (ou `es`/`ES`…) à sa ligne de lancement (`options.ini` n'y fait rien).
+
 Détail : [CHANGELOG](../CHANGELOG.md) (0.5.2) et [technique.md](technique.md#le-rayon-du-visiteur). Restent ⏳ aussi :
 les sons (crépitement entendu une seule fois, bourdonnement de la Lame), pas vérifiés à l'essai.
 

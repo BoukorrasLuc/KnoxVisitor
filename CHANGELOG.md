@@ -2,6 +2,64 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.5.4 — 06/12/2026 (la balise parle la langue du serveur)
+
+Un serveur, dédié ou hébergé, ne charge pas les traductions des mods. Jusqu'ici, la chaîne de la balise s'appelait donc
+« Distress beacon » et la radio disait « beep... ... beep... ... beep... » pour tout le monde en multijoueur, même sur
+un serveur français (repli anglais de la 0.5.2). Le serveur lit maintenant lui-même les fichiers de traduction du mod,
+comme la radio de Dragon Bloodline 0.10.0. Rien ne change dans le monde : une partie en cours prend la version telle
+quelle (la chaîne est refaite à chaque chargement).
+
+### Ce qui change pour les joueurs
+
+- **En multijoueur, la chaîne et le texte de la balise sont dans la langue du serveur**, chez tous les joueurs (le nom
+  de la chaîne vient du serveur) : « Balise de détresse » / « bip... ... bip... ... bip... » sur un serveur français,
+  « Baliza de socorro » sur un serveur espagnol, etc. Une langue que le mod n'a pas : anglais, comme avant.
+- **Serveur dédié** : sa langue est celle de Java, pas `language=` d'`options.ini`. Ajoutez par exemple
+  `-Duser.language=fr -Duser.country=FR` à la ligne de lancement du serveur (le journal dit alors « translator:
+  language is FR »). En partie hébergée, c'est la langue du jeu de l'hôte.
+- **Solo** : rien ne change (la traduction du jeu, comme avant).
+- Le journal d'un serveur n'a plus les deux lignes « Missing translation "IGUI_KV_BeaconChannel" » et
+  « "IGUI_KV_BeaconRadio" » au démarrage.
+
+### Essais en jeu (06/12/2026, banc multijoueur local et solo)
+
+- ✅ **Serveur dédié en français** : au serveur, chaîne « Balise de détresse », texte « bip... ... bip... ... bip... »,
+  fichier FR lu une fois, accents justes ; chez le joueur (jeu en français), `getZomboidRadio():getChannelName(243000)`
+  = « Balise de détresse ». La balise de cette partie était déjà ramassée : pour l'essai seulement, une émission posée
+  au serveur (contrôle de chaque minute suspendu, puis remis) ; le talkie-walkie du joueur a reçu les 6 lignes
+  « bip... ... bip... ... bip... ».
+- ✅ **Serveur dédié en espagnol** : « Baliza de socorro ». ✅ **En allemand** : « Distress beacon », « beep... ... beep...
+  ... beep... » (anglais), aucun fichier ouvert.
+- ✅ **Partie hébergée** (hôte en français) : hôte et invité voient « Balise de détresse » ; la balise de cette partie
+  émet pour de vrai, l'invité a reçu 11 lignes en français.
+- ✅ **Solo** : `getTextOrNull` rend la traduction du jeu, aucun fichier lu ; la balise émet.
+- Sur le serveur, `getTextOrNull("IGUI_KV_BeaconChannel")` rend nil (pas d'erreur) et `getText` rend la clé.
+- Aucune erreur Lua du mod dans les journaux (serveurs, hôte, invité, solo). Note pour les essais : un invité lancé en
+  `-debug` est refusé par une partie hébergée (« La connexion en mode debug n'est autorisée qu'aux admins »).
+
+### Technique
+
+- `KV_BeaconServer.lua`, `S.text(clé, anglais)` : 1. `getTextOrNull` (traduction du jeu, sans ligne d'erreur) ; 2. sinon,
+  si la langue de la machine (`Translator.getLanguage():name()`) est l'une des 8 du mod (`S.LANGS`, hors `EN`),
+  `S.own(langue)` lit `media/lua/shared/Translate/<langue>/IG_UI.json` par `getModFileReader("KnoxVisitor", …, false)`
+  (chemin depuis le dossier `42` du mod), une seule fois par langue (fichier absent ou illisible : retenu comme absent),
+  dans un `pcall` ; `S.parseJson` lit l'objet JSON plat (`\"`, `\\`, `\n`, `\t`) ; 3. sinon l'anglais.
+- Même méthode que `DBL_Radio.lua` (Dragon Bloodline 0.10.0, vérifiée sur serveur dédié et en partie hébergée).
+
+### Bancs
+
+- `dev/test_balise.lua` : 1 426 contrôles (+41), **92 mutations tuées sur 92** (+12). Le jeu simulé a maintenant
+  `getTextOrNull`, `Translator` et `getModFileReader` (vrais fichiers du mod ; le FR est celui que les mutations
+  modifient). Cas : serveur sans traductions en français (nom, radio, lu une seule fois, appels conformes, chaîne
+  enregistrée déjà traduite), en espagnol du Mexique avec `getTextOrNull` qui rend la clé, en russe (UTF-8) ; anglais,
+  allemand, coréen : anglais sans ouvrir de fichier ; fichier absent, fichier illisible (pas relu), sans `Translator` ;
+  traduction du jeu d'abord ; `S.LANGS` = les dossiers `Translate` ; les 8 `IG_UI.json` lus par `S.parseJson` ;
+  `EN` = textes de repli du code ; échappements JSON.
+- Les autres bancs passent sans changement (`test_site` 51 cas, `test_lore` 12 473 vérifications, `test_effect`,
+  `test_blade`, `test_saucer`, `test_core`, `test_pilote`, `test_convoi`) ; `kahlua_limits.py` : 40 fichiers, 128 locales
+  au plus ; `check_vehicles.py` : 0 erreur.
+
 ## 0.5.3 — 05/12/2026 (convoi : un message avant que la remorque se décroche)
 
 **L'essai du soir, le 05/12/2026**, sur le banc multijoueur local (serveur dédié, puis partie hébergée, deux jeux sur

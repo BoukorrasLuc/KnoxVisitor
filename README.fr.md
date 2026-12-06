@@ -12,7 +12,7 @@ Trouvez le rapport qui mène au site du crash, traversez un camp de l'armée ten
 volant du convoi qui emportait l'autre moitié de la soucoupe, et rapportez chez vous les trois objets des visiteurs :
 le **Rayon**, la **Lame** et le **Cœur du Visiteur**. Sept papiers racontent ce qui s'est passé cette nuit-là.
 
-Version **0.5.3** · Build 42.22 et plus · solo · multijoueur en test · 6 langues · Mod ID `KnoxVisitor` · Workshop : [3851398407](https://steamcommunity.com/sharedfiles/filedetails/?id=3851398407)
+Version **0.5.4** · Build 42.22 et plus · solo · multijoueur en test · 6 langues · Mod ID `KnoxVisitor` · Workshop : [3851398407](https://steamcommunity.com/sharedfiles/filedetails/?id=3851398407)
 
 <!-- in-game animation: coming -->
 
@@ -117,8 +117,8 @@ replier**.
 
 Pour essayer une version précise (un tag) sans le Workshop :
 
-1. Sur GitHub, ouvrez **Tags**, choisissez la version (par exemple `v0.5.3`) et téléchargez **Source code (zip)**.
-2. Dézippez-le : vous obtenez un dossier `KnoxVisitor-0.5.3/`. Le jeu n'a besoin que de son dossier `mod/` (`Contents/`,
+1. Sur GitHub, ouvrez **Tags**, choisissez la version (par exemple `v0.5.4`) et téléchargez **Source code (zip)**.
+2. Dézippez-le : vous obtenez un dossier `KnoxVisitor-0.5.4/`. Le jeu n'a besoin que de son dossier `mod/` (`Contents/`,
    `preview.png`, `workshop.txt`) ; le reste est la documentation.
 3. Copiez `mod/` dans votre dossier `Zomboid/Workshop/` et renommez-le `KnoxVisitor` :
    - Windows : `C:\Users\<nom>\Zomboid\Workshop\KnoxVisitor`
@@ -397,10 +397,12 @@ tout.
 - **Remorque qui se décroche** : c'est le jeu du conducteur qui en décide, comme pour toute remorque, et le message ne
   s'affiche que chez lui ; le serveur note chaque décrochage dans son journal (`convoy: the game unhitched the trailer
   by itself`).
-- **Tests** : essayé en jeu en solo (version 0.5.1), puis lors d'un vrai essai multijoueur local le 05/12/2026 (deux
-  jeux et un serveur dédié sur une même machine) ; les bugs trouvés sont corrigés en 0.5.2, revus en jeu le même jour.
-  Le message de la remorque (0.5.3) est vu sur un serveur dédié et en partie hébergée.
-  Les bancs d'essai simulent un serveur et plusieurs joueurs.
+- **Langue de la balise** : celle du serveur (0.5.4). Serveur dédié : langue de Java (`-Duser.language=fr
+  -Duser.country=FR`) ; une langue que le mod n'a pas donne l'anglais.
+- **Tests** : solo, puis essais multijoueur locaux depuis le 05/12/2026 (deux jeux, serveur dédié ou partie
+  hébergée, sur une même machine) : corrections de la 0.5.2 revues en jeu, message de la remorque (0.5.3), balise
+  traduite (0.5.4 : serveur en français, espagnol, allemand). Les bancs d'essai simulent un serveur et plusieurs
+  joueurs.
 
 Qui exécute quoi, comment tester à deux : [docs/multijoueur.md](docs/multijoueur.md).
 
